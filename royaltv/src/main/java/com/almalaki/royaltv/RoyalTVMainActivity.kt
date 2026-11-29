@@ -1579,7 +1579,12 @@ selectedSource == "الفيديو" -> {
                             Alignment.BottomEnd
                         }
                     )
-                    .padding(16.dp)
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 16.dp,
+                        bottom = 108.dp
+                    )
                     .clip(RoundedCornerShape(14.dp))
                     // خلفية الزر شفافة حسب الطلب.
                     .border(
