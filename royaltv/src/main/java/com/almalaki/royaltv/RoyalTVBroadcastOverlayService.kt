@@ -51,6 +51,7 @@ class RoyalTVBroadcastOverlayService : Service() {
     private var tickerContainer: LinearLayout? = null
     private var timeView: TextView? = null
     private var liveDot: View? = null
+    private var logoView: ImageView? = null
 
     private val damascusTime =
         SimpleDateFormat("HH:mm", Locale("ar")).apply {
@@ -75,6 +76,18 @@ class RoyalTVBroadcastOverlayService : Service() {
     private val refreshRunnable = object : Runnable {
         override fun run() {
             timeView?.text = damascusTime.format(Date())
+
+            logoView?.let { logo ->
+                val percent = RoyalTVBroadcastSettings.logoSizePercent.value.coerceIn(0, 100)
+                val sizePx = if (percent == 0) 0 else dp((72f * percent / 100f).toInt().coerceAtLeast(1))
+                logo.visibility = if (percent == 0) View.GONE else View.VISIBLE
+                val params = logo.layoutParams as? LinearLayout.LayoutParams
+                if (params != null && (params.width != sizePx || params.height != sizePx)) {
+                    params.width = sizePx
+                    params.height = sizePx
+                    logo.layoutParams = params
+                }
+            }
 
             val enabled =
                 RoyalTVBroadcastSettings.isTickerEnabled(
@@ -208,10 +221,14 @@ class RoyalTVBroadcastOverlayService : Service() {
      */
     private fun buildLogo(): View {
         return ImageView(this).apply {
+            logoView = this
             setImageResource(R.drawable.royal_tv_logo)
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = "ROYAL TV"
-            layoutParams = LinearLayout.LayoutParams(dp(72), dp(72))
+            val percent = RoyalTVBroadcastSettings.logoSizePercent.value.coerceIn(0, 100)
+            val sizePx = if (percent == 0) 0 else dp((72f * percent / 100f).toInt().coerceAtLeast(1))
+            visibility = if (percent == 0) View.GONE else View.VISIBLE
+            layoutParams = LinearLayout.LayoutParams(sizePx, sizePx)
         }
     }
     /**
@@ -465,6 +482,7 @@ class RoyalTVBroadcastOverlayService : Service() {
         tickerContainer = null
         timeView = null
         liveDot = null
+        logoView = null
 
         if (view != null) {
             try {
