@@ -1,5 +1,7 @@
 package com.almalaki.royaltv
 
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.core.LinearEasing
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,11 +40,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -87,8 +92,18 @@ fun RoyalTVBroadcastIdentity(
 
     val displayedNewsText = newsText ?: managedNewsText
 
-    val tickerEnabled by
-        RoyalTVBroadcastSettings.tickerEnabled.collectAsState()
+    val tickerEnabled by RoyalTVBroadcastSettings.tickerEnabled.collectAsState()
+    val customLogoUri by RoyalTVBroadcastSettings.logoUri.collectAsState()
+    val regionLabel by RoyalTVBroadcastSettings.regionLabel.collectAsState()
+    val customLogo = remember(customLogoUri) {
+        customLogoUri?.let { rawUri ->
+            runCatching {
+                context.contentResolver.openInputStream(Uri.parse(rawUri))?.use {
+                    BitmapFactory.decodeStream(it)?.asImageBitmap()
+                }
+            }.getOrNull()
+        }
+    }
         
     BoxWithConstraints(
         modifier = modifier.fillMaxSize()
@@ -115,10 +130,9 @@ fun RoyalTVBroadcastIdentity(
         }
 
         val timeText = remember(now) {
-            SimpleDateFormat(
-                "HH:mm",
-                Locale.US
-            ).format(now)
+            SimpleDateFormat("HH:mm", Locale.US).apply {
+                timeZone = java.util.TimeZone.getTimeZone("Asia/Damascus")
+            }.format(now)
         }
 
         Row(
@@ -139,43 +153,71 @@ fun RoyalTVBroadcastIdentity(
                 modifier = Modifier.size(logoSize),
                 contentAlignment = Alignment.Center
             ) {
-                Image(
-                    painter = painterResource(R.drawable.royal_tv_logo),
-                    contentDescription = "ROYAL TV",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit
-                )
+                if (customLogo != null) {
+                    Image(
+                        bitmap = customLogo,
+                        contentDescription = "شعار ROYAL TV المخصص",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit
+                    )
+                } else {
+                    Image(
+                        painter = painterResource(R.drawable.royal_tv_logo),
+                        contentDescription = "ROYAL TV",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit
+                    )
+                }
             }
 
-            /* الساعة فقط: خلفية شفافة وإطار ذهبي */
-            Box(
-                modifier = Modifier
-                    .width((68f * scale).dp)
-                    .height((29f * scale).dp)
-                    .clip(
-                        RoundedCornerShape((8f * scale).dp)
-                    )
-                    .border(
-                        width = (1f * scale).dp,
-                        color = BroadcastGold,
-                        shape = RoundedCornerShape(
-                            (8f * scale).dp
-                        )
-                    )
-                    .padding(horizontal = (3f * scale).dp),
-                contentAlignment = Alignment.Center
+            /* مؤشر مباشر فوق مربع الوقت مباشرة */
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy((2f * scale).dp)
             ) {
-                Text(
-                    text = timeText,
-                    color = BroadcastTimeColor,
-                    fontSize = timeTextSize,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    softWrap = false
+                RoyalTVLiveIndicator(
+                    scale = scale,
+                    textSize = (9f * scale).sp
                 )
+                val clockBoxWidth = (maxOf(76f, minOf(136f, regionLabel.length * 6.2f + 18f)) * scale).dp
+                Column(
+                    modifier = Modifier
+                        .widthIn(min = (76f * scale).dp, max = (136f * scale).dp)
+                        .width(clockBoxWidth)
+                        .height((39f * scale).dp)
+                        .border(
+                            width = (1f * scale).dp,
+                            color = BroadcastGold,
+                            shape = RoundedCornerShape((8f * scale).dp)
+                        )
+                        .padding(horizontal = (4f * scale).dp, vertical = (1f * scale).dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = timeText,
+                        color = BroadcastTimeColor,
+                        fontSize = timeTextSize,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    if (regionLabel.isNotBlank()) {
+                        Text(
+                            text = regionLabel,
+                            color = BroadcastCream,
+                            fontSize = (9f * scale).sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Visible,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
             }
 
-                        /* الشريط الإخباري المتحرك */
+            /* الشريط الإخباري المتحرك */
             if (tickerEnabled) {
                 RoyalTVOriginalStyleTicker(
                     text = displayedNewsText,
@@ -185,12 +227,6 @@ fun RoyalTVBroadcastIdentity(
                     modifier = Modifier.weight(1f)
                 )
             }
-
-            /* مؤشر مباشر مستقل عن الشريط */
-            RoyalTVLiveIndicator(
-                scale = scale,
-                textSize = liveTextSize
-            )
         }
     }
 }
