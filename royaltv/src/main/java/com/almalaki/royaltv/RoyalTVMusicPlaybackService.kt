@@ -432,7 +432,7 @@ class RoyalTVMusicPlaybackService : Service() {
         }
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setSmallIcon(R.drawable.ic_royal_notification_music)
             .setContentTitle(title)
             .setContentText(artist)
             .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
@@ -440,21 +440,21 @@ class RoyalTVMusicPlaybackService : Service() {
             .setOngoing(playing)
             .setOnlyAlertOnce(true)
             .addAction(
-                android.R.drawable.ic_media_previous,
+                R.drawable.ic_royal_media_previous,
                 "السابق",
                 pendingAction(ACTION_PREVIOUS, 7414)
             )
             .addAction(
                 if (playing) {
-                    android.R.drawable.ic_media_pause
+                    R.drawable.ic_royal_media_pause
                 } else {
-                    android.R.drawable.ic_media_play
+                    R.drawable.ic_royal_media_play
                 },
                 if (playing) "إيقاف مؤقت" else "تشغيل",
                 pendingAction(ACTION_TOGGLE, 7413)
             )
             .addAction(
-                android.R.drawable.ic_media_next,
+                R.drawable.ic_royal_media_next,
                 "التالي",
                 pendingAction(ACTION_NEXT, 7415)
             )
