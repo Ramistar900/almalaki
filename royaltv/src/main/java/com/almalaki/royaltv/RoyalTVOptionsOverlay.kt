@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -12,6 +13,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -62,54 +64,54 @@ private const val HOME_SCREEN_BROADCAST_TITLE =
 "بث محتوى الشاشة الرئيسية"
 
 private data class RoyalOption(
-val icon: String,
+val icon: Int,
 val title: String,
 val description: String
 )
 
 private val royalOptions = listOf(
 RoyalOption(
-icon = "📶",
+icon = R.drawable.ic_royal_option_bluetooth,
 title = "البلوتوث",
 description = "اكتشاف الأجهزة القريبة وإدارة الاتصال"
 ),
 RoyalOption(
-icon = "📡",
+icon = R.drawable.ic_royal_option_wifi,
 title = "Wi-Fi و Wi-Fi Direct",
 description = "الاتصال المحلي والمباشر بين الأجهزة"
 ),
 RoyalOption(
-icon = "🔐",
+icon = R.drawable.ic_royal_option_permissions,
 title = "أذونات الاتصال",
 description = "متابعة أذونات البلوتوث والشبكة"
 ),
 RoyalOption(
-icon = "📺",
+icon = R.drawable.ic_royal_option_displays,
 title = "إدارة الشاشات",
 description = "إعداد الأجهزة وأسماء الشاشات"
 ),
 RoyalOption(
-icon = "🔄",
+icon = R.drawable.ic_royal_option_reconnect,
 title = "الاتصال التلقائي",
 description = "إعدادات إعادة الاتصال عند الانقطاع"
 ),
 RoyalOption(
-icon = "🎛️",
+icon = R.drawable.ic_royal_option_channel,
 title = "إعدادات القناة",
 description = "تغيير شعار البث والوقت والمنطقة ونص الشريط الإخباري"
 ),
 RoyalOption(
-icon = "💾",
+icon = R.drawable.ic_royal_option_backup,
 title = "الحفظ والاستعادة",
 description = "خيارات حفظ إعدادات ROYAL TV"
 ),
 RoyalOption(
-    icon = "📺",
+    icon = R.drawable.ic_royal_option_screen_broadcast,
     title = HOME_SCREEN_BROADCAST_TITLE,
     description = "مشاركة الشاشة بعد موافقة Android"
 ),
 RoyalOption(
-    icon = "📤",
+    icon = R.drawable.ic_royal_option_share,
     title = "مشاركة التطبيق",
     description = "شارك رابط تنزيل ROYAL TV الرسمي"
 )
@@ -324,9 +326,10 @@ Box(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(
-                            text = option.icon,
-                            fontSize = 23.sp
+                        Image(
+                            painter = painterResource(id = option.icon),
+                            contentDescription = option.title,
+                            modifier = Modifier.size(30.dp)
                         )
 
                         Column(
@@ -418,13 +421,12 @@ Box(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Text(
-            text = "⚙",
-            color = OptionsGold,
-            fontSize = 22.sp,
-            modifier = Modifier.graphicsLayer {
-                rotationZ = rotation
-            }
+        Image(
+            painter = painterResource(id = R.drawable.ic_royal_option_settings),
+            contentDescription = "خيارات وإعدادات",
+            modifier = Modifier
+                .size(24.dp)
+                .graphicsLayer { rotationZ = rotation }
         )
 
         Text(
