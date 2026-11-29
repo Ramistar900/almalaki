@@ -95,6 +95,7 @@ fun RoyalTVBroadcastIdentity(
 
     val tickerEnabled by RoyalTVBroadcastSettings.tickerEnabled.collectAsState()
     val customLogoUri by RoyalTVBroadcastSettings.logoUri.collectAsState()
+    val logoSizePercent by RoyalTVBroadcastSettings.logoSizePercent.collectAsState()
     val regionLabel by RoyalTVBroadcastSettings.regionLabel.collectAsState()
     val customLogo = remember(customLogoUri) {
         customLogoUri?.let { rawUri ->
@@ -113,7 +114,7 @@ fun RoyalTVBroadcastIdentity(
         val scale = (maxWidth.value / 360f)
             .coerceIn(0.85f, 2.6f)
 
-        val logoSize = (48f * scale).dp
+        val logoSize = (48f * scale * (logoSizePercent / 100f)).dp
         val timeTextSize = (13f * scale).sp
         val tickerTextSize = (12f * scale).sp
         val tickerHeight = (24f * scale).dp
@@ -149,8 +150,8 @@ fun RoyalTVBroadcastIdentity(
                 (6f * scale).dp
             )
         ) {
-            /* الشعار الملكي الأصلي */
-            Box(
+            /* الشعار الملكي الأصلي؛ الحجم مضبوط من 0 إلى 100 */
+            if (logoSizePercent > 0) Box(
                 modifier = Modifier.size(logoSize),
                 contentAlignment = Alignment.Center
             ) {
