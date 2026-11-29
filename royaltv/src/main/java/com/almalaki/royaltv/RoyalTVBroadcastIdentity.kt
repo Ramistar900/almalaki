@@ -101,7 +101,7 @@ fun RoyalTVBroadcastIdentity(
         val scale = (maxWidth.value / 360f)
             .coerceIn(0.85f, 2.6f)
 
-        val logoSize = (48f * scale * (logoSizePercent / 100f)).dp
+        val logoSize = (48f * scale * (logoSizePercent / 50f)).dp
         val timeTextSize = (13f * scale).sp
         val tickerTextSize = (12f * scale).sp
         val tickerHeight = (24f * scale).dp
