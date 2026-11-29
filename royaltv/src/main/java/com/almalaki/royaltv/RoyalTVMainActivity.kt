@@ -36,7 +36,6 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -77,10 +76,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import kotlin.math.cos
@@ -504,17 +499,6 @@ private fun RoyalTVChannelScreen(
     val displayState by
         RoyalTVDisplayStateManager.state.collectAsState()
         
-    val tickerText by
-        RoyalTVTickerManager.text.collectAsState()
-
-    var currentTime by remember {
-        mutableStateOf("--:--")
-    }
-
-    var currentDate by remember {
-        mutableStateOf("----/--/--")
-    }
-
     var productIndex by remember {
         mutableIntStateOf(0)
     }
@@ -564,40 +548,6 @@ LaunchedEffect(remoteExitRequested) {
 BackHandler {
     handleBackOrExit()
 }
-
-    /*
-     * تحديث الوقت والتاريخ كل ثانية.
-     * المنطقة الزمنية: دمشق.
-     */
-    LaunchedEffect(Unit) {
-
-        val timeFormatter =
-            SimpleDateFormat(
-                "h:mm a",
-                Locale("ar")
-            ).apply {
-                timeZone =
-                    TimeZone.getTimeZone("Asia/Damascus")
-            }
-
-        val dateFormatter =
-            SimpleDateFormat(
-                "EEEE d/M/yyyy",
-                Locale("ar")
-            ).apply {
-                timeZone =
-                    TimeZone.getTimeZone("Asia/Damascus")
-            }
-
-        while (true) {
-            val now = Date()
-
-            currentTime = timeFormatter.format(now)
-            currentDate = dateFormatter.format(now)
-
-            delay(1_000L)
-        }
-    }
 
     /*
      * تغيير المنتج كل 20 ثانية.
@@ -790,9 +740,6 @@ BroadcastWindow(
     selectedSourceState = selectedSourceState,
     selectedAppState = selectedAppState,
     displayState = displayState,
-    tickerText = tickerText,
-    currentTime = currentTime,
-    currentDate = currentDate,
     onToggleFullscreen = {
     fullscreen = false
 },
@@ -810,9 +757,6 @@ modifier = Modifier.fillMaxSize()
 
             val gap =
                 if (compact) 5.dp else 9.dp
-
-            val identityHeight =
-                if (compact) 48.dp else 60.dp
 
             val sideFraction =
                 if (compact) 0.34f else 0.29f
@@ -850,9 +794,6 @@ modifier = Modifier.fillMaxSize()
                             selectedSourceState = selectedSourceState,
                             selectedAppState = selectedAppState,
                             displayState = displayState,
-                            tickerText = tickerText,
-                            currentTime = currentTime,
-                            currentDate = currentDate,
                             onToggleFullscreen = {
                                 fullscreen = true
                             },
@@ -931,16 +872,6 @@ modifier = Modifier.fillMaxSize()
                 }
 
 
-                /*
-                 * هوية البث الجديدة الخاصة بـ ROYAL TV.
-                 */
-                RoyalTVBroadcastIdentity(
-                    newsText = tickerText,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(identityHeight)
-                )
-                
             }
         }
 
@@ -1011,9 +942,6 @@ private fun BroadcastWindow(
     selectedSourceState: androidx.compose.runtime.MutableState<String?>,
     selectedAppState: androidx.compose.runtime.MutableState<RoyalTVInstalledApp?>,
     displayState: RoyalTVState,
-    tickerText: String,
-    currentTime: String,
-    currentDate: String,
     onToggleFullscreen: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1629,6 +1557,13 @@ selectedSource == "الفيديو" -> {
             }
         }
 
+        RoyalTVBroadcastIdentity(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(60.dp)
+        )
+
         RoyalTVNotificationOverlay(Modifier.fillMaxSize())
 
         
@@ -2110,141 +2045,4 @@ private fun RoyalOrnamentalDivider(
             .height(35.dp),
         contentScale = ContentScale.FillBounds
     )
-}
-
-
-
-
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun BottomIdentityBar(
-    currentTime: String,
-    currentDate: String,
-    tickerText: String,
-    compact: Boolean,
-    modifier: Modifier = Modifier
-) {
-
-    val logoSize =
-        if (compact) 14.sp else 20.sp
-
-    val tickerSize =
-        if (compact) 10.sp else 13.sp
-
-    val timeSize =
-        if (compact) 12.sp else 16.sp
-
-    val dateSize =
-        if (compact) 8.sp else 10.sp
-
-    Row(
-        modifier = modifier,
-        horizontalArrangement =
-            Arrangement.spacedBy(6.dp),
-        verticalAlignment =
-            Alignment.CenterVertically
-    ) {
-
-        /*
-         * موضع الشعار.
-         */
-        Column(
-            modifier = Modifier
-                .clip(RoundedCornerShape(7.dp))
-                .background(RoyalCharcoal)
-                .border(
-                    1.dp,
-                    RoyalGold,
-                    RoundedCornerShape(7.dp)
-                )
-                .padding(
-                    horizontal = if (compact) 6.dp else 12.dp,
-                    vertical = 5.dp
-                ),
-            horizontalAlignment =
-                Alignment.CenterHorizontally,
-            verticalArrangement =
-                Arrangement.Center
-        ) {
-
-            Text(
-                text = "الملكي",
-                color = RoyalGold,
-                fontSize = logoSize,
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 1
-            )
-        }
-
-        /*
-         * الشريط المتحرك.
-         */
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(7.dp))
-                .background(RoyalCharcoal)
-                .border(
-                    1.dp,
-                    RoyalGold.copy(alpha = 0.8f),
-                    RoundedCornerShape(7.dp)
-                )
-                .padding(horizontal = 8.dp),
-            contentAlignment = Alignment.CenterStart
-        ) {
-
-            Text(
-                text = tickerText,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .basicMarquee(
-                        iterations = Int.MAX_VALUE
-                    ),
-                color = RoyalPearl,
-                fontSize = tickerSize,
-                maxLines = 1,
-                overflow = TextOverflow.Clip
-            )
-        }
-
-        /*
-         * الوقت والتاريخ.
-         */
-        Column(
-            modifier = Modifier
-                .clip(RoundedCornerShape(7.dp))
-                .background(RoyalCharcoal)
-                .border(
-                    1.dp,
-                    RoyalGold.copy(alpha = 0.8f),
-                    RoundedCornerShape(7.dp)
-                )
-                .padding(
-                    horizontal = if (compact) 5.dp else 10.dp,
-                    vertical = 4.dp
-                ),
-            horizontalAlignment =
-                Alignment.CenterHorizontally,
-            verticalArrangement =
-                Arrangement.Center
-        ) {
-
-            Text(
-                text = currentTime,
-                color = RoyalGold,
-                fontSize = timeSize,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1
-            )
-
-            Text(
-                text = currentDate,
-                color = RoyalPearl,
-                fontSize = dateSize,
-                maxLines = 1,
-                overflow = TextOverflow.Clip
-            )
-        }
-    }
 }
