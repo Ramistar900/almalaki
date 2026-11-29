@@ -454,15 +454,12 @@ Box(
                                 ) {
                                     
 Image(
-    painter = painterResource(
-        R.drawable.royal_video_library_videos
-    ),
-    contentDescription = "مكتبة الفيديو",
+    painter = painterResource(R.drawable.royal_media_video_icon),
+    contentDescription = "أيقونة مكتبة الفيديو",
     modifier = Modifier
         .fillMaxWidth()
-        .height(140.dp)
-        .clip(RoundedCornerShape(12.dp)),
-    contentScale = ContentScale.Crop
+        .height(140.dp),
+    contentScale = ContentScale.Fit
 )
                                 }
                             }
@@ -491,15 +488,12 @@ Image(
                                 ) {
                                     
 Image(
-    painter = painterResource(
-        R.drawable.royal_video_library_photos
-    ),
-    contentDescription = "معرض الصور",
+    painter = painterResource(R.drawable.royal_media_photo_icon),
+    contentDescription = "أيقونة معرض الصور",
     modifier = Modifier
         .fillMaxWidth()
-        .height(140.dp)
-        .clip(RoundedCornerShape(12.dp)),
-    contentScale = ContentScale.Crop
+        .height(140.dp),
+    contentScale = ContentScale.Fit
 )
                                 }
                             }
