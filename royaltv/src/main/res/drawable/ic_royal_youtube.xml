@@ -1,32 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="48dp"
-    android:height="48dp"
-    android:viewportWidth="48"
-    android:viewportHeight="48">
-
-    <!-- ظل ثلاثي الأبعاد -->
-    <path
-        android:fillColor="#080A10"
-        android:pathData="M12,9 L37,9 Q43,9 43,15 L43,34 Q43,40 37,40 L12,40 Q6,40 6,34 L6,15 Q6,9 12,9 Z" />
-
-    <!-- جسم شعار YouTube الأحمر -->
-    <path
-        android:fillColor="#FF0000"
-        android:pathData="M12,6 L36,6 Q42,6 42,12 L42,31 Q42,37 36,37 L12,37 Q6,37 6,31 L6,12 Q6,6 12,6 Z" />
-
-    <!-- لمعة علوية -->
-    <path
-        android:fillColor="#FF7777"
-        android:pathData="M12,8 L36,8 Q39,8 40,11 L8,11 Q9,8 12,8 Z" />
-
-    <!-- زر التشغيل الأبيض -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M19,14 L19,29 L31,21.5 Z" />
-
-    <!-- لمعة خفيفة على زر التشغيل -->
-    <path
-        android:fillColor="#E8E8E8"
-        android:pathData="M20,16 L20,26 L22,24 L22,18 Z" />
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#101820" android:strokeColor="#D6B45C" android:strokeWidth="1.6" android:pathData="M10,7 L38,7 Q43,7 43,12 L43,36 Q43,41 38,41 L10,41 Q5,41 5,36 L5,12 Q5,7 10,7 Z"/>
+    <path android:fillColor="#D93645" android:pathData="M11,12 L37,12 Q40,12 40,15 L40,33 Q40,36 37,36 L11,36 Q8,36 8,33 L8,15 Q8,12 11,12 Z"/>
+    <path android:fillColor="#F2E9D8" android:pathData="M19,16 L19,32 L32,24 Z"/>
+    <path android:fillColor="#FF8B91" android:pathData="M12,14 L36,14 L36,16 L12,16 Z"/>
+    <path android:fillColor="#20B9A8" android:pathData="M11,38 L37,38 L37,40 L11,40 Z"/>
 </vector>
