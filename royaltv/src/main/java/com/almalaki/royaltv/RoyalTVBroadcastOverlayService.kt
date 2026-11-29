@@ -79,7 +79,7 @@ class RoyalTVBroadcastOverlayService : Service() {
 
             logoView?.let { logo ->
                 val percent = RoyalTVBroadcastSettings.logoSizePercent.value.coerceIn(0, 100)
-                val sizePx = if (percent == 0) 0 else dp((72f * percent / 100f).toInt().coerceAtLeast(1))
+                val sizePx = if (percent == 0) 0 else dp((72f * percent / 50f).toInt().coerceAtLeast(1))
                 logo.visibility = if (percent == 0) View.GONE else View.VISIBLE
                 val params = logo.layoutParams as? LinearLayout.LayoutParams
                 if (params != null && (params.width != sizePx || params.height != sizePx)) {
