@@ -25,7 +25,7 @@ object RoyalTVBroadcastSettings {
     private val _regionLabel = MutableStateFlow("دمشق")
     val regionLabel: StateFlow<String> = _regionLabel.asStateFlow()
 
-    private val _logoSizePercent = MutableStateFlow(100)
+    private val _logoSizePercent = MutableStateFlow(50)
     val logoSizePercent: StateFlow<Int> = _logoSizePercent.asStateFlow()
 
     @Volatile
@@ -39,7 +39,7 @@ object RoyalTVBroadcastSettings {
             _tickerEnabled.value = prefs.getBoolean(KEY_TICKER_ENABLED, true)
             _logoUri.value = prefs.getString(KEY_LOGO_URI, null)
             _regionLabel.value = prefs.getString(KEY_REGION_LABEL, "دمشق") ?: "دمشق"
-            _logoSizePercent.value = prefs.getInt(KEY_LOGO_SIZE_PERCENT, 100).coerceIn(0, 100)
+            _logoSizePercent.value = prefs.getInt(KEY_LOGO_SIZE_PERCENT, 50).coerceIn(0, 100)
             initialized = true
         }
     }
