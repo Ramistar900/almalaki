@@ -458,10 +458,10 @@ Box(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(
-            text = "⏻",
-            color = OptionsGold,
-            fontSize = 20.sp
+        Image(
+            painter = painterResource(id = R.drawable.ic_royal_option_exit),
+            contentDescription = "خروج",
+            modifier = Modifier.size(24.dp)
         )
         Text(
             text = "خروج",
