@@ -503,6 +503,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
             ) {
                 Text("حجم الشعار", color = OptionsGold, fontSize = 13.sp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("0", color = OptionsText, fontSize = 12.sp)
                     Slider(
                         value = logoSizePercent.toFloat(),
                         onValueChange = { RoyalTVBroadcastSettings.setLogoSizePercent(context, it.toInt().coerceIn(0, 100)) },
@@ -510,8 +511,9 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                         steps = 99,
                         modifier = Modifier.weight(1f)
                     )
-                    Text("${logoSizePercent}/100", color = OptionsText, fontSize = 12.sp)
+                    Text("100", color = OptionsText, fontSize = 12.sp)
                 }
+                Text("الحجم الحالي: $logoSizePercent / 100", color = OptionsText, fontSize = 12.sp)
                 Text("اسم المنطقة أسفل الساعة", color = OptionsGold, fontSize = 13.sp)
                 OutlinedTextField(
                     value = regionDraft,
