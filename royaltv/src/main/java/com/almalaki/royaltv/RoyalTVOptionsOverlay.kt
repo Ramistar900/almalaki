@@ -1,8 +1,6 @@
 package com.almalaki.royaltv
 
 import android.content.Intent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.animation.AnimatedVisibility
@@ -99,7 +97,7 @@ description = "إعدادات إعادة الاتصال عند الانقطاع"
 RoyalOption(
 icon = R.drawable.ic_royal_option_channel,
 title = "إعدادات القناة",
-description = "تغيير شعار البث والوقت والمنطقة ونص الشريط الإخباري"
+description = "ضبط حجم الشعار ونص الشريط واسم المنطقة"
 ),
 RoyalOption(
 icon = R.drawable.ic_royal_option_backup,
@@ -487,25 +485,10 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
     val context = LocalContext.current
     val tickerText by RoyalTVTickerManager.text.collectAsState()
     val tickerEnabled by RoyalTVBroadcastSettings.tickerEnabled.collectAsState()
-    val logoUri by RoyalTVBroadcastSettings.logoUri.collectAsState()
     val logoSizePercent by RoyalTVBroadcastSettings.logoSizePercent.collectAsState()
     val regionLabel by RoyalTVBroadcastSettings.regionLabel.collectAsState()
     var tickerDraft by remember(tickerText) { mutableStateOf(tickerText) }
     var regionDraft by remember(regionLabel) { mutableStateOf(regionLabel) }
-
-    val logoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            }
-            RoyalTVBroadcastSettings.setLogoUri(context, uri.toString())
-        }
-    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -529,21 +512,6 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     )
                     Text("${logoSizePercent}/100", color = OptionsText, fontSize = 12.sp)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = { logoPicker.launch(arrayOf("image/*")) },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = OptionsGold,
-                            contentColor = OptionsBlack
-                        )
-                    ) { Text(if (logoUri == null) "اختيار شعار" else "تغيير الشعار") }
-                    if (logoUri != null) {
-                        TextButton(
-                            onClick = { RoyalTVBroadcastSettings.setLogoUri(context, null) }
-                        ) { Text("إزالة الشعار", color = OptionsText) }
-                    }
-                }
-
                 Text("اسم المنطقة أسفل الساعة", color = OptionsGold, fontSize = 13.sp)
                 OutlinedTextField(
                     value = regionDraft,
