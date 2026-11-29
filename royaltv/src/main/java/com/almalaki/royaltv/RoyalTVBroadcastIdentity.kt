@@ -1,7 +1,5 @@
 package com.almalaki.royaltv
 
-import android.graphics.BitmapFactory
-import android.net.Uri
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.core.LinearEasing
@@ -41,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
@@ -94,18 +91,8 @@ fun RoyalTVBroadcastIdentity(
     val displayedNewsText = newsText ?: managedNewsText
 
     val tickerEnabled by RoyalTVBroadcastSettings.tickerEnabled.collectAsState()
-    val customLogoUri by RoyalTVBroadcastSettings.logoUri.collectAsState()
     val logoSizePercent by RoyalTVBroadcastSettings.logoSizePercent.collectAsState()
     val regionLabel by RoyalTVBroadcastSettings.regionLabel.collectAsState()
-    val customLogo = remember(customLogoUri) {
-        customLogoUri?.let { rawUri ->
-            runCatching {
-                context.contentResolver.openInputStream(Uri.parse(rawUri))?.use {
-                    BitmapFactory.decodeStream(it)?.asImageBitmap()
-                }
-            }.getOrNull()
-        }
-    }
         
     BoxWithConstraints(
         modifier = modifier.fillMaxSize()
@@ -155,21 +142,12 @@ fun RoyalTVBroadcastIdentity(
                 modifier = Modifier.size(logoSize),
                 contentAlignment = Alignment.Center
             ) {
-                if (customLogo != null) {
-                    Image(
-                        bitmap = customLogo,
-                        contentDescription = "شعار ROYAL TV المخصص",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Fit
-                    )
-                } else {
-                    Image(
-                        painter = painterResource(R.drawable.royal_tv_logo),
-                        contentDescription = "ROYAL TV",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Fit
-                    )
-                }
+                Image(
+                    painter = painterResource(R.drawable.royal_tv_logo),
+                    contentDescription = "ROYAL TV",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit
+                )
             }
 
             /* مؤشر مباشر فوق مربع الوقت مباشرة */
