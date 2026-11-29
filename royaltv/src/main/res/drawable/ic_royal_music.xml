@@ -1,36 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="48dp"
-    android:height="48dp"
-    android:viewportWidth="48"
-    android:viewportHeight="48">
-
-    <!-- ظل ثلاثي الأبعاد -->
-    <path
-        android:fillColor="#080711"
-        android:pathData="M15,7 L39,3 L39,30 Q39,35 34,36 Q28,37 27,32 Q26,28 32,26 L32,12 L19,14 L19,34 Q19,39 14,40 Q8,41 7,36 Q6,31 12,29 L12,10 Q12,8 15,7 Z" />
-
-    <!-- ساق النغمة الذهبية -->
-    <path
-        android:fillColor="#D4AF37"
-        android:pathData="M13,7 L36,3 L36,29 Q36,34 31,35 Q25,36 24,31 Q23,27 29,25 L29,11 L17,13 L17,33 Q17,38 12,39 Q6,40 5,35 Q4,30 10,28 L10,10 Q10,8 13,7 Z" />
-
-    <!-- لمعة ذهبية -->
-    <path
-        android:fillColor="#FFE9A0"
-        android:pathData="M13,8 L34,4 L34,7 L13,11 Z" />
-
-    <!-- قاعدة النغمة البنفسجية -->
-    <path
-        android:fillColor="#8D55D9"
-        android:pathData="M10,29 Q16,27 17,32 Q18,37 12,38 Q6,39 6,34 Q6,31 10,29 Z" />
-
-    <path
-        android:fillColor="#B98BFF"
-        android:pathData="M29,26 Q35,24 36,29 Q37,34 31,35 Q25,36 25,31 Q25,28 29,26 Z" />
-
-    <!-- انعكاس ثلاثي الأبعاد -->
-    <path
-        android:fillColor="#E3C7FF"
-        android:pathData="M29,27 Q32,26 34,28 Q31,27 29,30 Z" />
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#101820" android:strokeColor="#D6B45C" android:strokeWidth="1.6" android:pathData="M8,5 L40,5 Q43,5 43,8 L43,40 Q43,43 40,43 L8,43 Q5,43 5,40 L5,8 Q5,5 8,5 Z"/>
+    <path android:fillColor="#20B9A8" android:pathData="M25,9 L37,7 L37,29 Q37,35 31,36 Q25,37 24,32 Q23,28 29,26 L32,25 L32,13 L25,14 Z"/>
+    <path android:fillColor="#D6B45C" android:pathData="M13,17 L25,15 L25,34 Q25,40 19,41 Q13,42 12,37 Q11,33 17,31 L20,30 L20,21 L13,22 Z"/>
+    <path android:fillColor="#8C4BA8" android:pathData="M16,32 Q22,30 23,35 Q24,40 18,41 Q12,42 12,37 Q12,34 16,32 Z M29,27 Q35,25 36,30 Q37,35 31,36 Q25,37 25,32 Q25,29 29,27 Z"/>
+    <path android:fillColor="#F2E9D8" android:pathData="M14,18 L23,16 L23,18 L14,20 Z"/>
 </vector>
