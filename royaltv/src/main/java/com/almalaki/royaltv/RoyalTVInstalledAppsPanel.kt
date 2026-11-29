@@ -4,6 +4,9 @@ package com.almalaki.royaltv
 import com.almalaki.royalsounds.RoyalUiSound
 import com.almalaki.royalsounds.RoyalUiSounds
 
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -170,11 +173,11 @@ fun RoyalTVInstalledAppsPanel(
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    "▶",
-                                    color = AppsGold,
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold
+                                Image(
+                                    painter = painterResource(R.drawable.ic_royal_music_play),
+                                    contentDescription = "تشغيل التطبيق",
+                                    modifier = Modifier.size(26.dp),
+                                    contentScale = ContentScale.Fit
                                 )
                             }
 
