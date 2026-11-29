@@ -505,7 +505,7 @@ Image(
                         ) {
                             
                             RoyalVideoIconButton(
-    symbol = "↻",
+    iconRes = R.drawable.ic_royal_refresh,
     onClick = { refreshLibrary() }
 )
                         }
@@ -1089,7 +1089,7 @@ private fun RoyalVideoButton(
 }
 @Composable
 private fun RoyalVideoIconButton(
-    symbol: String,
+    iconRes: Int,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
@@ -1110,11 +1110,11 @@ private fun RoyalVideoIconButton(
             }),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = symbol,
-            color = VideoGold,
-            fontSize = 26.sp,
-            fontWeight = FontWeight.Bold
+        Image(
+            painter = painterResource(iconRes),
+            contentDescription = "تحديث المكتبة",
+            modifier = Modifier.size(24.dp),
+            contentScale = ContentScale.Fit
         )
     }
 }
