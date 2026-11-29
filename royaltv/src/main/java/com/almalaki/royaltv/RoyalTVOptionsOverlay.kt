@@ -38,6 +38,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
@@ -487,6 +488,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
     val tickerText by RoyalTVTickerManager.text.collectAsState()
     val tickerEnabled by RoyalTVBroadcastSettings.tickerEnabled.collectAsState()
     val logoUri by RoyalTVBroadcastSettings.logoUri.collectAsState()
+    val logoSizePercent by RoyalTVBroadcastSettings.logoSizePercent.collectAsState()
     val regionLabel by RoyalTVBroadcastSettings.regionLabel.collectAsState()
     var tickerDraft by remember(tickerText) { mutableStateOf(tickerText) }
     var regionDraft by remember(regionLabel) { mutableStateOf(regionLabel) }
@@ -516,7 +518,17 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("الشعار", color = OptionsGold, fontSize = 13.sp)
+                Text("حجم الشعار", color = OptionsGold, fontSize = 13.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Slider(
+                        value = logoSizePercent.toFloat(),
+                        onValueChange = { RoyalTVBroadcastSettings.setLogoSizePercent(context, it.toInt().coerceIn(0, 100)) },
+                        valueRange = 0f..100f,
+                        steps = 99,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text("${logoSizePercent}/100", color = OptionsText, fontSize = 12.sp)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = { logoPicker.launch(arrayOf("image/*")) },
