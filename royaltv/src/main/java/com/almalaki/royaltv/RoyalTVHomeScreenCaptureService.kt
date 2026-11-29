@@ -140,7 +140,7 @@ class RoyalTVHomeScreenCaptureService : Service() {
         )
             .setContentTitle("ROYAL TV")
             .setContentText("جلسة التقاط الشاشة نشطة")
-            .setSmallIcon(android.R.drawable.ic_menu_view)
+            .setSmallIcon(R.drawable.ic_royal_notification_capture)
             .setOngoing(true)
             .build()
 
