@@ -1212,7 +1212,7 @@ Row(
 ) {
     // السابق: اتجاه السهمين إلى اليمين
     MusicImageButton(
-        iconRes = R.drawable.royal_music_next,
+        iconRes = R.drawable.ic_royal_music_next,
         description = "الأغنية السابقة",
         modifier = Modifier.weight(1f),
         onClick = { moveTrack(-1) }
@@ -1221,9 +1221,9 @@ Row(
     // تشغيل وإيقاف
     MusicImageButton(
         iconRes = if (isPlaying) {
-            R.drawable.royal_music_pause
+            R.drawable.ic_royal_music_pause
         } else {
-            R.drawable.royal_music_play
+            R.drawable.ic_royal_music_play
         },
         description = if (isPlaying) "إيقاف مؤقت" else "تشغيل",
         modifier = Modifier.weight(1f),
@@ -1254,7 +1254,7 @@ Row(
 
     // التالي: اتجاه السهمين إلى اليسار
     MusicImageButton(
-        iconRes = R.drawable.royal_music_previous,
+        iconRes = R.drawable.ic_royal_music_previous,
         description = "الأغنية التالية",
         modifier = Modifier.weight(1f),
         onClick = { moveTrack(1) }
@@ -1269,7 +1269,7 @@ Row(
     verticalAlignment = Alignment.CenterVertically
 ) {
     MusicImageButton(
-        iconRes = R.drawable.royal_music_shuffle,
+        iconRes = R.drawable.ic_royal_music_shuffle,
         description = "تشغيل عشوائي",
         modifier = Modifier.weight(1f),
         active = shuffleEnabled,
@@ -1279,7 +1279,7 @@ Row(
     )
 
     MusicImageButton(
-        iconRes = R.drawable.royal_music_repeat,
+        iconRes = R.drawable.ic_royal_music_repeat,
         description = "تكرار قائمة الأغاني",
         modifier = Modifier.weight(1f),
         active = repeatMode == 2,
@@ -1309,7 +1309,7 @@ Row(
     )
 
 MusicImageButton(
-    iconRes = R.drawable.royal_music_repeat_one,
+    iconRes = R.drawable.ic_royal_music_repeat_one,
     description = "تكرار الأغنية الحالية",
     modifier = Modifier.weight(1f),
     active = repeatMode == 1,
