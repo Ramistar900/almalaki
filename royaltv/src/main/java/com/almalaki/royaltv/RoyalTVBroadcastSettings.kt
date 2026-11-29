@@ -14,6 +14,7 @@ object RoyalTVBroadcastSettings {
     private const val KEY_TICKER_ENABLED = "ticker_enabled"
     private const val KEY_LOGO_URI = "logo_uri"
     private const val KEY_REGION_LABEL = "region_label"
+    private const val KEY_LOGO_SIZE_PERCENT = "logo_size_percent"
 
     private val _tickerEnabled = MutableStateFlow(true)
     val tickerEnabled: StateFlow<Boolean> = _tickerEnabled.asStateFlow()
@@ -23,6 +24,9 @@ object RoyalTVBroadcastSettings {
 
     private val _regionLabel = MutableStateFlow("دمشق")
     val regionLabel: StateFlow<String> = _regionLabel.asStateFlow()
+
+    private val _logoSizePercent = MutableStateFlow(100)
+    val logoSizePercent: StateFlow<Int> = _logoSizePercent.asStateFlow()
 
     @Volatile
     private var initialized = false
@@ -35,6 +39,7 @@ object RoyalTVBroadcastSettings {
             _tickerEnabled.value = prefs.getBoolean(KEY_TICKER_ENABLED, true)
             _logoUri.value = prefs.getString(KEY_LOGO_URI, null)
             _regionLabel.value = prefs.getString(KEY_REGION_LABEL, "دمشق") ?: "دمشق"
+            _logoSizePercent.value = prefs.getInt(KEY_LOGO_SIZE_PERCENT, 100).coerceIn(0, 100)
             initialized = true
         }
     }
@@ -56,6 +61,14 @@ object RoyalTVBroadcastSettings {
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit().putString(KEY_LOGO_URI, uri).apply()
         _logoUri.value = uri
+    }
+
+    fun setLogoSizePercent(context: Context, value: Int) {
+        initialize(context)
+        val cleanValue = value.coerceIn(0, 100)
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putInt(KEY_LOGO_SIZE_PERCENT, cleanValue).apply()
+        _logoSizePercent.value = cleanValue
     }
 
     fun setRegionLabel(context: Context, value: String) {
