@@ -47,8 +47,7 @@ object RoyalTVTickerManager {
     }
 
     fun setText(context: Context, value: String) {
-        val cleanText = value.trim()
-        if (cleanText.isBlank()) return
+        val cleanText = value.trim().take(240)
 
         initialize(context)
 
