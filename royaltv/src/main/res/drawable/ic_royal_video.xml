@@ -1,46 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="48dp"
-    android:height="48dp"
-    android:viewportWidth="48"
-    android:viewportHeight="48">
-
-    <!-- الظل الخارجي -->
-    <path
-        android:fillColor="#070C16"
-        android:pathData="M8,9 L30,9 Q34,9 34,13 L34,35 Q34,39 30,39 L8,39 Q4,39 4,35 L4,13 Q4,9 8,9 Z" />
-
-    <!-- إطار أزرق ثلاثي الأبعاد -->
-    <path
-        android:fillColor="#174D91"
-        android:pathData="M8,5 L30,5 Q34,5 34,9 L34,31 Q34,35 30,35 L8,35 Q4,35 4,31 L4,9 Q4,5 8,5 Z" />
-
-    <!-- سطح الشاشة -->
-    <path
-        android:fillColor="#142B49"
-        android:pathData="M9,10 L29,10 L29,30 L9,30 Z" />
-
-    <!-- جبل زمردي -->
-    <path
-        android:fillColor="#168B70"
-        android:pathData="M9,27 L16,18 L21,24 L25,19 L29,25 L29,30 L9,30 Z" />
-
-    <!-- شمس ذهبية -->
-    <path
-        android:fillColor="#FFD56A"
-        android:pathData="M22,13 A3,3 0,1 0,22 19 A3,3 0,1 0,22 13 Z" />
-
-    <!-- لمعة الإطار -->
-    <path
-        android:fillColor="#75BBFF"
-        android:pathData="M8,7 L28,7 L28,9 L8,9 Z" />
-
-    <!-- عدسة جانبية -->
-    <path
-        android:fillColor="#D4AF37"
-        android:pathData="M36,14 L44,9 L44,31 L36,26 Z" />
-
-    <path
-        android:fillColor="#FFE49A"
-        android:pathData="M38,14 L42,12 L42,15 L38,17 Z" />
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#101820" android:strokeColor="#D6B45C" android:strokeWidth="1.7" android:pathData="M8,6 L34,6 Q38,6 38,10 L38,34 Q38,38 34,38 L8,38 Q4,38 4,34 L4,10 Q4,6 8,6 Z"/>
+    <path android:fillColor="#123B43" android:pathData="M9,11 L33,11 L33,33 L9,33 Z"/>
+    <path android:fillColor="#15966B" android:pathData="M9,29 L17,20 L22,25 L27,18 L33,26 L33,33 L9,33 Z"/>
+    <path android:fillColor="#D6B45C" android:pathData="M25,14 A3.5,3.5 0,1 0,32 14 A3.5,3.5 0,1 0,25 14"/>
+    <path android:fillColor="#20B9A8" android:pathData="M38,15 L45,11 L45,33 L38,29 Z"/>
+    <path android:fillColor="#F2E9D8" android:pathData="M8,8 L33,8 L33,10 L8,10 Z"/>
+    <path android:fillColor="#8C4BA8" android:pathData="M12,41 L30,41 L30,44 L12,44 Z"/>
 </vector>
