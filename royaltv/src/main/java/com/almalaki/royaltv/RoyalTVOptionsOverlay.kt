@@ -1,6 +1,8 @@
 package com.almalaki.royaltv
 
 import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -29,7 +31,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -87,7 +96,7 @@ description = "إعدادات إعادة الاتصال عند الانقطاع"
 RoyalOption(
 icon = "🎛️",
 title = "إعدادات القناة",
-description = "خيارات العرض والتحكم بالقناة"
+description = "تغيير شعار البث والوقت والمنطقة ونص الشريط الإخباري"
 ),
 RoyalOption(
 icon = "💾",
@@ -116,6 +125,11 @@ var menuOpen by remember {
 mutableStateOf(false)
 }
 val context = LocalContext.current
+LaunchedEffect(context) {
+    RoyalTVBroadcastSettings.initialize(context)
+    RoyalTVTickerManager.initialize(context)
+}
+var showBroadcastSettings by remember { mutableStateOf(false) }
 
 var selectedOption by remember {
     mutableStateOf<RoyalOption?>(null)
@@ -277,6 +291,9 @@ Box(
 ) {
     menuOpen = false
     onRequestHomeScreenBroadcast()
+} else if (option.title == "إعدادات القناة") {
+    menuOpen = false
+    showBroadcastSettings = true
 } else if (option.title == "مشاركة التطبيق") {
     menuOpen = false
 
@@ -450,8 +467,117 @@ Box(
             fontSize = 12.sp
         )
     }
+
+    if (showBroadcastSettings) {
+        RoyalTVBroadcastIdentitySettingsDialog(
+            onDismiss = { showBroadcastSettings = false }
+        )
+    }
 }
 
+}
+
+@Composable
+private fun RoyalTVBroadcastIdentitySettingsDialog(
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val tickerText by RoyalTVTickerManager.text.collectAsState()
+    val tickerEnabled by RoyalTVBroadcastSettings.tickerEnabled.collectAsState()
+    val logoUri by RoyalTVBroadcastSettings.logoUri.collectAsState()
+    val regionLabel by RoyalTVBroadcastSettings.regionLabel.collectAsState()
+    var tickerDraft by remember(tickerText) { mutableStateOf(tickerText) }
+    var regionDraft by remember(regionLabel) { mutableStateOf(regionLabel) }
+
+    val logoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            RoyalTVBroadcastSettings.setLogoUri(context, uri.toString())
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = OptionsBlack,
+        title = { Text("تخصيص هوية البث", color = OptionsGold) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("الشعار", color = OptionsGold, fontSize = 13.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { logoPicker.launch(arrayOf("image/*")) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = OptionsGold,
+                            contentColor = OptionsBlack
+                        )
+                    ) { Text(if (logoUri == null) "اختيار شعار" else "تغيير الشعار") }
+                    if (logoUri != null) {
+                        TextButton(
+                            onClick = { RoyalTVBroadcastSettings.setLogoUri(context, null) }
+                        ) { Text("إزالة الشعار", color = OptionsText) }
+                    }
+                }
+
+                Text("اسم المنطقة أسفل الساعة", color = OptionsGold, fontSize = 13.sp)
+                OutlinedTextField(
+                    value = regionDraft,
+                    onValueChange = { regionDraft = it.take(32) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("مثال: دمشق") }
+                )
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("الشريط الإخباري", color = OptionsGold, modifier = Modifier.weight(1f))
+                    TextButton(
+                        onClick = {
+                            RoyalTVBroadcastSettings.setTickerEnabled(context, !tickerEnabled)
+                        }
+                    ) {
+                        Text(if (tickerEnabled) "إيقاف" else "تشغيل", color = OptionsText)
+                    }
+                }
+                OutlinedTextField(
+                    value = tickerDraft,
+                    onValueChange = { tickerDraft = it.take(240) },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2,
+                    maxLines = 4,
+                    label = { Text("اكتب نص الشريط كما تريد") }
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    RoyalTVBroadcastSettings.setRegionLabel(context, regionDraft)
+                    RoyalTVTickerManager.setText(context, tickerDraft)
+                    onDismiss()
+                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = OptionsGold,
+                    contentColor = OptionsBlack
+                )
+            ) { Text("حفظ التغييرات") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("إلغاء", color = OptionsText)
+            }
+        }
+    )
 }
 
 private fun Modifier.heightOneDp(): Modifier {

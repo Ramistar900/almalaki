@@ -39,16 +39,14 @@ object RoyalTVTickerManager {
             _text.value = prefs.getString(
                 KEY_TEXT,
                 DEFAULT_TEXT
-            )?.takeIf { it.isNotBlank() }
-                ?: DEFAULT_TEXT
+            ) ?: DEFAULT_TEXT
 
             initialized = true
         }
     }
 
     fun setText(context: Context, value: String) {
-        val cleanText = value.trim()
-        if (cleanText.isBlank()) return
+        val cleanText = value.trim().take(240)
 
         initialize(context)
 
