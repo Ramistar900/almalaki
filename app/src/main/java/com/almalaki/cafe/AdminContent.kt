@@ -62,8 +62,12 @@ fun AdminContent(
 
 if (section == AdminSection.ROYAL_TV) {
     RoyalTVScreen(
-        modifier = Modifier.fillMaxSize()
-    )
+            modifier = Modifier.fillMaxSize(),
+            showLogo = false,
+            showTicker = false,
+            showClock = false,
+            showLive = false
+        )
     return
 }
 if (section == AdminSection.ROYAL_TV_CONTROL) {
@@ -313,7 +317,11 @@ AdminSection.INTERFACE_SETTINGS -> {
             AdminSection.ROYAL_TV -> {
     item {
         RoyalTVScreen(
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            showLogo = false,
+            showTicker = false,
+            showClock = false,
+            showLive = false
         )
     }
 }
