@@ -469,8 +469,12 @@ fun openSection(target: AdminSection) {
 }
 if (section == AdminSection.ROYAL_TV) {
     RoyalTVScreen(
-        modifier = Modifier.fillMaxSize()
-    )
+            modifier = Modifier.fillMaxSize(),
+            showLogo = false,
+            showTicker = false,
+            showClock = false,
+            showLive = false
+        )
     return
 }
 
