@@ -1557,6 +1557,13 @@ selectedSource == "الفيديو" -> {
             }
         }
 
+        RoyalTVBroadcastIdentity(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(60.dp)
+        )
+
         RoyalTVNotificationOverlay(Modifier.fillMaxSize())
 
         
@@ -1576,7 +1583,7 @@ selectedSource == "الفيديو" -> {
                         start = 16.dp,
                         end = 16.dp,
                         top = 16.dp,
-                        bottom = 16.dp
+                        bottom = 108.dp
                     )
                     .clip(RoundedCornerShape(14.dp))
                     // خلفية الزر شفافة حسب الطلب.
