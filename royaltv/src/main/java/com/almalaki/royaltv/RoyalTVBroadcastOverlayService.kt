@@ -50,6 +50,7 @@ class RoyalTVBroadcastOverlayService : Service() {
     private var tickerView: TextView? = null
     private var tickerContainer: LinearLayout? = null
     private var timeView: TextView? = null
+    private var regionView: TextView? = null
     private var liveDot: View? = null
     private var logoView: ImageView? = null
 
@@ -76,6 +77,7 @@ class RoyalTVBroadcastOverlayService : Service() {
     private val refreshRunnable = object : Runnable {
         override fun run() {
             timeView?.text = damascusTime.format(Date())
+            regionView?.text = RoyalTVBroadcastSettings.regionLabel.value
 
             logoView?.let { logo ->
                 val percent = RoyalTVBroadcastSettings.logoSizePercent.value.coerceIn(0, 100)
@@ -226,7 +228,7 @@ class RoyalTVBroadcastOverlayService : Service() {
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = "ROYAL TV"
             val percent = RoyalTVBroadcastSettings.logoSizePercent.value.coerceIn(0, 100)
-            val sizePx = if (percent == 0) 0 else dp((72f * percent / 100f).toInt().coerceAtLeast(1))
+            val sizePx = if (percent == 0) 0 else dp((72f * percent / 50f).toInt().coerceAtLeast(1))
             visibility = if (percent == 0) View.GONE else View.VISIBLE
             layoutParams = LinearLayout.LayoutParams(sizePx, sizePx)
         }
@@ -305,19 +307,44 @@ class RoyalTVBroadcastOverlayService : Service() {
         )
 
         // الساعة داخل مستطيل شفاف بإطار ذهبي.
+        val clockBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = timeBackground()
+            setPadding(dp(10), dp(2), dp(10), dp(2))
+        }
+
         timeView = makeText(
             "--:--",
             17f,
             GOLD,
             true
-        ).apply {
-            background = timeBackground()
-            setPadding(dp(10), 0, dp(10), 0)
-            gravity = Gravity.CENTER
-        }
+        )
+        clockBox.addView(
+            timeView,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                0,
+                1f
+            )
+        )
+
+        regionView = makeText(
+            RoyalTVBroadcastSettings.regionLabel.value,
+            9f,
+            0xFFF9F295.toInt(),
+            false
+        )
+        clockBox.addView(
+            regionView,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
 
         mainRow.addView(
-            timeView,
+            clockBox,
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 dp(42)
@@ -481,6 +508,7 @@ class RoyalTVBroadcastOverlayService : Service() {
         tickerView = null
         tickerContainer = null
         timeView = null
+        regionView = null
         liveDot = null
         logoView = null
 
