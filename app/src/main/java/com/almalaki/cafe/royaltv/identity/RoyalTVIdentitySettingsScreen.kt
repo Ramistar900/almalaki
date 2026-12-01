@@ -156,7 +156,7 @@ fun resetRoyalTVTickerSizePercent(
 fun RoyalTVIdentitySettingsScreen(
     modifier: Modifier = Modifier,
     context: Context,
-    onBack: () -> Unit = {}
+    onBack: (() -> Unit)? = null
 ) {
     val prefs = identityPrefs(context)
     val scope = rememberCoroutineScope()
@@ -369,18 +369,20 @@ fun RoyalTVIdentitySettingsScreen(
             verticalArrangement =
                 Arrangement.spacedBy(14.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Button(
-                    onClick = onBack,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = RoyalPanel,
-                        contentColor = RoyalGoldLight
-                    )
+            onBack?.let { onBackAction ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("← رجوع")
+                    Button(
+                        onClick = onBackAction,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = RoyalPanel,
+                            contentColor = RoyalGoldLight
+                        )
+                    ) {
+                        Text("← رجوع")
+                    }
                 }
             }
 
