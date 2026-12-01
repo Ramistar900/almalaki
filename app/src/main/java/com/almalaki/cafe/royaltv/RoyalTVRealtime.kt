@@ -115,9 +115,8 @@ object RoyalTVRealtime {
                             payload ->
 
                             val typeName =
-                                payload["type"]
-                                    ?.toString()
-                                    ?.trim('"')
+                                (payload["type"] as? JsonPrimitive)
+                                    ?.content
                                     ?: return@collect
 
                             val commandType =
@@ -134,9 +133,8 @@ object RoyalTVRealtime {
                                 }
 
                             val commandPayload =
-                                payload["payload"]
-                                    ?.toString()
-                                    ?.trim('"')
+                                (payload["payload"] as? JsonPrimitive)
+                                    ?.content
                                     ?: ""
 
                             val createdAt =
