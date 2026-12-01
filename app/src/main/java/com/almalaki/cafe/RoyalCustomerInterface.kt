@@ -137,6 +137,7 @@ onSearchQueryChange: (String) -> Unit = {},
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val bottomBannerHeight = when {
         adaptiveProfile.isTelevision -> 136.dp
+        adaptiveProfile.isLandscape -> 84.dp
         screenWidthDp < 360 -> 92.dp
         adaptiveProfile.windowWidthDp >= 840.dp -> 120.dp
         screenWidthDp >= 600 -> 112.dp
@@ -857,18 +858,25 @@ fun RoyalTopBar(
     brandingRevision: Int = 0
 ) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val adaptiveProfile = LocalRoyalAdaptiveProfile.current
     val topBarHeight = when {
+        adaptiveProfile.isLandscape -> 92.dp
         screenWidthDp < 360 -> 96.dp
         screenWidthDp >= 840 -> 118.dp
         screenWidthDp >= 600 -> 112.dp
         else -> 106.dp
     }
     val topBannerHeight = when {
+        adaptiveProfile.isLandscape -> 54.dp
         screenWidthDp < 360 -> 60.dp
         screenWidthDp >= 600 -> 74.dp
         else -> 68.dp
     }
-    val searchHeight = if (screenWidthDp < 360) 32.dp else 35.dp
+    val searchHeight = when {
+        adaptiveProfile.isLandscape -> 30.dp
+        screenWidthDp < 360 -> 32.dp
+        else -> 35.dp
+    }
     var isFocused by remember {
         mutableStateOf(false)
     }
@@ -1000,6 +1008,7 @@ private fun RoyalTitleFrame(
     isDarkMode: Boolean
 ) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val adaptiveProfile = LocalRoyalAdaptiveProfile.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -1007,8 +1016,11 @@ private fun RoyalTitleFrame(
                 horizontal = if (screenWidthDp < 360) 10.dp else 16.dp,
                 vertical = 3.dp
             )
-            // زيادة ارتفاع بنر اسم القائمة حتى تبقى النصوص داخله بوضوح.
-            .aspectRatio(2.6f),
+            // Keep the title banner compact in landscape so the product grid retains height.
+            .then(
+                if (adaptiveProfile.isLandscape) Modifier.height(116.dp)
+                else Modifier.aspectRatio(2.6f)
+            ),
         contentAlignment = Alignment.Center
     ) {
         Image(
