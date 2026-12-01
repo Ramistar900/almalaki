@@ -79,6 +79,7 @@ class RoyalTVBroadcastOverlayService : Service() {
      */
     private val refreshRunnable = object : Runnable {
         override fun run() {
+            (overlayView as? RoyalTVBroadcastIdentityView)?.refresh(RoyalTVTickerManager.getText())
             timeView?.text = damascusTime.format(Date())
             dateView?.text = SimpleDateFormat("EEEE d/M/yyyy", Locale("ar")).apply {
                 timeZone = TimeZone.getTimeZone("Asia/Damascus")
