@@ -23,20 +23,35 @@ The migration filename prefix is the Supabase migration version. Keep it identic
 
 - `supabase/functions/owner-activation/index.ts` — issues one-time owner activation codes, lists and pauses/revokes them for dashboard administrators, and redeems an active code only after the new owner's email is confirmed. The full code is returned once; only its SHA-256 hash is stored.
 
-## Applied historical migrations whose original SQL is not present here
+## Recovered applied migration sources and remaining gaps
 
-The live Almalaki Supabase project reports these migrations as already applied, but their original SQL source files were not present in this repository during the isolation audit:
+Two applied migration sources were recovered from historical commits on the
+`royal-link-phase2-tenant-columns` branch. The source commit messages and
+filenames align with the applied Supabase migration versions. These files are
+included here as historical source recovery only; they have **not** been
+replayed or verified against the current live catalog.
+
+| Applied version | Migration | Historical source commit |
+|---|---|---|
+| 20261029021146 | royal_link_atomic_checkout | `a596b6073195ef644119b4cff93f2538f39e7eac` |
+| 20261029021342 | royal_link_legacy_write_guard | `e6f460c83d504602865e8e3ee258a934425e0fbd` |
+
+Do not replay these files. Before enabling a reproducible local migration replay,
+compare their function definitions, triggers, grants, indexes, and constraints
+with the live catalog and recover the six remaining original sources below.
+
+These six applied migration sources remain unavailable in the current repository:
 
 - 20261028023548 — royal_link_phase2_tenant_columns
 - 20261028024710 — royal_link_phase2_tenant_policies
 - 20261028030546 — revoke_public_truncate_privileges
-- 20261029021146 — royal_link_atomic_checkout
-- 20261029021342 — royal_link_legacy_write_guard
 - 20261029033908 — revoke_anon_orders_select
 - 20261105015756 — create_tenant_scoped_restaurant_reservations
 - 20261105015922 — restrict_reservation_sequence_access
 
-Do not create empty or guessed replacement files for these eight versions. Recover the original SQL from the deployment source or a backup, then review it against the live schema before committing it.
+Do not create guessed replacements for the six remaining versions. Recover their
+original SQL from deployment records or backups, or reconstruct a reviewed
+baseline from the live schema without pretending it is the original source.
 
 ## Repository migrations not yet reported as applied
 
