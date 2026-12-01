@@ -31,6 +31,16 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
     private val ticker = makeText("", 12f, 0xFFF9F295.toInt(), true)
     private val tickerBox = LinearLayout(context)
 
+    private val clockHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val clockTick = object : Runnable {
+        override fun run() {
+            if (isAttachedToWindow) {
+                refresh()
+                clockHandler.postDelayed(this, 1_000L)
+            }
+        }
+    }
+
     init {
         orientation = VERTICAL
         gravity = Gravity.BOTTOM
@@ -48,8 +58,6 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
         liveDot.background = dot
         liveRow.addView(liveDot, LayoutParams(dp(7), dp(7)).apply { marginEnd = dp(5) })
         liveRow.addView(liveText, LayoutParams(LayoutParams.WRAP_CONTENT, dp(20)))
-        addView(liveRow, LayoutParams(LayoutParams.MATCH_PARENT, dp(22)))
-
         val main = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -94,6 +102,17 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
         main.addView(right, LayoutParams(0, dp(48), 1f))
         addView(main, LayoutParams(LayoutParams.MATCH_PARENT, dp(50)))
         refresh()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        clockHandler.removeCallbacks(clockTick)
+        clockHandler.post(clockTick)
+    }
+
+    override fun onDetachedFromWindow() {
+        clockHandler.removeCallbacks(clockTick)
+        super.onDetachedFromWindow()
     }
 
     private fun makeText(value: String, size: Float, color: Int, bold: Boolean = false) =
