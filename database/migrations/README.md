@@ -47,7 +47,8 @@ migration statements and matched exactly. All 23 versions in the live migration
 history now have corresponding SQL files in `database/migrations`.
 
 The file `database/migrations/live_ledger_sha256.json` records the SHA-256
-checksums of the exact applied statements, and CI verifies every corresponding
+checksums of the exact applied statements (UTF-8, statement strings joined by two
+line feeds, without an extra trailing newline), and CI verifies every corresponding
 migration file with `database/tests/verify_migration_ledger_sources.py`.
 
 This was source recovery only. No migration was replayed, and no schema or data
