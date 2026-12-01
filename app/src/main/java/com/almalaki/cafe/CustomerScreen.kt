@@ -647,7 +647,7 @@ LaunchedEffect(syncedCustomerUserId) {
                     Modifier.weight(1f)
                 ) {
                     // ارتفاع تقريبي مطابق لبنر الاسم، لتبقى التصنيفات تحته.
-                    val titleBannerHeight = (maxWidth / 2.6f) + 6.dp
+                    val titleBannerHeight = if (adaptiveProfile.isLandscape) 122.dp else (maxWidth / 2.6f) + 6.dp
                     val columns = adaptiveProfile.customerProductColumns(maxWidth)
                     // احسب أبعاد كبسولات التصنيفات ضمن نطاق BoxWithConstraints.
                     val compactCategories = maxWidth < 480.dp
