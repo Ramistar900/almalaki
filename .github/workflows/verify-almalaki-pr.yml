@@ -28,6 +28,7 @@ on:
       - 'royal-ui-sounds/**'
       - 'royal-adaptive-ui/**'
       - 'database/**'
+      - 'supabase/**'
       - 'gradle/**'
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
