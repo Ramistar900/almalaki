@@ -486,6 +486,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
     val identityEnabled by RoyalTVBroadcastSettings.identityEnabled.collectAsState()
     val logoEnabled by RoyalTVBroadcastSettings.logoEnabled.collectAsState()
     val clockEnabled by RoyalTVBroadcastSettings.clockEnabled.collectAsState()
+    val dateEnabled by RoyalTVBroadcastSettings.dateEnabled.collectAsState()
     val liveEnabled by RoyalTVBroadcastSettings.liveEnabled.collectAsState()
     val tickerEnabled by RoyalTVBroadcastSettings.tickerEnabled.collectAsState()
     val liveText by RoyalTVBroadcastSettings.liveText.collectAsState()
@@ -568,6 +569,9 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
 
                 settingToggle("إظهار الساعة", clockEnabled) {
                     RoyalTVBroadcastSettings.setClockEnabled(context, it)
+                }
+                settingToggle("إظهار التاريخ", dateEnabled) {
+                    RoyalTVBroadcastSettings.setDateEnabled(context, it)
                 }
                 OutlinedTextField(
                     value = regionDraft,
