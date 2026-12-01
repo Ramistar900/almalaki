@@ -69,7 +69,7 @@ The explicit owner-scope migration `20261105080000` is also not listed as applie
 
 `database/tests/tenant_isolation_and_checkout.sql` is an integration fixture, not a standalone PostgreSQL script. It depends on Supabase Auth objects, Storage objects and policies, private helper functions, and the applied tenant/checkout migration history. A bare `postgres:16` service does not provide those Supabase schemas or policies.
 
-The repository currently has no `supabase/config.toml` local-stack configuration, and the eight applied historical migration sources above are missing. Do not claim the full integration suite passed by running it against a bare PostgreSQL container or production. First recover the original migration sources and prepare a reproducible isolated Supabase test stack. Storage upload/update/delete behavior must be tested through the Storage API; direct writes to `storage.objects` do not simulate real Storage API operations.
+The repository currently has no `supabase/config.toml` local-stack configuration, and the six remaining applied historical migration source files are missing. Do not claim the full integration suite passed by running it against a bare PostgreSQL container or production. First recover the original migration sources and prepare a reproducible isolated Supabase test stack. Storage upload/update/delete behavior must be tested through the Storage API; direct writes to `storage.objects` do not simulate real Storage API operations.
 
 ## Safe workflow
 
@@ -81,7 +81,7 @@ The repository currently has no `supabase/config.toml` local-stack configuration
 6. Verify RLS, grants, constraints, policies, and rollback behavior.
 7. Commit the exact applied SQL to `main`; never publish a second filename/version for an already-applied migration.
 
-A live database with all migrations applied is not automatically reproducible from GitHub until the eight historical source files above are recovered.
+A live database with all migrations applied is not automatically reproducible from GitHub until the six remaining historical source files above are recovered.
 
 ## Current tenant domains
 
