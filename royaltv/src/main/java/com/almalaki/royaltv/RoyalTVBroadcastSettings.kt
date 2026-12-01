@@ -201,4 +201,57 @@ object RoyalTVBroadcastSettings {
             .edit().putString(KEY_REGION_LABEL, cleanValue).apply()
         _regionLabel.value = cleanValue
     }
+
+    fun setIdentityEnabled(context: Context, enabled: Boolean) {
+        initialize(context)
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_IDENTITY_ENABLED, enabled).apply()
+        _identityEnabled.value = enabled
+    }
+
+    fun setLogoEnabled(context: Context, enabled: Boolean) {
+        initialize(context)
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_LOGO_ENABLED, enabled).apply()
+        _logoEnabled.value = enabled
+    }
+
+    fun setClockEnabled(context: Context, enabled: Boolean) {
+        initialize(context)
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_CLOCK_ENABLED, enabled).apply()
+        _clockEnabled.value = enabled
+    }
+
+    fun setLiveEnabled(context: Context, enabled: Boolean) {
+        initialize(context)
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_LIVE_ENABLED, enabled).apply()
+        _liveEnabled.value = enabled
+    }
+
+    fun setLiveText(context: Context, value: String) {
+        initialize(context)
+        val cleanValue = value.trim().take(32)
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putString(KEY_LIVE_TEXT, cleanValue).apply()
+        _liveText.value = cleanValue
+    }
+
+    fun setLogoSizePercent(context: Context, value: Int) {
+        initialize(context)
+        val safeValue = value.coerceIn(60, 160)
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putInt(KEY_LOGO_SIZE_PERCENT, safeValue).apply()
+        _logoSizePercent.value = safeValue
+    }
+
+    fun setTickerSizePercent(context: Context, value: Int) {
+        initialize(context)
+        val safeValue = value.coerceIn(60, 160)
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putInt(KEY_TICKER_SIZE_PERCENT, safeValue).apply()
+        _tickerSizePercent.value = safeValue
+    }
+
 }
