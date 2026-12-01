@@ -12,6 +12,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -139,12 +140,10 @@ object RoyalTVRealtime {
                                     ?: ""
 
                             val createdAt =
-                                payload["createdAt"]
-                                    ?.toString()
-                                    ?.trim('"')
+                                (payload["createdAt"] as? JsonPrimitive)
+                                    ?.content
                                     ?.toLongOrNull()
-                                    ?: System
-                                        .currentTimeMillis()
+                                    ?: System.currentTimeMillis()
 
                             onCommand(
                                 RoyalTVCommand(
