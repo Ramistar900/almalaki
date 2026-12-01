@@ -318,7 +318,8 @@ class RoyalTVBroadcastOverlayService : Service() {
         // مؤشر مباشر أعلى الهوية.
         val liveRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            gravity = Gravity.LEFT or Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
             setBackgroundColor(Color.TRANSPARENT)
             setPadding(0, 0, dp(2), dp(2))
         }
@@ -366,6 +367,7 @@ class RoyalTVBroadcastOverlayService : Service() {
         val mainRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
             setBackgroundColor(Color.TRANSPARENT)
         }
 
