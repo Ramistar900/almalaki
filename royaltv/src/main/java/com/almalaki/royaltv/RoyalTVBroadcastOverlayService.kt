@@ -244,12 +244,13 @@ class RoyalTVBroadcastOverlayService : Service() {
         }
 
         // مؤشر مباشر أعلى الهوية.
-        liveRow = LinearLayout(this).apply {
+        val liveContainer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
             setBackgroundColor(Color.TRANSPARENT)
             setPadding(0, 0, dp(2), dp(2))
         }
+        liveRow = liveContainer
 
         liveDot = View(this).apply {
             background = GradientDrawable().apply {
@@ -263,9 +264,9 @@ class RoyalTVBroadcastOverlayService : Service() {
                 }
         }
 
-        liveRow.addView(liveDot)
+        liveContainer.addView(liveDot)
 
-        liveRow.addView(
+        liveContainer.addView(
             makeText(
                 RoyalTVBroadcastSettings.getLiveText(applicationContext),
                 12f,
@@ -279,7 +280,7 @@ class RoyalTVBroadcastOverlayService : Service() {
         )
 
         root.addView(
-            liveRow,
+            liveContainer,
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 dp(22)
