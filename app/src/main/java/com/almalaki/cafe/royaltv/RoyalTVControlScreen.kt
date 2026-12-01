@@ -53,6 +53,7 @@ import com.almalaki.cafe.changeRoyalTVOffsetYPercent
 import com.almalaki.cafe.changeRoyalTVSizePercent
 import com.almalaki.cafe.loadRoyalTVLayoutSettings
 import com.almalaki.cafe.RoyalTVScreen
+import com.almalaki.cafe.royaltv.identity.RoyalTVIdentitySettingsScreen
 import com.almalaki.cafe.RoyalRemoteDiagnosticsScreen
 import com.almalaki.cafe.resetRoyalTVLayoutSettings
 import com.almalaki.cafe.saveRoyalTVLayoutSettings
@@ -80,6 +81,10 @@ var identityOpen by remember {
     mutableStateOf(false)
 }
 
+var floatingIdentityOpen by remember {
+    mutableStateOf(false)
+}
+
 var diagnosticsOpen by remember {
     mutableStateOf(false)
 }
@@ -104,6 +109,17 @@ if (identityOpen) {
         }
     )
 
+    return
+}
+
+if (floatingIdentityOpen) {
+    RoyalTVIdentitySettingsScreen(
+        modifier = modifier,
+        context = context,
+        onBack = {
+            floatingIdentityOpen = false
+        }
+    )
     return
 }
 
@@ -200,7 +216,13 @@ RoyalTVIconKey.DISPLAY,
     RoyalTVControlItem(
         RoyalTVIconKey.IDENTITY,
         "هوية ROYAL TV",
-        "الشعار والساعة وشريط الأخبار ومؤشر البث"
+        "تحرير تخطيط الهوية داخل شاشة ROYAL TV"
+    ),
+
+    RoyalTVControlItem(
+        RoyalTVIconKey.IDENTITY,
+        "الهوية العائمة",
+        "التحكم بظهورها فوق الفيديو والصور والموسيقى وبث الملكي ويوتيوب والتطبيقات"
     ),
 
     RoyalTVControlItem(
@@ -288,6 +310,10 @@ onClick = {
 
         if (item.title == "هوية ROYAL TV") {
             identityOpen = true
+        }
+
+        if (item.title == "الهوية العائمة") {
+            floatingIdentityOpen = true
         }
 
         if (item.title == "تشخيص الريموت") {
