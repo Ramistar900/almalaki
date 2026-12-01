@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -197,11 +198,10 @@ fun RoyalTVBroadcastIdentity(
             }
 
             if (clockEnabled) {
-                if (clockEnabled) {
-                        val clockBoxWidth = (maxOf(76f, minOf(136f, regionLabel.length * 6.2f + 18f)) * scale).dp
-                        Column(
-                            modifier = Modifier
-                                .widthIn(min = (76f * scale).dp, max = (136f * scale).dp)
+                val clockBoxWidth = (maxOf(76f, minOf(136f, regionLabel.length * 6.2f + 18f)) * scale).dp
+                Column(
+                    modifier = Modifier
+                        .widthIn(min = (76f * scale).dp, max = (136f * scale).dp)
                                 .width(clockBoxWidth)
                                 .height((39f * scale).dp)
                                 .border(
@@ -210,39 +210,37 @@ fun RoyalTVBroadcastIdentity(
                                     shape = RoundedCornerShape((8f * scale).dp)
                                 )
                                 .padding(horizontal = (4f * scale).dp, vertical = (1f * scale).dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = timeText,
-                                color = BroadcastTimeColor,
-                                fontSize = timeTextSize,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                            if (dateEnabled) {
-                                Text(
-                                    text = dateText,
-                                    color = BroadcastCream,
-                                    fontSize = (8f * scale).sp,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
-                            if (regionLabel.isNotBlank()) {
-                                Text(
-                                    text = regionLabel,
-                                    color = BroadcastCream,
-                                    fontSize = (9f * scale).sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Visible,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = timeText,
+                        color = BroadcastTimeColor,
+                        fontSize = timeTextSize,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    if (dateEnabled) {
+                        Text(
+                            text = dateText,
+                            color = BroadcastCream,
+                            fontSize = (8f * scale).sp,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                    if (regionLabel.isNotBlank()) {
+                        Text(
+                            text = regionLabel,
+                            color = BroadcastCream,
+                            fontSize = (9f * scale).sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Visible,
+                            textAlign = TextAlign.Center
+                        )
                     }
                 }
             }
