@@ -155,6 +155,10 @@ fun RoyalTVBroadcastIdentity(
             }.format(now)
         }
 
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalLayoutDirection provides
+                androidx.compose.ui.unit.LayoutDirection.Rtl
+        ) {
         Row(
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -192,20 +196,8 @@ fun RoyalTVBroadcastIdentity(
                 }
             }
 
-            if (clockEnabled || liveEnabled) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy((2f * scale).dp)
-                ) {
-                    if (liveEnabled) {
-                        RoyalTVLiveIndicator(
-                            scale = scale,
-                            textSize = liveTextSize,
-                            text = liveText
-                        )
-                    }
-
-                    if (clockEnabled) {
+            if (clockEnabled) {
+                if (clockEnabled) {
                         val clockBoxWidth = (maxOf(76f, minOf(136f, regionLabel.length * 6.2f + 18f)) * scale).dp
                         Column(
                             modifier = Modifier
@@ -256,15 +248,36 @@ fun RoyalTVBroadcastIdentity(
             }
 
             /* الشريط الإخباري المتحرك */
-            if (tickerEnabled) {
-                RoyalTVOriginalStyleTicker(
-                    text = displayedNewsText,
-                    scale = scale,
-                    height = tickerHeight,
-                    textSize = tickerTextSize,
-                    modifier = Modifier.weight(1f)
-                )
+            if (tickerEnabled || liveEnabled) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy((2f * scale).dp)
+                ) {
+                    if (liveEnabled) {
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            RoyalTVLiveIndicator(
+                                scale = scale,
+                                textSize = liveTextSize,
+                                text = liveText
+                            )
+                        }
+                    }
+                    if (tickerEnabled) {
+                        RoyalTVOriginalStyleTicker(
+                            text = displayedNewsText,
+                            scale = scale,
+                            height = tickerHeight,
+                            textSize = tickerTextSize,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
             }
+        }
         }
     }
 }
