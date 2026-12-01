@@ -17,6 +17,12 @@ object RoyalTVBroadcastSettingsReceiver {
         return runCatching {
             val settings = JSONObject(jsonText)
             RoyalTVBroadcastSettings.applyRemoteSettings(context, settings)
+            if (settings.has("ticker_text")) {
+                RoyalTVTickerManager.setText(
+                    context,
+                    settings.optString("ticker_text", "")
+                )
+            }
             true
         }.getOrDefault(false)
     }
