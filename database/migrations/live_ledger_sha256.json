@@ -2,122 +2,122 @@
   "source": "supabase_migrations.schema_migrations (read-only extraction)",
   "extracted_on": "2026-12-01",
   "hash_algorithm": "SHA-256",
-  "canonicalization": "UTF-8 bytes of statements joined with two LF characters and one final LF",
+  "canonicalization": "UTF-8 bytes of the statements array joined with two LF characters; no additional newline is appended",
   "migrations": [
     {
       "version": "20261028022645",
       "name": "royal_link_phase1",
-      "sha256": "d1a2a5ceb4a383f00d5a5d7c0ced84d57037d7161b0cd7ebd5eab316c3d294e6"
+      "sha256": "b9ad219e4d39f00d332352069d861f43c7f58d3d33c6de81d308581ec2501050"
     },
     {
       "version": "20261028023548",
       "name": "royal_link_phase2_tenant_columns",
-      "sha256": "985644f7c878118be163acdf188847fe9c77d84e7d998f8141d29d773d4172e2"
+      "sha256": "a34c3dd36d9f59bb1b7c5075cd5e52bf8c260383beda4741b10b387535ad5740"
     },
     {
       "version": "20261028024710",
       "name": "royal_link_phase2_tenant_policies",
-      "sha256": "d750da22e0c972b094dfb14f4308d2cea11b90481d4347c646570802be14f6a6"
+      "sha256": "10cfc005c2a3d1a4519c942657e4883a8adc433b55fd0a5e6b7cee50a4a319b5"
     },
     {
       "version": "20261028030546",
       "name": "revoke_public_truncate_privileges",
-      "sha256": "d8c03340cfc7564764b528b18a679b864d8208fe8076eb5f498c0997514c0691"
+      "sha256": "7524e79f0c6fc43cade6606f8c1364406a2bad9bd083d308a7ca1902008e505e"
     },
     {
       "version": "20261029021146",
       "name": "royal_link_atomic_checkout",
-      "sha256": "ef47270824970cfe04b57d736ffb19585bce5dffd476d4bc4a03aa1275967635"
+      "sha256": "e36a31ec157a20c6c2fc088f35334186e06978cf92d861c045a730e15fa4d334"
     },
     {
       "version": "20261029021342",
       "name": "royal_link_legacy_write_guard",
-      "sha256": "f8f41b2ecc066696e3a0d83a6b5b844fca1e8b881cb1d4eb49a86291b2d74700"
+      "sha256": "3221952a9149bc883ae13e83af6fc230bafd149dd3bb91b33830b05f4a2fe966"
     },
     {
       "version": "20261029033908",
       "name": "revoke_anon_orders_select",
-      "sha256": "6fb74c689702c3b53c265d009c96da7f49a708b23c93bca91c120c243a03920a"
+      "sha256": "0796ceb81fb33a7f7f722b3a25c8122d24acbba669b0e3baf7215ea12a129670"
     },
     {
       "version": "20261103021700",
       "name": "customer_accounts_cloud_linking",
-      "sha256": "9decf0891270e6cbcef004b2527db3626fe32d3bb6ca0dfe432f7b913b407dc0"
+      "sha256": "0d0d8b5d302a8eba18196970330e87d2db715f524b7a3bf09dda8e85f8ea7b30"
     },
     {
       "version": "20261103031332",
       "name": "user_devices_registry",
-      "sha256": "d1539bb137757b3a414f091b3efba51d25ee6b1586073a574e00796bf23a028c"
+      "sha256": "dbc2b5ff664309ddc2bb9b659837ed35c1f44e39e85efa9315af05b97f002a9d"
     },
     {
       "version": "20261103031433",
       "name": "restrict_user_devices_table_privileges",
-      "sha256": "447bdf0a3a4f18765af9b3d53dd5ed8abe3c64821fa07653d8b5df74e68d5c5a"
+      "sha256": "9d78145dc74a003b43279556981ccd010cf4a32bfe8922974b465bbe305ee187"
     },
     {
       "version": "20261103034045",
       "name": "complete_tenant_isolation_hardening",
-      "sha256": "6dba9f36114ef4299a92397b69e9405e0b1138569d05cfccf144c00a6b9b611b"
+      "sha256": "afd0795c00a31aec46a7205079596ac335f8efbaac5cc36d945efba503be54ef"
     },
     {
       "version": "20261103034300",
       "name": "combine_tenant_select_policies_and_indexes",
-      "sha256": "102f0c9943ea0ea4f25b181e75c87949a5aa11e33806ad6c551ee6010189a667"
+      "sha256": "d7068840c331a70d1d60b1f1a6691a9e247e6f8a6adea9498816876bb4581fe7"
     },
     {
       "version": "20261103034845",
       "name": "require_active_legacy_menu_and_revoke_unused_helper",
-      "sha256": "84b7a0cc4559ebee4e723e090f776a6ca29bddde9dd4f73147b1a4aa5272c9c0"
+      "sha256": "19675003aa2ea419d93e6e86d1193b10066a067fae6863056b4eb6ccd9525e0b"
     },
     {
       "version": "20261103035541",
       "name": "explicitly_deny_direct_admin_registry_access",
-      "sha256": "ac8dccc331d4de5a7a5503e2fd873735b822fe5f22008c1bf355255034e41198"
+      "sha256": "22391c9ee556e953f75b2d4b51e2b95b0506c89b01b9248faefd457a172c5e66"
     },
     {
       "version": "20261103041905",
       "name": "link_authenticated_orders_to_customer_accounts",
-      "sha256": "fd7734adbca9b8ada40f1710527f626d8f816fca9ac9ef9782a76fb2749efb41"
+      "sha256": "86ad278392c43bbf4fe5ff93b2adfe5d8db77369a7f678709a4b9f42352230e0"
     },
     {
       "version": "20261103050916",
       "name": "restaurant_interface_settings",
-      "sha256": "0e3085581a8fd4da17113995897f0e28780bab6de50df5d409aeee25f28ce16a"
+      "sha256": "f1e6ba5a5fe853158ae167cdd118005b0c00aa986667f59d0a4b39d5c9e092c2"
     },
     {
       "version": "20261104021748",
       "name": "owner_activation_codes",
-      "sha256": "7932f5ac4cd98499f7e8d5db0390d1de26271716140f07d492da34d3be922f62"
+      "sha256": "5c880ae2f93e507fda58231066a394ae6a4aeff84d91b130ab2b1c17b6f37923"
     },
     {
       "version": "20261104022220",
       "name": "owner_activation_user_lock",
-      "sha256": "cf4bdc95d1d623e4138a6e3c093daab64dc097bbfd0c779fe6c2c8adbc4dd00a"
+      "sha256": "834c3b466ff8f47efee70111badff9d6d7d31ac3623e13e5f536cf60b85a7d2d"
     },
     {
       "version": "20261105015756",
       "name": "create_tenant_scoped_restaurant_reservations",
-      "sha256": "465e9b758df646eabe2f2405060519a61b722e62fe56dbb02df8d46de01eb38d"
+      "sha256": "82402ffd145ec01b32e58e1844df5033c1d2e21f68bce230d3e4495a2d25610e"
     },
     {
       "version": "20261105015922",
       "name": "restrict_reservation_sequence_access",
-      "sha256": "491fe1ffa5b94091d2249e2989d9d2bf4952c2898e11cef69a6264183bf6bbdd"
+      "sha256": "9419a24099a08a39a113d643749abd5e6872111139c37ca0a81b4b8f330476fa"
     },
     {
       "version": "20261105020916",
       "name": "tenant_scoped_sections_and_idempotent_checkout",
-      "sha256": "a5f4948cc31092ffb1345d57dce7d7f3496626a28f8931cc38daccc66dc455e0"
+      "sha256": "f831065d9c8e54ea49ff8efa21d0822938ab3456cbc3cc3eca0996ecae47f273"
     },
     {
       "version": "20261105021156",
       "name": "fix_customer_restaurant_link_conflict",
-      "sha256": "396a8cc3b3713aea1ba6085beef9d5b1ef55403873fc61c1ef74906105949931"
+      "sha256": "f0336bef224dceb0d3bd22f3c2d76ecb729ba68c8b69cd2e9eb7532cc5c9a2cb"
     },
     {
       "version": "20261105021223",
       "name": "fix_idempotent_checkout_nullif_expression",
-      "sha256": "6cf843d16856281832e75df4c84374a931152a378a4e530c8f9c5378405d3f47"
+      "sha256": "ae8dd8dd31c6126ff8b49d34284cc525bfba6720dd54dca3ec3c1672b59da78e"
     }
   ]
 }
