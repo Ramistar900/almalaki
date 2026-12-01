@@ -62,6 +62,11 @@ class RoyalTVBroadcastOverlayService : Service() {
             timeZone = TimeZone.getTimeZone("Asia/Damascus")
         }
 
+    private val damascusDate =
+        SimpleDateFormat("EEEE d/M/yyyy", Locale("ar")).apply {
+            timeZone = TimeZone.getTimeZone("Asia/Damascus")
+        }
+
     /**
      * يكرر النص حتى يستمر شريط الأخبار بالحركة
      * حتى عندما يكون النص الأصلي قصيراً.
@@ -79,7 +84,12 @@ class RoyalTVBroadcastOverlayService : Service() {
      */
     private val refreshRunnable = object : Runnable {
         override fun run() {
-            timeView?.text = damascusTime.format(Date())
+            val now = Date()
+            timeView?.text = if (RoyalTVBroadcastSettings.isDateEnabled(applicationContext)) {
+                "${damascusTime.format(now)}\n${damascusDate.format(now)}"
+            } else {
+                damascusTime.format(now)
+            }
 
             val identityVisible =
                 RoyalTVBroadcastSettings.isIdentityVisible(applicationContext)
@@ -372,12 +382,14 @@ class RoyalTVBroadcastOverlayService : Service() {
         // الساعة داخل مستطيل شفاف بإطار ذهبي.
         timeView = makeText(
             "--:--",
-            17f,
+            13f,
             GOLD,
             true
         ).apply {
+            setSingleLine(false)
+            maxLines = 2
             background = timeBackground()
-            setPadding(dp(10), 0, dp(10), 0)
+            setPadding(dp(10), dp(3), dp(10), dp(3))
             gravity = Gravity.CENTER
         }
 
@@ -385,7 +397,7 @@ class RoyalTVBroadcastOverlayService : Service() {
             timeView,
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-                dp(42)
+                dp(50)
             ).apply {
                 marginEnd = dp(9)
             }
