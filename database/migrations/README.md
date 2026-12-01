@@ -6,18 +6,13 @@ The migration filename prefix is the Supabase migration version. Keep it identic
 
 | Applied version | Migration | Source file |
 |---|---|---|
+| 20261028022645 | royal_link_phase1 | 20261028022645_royal_link_phase1.sql |
 | 20261028023548 | royal_link_phase2_tenant_columns | 20261028023548_royal_link_phase2_tenant_columns.sql |
 | 20261028024710 | royal_link_phase2_tenant_policies | 20261028024710_royal_link_phase2_tenant_policies.sql |
 | 20261028030546 | revoke_public_truncate_privileges | 20261028030546_revoke_public_truncate_privileges.sql |
 | 20261029021146 | royal_link_atomic_checkout | 20261029021146_royal_link_atomic_checkout.sql |
 | 20261029021342 | royal_link_legacy_write_guard | 20261029021342_royal_link_legacy_write_guard.sql |
 | 20261029033908 | revoke_anon_orders_select | 20261029033908_revoke_anon_orders_select.sql |
-| 20261105015756 | create_tenant_scoped_restaurant_reservations | 20261105015756_create_tenant_scoped_restaurant_reservations.sql |
-| 20261105015922 | restrict_reservation_sequence_access | 20261105015922_restrict_reservation_sequence_access.sql |
-| 20261105020916 | tenant_scoped_sections_and_idempotent_checkout | 20261105020916_tenant_scoped_sections_and_idempotent_checkout.sql |
-| 20261105021156 | fix_customer_restaurant_link_conflict | 20261105021156_fix_customer_restaurant_link_conflict.sql |
-| 20261105021223 | fix_idempotent_checkout_nullif_expression | 20261105021223_fix_idempotent_checkout_nullif_expression.sql |
-| 20261028022645 | royal_link_phase1 | 20261028022645_royal_link_phase1.sql |
 | 20261103021700 | customer_accounts_cloud_linking | 20261103021700_customer_accounts_cloud_linking.sql |
 | 20261103031332 | user_devices_registry | 20261103031332_user_devices_registry.sql |
 | 20261103031433 | restrict_user_devices_table_privileges | 20261103031433_restrict_user_devices_table_privileges.sql |
@@ -29,6 +24,11 @@ The migration filename prefix is the Supabase migration version. Keep it identic
 | 20261103050916 | restaurant_interface_settings | 20261103050916_restaurant_interface_settings.sql |
 | 20261104021748 | owner_activation_codes | 20261104021748_owner_activation_codes.sql |
 | 20261104022220 | owner_activation_user_lock | 20261104022220_owner_activation_user_lock.sql |
+| 20261105015756 | create_tenant_scoped_restaurant_reservations | 20261105015756_create_tenant_scoped_restaurant_reservations.sql |
+| 20261105015922 | restrict_reservation_sequence_access | 20261105015922_restrict_reservation_sequence_access.sql |
+| 20261105020916 | tenant_scoped_sections_and_idempotent_checkout | 20261105020916_tenant_scoped_sections_and_idempotent_checkout.sql |
+| 20261105021156 | fix_customer_restaurant_link_conflict | 20261105021156_fix_customer_restaurant_link_conflict.sql |
+| 20261105021223 | fix_idempotent_checkout_nullif_expression | 20261105021223_fix_idempotent_checkout_nullif_expression.sql |
 
 ## Edge Functions
 
