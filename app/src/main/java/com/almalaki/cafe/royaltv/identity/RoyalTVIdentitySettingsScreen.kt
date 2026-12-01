@@ -369,6 +369,20 @@ fun RoyalTVIdentitySettingsScreen(
             verticalArrangement =
                 Arrangement.spacedBy(14.dp)
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = onBack,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = RoyalPanel,
+                        contentColor = RoyalGoldLight
+                    )
+                ) {
+                    Text("← رجوع")
+                }
+            }
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
