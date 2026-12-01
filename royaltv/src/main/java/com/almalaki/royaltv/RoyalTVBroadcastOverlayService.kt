@@ -47,6 +47,11 @@ class RoyalTVBroadcastOverlayService : Service() {
 
     private var windowManager: WindowManager? = null
     private var overlayView: View? = null
+    private var overlayParams: WindowManager.LayoutParams? = null
+    private var logoView: ImageView? = null
+    private var mainRowView: LinearLayout? = null
+    private var liveRowView: View? = null
+    private var liveTextView: TextView? = null
     private var tickerView: TextView? = null
     private var tickerContainer: LinearLayout? = null
     private var timeView: TextView? = null
@@ -76,15 +81,87 @@ class RoyalTVBroadcastOverlayService : Service() {
         override fun run() {
             timeView?.text = damascusTime.format(Date())
 
-            val enabled =
-                RoyalTVBroadcastSettings.isTickerEnabled(
-                    applicationContext
-                )
+            val identityVisible =
+                RoyalTVBroadcastSettings.isIdentityVisible(applicationContext)
+
+            overlayView?.visibility =
+                if (identityVisible) View.VISIBLE else View.GONE
+
+            logoView?.visibility =
+                if (identityVisible && RoyalTVBroadcastSettings.isLogoEnabled(applicationContext)) {
+                    View.VISIBLE
+                } else {
+                    View.GONE
+                }
+
+            timeView?.visibility =
+                if (identityVisible && RoyalTVBroadcastSettings.isClockEnabled(applicationContext)) {
+                    View.VISIBLE
+                } else {
+                    View.GONE
+                }
+
+            liveRowView?.visibility =
+                if (identityVisible && RoyalTVBroadcastSettings.isLiveEnabled(applicationContext)) {
+                    View.VISIBLE
+                } else {
+                    View.GONE
+                }
+
+            liveTextView?.text =
+                RoyalTVBroadcastSettings.getLiveText(applicationContext)
+
+            val tickerEnabled =
+                identityVisible &&
+                    RoyalTVBroadcastSettings.isTickerEnabled(applicationContext)
 
             tickerContainer?.visibility =
-                if (enabled) View.VISIBLE else View.GONE
+                if (tickerEnabled) View.VISIBLE else View.GONE
 
-            if (enabled) {
+            val logoFactor =
+                RoyalTVBroadcastSettings.getLogoSizePercent(applicationContext) / 100f
+            val tickerFactor =
+                RoyalTVBroadcastSettings.getTickerSizePercent(applicationContext) / 100f
+            val logoSize = dp((72f * logoFactor).toInt().coerceAtLeast(1))
+            val rowHeight = dp(maxOf(74, (72f * logoFactor).toInt()))
+            logoView?.let { logo ->
+                val lp = logo.layoutParams as? LinearLayout.LayoutParams
+                if (lp != null && (lp.width != logoSize || lp.height != logoSize)) {
+                    lp.width = logoSize
+                    lp.height = logoSize
+                    logo.layoutParams = lp
+                }
+            }
+            mainRowView?.let { row ->
+                val lp = row.layoutParams as? LinearLayout.LayoutParams
+                if (lp != null && lp.height != rowHeight) {
+                    lp.height = rowHeight
+                    row.layoutParams = lp
+                }
+            }
+            tickerView?.textSize = 14f * tickerFactor
+            tickerContainer?.let { ticker ->
+                val lp = ticker.layoutParams as? LinearLayout.LayoutParams
+                val tickerHeight = dp((42f * tickerFactor).toInt().coerceAtLeast(1))
+                if (lp != null && lp.height != tickerHeight) {
+                    lp.height = tickerHeight
+                    ticker.layoutParams = lp
+                }
+            }
+
+            val desiredWindowHeight = dp(28 + maxOf(74, (72f * logoFactor).toInt()))
+            overlayParams?.let { params ->
+                if (params.height != desiredWindowHeight) {
+                    params.height = desiredWindowHeight
+                    try {
+                        overlayView?.let { windowManager?.updateViewLayout(it, params) }
+                    } catch (error: Exception) {
+                        Log.w(TAG, "تعذر تحديث أبعاد الهوية العائمة", error)
+                    }
+                }
+            }
+
+            if (tickerEnabled) {
                 val latestText = tickerDisplayText(
                     RoyalTVTickerManager.getText()
                 )
@@ -212,6 +289,7 @@ class RoyalTVBroadcastOverlayService : Service() {
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = "ROYAL TV"
             layoutParams = LinearLayout.LayoutParams(dp(72), dp(72))
+            logoView = this
         }
     }
     /**
@@ -249,18 +327,22 @@ class RoyalTVBroadcastOverlayService : Service() {
 
         liveRow.addView(liveDot)
 
+        liveTextView = makeText(
+            RoyalTVBroadcastSettings.getLiveText(applicationContext),
+            12f,
+            Color.WHITE,
+            true
+        )
+
         liveRow.addView(
-            makeText(
-                "مباشر",
-                12f,
-                Color.WHITE,
-                true
-            ),
+            liveTextView,
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 dp(20)
             )
         )
+
+        liveRowView = liveRow
 
         root.addView(
             liveRow,
@@ -356,6 +438,8 @@ class RoyalTVBroadcastOverlayService : Service() {
             )
         )
 
+        mainRowView = mainRow
+
         root.addView(
             mainRow,
             LinearLayout.LayoutParams(
@@ -425,6 +509,7 @@ class RoyalTVBroadcastOverlayService : Service() {
 
             manager.addView(view, params)
             overlayView = view
+            overlayParams = params
 
             handler.removeCallbacks(refreshRunnable)
             handler.post(refreshRunnable)
@@ -461,6 +546,11 @@ class RoyalTVBroadcastOverlayService : Service() {
         val view = overlayView
         overlayView = null
 
+        overlayParams = null
+        logoView = null
+        mainRowView = null
+        liveRowView = null
+        liveTextView = null
         tickerView = null
         tickerContainer = null
         timeView = null
