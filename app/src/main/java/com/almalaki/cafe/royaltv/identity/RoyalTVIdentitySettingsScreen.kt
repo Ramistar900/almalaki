@@ -24,8 +24,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,6 +39,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.almalaki.cafe.RoyalTVResponsiveLogo
+import com.almalaki.cafe.royaltv.RoyalTVCommand
+import com.almalaki.cafe.royaltv.RoyalTVCommandType
+import com.almalaki.cafe.royaltv.RoyalTVConnectionManager
+import kotlinx.coroutines.launch
+import org.json.JSONObject
 
 private val RoyalGold = Color(0xFFD4AF37)
 private val RoyalGoldLight = Color(0xFFFFE9A3)
@@ -147,9 +155,31 @@ fun resetRoyalTVTickerSizePercent(
 @Composable
 fun RoyalTVIdentitySettingsScreen(
     modifier: Modifier = Modifier,
-    context: Context
+    context: Context,
+    onBack: () -> Unit = {}
 ) {
     val prefs = identityPrefs(context)
+    val scope = rememberCoroutineScope()
+    val connectionManager = remember(context) {
+        RoyalTVConnectionManager(context)
+    }
+
+    DisposableEffect(connectionManager) {
+        connectionManager.start(onCommand = {})
+        onDispose {
+            connectionManager.stop()
+        }
+    }
+
+    var targetDeviceId by rememberSaveable {
+        mutableStateOf("")
+    }
+    var syncStatus by rememberSaveable {
+        mutableStateOf("")
+    }
+    var syncing by rememberSaveable {
+        mutableStateOf(false)
+    }
 
     var identityEnabled by rememberSaveable {
         mutableStateOf(
@@ -259,6 +289,52 @@ fun RoyalTVIdentitySettingsScreen(
             .apply()
     }
 
+    fun sendIdentitySettings() {
+        val target = targetDeviceId.trim()
+        if (target.isBlank()) {
+            syncStatus = "أدخل معرّف جهاز ROYAL TV أولًا."
+            return
+        }
+        if (syncing) return
+
+        val payload = JSONObject()
+            .put(KEY_IDENTITY_ENABLED, identityEnabled)
+            .put(KEY_LOGO_ENABLED, logoEnabled)
+            .put(KEY_TICKER_ENABLED, tickerEnabled)
+            .put(KEY_CLOCK_ENABLED, clockEnabled)
+            .put(KEY_LIVE_ENABLED, liveEnabled)
+            .put(KEY_LIVE_TEXT, liveText)
+            .put(KEY_TICKER_TEXT, tickerText)
+            .put(KEY_SPORTS_MODE, sportsMode)
+            .put(KEY_LOGO_SIZE_PERCENT, logoSizePercent)
+            .put(KEY_TICKER_SIZE_PERCENT, tickerSizePercent)
+
+        val command = RoyalTVCommand(
+            type = RoyalTVCommandType.SHOW_CONTENT,
+            payload = "IDENTITY_SETTINGS|$payload"
+        )
+
+        syncing = true
+        syncStatus = "جارٍ إرسال إعدادات الهوية..."
+        scope.launch {
+            try {
+                val sent = connectionManager.sendCommand(
+                    targetDeviceId = target,
+                    command = command
+                )
+                syncStatus = if (sent) {
+                    "تم إرسال إعدادات الهوية إلى ROYAL TV."
+                } else {
+                    "تعذر الإرسال المباشر؛ حُفظ الأمر للمحاولة عند عودة الاتصال."
+                }
+            } catch (error: Exception) {
+                syncStatus = "تعذر إرسال الإعدادات: ${error.message ?: "خطأ غير معروف"}"
+            } finally {
+                syncing = false
+            }
+        }
+    }
+
     fun changeLogoSize(
         increase: Boolean
     ) {
@@ -318,7 +394,7 @@ fun RoyalTVIdentitySettingsScreen(
                     )
 
                     Text(
-                        text = "هوية شاشة العرض",
+                        text = "هوية ROYAL TV العائمة",
                         color = RoyalGold,
                         fontSize = 25.sp,
                         fontWeight = FontWeight.Bold,
@@ -330,7 +406,7 @@ fun RoyalTVIdentitySettingsScreen(
                     )
 
                     Text(
-                        text = "Royal Coffee TV",
+                        text = "ROYAL TV",
                         color = RoyalGoldLight,
                         fontSize = 16.sp,
                         textAlign = TextAlign.Center
@@ -342,7 +418,7 @@ fun RoyalTVIdentitySettingsScreen(
 
                     Text(
                         text =
-                            "هذه الإعدادات خاصة بشاشة التلفزيون داخل المقهى.",
+                            "تحكم في ظهور الهوية فوق الفيديو والصور والموسيقى وبث الملكي ويوتيوب والتطبيقات الخارجية.",
                         color = RoyalCream,
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center
@@ -779,6 +855,63 @@ fun RoyalTVIdentitySettingsScreen(
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
+            }
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = RoyalPanel)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "ربط إعدادات الهوية بجهاز ROYAL TV",
+                        color = RoyalGoldLight,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "أدخل معرّف جهاز التلفزيون ثم أرسل جميع الإعدادات الحالية لتطبيق ROYAL TV.",
+                        color = RoyalCream,
+                        fontSize = 13.sp
+                    )
+                    OutlinedTextField(
+                        value = targetDeviceId,
+                        onValueChange = {
+                            targetDeviceId = it
+                            syncStatus = ""
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("معرّف جهاز ROYAL TV") },
+                        placeholder = { Text("مثال: ROYAL-TV-001") }
+                    )
+                    Button(
+                        onClick = { sendIdentitySettings() },
+                        enabled = !syncing,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = RoyalGold,
+                            contentColor = RoyalBlack
+                        )
+                    ) {
+                        Text(
+                            text = if (syncing) "جارٍ الإرسال..." else "إرسال الإعدادات إلى التلفاز",
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    if (syncStatus.isNotBlank()) {
+                        Text(
+                            text = syncStatus,
+                            color = RoyalGoldLight,
+                            fontSize = 13.sp
+                        )
+                    }
+                }
             }
 
             Spacer(
