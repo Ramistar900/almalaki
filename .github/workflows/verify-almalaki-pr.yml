@@ -11,6 +11,7 @@ on:
       - 'royal-ui-sounds/**'
       - 'royal-adaptive-ui/**'
       - 'database/**'
+      - 'supabase/**'
       - 'gradle/**'
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
@@ -72,6 +73,43 @@ jobs:
           PGPASSWORD: postgres
           PGDATABASE: almalaki_test
         run: psql -v ON_ERROR_STOP=1 -f database/tests/strict_owner_restaurant_scope.sql
+
+  supabase-runtime-integration:
+    name: Test tenant isolation on local Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+
+      - name: Start isolated local Supabase
+        run: supabase start
+
+      - name: Export local Supabase credentials
+        run: supabase status -o env >> "$GITHUB_ENV"
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Load schema-only runtime baseline
+        run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f database/tests/fixtures/live_schema_baseline.sql
+
+      - name: Run tenant, customer, reservation and checkout regression fixture
+        run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f database/tests/tenant_isolation_and_checkout.sql
+
+      - name: Run tenant-scoped Storage API tests
+        run: bash database/tests/storage_tenant_isolation_api.sh
+
+      - name: Stop isolated Supabase
+        if: always()
+        run: supabase stop --no-backup
 
   fixture-safety:
     name: Guard tenant integration fixture safety
