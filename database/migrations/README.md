@@ -6,6 +6,17 @@ The migration filename prefix is the Supabase migration version. Keep it identic
 
 | Applied version | Migration | Source file |
 |---|---|---|
+| 20261028023548 | royal_link_phase2_tenant_columns | 20261028023548_royal_link_phase2_tenant_columns.sql |
+| 20261028024710 | royal_link_phase2_tenant_policies | 20261028024710_royal_link_phase2_tenant_policies.sql |
+| 20261028030546 | revoke_public_truncate_privileges | 20261028030546_revoke_public_truncate_privileges.sql |
+| 20261029021146 | royal_link_atomic_checkout | 20261029021146_royal_link_atomic_checkout.sql |
+| 20261029021342 | royal_link_legacy_write_guard | 20261029021342_royal_link_legacy_write_guard.sql |
+| 20261029033908 | revoke_anon_orders_select | 20261029033908_revoke_anon_orders_select.sql |
+| 20261105015756 | create_tenant_scoped_restaurant_reservations | 20261105015756_create_tenant_scoped_restaurant_reservations.sql |
+| 20261105015922 | restrict_reservation_sequence_access | 20261105015922_restrict_reservation_sequence_access.sql |
+| 20261105020916 | tenant_scoped_sections_and_idempotent_checkout | 20261105020916_tenant_scoped_sections_and_idempotent_checkout.sql |
+| 20261105021156 | fix_customer_restaurant_link_conflict | 20261105021156_fix_customer_restaurant_link_conflict.sql |
+| 20261105021223 | fix_idempotent_checkout_nullif_expression | 20261105021223_fix_idempotent_checkout_nullif_expression.sql |
 | 20261028022645 | royal_link_phase1 | 20261028022645_royal_link_phase1.sql |
 | 20261103021700 | customer_accounts_cloud_linking | 20261103021700_customer_accounts_cloud_linking.sql |
 | 20261103031332 | user_devices_registry | 20261103031332_user_devices_registry.sql |
@@ -23,35 +34,21 @@ The migration filename prefix is the Supabase migration version. Keep it identic
 
 - `supabase/functions/owner-activation/index.ts` — issues one-time owner activation codes, lists and pauses/revokes them for dashboard administrators, and redeems an active code only after the new owner's email is confirmed. The full code is returned once; only its SHA-256 hash is stored.
 
-## Recovered applied migration sources and remaining gaps
+## Applied migration source recovery
 
-Two applied migration sources were recovered from historical commits on the
-`royal-link-phase2-tenant-columns` branch. The source commit messages and
-filenames align with the applied Supabase migration versions. These files are
-included here as historical source recovery only; they have **not** been
-replayed or verified against the current live catalog.
+The live `supabase_migrations.schema_migrations` table retains the exact SQL
+statements applied to the project. Using read-only queries, the six previously
+missing files were restored directly from those recorded statements, preserving
+their original version numbers and names.
 
-| Applied version | Migration | Historical source commit |
-|---|---|---|
-| 20261029021146 | royal_link_atomic_checkout | `a596b6073195ef644119b4cff93f2538f39e7eac` |
-| 20261029021342 | royal_link_legacy_write_guard | `e6f460c83d504602865e8e3ee258a934425e0fbd` |
+The two earlier Git-history recoveries
+(`20261029021146` and `20261029021342`) were also compared with the stored
+migration statements and matched exactly. All 23 versions in the live migration
+history now have corresponding SQL files in `database/migrations`.
 
-Do not replay these files. Before enabling a reproducible local migration replay,
-compare their function definitions, triggers, grants, indexes, and constraints
-with the live catalog and recover the six remaining original sources below.
-
-These six applied migration sources remain unavailable in the current repository:
-
-- 20261028023548 — royal_link_phase2_tenant_columns
-- 20261028024710 — royal_link_phase2_tenant_policies
-- 20261028030546 — revoke_public_truncate_privileges
-- 20261029033908 — revoke_anon_orders_select
-- 20261105015756 — create_tenant_scoped_restaurant_reservations
-- 20261105015922 — restrict_reservation_sequence_access
-
-Do not create guessed replacements for the six remaining versions. Recover their
-original SQL from deployment records or backups, or reconstruct a reviewed
-baseline from the live schema without pretending it is the original source.
+This was source recovery only. No migration was replayed, and no schema or data
+was changed in the production project. Do not run these already-applied files
+against production again.
 
 ## Repository migrations not yet reported as applied
 
@@ -65,11 +62,27 @@ The live database already contains `public.restaurant_reservations` and both res
 
 The explicit owner-scope migration `20261105080000` is also not listed as applied in the live project. Its isolated PostgreSQL harness is `database/tests/strict_owner_restaurant_scope.sql`; a passing harness does not mean the migration has been applied to production.
 
-## Integration-test environment requirements
+## Integration-test environment
 
-`database/tests/tenant_isolation_and_checkout.sql` is an integration fixture, not a standalone PostgreSQL script. It depends on Supabase Auth objects, Storage objects and policies, private helper functions, and the applied tenant/checkout migration history. A bare `postgres:16` service does not provide those Supabase schemas or policies.
+`database/tests/fixtures/live_schema_baseline.sql` is a test-only, schema-only
+snapshot generated from the live catalog through read-only queries. It contains
+no production rows, credentials, or secrets. It recreates the current
+`public`/`private` app schema and the app's Storage policies on the local
+Supabase stack; it is not a migration and must never be applied to production.
 
-The repository currently has no `supabase/config.toml` local-stack configuration, and the six remaining applied historical migration source files are missing. Do not claim the full integration suite passed by running it against a bare PostgreSQL container or production. First recover the original migration sources and prepare a reproducible isolated Supabase test stack. Storage upload/update/delete behavior must be tested through the Storage API; direct writes to `storage.objects` do not simulate real Storage API operations.
+The PR workflow now starts a local Supabase stack, loads this snapshot, runs
+`database/tests/tenant_isolation_and_checkout.sql`, and exercises
+`product-images` upload, update, and delete permissions through the Storage
+HTTP API using `database/tests/storage_tenant_isolation_api.sh`. Direct writes
+to `storage.objects` are intentionally not used.
+
+This validates the current runtime schema and tenant behavior in an isolated
+Supabase environment. It does not yet prove a fresh migration replay from the
+original pre-tenant application schema: that pre-existing base schema was
+created outside the tracked migration history. The 23 applied migration files
+are now recovered, but the original pre-tenant base schema still needs a
+canonical, reviewed migration before claiming full from-zero reproducibility.
+
 
 ## Safe workflow
 
