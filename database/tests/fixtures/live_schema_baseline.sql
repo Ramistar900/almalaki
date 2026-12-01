@@ -455,6 +455,8 @@ CREATE INDEX sales_records_restaurant_id_idx ON public.sales_records USING btree
 
 CREATE INDEX user_devices_user_last_seen_idx ON public.user_devices USING btree (user_id, last_seen_at DESC);
 
+SET check_function_bodies = off;
+
 CREATE OR REPLACE FUNCTION private.assign_owner_restaurant_id()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1675,6 +1677,8 @@ end;
 $function$
 
 
+SET check_function_bodies = on;
+
 CREATE TRIGGER assign_restaurant_to_customer_sections BEFORE INSERT ON customer_sections FOR EACH ROW EXECUTE FUNCTION private.assign_owner_restaurant_id();
 
 CREATE TRIGGER royal_guard_customer_order_item_insert BEFORE INSERT ON order_items FOR EACH ROW EXECUTE FUNCTION private.guard_customer_order_item_insert();
@@ -1850,6 +1854,9 @@ CREATE POLICY "Restaurant owner can delete scoped product images" ON storage.obj
 CREATE POLICY "Restaurant owner can update scoped product images" ON storage.objects AS permissive FOR UPDATE TO authenticated USING (((bucket_id = 'product-images'::text) AND (POSITION(('/'::text) IN (name)) > 0) AND (split_part(name, '/'::text, 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) AND private.is_restaurant_owner((split_part(name, '/'::text, 1))::uuid))) WITH CHECK (((bucket_id = 'product-images'::text) AND (POSITION(('/'::text) IN (name)) > 0) AND (split_part(name, '/'::text, 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) AND private.is_restaurant_owner((split_part(name, '/'::text, 1))::uuid)));
 
 CREATE POLICY "Restaurant owner can upload scoped product images" ON storage.objects AS permissive FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'product-images'::text) AND (POSITION(('/'::text) IN (name)) > 0) AND (split_part(name, '/'::text, 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) AND private.is_restaurant_owner((split_part(name, '/'::text, 1))::uuid)));
+
+REVOKE ALL ON ALL TABLES IN SCHEMA public, private FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public, private FROM PUBLIC, anon, authenticated, service_role;
 
 GRANT MAINTAIN ON TABLE public.admin_users TO service_role;
 
