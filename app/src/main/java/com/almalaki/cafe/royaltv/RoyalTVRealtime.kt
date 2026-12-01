@@ -12,7 +12,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -115,8 +114,9 @@ object RoyalTVRealtime {
                             payload ->
 
                             val typeName =
-                                (payload["type"] as? JsonPrimitive)
-                                    ?.content
+                                payload["type"]
+                                    ?.toString()
+                                    ?.trim('"')
                                     ?: return@collect
 
                             val commandType =
@@ -133,15 +133,18 @@ object RoyalTVRealtime {
                                 }
 
                             val commandPayload =
-                                (payload["payload"] as? JsonPrimitive)
-                                    ?.content
+                                payload["payload"]
+                                    ?.toString()
+                                    ?.trim('"')
                                     ?: ""
 
                             val createdAt =
-                                (payload["createdAt"] as? JsonPrimitive)
-                                    ?.content
+                                payload["createdAt"]
+                                    ?.toString()
+                                    ?.trim('"')
                                     ?.toLongOrNull()
-                                    ?: System.currentTimeMillis()
+                                    ?: System
+                                        .currentTimeMillis()
 
                             onCommand(
                                 RoyalTVCommand(
