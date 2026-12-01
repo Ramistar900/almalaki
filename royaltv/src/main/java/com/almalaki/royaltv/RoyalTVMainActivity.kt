@@ -197,23 +197,12 @@ class RoyalTVMainActivity : ComponentActivity() {
                 "تم استقبال أمر ROYAL TV: ${command.type}"
             )
 
-            val identitySettingsHandled =
-                RoyalTVBroadcastSettingsReceiver.receive(
-                    applicationContext,
-                    command
-                )
+            val tickerHandled = RoyalTVTickerReceiver.receive(
+                applicationContext,
+                command
+            )
 
-            val tickerHandled =
-                if (identitySettingsHandled) {
-                    true
-                } else {
-                    RoyalTVTickerReceiver.receive(
-                        applicationContext,
-                        command
-                    )
-                }
-
-            if (!identitySettingsHandled && !tickerHandled) {
+            if (!tickerHandled) {
                 RoyalTVDisplayStateManager.executeCommand(command)
             }
 
