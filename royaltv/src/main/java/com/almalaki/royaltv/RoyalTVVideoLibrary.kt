@@ -962,12 +962,6 @@ AndroidView(
             }
         }
     }
-        RoyalTVBroadcastIdentity(
-    modifier = Modifier
-        .align(Alignment.BottomCenter)
-        .fillMaxWidth()
-        .height(60.dp)
-)
 }
 }
 

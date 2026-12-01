@@ -811,9 +811,6 @@ modifier = Modifier.fillMaxSize()
             val gap =
                 if (compact) 5.dp else 9.dp
 
-            val identityHeight =
-                if (compact) 48.dp else 60.dp
-
             val sideFraction =
                 if (compact) 0.34f else 0.29f
 
@@ -931,16 +928,7 @@ modifier = Modifier.fillMaxSize()
                 }
 
 
-                /*
-                 * هوية البث الجديدة الخاصة بـ ROYAL TV.
-                 */
-                RoyalTVBroadcastIdentity(
-                    newsText = tickerText,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(identityHeight)
-                )
-                
+
             }
         }
 
