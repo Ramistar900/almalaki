@@ -197,12 +197,23 @@ class RoyalTVMainActivity : ComponentActivity() {
                 "تم استقبال أمر ROYAL TV: ${command.type}"
             )
 
-            val tickerHandled = RoyalTVTickerReceiver.receive(
-                applicationContext,
-                command
-            )
+            val identitySettingsHandled =
+                RoyalTVBroadcastSettingsReceiver.receive(
+                    applicationContext,
+                    command
+                )
 
-            if (!tickerHandled) {
+            val tickerHandled =
+                if (identitySettingsHandled) {
+                    true
+                } else {
+                    RoyalTVTickerReceiver.receive(
+                        applicationContext,
+                        command
+                    )
+                }
+
+            if (!identitySettingsHandled && !tickerHandled) {
                 RoyalTVDisplayStateManager.executeCommand(command)
             }
 
@@ -1007,6 +1018,7 @@ private fun BroadcastWindow(
 ) {
     var selectedSource by selectedSourceState
     var selectedApp by selectedAppState
+    val broadcastContext = LocalContext.current
     
     var incomingStreamActive by remember {
         mutableStateOf(false)
@@ -1615,6 +1627,23 @@ selectedSource == "الفيديو" -> {
                     )
                 }
             }
+        }
+
+        val showIdentityInBroadcastWindow = when (selectedSource) {
+            "بث الملكي", "يوتيوب", "موسيقى", "الفيديو" -> true
+            "التطبيق المختار" -> selectedApp?.let { app ->
+                RoyalTVAppDisplayCapabilityResolver.resolve(
+                    broadcastContext,
+                    app
+                ).mode == RoyalTVAppDisplayMode.EMBEDDED_WEB
+            } == true
+            else -> false
+        }
+
+        if (showIdentityInBroadcastWindow) {
+            RoyalTVBroadcastIdentity(
+                modifier = Modifier.fillMaxSize()
+            )
         }
 
         RoyalTVNotificationOverlay(Modifier.fillMaxSize())
