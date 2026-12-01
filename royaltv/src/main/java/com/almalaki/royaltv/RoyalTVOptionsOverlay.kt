@@ -36,6 +36,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
@@ -482,12 +483,21 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val tickerText by RoyalTVTickerManager.text.collectAsState()
+    val identityEnabled by RoyalTVBroadcastSettings.identityEnabled.collectAsState()
+    val logoEnabled by RoyalTVBroadcastSettings.logoEnabled.collectAsState()
+    val clockEnabled by RoyalTVBroadcastSettings.clockEnabled.collectAsState()
+    val liveEnabled by RoyalTVBroadcastSettings.liveEnabled.collectAsState()
     val tickerEnabled by RoyalTVBroadcastSettings.tickerEnabled.collectAsState()
-    val logoUri by RoyalTVBroadcastSettings.logoUri.collectAsState()
+    val liveText by RoyalTVBroadcastSettings.liveText.collectAsState()
+    val tickerText by RoyalTVTickerManager.text.collectAsState()
     val regionLabel by RoyalTVBroadcastSettings.regionLabel.collectAsState()
+    val logoUri by RoyalTVBroadcastSettings.logoUri.collectAsState()
+    val logoSize by RoyalTVBroadcastSettings.logoSizePercent.collectAsState()
+    val tickerSize by RoyalTVBroadcastSettings.tickerSizePercent.collectAsState()
+
     var tickerDraft by remember(tickerText) { mutableStateOf(tickerText) }
     var regionDraft by remember(regionLabel) { mutableStateOf(regionLabel) }
+    var liveDraft by remember(liveText) { mutableStateOf(liveText) }
 
     val logoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -500,21 +510,38 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                 )
             }
             RoyalTVBroadcastSettings.setLogoUri(context, uri.toString())
+            RoyalTVBroadcastSettings.setLogoEnabled(context, true)
         }
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = OptionsBlack,
-        title = { Text("تخصيص هوية البث", color = OptionsGold) },
+        title = { Text("إعدادات الهوية العائمة", color = OptionsGold) },
         text = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
-                Text("الشعار", color = OptionsGold, fontSize = 13.sp)
+                @Composable
+                fun settingToggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(label, color = OptionsGold, modifier = Modifier.weight(1f))
+                        Switch(checked = checked, onCheckedChange = onChange)
+                    }
+                }
+
+                settingToggle("تشغيل الهوية العائمة", identityEnabled) {
+                    RoyalTVBroadcastSettings.setIdentityEnabled(context, it)
+                }
+                settingToggle("إظهار الشعار", logoEnabled) {
+                    RoyalTVBroadcastSettings.setLogoEnabled(context, it)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = { logoPicker.launch(arrayOf("image/*")) },
@@ -530,24 +557,39 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     }
                 }
 
-                Text("اسم المنطقة أسفل الساعة", color = OptionsGold, fontSize = 13.sp)
+                Text("حجم الشعار: $logoSize%", color = OptionsText)
+                androidx.compose.material3.Slider(
+                    value = logoSize.toFloat(),
+                    onValueChange = {
+                        RoyalTVBroadcastSettings.setLogoSizePercent(context, it.toInt())
+                    },
+                    valueRange = 60f..160f
+                )
+
+                settingToggle("إظهار الساعة", clockEnabled) {
+                    RoyalTVBroadcastSettings.setClockEnabled(context, it)
+                }
                 OutlinedTextField(
                     value = regionDraft,
                     onValueChange = { regionDraft = it.take(32) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("مثال: دمشق") }
+                    label = { Text("المدينة / النص أسفل الساعة") }
                 )
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("الشريط الإخباري", color = OptionsGold, modifier = Modifier.weight(1f))
-                    TextButton(
-                        onClick = {
-                            RoyalTVBroadcastSettings.setTickerEnabled(context, !tickerEnabled)
-                        }
-                    ) {
-                        Text(if (tickerEnabled) "إيقاف" else "تشغيل", color = OptionsText)
-                    }
+                settingToggle("إظهار مؤشر مباشر", liveEnabled) {
+                    RoyalTVBroadcastSettings.setLiveEnabled(context, it)
+                }
+                OutlinedTextField(
+                    value = liveDraft,
+                    onValueChange = { liveDraft = it.take(32) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("نص مؤشر البث") }
+                )
+
+                settingToggle("إظهار الشريط الإخباري", tickerEnabled) {
+                    RoyalTVBroadcastSettings.setTickerEnabled(context, it)
                 }
                 OutlinedTextField(
                     value = tickerDraft,
@@ -555,7 +597,15 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 2,
                     maxLines = 4,
-                    label = { Text("اكتب نص الشريط كما تريد") }
+                    label = { Text("نص الشريط الإخباري") }
+                )
+                Text("حجم الشريط: $tickerSize%", color = OptionsText)
+                androidx.compose.material3.Slider(
+                    value = tickerSize.toFloat(),
+                    onValueChange = {
+                        RoyalTVBroadcastSettings.setTickerSizePercent(context, it.toInt())
+                    },
+                    valueRange = 60f..160f
                 )
             }
         },
@@ -563,6 +613,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
             Button(
                 onClick = {
                     RoyalTVBroadcastSettings.setRegionLabel(context, regionDraft)
+                    RoyalTVBroadcastSettings.setLiveText(context, liveDraft)
                     RoyalTVTickerManager.setText(context, tickerDraft)
                     onDismiss()
                 },
@@ -574,7 +625,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("إلغاء", color = OptionsText)
+                Text("إغلاق", color = OptionsText)
             }
         }
     )
