@@ -16,6 +16,7 @@ object RoyalTVBroadcastSettings {
     private const val KEY_IDENTITY_ENABLED = "identity_enabled"
     private const val KEY_LOGO_ENABLED = "logo_enabled"
     private const val KEY_CLOCK_ENABLED = "clock_enabled"
+    private const val KEY_DATE_ENABLED = "date_enabled"
     private const val KEY_LIVE_ENABLED = "live_enabled"
     private const val KEY_LIVE_TEXT = "live_text"
     private const val KEY_SPORTS_MODE = "sports_mode"
@@ -33,6 +34,9 @@ object RoyalTVBroadcastSettings {
 
     private val _clockEnabled = MutableStateFlow(true)
     val clockEnabled: StateFlow<Boolean> = _clockEnabled.asStateFlow()
+
+    private val _dateEnabled = MutableStateFlow(true)
+    val dateEnabled: StateFlow<Boolean> = _dateEnabled.asStateFlow()
 
     private val _liveEnabled = MutableStateFlow(true)
     val liveEnabled: StateFlow<Boolean> = _liveEnabled.asStateFlow()
@@ -70,6 +74,7 @@ object RoyalTVBroadcastSettings {
             _logoEnabled.value = prefs.getBoolean(KEY_LOGO_ENABLED, true)
             _tickerEnabled.value = prefs.getBoolean(KEY_TICKER_ENABLED, true)
             _clockEnabled.value = prefs.getBoolean(KEY_CLOCK_ENABLED, true)
+            _dateEnabled.value = prefs.getBoolean(KEY_DATE_ENABLED, true)
             _liveEnabled.value = prefs.getBoolean(KEY_LIVE_ENABLED, true)
             _liveText.value = prefs.getString(KEY_LIVE_TEXT, "مباشر") ?: "مباشر"
             _sportsMode.value = prefs.getBoolean(KEY_SPORTS_MODE, false)
@@ -167,6 +172,18 @@ object RoyalTVBroadcastSettings {
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit().putBoolean(KEY_CLOCK_ENABLED, enabled).apply()
         _clockEnabled.value = enabled
+    }
+
+    fun isDateEnabled(context: Context): Boolean {
+        initialize(context)
+        return _dateEnabled.value
+    }
+
+    fun setDateEnabled(context: Context, enabled: Boolean) {
+        initialize(context)
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_DATE_ENABLED, enabled).apply()
+        _dateEnabled.value = enabled
     }
 
     fun setLiveEnabled(context: Context, enabled: Boolean) {
