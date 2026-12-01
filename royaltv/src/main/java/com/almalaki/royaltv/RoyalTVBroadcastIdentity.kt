@@ -93,9 +93,20 @@ fun RoyalTVBroadcastIdentity(
 
     val displayedNewsText = newsText ?: managedNewsText
 
+    val identityEnabled by RoyalTVBroadcastSettings.identityEnabled.collectAsState()
+    val logoEnabled by RoyalTVBroadcastSettings.logoEnabled.collectAsState()
     val tickerEnabled by RoyalTVBroadcastSettings.tickerEnabled.collectAsState()
+    val clockEnabled by RoyalTVBroadcastSettings.clockEnabled.collectAsState()
+    val liveEnabled by RoyalTVBroadcastSettings.liveEnabled.collectAsState()
+    val liveText by RoyalTVBroadcastSettings.liveText.collectAsState()
+    val sportsMode by RoyalTVBroadcastSettings.sportsMode.collectAsState()
+    val logoSizePercent by RoyalTVBroadcastSettings.logoSizePercent.collectAsState()
+    val tickerSizePercent by RoyalTVBroadcastSettings.tickerSizePercent.collectAsState()
     val customLogoUri by RoyalTVBroadcastSettings.logoUri.collectAsState()
     val regionLabel by RoyalTVBroadcastSettings.regionLabel.collectAsState()
+
+    if (!identityEnabled || sportsMode) return
+
     val customLogo = remember(customLogoUri) {
         customLogoUri?.let { rawUri ->
             runCatching {
@@ -113,10 +124,11 @@ fun RoyalTVBroadcastIdentity(
         val scale = (maxWidth.value / 360f)
             .coerceIn(0.85f, 2.6f)
 
-        val logoSize = (48f * scale).dp
+        val logoSize = (48f * scale * logoSizePercent / 100f).dp
         val timeTextSize = (13f * scale).sp
-        val tickerTextSize = (12f * scale).sp
-        val tickerHeight = (24f * scale).dp
+        val tickerScale = tickerSizePercent / 100f
+        val tickerTextSize = (12f * scale * tickerScale).sp
+        val tickerHeight = (24f * scale * tickerScale).dp
         val liveTextSize = (10f * scale).sp
 
         var now by remember {
@@ -150,70 +162,79 @@ fun RoyalTVBroadcastIdentity(
             )
         ) {
             /* الشعار الملكي الأصلي */
-            Box(
-                modifier = Modifier.size(logoSize),
-                contentAlignment = Alignment.Center
-            ) {
-                if (customLogo != null) {
-                    Image(
-                        bitmap = customLogo,
-                        contentDescription = "شعار ROYAL TV المخصص",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Fit
-                    )
-                } else {
-                    Image(
-                        painter = painterResource(R.drawable.royal_tv_logo),
-                        contentDescription = "ROYAL TV",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Fit
-                    )
+            if (logoEnabled) {
+                Box(
+                    modifier = Modifier.size(logoSize),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (customLogo != null) {
+                        Image(
+                            bitmap = customLogo,
+                            contentDescription = "شعار ROYAL TV المخصص",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit
+                        )
+                    } else {
+                        Image(
+                            painter = painterResource(R.drawable.royal_tv_logo),
+                            contentDescription = "ROYAL TV",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit
+                        )
+                    }
                 }
             }
 
-            /* مؤشر مباشر فوق مربع الوقت مباشرة */
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy((2f * scale).dp)
-            ) {
-                RoyalTVLiveIndicator(
-                    scale = scale,
-                    textSize = (9f * scale).sp
-                )
-                val clockBoxWidth = (maxOf(76f, minOf(136f, regionLabel.length * 6.2f + 18f)) * scale).dp
+            if (clockEnabled || liveEnabled) {
                 Column(
-                    modifier = Modifier
-                        .widthIn(min = (76f * scale).dp, max = (136f * scale).dp)
-                        .width(clockBoxWidth)
-                        .height((39f * scale).dp)
-                        .border(
-                            width = (1f * scale).dp,
-                            color = BroadcastGold,
-                            shape = RoundedCornerShape((8f * scale).dp)
-                        )
-                        .padding(horizontal = (4f * scale).dp, vertical = (1f * scale).dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                    verticalArrangement = Arrangement.spacedBy((2f * scale).dp)
                 ) {
-                    Text(
-                        text = timeText,
-                        color = BroadcastTimeColor,
-                        fontSize = timeTextSize,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                    if (regionLabel.isNotBlank()) {
-                        Text(
-                            text = regionLabel,
-                            color = BroadcastCream,
-                            fontSize = (9f * scale).sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Visible,
-                            textAlign = TextAlign.Center
+                    if (liveEnabled) {
+                        RoyalTVLiveIndicator(
+                            scale = scale,
+                            textSize = liveTextSize,
+                            text = liveText
                         )
+                    }
+
+                    if (clockEnabled) {
+                        val clockBoxWidth = (maxOf(76f, minOf(136f, regionLabel.length * 6.2f + 18f)) * scale).dp
+                        Column(
+                            modifier = Modifier
+                                .widthIn(min = (76f * scale).dp, max = (136f * scale).dp)
+                                .width(clockBoxWidth)
+                                .height((39f * scale).dp)
+                                .border(
+                                    width = (1f * scale).dp,
+                                    color = BroadcastGold,
+                                    shape = RoundedCornerShape((8f * scale).dp)
+                                )
+                                .padding(horizontal = (4f * scale).dp, vertical = (1f * scale).dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = timeText,
+                                color = BroadcastTimeColor,
+                                fontSize = timeTextSize,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            if (regionLabel.isNotBlank()) {
+                                Text(
+                                    text = regionLabel,
+                                    color = BroadcastCream,
+                                    fontSize = (9f * scale).sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Visible,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -235,7 +256,8 @@ fun RoyalTVBroadcastIdentity(
 @Composable
 private fun RoyalTVLiveIndicator(
     scale: Float,
-    textSize: androidx.compose.ui.unit.TextUnit
+    textSize: androidx.compose.ui.unit.TextUnit,
+    text: String
 ) {
     val transition = rememberInfiniteTransition(
         label = "royal_tv_live_indicator"
@@ -281,7 +303,7 @@ private fun RoyalTVLiveIndicator(
         )
 
         Text(
-            text = "مباشر",
+            text = text,
             color = Color.White,
             fontSize = textSize,
             fontWeight = FontWeight.Bold,
