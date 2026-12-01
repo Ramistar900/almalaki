@@ -355,6 +355,10 @@ if (directEditorOpen) {
 
         RoyalTVScreen(
             modifier = Modifier.fillMaxSize(),
+            showLogo = false,
+            showTicker = false,
+            showClock = false,
+            showLive = false,
             layoutSettingsOverride = draftSettings,
             editorSelectedTarget = selectedTarget,
             editorSelectionEnabled = true,
