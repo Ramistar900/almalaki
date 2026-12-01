@@ -4,8 +4,6 @@ import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import org.json.JSONObject
-
 /**
  * إعدادات هوية ROYAL TV التي تُستخدم داخل نافذة المحتوى
  * وكذلك في طبقة الهوية العائمة فوق التطبيقات الخارجية.
@@ -81,58 +79,6 @@ object RoyalTVBroadcastSettings {
             _regionLabel.value = prefs.getString(KEY_REGION_LABEL, "دمشق") ?: "دمشق"
             initialized = true
         }
-    }
-
-    fun applyRemoteSettings(context: Context, json: JSONObject) {
-        initialize(context)
-        val prefs = context.applicationContext.getSharedPreferences(
-            PREFS_NAME,
-            Context.MODE_PRIVATE
-        )
-        val editor = prefs.edit()
-
-        if (json.has(KEY_IDENTITY_ENABLED)) {
-            _identityEnabled.value = json.optBoolean(KEY_IDENTITY_ENABLED, true)
-            editor.putBoolean(KEY_IDENTITY_ENABLED, _identityEnabled.value)
-        }
-        if (json.has(KEY_LOGO_ENABLED)) {
-            _logoEnabled.value = json.optBoolean(KEY_LOGO_ENABLED, true)
-            editor.putBoolean(KEY_LOGO_ENABLED, _logoEnabled.value)
-        }
-        if (json.has(KEY_TICKER_ENABLED)) {
-            _tickerEnabled.value = json.optBoolean(KEY_TICKER_ENABLED, true)
-            editor.putBoolean(KEY_TICKER_ENABLED, _tickerEnabled.value)
-        }
-        if (json.has(KEY_CLOCK_ENABLED)) {
-            _clockEnabled.value = json.optBoolean(KEY_CLOCK_ENABLED, true)
-            editor.putBoolean(KEY_CLOCK_ENABLED, _clockEnabled.value)
-        }
-        if (json.has(KEY_LIVE_ENABLED)) {
-            _liveEnabled.value = json.optBoolean(KEY_LIVE_ENABLED, true)
-            editor.putBoolean(KEY_LIVE_ENABLED, _liveEnabled.value)
-        }
-        if (json.has(KEY_LIVE_TEXT)) {
-            _liveText.value = json.optString(KEY_LIVE_TEXT, "مباشر").trim().take(32)
-            editor.putString(KEY_LIVE_TEXT, _liveText.value)
-        }
-        if (json.has(KEY_SPORTS_MODE)) {
-            _sportsMode.value = json.optBoolean(KEY_SPORTS_MODE, false)
-            editor.putBoolean(KEY_SPORTS_MODE, _sportsMode.value)
-        }
-        if (json.has(KEY_LOGO_SIZE_PERCENT)) {
-            _logoSizePercent.value = json.optInt(KEY_LOGO_SIZE_PERCENT, 100).coerceIn(60, 160)
-            editor.putInt(KEY_LOGO_SIZE_PERCENT, _logoSizePercent.value)
-        }
-        if (json.has(KEY_TICKER_SIZE_PERCENT)) {
-            _tickerSizePercent.value = json.optInt(KEY_TICKER_SIZE_PERCENT, 100).coerceIn(60, 160)
-            editor.putInt(KEY_TICKER_SIZE_PERCENT, _tickerSizePercent.value)
-        }
-        if (json.has(KEY_REGION_LABEL)) {
-            _regionLabel.value = json.optString(KEY_REGION_LABEL, "دمشق").trim().take(32)
-            editor.putString(KEY_REGION_LABEL, _regionLabel.value)
-        }
-
-        editor.apply()
     }
 
     fun isIdentityVisible(context: Context): Boolean {
