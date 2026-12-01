@@ -97,6 +97,7 @@ fun RoyalTVBroadcastIdentity(
     val logoEnabled by RoyalTVBroadcastSettings.logoEnabled.collectAsState()
     val tickerEnabled by RoyalTVBroadcastSettings.tickerEnabled.collectAsState()
     val clockEnabled by RoyalTVBroadcastSettings.clockEnabled.collectAsState()
+    val dateEnabled by RoyalTVBroadcastSettings.dateEnabled.collectAsState()
     val liveEnabled by RoyalTVBroadcastSettings.liveEnabled.collectAsState()
     val liveText by RoyalTVBroadcastSettings.liveText.collectAsState()
     val sportsMode by RoyalTVBroadcastSettings.sportsMode.collectAsState()
@@ -140,6 +141,12 @@ fun RoyalTVBroadcastIdentity(
                 now = Date()
                 delay(1000L)
             }
+        }
+
+        val dateText = remember(now) {
+            SimpleDateFormat("EEEE d/M/yyyy", Locale("ar")).apply {
+                timeZone = java.util.TimeZone.getTimeZone("Asia/Damascus")
+            }.format(now)
         }
 
         val timeText = remember(now) {
@@ -222,6 +229,15 @@ fun RoyalTVBroadcastIdentity(
                                 maxLines = 1,
                                 softWrap = false
                             )
+                            if (dateEnabled) {
+                                Text(
+                                    text = dateText,
+                                    color = BroadcastCream,
+                                    fontSize = (8f * scale).sp,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
                             if (regionLabel.isNotBlank()) {
                                 Text(
                                     text = regionLabel,
