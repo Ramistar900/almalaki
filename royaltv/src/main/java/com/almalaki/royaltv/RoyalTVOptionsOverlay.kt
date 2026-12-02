@@ -66,7 +66,7 @@ private val OptionsCard = Color(0xFF171B23)
 private val OptionsText = Color(0xFFDCE5EE)
 
 private const val HOME_SCREEN_BROADCAST_TITLE =
-"بث محتوى الشاشة الرئيسية"
+"التقاط الشاشة محليًا"
 
 private data class RoyalOption(
 val icon: String,
@@ -113,7 +113,7 @@ description = "خيارات حفظ إعدادات ROYAL TV"
 RoyalOption(
     icon = "📺",
     title = HOME_SCREEN_BROADCAST_TITLE,
-    description = "مشاركة الشاشة بعد موافقة Android"
+    description = "التقاط الشاشة بعد موافقة Android؛ لا يرسلها إلى جهاز آخر"
 ),
 RoyalOption(
     icon = "📤",
@@ -332,7 +332,7 @@ Box(
                                     "الاتصال التلقائي" -> showAutoConnect = true
                                     "الحفظ والاستعادة" -> showBackupRestore = true
                                     "مشاركة التطبيق" -> {
-                                        val downloadUrl = "https://github.com/Ramistar900/almalaki/releases/download/royaltv-v1.3/royaltv-release.apk"
+                                        val downloadUrl = "https://github.com/Ramistar900/almalaki/releases/latest"
                                         val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                             type = "text/plain"
                                             putExtra(Intent.EXTRA_SUBJECT, "تنزيل ROYAL TV")
