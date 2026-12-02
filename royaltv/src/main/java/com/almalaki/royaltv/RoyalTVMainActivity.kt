@@ -245,6 +245,16 @@ class RoyalTVMainActivity : ComponentActivity() {
                             RoyalTVHomeScreenCaptureService.EXTRA_RESULT_DATA,
                             permissionData
                         )
+
+                        putExtra(
+                            RoyalTVHomeScreenCaptureService.EXTRA_RECEIVER_HOST,
+                            getSharedPreferences("royal_tv_options", MODE_PRIVATE)
+                                .getString("last_receiver_host", "").orEmpty()
+                        )
+                        putExtra(
+                            RoyalTVHomeScreenCaptureService.EXTRA_RECEIVER_PORT,
+                            39872
+                        )
                     }
 
                     try {
@@ -256,7 +266,7 @@ class RoyalTVMainActivity : ComponentActivity() {
 
                         Toast.makeText(
                             this,
-                            "بدأ تجهيز التقاط الشاشة",
+                            "بدأ تجهيز بث الشاشة إلى شاشة ROYAL TV",
                             Toast.LENGTH_LONG
                         ).show()
                     } catch (error: Exception) {
@@ -289,9 +299,21 @@ class RoyalTVMainActivity : ComponentActivity() {
                         remoteExitRequested.value = false
                     },
                     onRequestHomeScreenBroadcast = {
-                        screenCapturePermissionLauncher.launch(
-                            projectionManager.createScreenCaptureIntent()
-                        )
+                        val receiverHost = getSharedPreferences(
+                            "royal_tv_options",
+                            MODE_PRIVATE
+                        ).getString("last_receiver_host", null)
+                        if (receiverHost.isNullOrBlank()) {
+                            Toast.makeText(
+                                this,
+                                "اتصل أولاً بشاشة ROYAL TV من إدارة الشاشات، واجعل شاشة الاستقبال جاهزة على بث الملكي.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        } else {
+                            screenCapturePermissionLauncher.launch(
+                                projectionManager.createScreenCaptureIntent()
+                            )
+                        }
                     }
                 )
             }
