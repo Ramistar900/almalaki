@@ -499,9 +499,7 @@ begin
 
     return new;
 end;
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION private.can_insert_restaurant_order_item(p_restaurant_id uuid, p_order_id bigint, p_product_id bigint)
  RETURNS boolean
  LANGUAGE sql
@@ -520,9 +518,7 @@ AS $function$
           and o.id = p_order_id
           and p.id = p_product_id
     );
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION private.create_restaurant_order_impl(p_code text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_fulfillment_type text, p_items jsonb)
  RETURNS TABLE(order_number text, total_amount numeric, items jsonb)
  LANGUAGE plpgsql
@@ -698,9 +694,7 @@ begin
             '[]'::jsonb
         );
 end;
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION private.guard_customer_order_insert()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -723,9 +717,7 @@ begin
 
     return new;
 end;
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION private.guard_customer_order_item_insert()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -781,9 +773,7 @@ begin
 
     return new;
 end;
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION private.is_active_restaurant(p_restaurant_id uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -796,9 +786,7 @@ AS $function$
         where r.id = p_restaurant_id
           and r.status = 'active'
     );
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION private.is_restaurant_member(p_restaurant_id uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -812,9 +800,7 @@ AS $function$
           and rm.user_id = (select auth.uid())
           and rm.is_active = true
     );
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION private.is_restaurant_owner(p_restaurant_id uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -829,9 +815,7 @@ AS $function$
           and rm.role = 'owner'
           and rm.is_active = true
     );
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION private.legacy_restaurant_id()
  RETURNS uuid
  LANGUAGE sql
@@ -842,9 +826,7 @@ AS $function$
     from public.restaurants r
     order by r.created_at, r.id
     limit 1;
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION private.recalculate_customer_order_total()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -873,9 +855,7 @@ begin
 
     return new;
 end;
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION private.set_order_customer_user_id()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -885,9 +865,7 @@ begin
     new.customer_user_id := (select auth.uid());
     return new;
 end;
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION public.archive_order_before_delete()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -953,9 +931,7 @@ begin
 
     return old;
 end;
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION public.archive_order_on_status_change()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1027,9 +1003,7 @@ begin
 
     return new;
 end;
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION public.create_restaurant(p_name text)
  RETURNS TABLE(restaurant_id uuid, restaurant_name text, permanent_code text)
  LANGUAGE plpgsql
@@ -1091,9 +1065,7 @@ begin
       on c.restaurant_id = r.id
     where r.id = v_restaurant_id;
 end;
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION public.create_restaurant_order(p_code text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_fulfillment_type text, p_items jsonb)
  RETURNS TABLE(order_number text, total_amount numeric, items jsonb)
  LANGUAGE plpgsql
@@ -1114,9 +1086,7 @@ begin
           p_items
       );
 end;
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION public.create_restaurant_order_with_payment(p_code text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_fulfillment_type text, p_items jsonb, p_payment_method text)
  RETURNS TABLE(order_number text, total_amount numeric, items jsonb)
  LANGUAGE plpgsql
@@ -1154,9 +1124,7 @@ begin
         return next;
     end loop;
 end;
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION public.create_restaurant_order_with_payment_idempotent(p_idempotency_key uuid, p_code text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_fulfillment_type text, p_items jsonb, p_payment_method text)
  RETURNS TABLE(order_number text, total_amount numeric, items jsonb)
  LANGUAGE plpgsql
@@ -1277,9 +1245,7 @@ BEGIN
 
     RETURN QUERY SELECT v_order_number, v_total_amount, v_items;
 END;
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION public.create_restaurant_reservation(p_restaurant_id uuid, p_customer_name text, p_customer_phone text, p_reservation_at timestamp with time zone, p_party_size integer, p_customer_note text DEFAULT ''::text)
  RETURNS TABLE(reservation_id bigint, reservation_status text)
  LANGUAGE plpgsql
@@ -1329,9 +1295,7 @@ begin
 
     return query select v_reservation_id, 'pending'::text;
 end;
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION public.get_customer_restaurants()
  RETURNS TABLE(restaurant_id uuid, restaurant_name text, join_code text)
  LANGUAGE sql
@@ -1345,9 +1309,7 @@ AS $function$
      where cr.user_id = (select auth.uid())
        and r.status = 'active'
      order by cr.linked_at asc;
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION public.get_restaurant_products(p_code text)
  RETURNS TABLE(id bigint, name text, category text, price numeric, image_url text)
  LANGUAGE sql
@@ -1361,9 +1323,7 @@ AS $function$
     where c.join_code = upper(btrim(coalesce(p_code, '')))
       and r.status = 'active'
     order by p.id asc;
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION public.get_restaurant_sections(p_code text)
  RETURNS TABLE(section_key text, title text, category_names text[], enabled boolean, sort_order integer)
  LANGUAGE sql
@@ -1377,9 +1337,7 @@ AS $function$
     where c.join_code = upper(btrim(coalesce(p_code, '')))
       and r.status = 'active'
     order by cs.sort_order asc;
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION public.is_dashboard_admin()
  RETURNS boolean
  LANGUAGE sql
@@ -1407,9 +1365,7 @@ AS $function$
           and rm.user_id = (select auth.uid())
           and rm.is_active = true
     );
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION public.is_restaurant_owner(p_restaurant_id uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -1424,9 +1380,7 @@ AS $function$
           and rm.role = 'owner'
           and rm.is_active = true
     );
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION public.link_customer_restaurant(p_code text)
  RETURNS TABLE(restaurant_id uuid, restaurant_name text, join_code text)
  LANGUAGE plpgsql
@@ -1467,9 +1421,7 @@ BEGIN
     RETURN QUERY
     SELECT v_restaurant_id, v_restaurant_name, v_join_code;
 END;
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION public.record_completed_sale()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1491,9 +1443,7 @@ begin
 
     return new;
 end;
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION public.redeem_owner_activation_code(p_user_id uuid, p_code_hash text, p_restaurant_name text)
  RETURNS TABLE(created_restaurant_id uuid, created_restaurant_name text)
  LANGUAGE plpgsql
@@ -1571,9 +1521,7 @@ begin
     return query
     select v_restaurant_id, v_restaurant_name;
 end;
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION public.resolve_restaurant_join_code(p_code text)
  RETURNS TABLE(restaurant_id uuid, restaurant_name text)
  LANGUAGE sql
@@ -1587,9 +1535,7 @@ AS $function$
     where c.join_code = upper(btrim(coalesce(p_code, '')))
       and r.status = 'active'
     limit 1;
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION public.save_completed_sale()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1633,9 +1579,7 @@ begin
 
     return new;
 end;
-$function$
-
-
+$function$;
 CREATE OR REPLACE FUNCTION public.test_royal_coffee()
  RETURNS text
  LANGUAGE plpgsql
@@ -1674,9 +1618,7 @@ begin
 
     return found;
 end;
-$function$
-
-
+$function$;
 SET check_function_bodies = on;
 
 CREATE TRIGGER assign_restaurant_to_customer_sections BEFORE INSERT ON customer_sections FOR EACH ROW EXECUTE FUNCTION private.assign_owner_restaurant_id();
