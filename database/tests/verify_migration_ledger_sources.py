@@ -30,7 +30,12 @@ for entry in entries:
         errors.append(f"missing applied migration source: {filename}")
         continue
 
-    actual = hashlib.sha256(path.read_bytes()).hexdigest()
+    source_bytes = path.read_bytes()
+    # Git stores text files with a conventional final LF; the ledger stores
+    # the exact statement bytes without that file-format terminator.
+    if source_bytes.endswith(b"\\n"):
+        source_bytes = source_bytes[:-1]
+    actual = hashlib.sha256(source_bytes).hexdigest()
     expected = entry["sha256"]
     if actual != expected:
         errors.append(
