@@ -65,8 +65,14 @@ storage_policy_names = [
 for policy_name in storage_policy_names:
     if policy_name not in storage_policy_sql:
         errors.append(f"missing Storage policy fixture: {policy_name}")
-if re.search(r"(?im)^\s*SET\s+(?:LOCAL\s+)?ROLE\s+supabase_storage_admin\b", storage_policy_sql):
-    errors.append("Storage policy fixture must connect as supabase_storage_admin, not SET ROLE")
+if not re.search(r"(?im)^\s*SET\s+SESSION\s+AUTHORIZATION\s+supabase_storage_admin\s*;", storage_policy_sql):
+    errors.append("Storage policy fixture must switch to the actual Storage owner identity")
+if not re.search(r"(?im)^\s*RESET\s+SESSION\s+AUTHORIZATION\s*;", storage_policy_sql):
+    errors.append("Storage policy fixture must restore the postgres identity before commit")
+if "current_user <> 'supabase_storage_admin'" not in storage_policy_sql:
+    errors.append("Storage policy fixture must assert the active Storage owner identity")
+if "current_user <> 'postgres'" not in storage_policy_sql:
+    errors.append("Storage policy fixture must assert the restored postgres identity")
 
 if errors:
     print("Tenant integration fixture safety validation FAILED:")
