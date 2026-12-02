@@ -1,6 +1,10 @@
 package com.almalaki.royaltv
 
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
@@ -38,6 +42,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -132,6 +137,34 @@ LaunchedEffect(context) {
     RoyalTVTickerManager.initialize(context)
 }
 var showBroadcastSettings by remember { mutableStateOf(false) }
+var showScreenManager by remember { mutableStateOf(false) }
+var showAutoConnect by remember { mutableStateOf(false) }
+var showBackupRestore by remember { mutableStateOf(false) }
+
+val backupExportLauncher = rememberLauncherForActivityResult(
+    ActivityResultContracts.CreateDocument("application/json")
+) { uri ->
+    if (uri != null) {
+        val saved = runCatching {
+            context.contentResolver.openOutputStream(uri)?.use { output ->
+                output.write(RoyalTVOptionsBackup.export(context).toByteArray(Charsets.UTF_8))
+            } ?: error("تعذر فتح ملف النسخة الاحتياطية")
+        }.isSuccess
+        Toast.makeText(context, if (saved) "تم حفظ نسخة الإعدادات" else "تعذر حفظ النسخة الاحتياطية", Toast.LENGTH_LONG).show()
+    }
+}
+val backupImportLauncher = rememberLauncherForActivityResult(
+    ActivityResultContracts.OpenDocument()
+) { uri ->
+    if (uri != null) {
+        val restored = runCatching {
+            val raw = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                ?: error("تعذر قراءة الملف")
+            RoyalTVOptionsBackup.import(context, raw)
+        }.getOrDefault(false)
+        Toast.makeText(context, if (restored) "تمت استعادة إعدادات ROYAL TV" else "الملف غير صالح أو تعذرت استعادته", Toast.LENGTH_LONG).show()
+    }
+}
 
 var selectedOption by remember {
     mutableStateOf<RoyalOption?>(null)
@@ -288,38 +321,25 @@ Box(
                             .clickable {
                                 selectedOption = option
 
-                                if (
-    option.title == HOME_SCREEN_BROADCAST_TITLE
-) {
-    menuOpen = false
-    onRequestHomeScreenBroadcast()
-} else if (option.title == "إعدادات القناة") {
-    menuOpen = false
-    showBroadcastSettings = true
-} else if (option.title == "مشاركة التطبيق") {
-    menuOpen = false
-
-    val downloadUrl =
-        "https://github.com/Ramistar900/almalaki/releases/download/royaltv-v1.3/royaltv-release.apk"
-
-    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(
-            Intent.EXTRA_SUBJECT,
-            "تنزيل ROYAL TV"
-        )
-        putExtra(
-            Intent.EXTRA_TEXT,
-            "حمّل تطبيق ROYAL TV من الرابط الرسمي:\n$downloadUrl"
-        )
-    }
-
-    context.startActivity(
-        Intent.createChooser(
-            shareIntent,
-            "مشاركة ROYAL TV"
-        )
-    )
+                                menuOpen = false
+                                when (option.title) {
+                                    HOME_SCREEN_BROADCAST_TITLE -> onRequestHomeScreenBroadcast()
+                                    "إعدادات القناة" -> showBroadcastSettings = true
+                                    "البلوتوث" -> openRoyalSystemSettings(context, Settings.ACTION_BLUETOOTH_SETTINGS)
+                                    "Wi-Fi و Wi-Fi Direct" -> openRoyalSystemSettings(context, Settings.ACTION_WIFI_SETTINGS)
+                                    "أذونات الاتصال" -> openRoyalSystemSettings(context, Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                                    "إدارة الشاشات" -> showScreenManager = true
+                                    "الاتصال التلقائي" -> showAutoConnect = true
+                                    "الحفظ والاستعادة" -> showBackupRestore = true
+                                    "مشاركة التطبيق" -> {
+                                        val downloadUrl = "https://github.com/Ramistar900/almalaki/releases/download/royaltv-v1.3/royaltv-release.apk"
+                                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_SUBJECT, "تنزيل ROYAL TV")
+                                            putExtra(Intent.EXTRA_TEXT, "حمّل تطبيق ROYAL TV من الرابط الرسمي:\n$downloadUrl")
+                                        }
+                                        context.startActivity(Intent.createChooser(shareIntent, "مشاركة ROYAL TV"))
+                                    }
                                 }
                             }
                             .padding(12.dp),
@@ -366,7 +386,7 @@ Box(
                         ) {
                             "تم طلب فتح إذن مشاركة الشاشة."
                         } else {
-                            "سيتم ربط الوظيفة الفعلية ضمن مراحل الاتصال."
+                            "تم فتح الوظيفة المرتبطة بهذا الخيار."
                         }
                 } ?: "اختر قسمًا لعرض خياراته.",
                 color = OptionsText,
@@ -471,8 +491,31 @@ Box(
     }
 
     if (showBroadcastSettings) {
-        RoyalTVBroadcastIdentitySettingsDialog(
-            onDismiss = { showBroadcastSettings = false }
+        RoyalTVBroadcastIdentitySettingsDialog(onDismiss = { showBroadcastSettings = false })
+    }
+    if (showScreenManager) RoyalTVScreenManagerDialog(onDismiss = { showScreenManager = false })
+    if (showAutoConnect) RoyalTVAutoConnectDialog(onDismiss = { showAutoConnect = false })
+    if (showBackupRestore) {
+        AlertDialog(
+            onDismissRequest = { showBackupRestore = false },
+            containerColor = OptionsBlack,
+            title = { Text("الحفظ والاستعادة", color = OptionsGold) },
+            text = { Text("احفظ إعدادات الهوية والشعار ونصوص الشريط وخيارات الاتصال في ملف JSON، ثم استعدها على هذا الجهاز أو جهاز آخر.", color = OptionsText) },
+            confirmButton = {
+                Button(onClick = {
+                    showBackupRestore = false
+                    backupExportLauncher.launch("royal-tv-settings-backup.json")
+                }, colors = ButtonDefaults.buttonColors(containerColor = OptionsGold, contentColor = OptionsBlack)) { Text("حفظ نسخة") }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TextButton(onClick = {
+                        showBackupRestore = false
+                        backupImportLauncher.launch(arrayOf("application/json", "text/json", "*/*"))
+                    }) { Text("استعادة نسخة", color = OptionsGold) }
+                    TextButton(onClick = { showBackupRestore = false }) { Text("إغلاق", color = OptionsText) }
+                }
+            }
         )
     }
 }
@@ -635,7 +678,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     label = { Text("نص الشريط الإخباري") }
                 )
                 Text(
-                    "اكتب كل خبر في سطر مستقل؛ سيظهر كل خبر لمدة 10 ثوانٍ ثم ينتقل إلى الخبر التالي.",
+                    "اكتب كل خبر في سطر مستقل. في الوضع الأفقي تمر الأخبار بالتتابع المستمر، وفي الوضع العمودي تنتقل الرسائل واحدة تلو الأخرى.",
                     color = OptionsText.copy(alpha = 0.8f),
                     fontSize = 11.sp
                 )
@@ -701,4 +744,128 @@ return this.size(
 width = 1.dp,
 height = 1.dp
 )
+}
+
+
+private fun openRoyalSystemSettings(context: android.content.Context, action: String, data: Uri? = null) {
+    val intent = Intent(action).apply { if (data != null) this.data = data }
+    runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        .onFailure { Toast.makeText(context, "لا تتوفر صفحة الإعدادات المطلوبة على هذا الجهاز", Toast.LENGTH_LONG).show() }
+}
+
+@Composable
+private fun RoyalTVAutoConnectDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("royal_tv_options", android.content.Context.MODE_PRIVATE) }
+    var enabled by remember { mutableStateOf(prefs.getBoolean("auto_connect_enabled", false)) }
+    val lastDevice = prefs.getString("last_wifi_direct_device", null)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = OptionsBlack,
+        title = { Text("الاتصال التلقائي", color = OptionsGold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("إعادة الاتصال بالجهاز المحفوظ عند البحث", color = OptionsText, modifier = Modifier.weight(1f))
+                    Switch(checked = enabled, onCheckedChange = {
+                        enabled = it
+                        prefs.edit().putBoolean("auto_connect_enabled", it).apply()
+                    })
+                }
+                Text(if (lastDevice.isNullOrBlank()) "لم يتم حفظ شاشة بعد. افتح إدارة الشاشات واتصل بجهاز أولًا." else "الجهاز المحفوظ: $lastDevice", color = OptionsText.copy(alpha = 0.8f))
+                Text("تتم إعادة المحاولة عند فتح إدارة الشاشات وبدء البحث. لا يستطيع Android ضمان الاتصال في الخلفية إذا أوقف النظام التطبيق أو Wi-Fi Direct.", color = OptionsText.copy(alpha = 0.7f))
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("تم", color = OptionsGold) } }
+    )
+}
+
+@Composable
+private fun RoyalTVScreenManagerDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val manager = remember { RoyalTVWiFiDirectManager(context) }
+    var devices by remember { mutableStateOf(emptyList<android.net.wifi.p2p.WifiP2pDevice>()) }
+    var status by remember { mutableStateOf("اضغط بحث لاكتشاف الشاشات والأجهزة الداعمة لـ Wi-Fi Direct.") }
+    var connectedAddress by remember { mutableStateOf<String?>(null) }
+    var autoConnectAttempted by remember { mutableStateOf(false) }
+    val prefs = remember { context.getSharedPreferences("royal_tv_options", android.content.Context.MODE_PRIVATE) }
+    val listener = remember(manager) {
+        object : RoyalTVWiFiDirectManager.Listener {
+            override fun onPeersAvailable(devicesFound: List<android.net.wifi.p2p.WifiP2pDevice>) {
+                devices = devicesFound
+                status = if (devicesFound.isEmpty()) "لم يتم العثور على أجهزة. تأكد أن الجهاز الآخر يدعم Wi-Fi Direct وأنه قابل للاكتشاف." else "تم العثور على ${devicesFound.size} جهاز."
+                val saved = prefs.getString("last_wifi_direct_device", null)
+                if (!autoConnectAttempted && prefs.getBoolean("auto_connect_enabled", false) && !saved.isNullOrBlank()) {
+                    devicesFound.firstOrNull { it.deviceAddress == saved }?.let {
+                        autoConnectAttempted = true
+                        status = "محاولة إعادة الاتصال بـ ${it.deviceName}..."
+                        manager.connect(it)
+                    }
+                }
+            }
+            override fun onConnectionInfoAvailable(info: android.net.wifi.p2p.WifiP2pInfo) {
+                connectedAddress = if (info.groupFormed) info.groupOwnerAddress?.hostAddress ?: "متصل" else null
+                status = if (info.groupFormed) "تم إنشاء اتصال Wi-Fi Direct. عنوان المجموعة: ${connectedAddress ?: "غير متاح"}" else "لا يوجد اتصال نشط."
+            }
+            override fun onOperationResult(operation: String, success: Boolean, reason: String) {
+                if (!success) status = "تعذر تنفيذ العملية ($operation): $reason"
+                else if (operation == "connect") status = "قبل Android طلب الاتصال. انتظر تأكيد الجهاز الآخر."
+                else if (operation == "discoverPeers") status = "بدأ البحث عن الأجهزة القريبة..."
+            }
+        }
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        if (result.values.all { it }) {
+            manager.initialize(listener)
+            manager.discoverPeers()
+        } else status = "لم تمنح صلاحية الأجهزة القريبة؛ لا يمكن البحث."
+    }
+    DisposableEffect(manager) {
+        manager.initialize(listener)
+        onDispose { manager.release() }
+    }
+    fun scan() {
+        autoConnectAttempted = false
+        if (manager.hasRequiredPermissions()) {
+            if (!manager.initialize(listener)) status = "تعذر تهيئة Wi-Fi Direct على هذا الجهاز."
+            else if (!manager.discoverPeers()) status = "تعذر بدء البحث. تحقق من تشغيل Wi-Fi وصلاحيات الأجهزة القريبة."
+        } else {
+            val permissions = if (Build.VERSION.SDK_INT >= 33) arrayOf(android.Manifest.permission.NEARBY_WIFI_DEVICES) else arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION)
+            permissionLauncher.launch(permissions)
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = OptionsBlack,
+        title = { Text("إدارة الشاشات القريبة", color = OptionsGold) },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(status, color = OptionsText)
+                Text("هذا القسم يكتشف أجهزة Wi-Fi Direct ويطلب الاتصال بها. الاتصال وحده لا ينقل صورة الشاشة أو الفيديو؛ يلزم مستقبل ROYAL TV وبروتوكول استقبال متوافق.", color = OptionsText.copy(alpha = 0.72f), fontSize = 11.sp)
+                devices.forEach { device ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(OptionsCard).clickable {
+                            prefs.edit().putString("last_wifi_direct_device", device.deviceAddress).apply()
+                            status = "إرسال طلب الاتصال إلى ${device.deviceName}..."
+                            manager.connect(device)
+                        }.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(device.deviceName.ifBlank { "جهاز بدون اسم" }, color = OptionsGold)
+                            Text(device.deviceAddress, color = OptionsText.copy(alpha = 0.7f), fontSize = 10.sp)
+                        }
+                        Text("اتصال", color = OptionsGold)
+                    }
+                }
+            }
+        },
+        confirmButton = { Button(onClick = { scan() }, colors = ButtonDefaults.buttonColors(containerColor = OptionsGold, contentColor = OptionsBlack)) { Text("بحث عن أجهزة") } },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = { manager.requestConnectionInfo() }) { Text("حالة الاتصال", color = OptionsGold) }
+                TextButton(onClick = onDismiss) { Text("إغلاق", color = OptionsText) }
+            }
+        }
+    )
 }
