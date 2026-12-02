@@ -11,7 +11,8 @@ import org.json.JSONObject
  * Local, versioned backup for ROYAL TV options and broadcast identity.
  * No network or account data is included.
  */
-object RoyalTVOptionsBackup {\n    private const val MAX_LOGO_BYTES = 5 * 1024 * 1024
+object RoyalTVOptionsBackup {
+    private const val MAX_LOGO_BYTES = 5 * 1024 * 1024
     private val preferenceFiles = listOf(
         "royal_tv_broadcast_settings",
         "royal_tv_ticker",
