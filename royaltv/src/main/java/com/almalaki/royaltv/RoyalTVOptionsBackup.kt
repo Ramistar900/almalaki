@@ -12,7 +12,8 @@ object RoyalTVOptionsBackup {
     private val preferenceFiles = listOf(
         "royal_tv_broadcast_settings",
         "royal_tv_ticker",
-        "royal_tv_options"
+        "royal_tv_options",
+        "royal_tv_connection_settings"
     )
 
     fun export(context: Context): String {
