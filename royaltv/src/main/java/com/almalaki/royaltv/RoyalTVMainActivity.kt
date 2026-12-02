@@ -142,7 +142,7 @@ class RoyalTVMainActivity : ComponentActivity() {
         }
     }
 
-    private fun scheduleSleepTimer(minutes: Long) {
+    fun scheduleSleepTimer(minutes: Long) {
         sleepTimerHandler.removeCallbacks(sleepTimerRunnable)
         sleepTimerEndAt = System.currentTimeMillis() + minutes.coerceIn(1L, 1440L) * 60_000L
         getSharedPreferences("royal_tv_options", MODE_PRIVATE).edit()
@@ -153,7 +153,7 @@ class RoyalTVMainActivity : ComponentActivity() {
         )
     }
 
-    private fun cancelSleepTimer() {
+    fun cancelSleepTimer() {
         sleepTimerHandler.removeCallbacks(sleepTimerRunnable)
         sleepTimerEndAt = 0L
         getSharedPreferences("royal_tv_options", MODE_PRIVATE).edit()
@@ -341,6 +341,8 @@ class RoyalTVMainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 RoyalTVChannelScreen(
+                    onStartSleepTimer = { minutes -> scheduleSleepTimer(minutes) },
+                    onCancelSleepTimer = { cancelSleepTimer() },
                     remoteExitRequested = remoteExitRequested.value,
                     onRemoteExitHandled = {
                         remoteExitRequested.value = false
@@ -407,6 +409,8 @@ class RoyalTVMainActivity : ComponentActivity() {
 @Composable
 private fun RoyalTVChannelScreen(
     onRequestHomeScreenBroadcast: () -> Unit,
+    onStartSleepTimer: (Long) -> Unit,
+    onCancelSleepTimer: () -> Unit,
     remoteExitRequested: Boolean,
     onRemoteExitHandled: () -> Unit
 ) {
@@ -1017,15 +1021,11 @@ modifier = Modifier.fillMaxSize()
                 modifier = Modifier.fillMaxSize(),
                 onRequestHomeScreenBroadcast =
                     onRequestHomeScreenBroadcast,
+                onStartSleepTimer = onStartSleepTimer,
+                onCancelSleepTimer = onCancelSleepTimer,
                 onRequestExit = {
                     showExitDialog = true
                 },
-                onStartSleepTimer = { minutes ->
-                    (context as? RoyalTVMainActivity)?.scheduleSleepTimer(minutes)
-                },
-                onCancelSleepTimer = {
-                    (context as? RoyalTVMainActivity)?.cancelSleepTimer()
-                }
             )
         }
 
