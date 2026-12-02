@@ -35,7 +35,7 @@ cleanup() {
       -H "Authorization: Bearer $SERVICE_ROLE_KEY" >/dev/null 2>&1 || true
   fi
 
-  PGHOST=127.0.0.1 PGPORT=54322 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -c \
+  PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -c \
     "DELETE FROM public.restaurants WHERE id IN ('$restaurant_a'::uuid, '$restaurant_b'::uuid);" \
     >/dev/null 2>&1 || true
   rm -rf "$tmp_dir"
