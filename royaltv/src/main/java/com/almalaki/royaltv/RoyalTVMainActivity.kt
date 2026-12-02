@@ -363,9 +363,7 @@ class RoyalTVMainActivity : ComponentActivity() {
                                 projectionManager.createScreenCaptureIntent()
                             )
                         }
-                    },
-                    onStartSleepTimer = { minutes -> scheduleSleepTimer(minutes) },
-                    onCancelSleepTimer = { cancelSleepTimer() }
+                    }
                 )
             }
         }
