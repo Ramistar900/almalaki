@@ -64,32 +64,51 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
                 if (isAttachedToWindow) clockHandler.postDelayed(this, 500L)
                 return
             }
-            val travel = tickerBox.height.coerceAtLeast(dp(24)).toFloat()
+
+            val horizontal = RoyalTVBroadcastSettings.tickerMotionMode.value == "horizontal"
             ticker.animate().cancel()
-            ticker.translationY = travel
-            ticker.animate()
-                .translationY(0f)
-                .setDuration(500L)
-                .withEndAction {
-                    clockHandler.postDelayed({
-                        if (!isAttachedToWindow || tickerBox.visibility != View.VISIBLE) {
-                            ticker.translationY = travel
-                            clockHandler.postDelayed(this, 500L)
-                        } else {
-                            ticker.animate()
-                                .translationY(-travel)
-                                .setDuration(500L)
-                                .withEndAction {
-                                    tickerMessageIndex = (tickerMessageIndex + 1) % tickerMessages.size.coerceAtLeast(1)
-                                    showTickerMessage()
-                                    ticker.translationY = travel
-                                    clockHandler.postDelayed(this, 250L)
-                                }
-                                .start()
-                        }
-                    }, 10_000L)
-                }
-                .start()
+            if (horizontal) {
+                // شريط أخبار أفقي مستمر؛ تتبدل الرسائل كل 10 ثوانٍ.
+                ticker.translationY = 0f
+                ticker.isSelected = true
+                clockHandler.postDelayed({
+                    if (isAttachedToWindow && tickerBox.visibility == View.VISIBLE &&
+                        RoyalTVBroadcastSettings.tickerMotionMode.value == "horizontal") {
+                        tickerMessageIndex = (tickerMessageIndex + 1) % tickerMessages.size.coerceAtLeast(1)
+                        showTickerMessage()
+                    }
+                    clockHandler.postDelayed(this, 250L)
+                }, 10_000L)
+            } else {
+                // الوضع العمودي: تدخل الرسالة من الأسفل وتخرج من الأعلى.
+                ticker.isSelected = false
+                val travel = tickerBox.height.coerceAtLeast(dp(24)).toFloat()
+                ticker.translationY = travel
+                ticker.animate()
+                    .translationY(0f)
+                    .setDuration(500L)
+                    .withEndAction {
+                        clockHandler.postDelayed({
+                            if (!isAttachedToWindow || tickerBox.visibility != View.VISIBLE ||
+                                RoyalTVBroadcastSettings.tickerMotionMode.value != "vertical") {
+                                ticker.translationY = travel
+                                clockHandler.postDelayed(this, 250L)
+                            } else {
+                                ticker.animate()
+                                    .translationY(-travel)
+                                    .setDuration(500L)
+                                    .withEndAction {
+                                        tickerMessageIndex = (tickerMessageIndex + 1) % tickerMessages.size.coerceAtLeast(1)
+                                        showTickerMessage()
+                                        ticker.translationY = travel
+                                        clockHandler.postDelayed(this, 250L)
+                                    }
+                                    .start()
+                            }
+                        }, 10_000L)
+                    }
+                    .start()
+            }
         }
     }
 

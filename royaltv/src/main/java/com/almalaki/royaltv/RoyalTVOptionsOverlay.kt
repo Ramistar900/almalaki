@@ -496,6 +496,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
     val logoUri by RoyalTVBroadcastSettings.logoUri.collectAsState()
     val logoSize by RoyalTVBroadcastSettings.logoSizePercent.collectAsState()
     val tickerSize by RoyalTVBroadcastSettings.tickerSizePercent.collectAsState()
+    val tickerMotionMode by RoyalTVBroadcastSettings.tickerMotionMode.collectAsState()
 
     var tickerDraft by remember(tickerText) { mutableStateOf(tickerText) }
     var regionDraft by remember(regionLabel) { mutableStateOf(regionLabel) }
@@ -635,6 +636,36 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                 )
                 Text(
                     "اكتب كل خبر في سطر مستقل؛ سيظهر كل خبر لمدة 10 ثوانٍ ثم ينتقل إلى الخبر التالي.",
+                    color = OptionsText.copy(alpha = 0.8f),
+                    fontSize = 11.sp
+                )
+                Text("طريقة حركة الشريط", color = OptionsGold)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = { RoyalTVBroadcastSettings.setTickerMotionMode(context, "horizontal") },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (tickerMotionMode == "horizontal") OptionsGold else OptionsCard,
+                            contentColor = if (tickerMotionMode == "horizontal") OptionsBlack else OptionsText
+                        )
+                    ) { Text("أفقي متحرك") }
+                    Button(
+                        onClick = { RoyalTVBroadcastSettings.setTickerMotionMode(context, "vertical") },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (tickerMotionMode == "vertical") OptionsGold else OptionsCard,
+                            contentColor = if (tickerMotionMode == "vertical") OptionsBlack else OptionsText
+                        )
+                    ) { Text("عمودي من الأسفل للأعلى") }
+                }
+                Text(
+                    if (tickerMotionMode == "horizontal")
+                        "تتحرك الرسالة أفقيًا باستمرار من اليمين إلى اليسار."
+                    else
+                        "تدخل كل رسالة من أسفل الشريط وتخرج من أعلاه.",
                     color = OptionsText.copy(alpha = 0.8f),
                     fontSize = 11.sp
                 )
