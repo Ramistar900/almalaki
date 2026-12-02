@@ -26,11 +26,12 @@ object RoyalTVOptionsBackup {
         preferenceFiles.forEach { file ->
             val values = JSONObject()
             context.getSharedPreferences(file, Context.MODE_PRIVATE).all.forEach { (key, value) ->
-                if (file == "royal_tv_broadcast_settings" && key == "logo_uri") return@forEach
-                when (value) {
-                    is String, is Boolean, is Int, is Long, is Float, is Double ->
-                        values.put(key, value)
-                    is Set<*> -> values.put(key, JSONArray(value.filterIsInstance<String>()))
+                if (!(file == "royal_tv_broadcast_settings" && key == "logo_uri")) {
+                    when (value) {
+                        is String, is Boolean, is Int, is Long, is Float, is Double ->
+                            values.put(key, value)
+                        is Set<*> -> values.put(key, JSONArray(value.filterIsInstance<String>()))
+                    }
                 }
             }
             all.put(file, values)
