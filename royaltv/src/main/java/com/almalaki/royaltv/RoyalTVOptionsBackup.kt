@@ -26,6 +26,7 @@ object RoyalTVOptionsBackup {
         preferenceFiles.forEach { file ->
             val values = JSONObject()
             context.getSharedPreferences(file, Context.MODE_PRIVATE).all.forEach { (key, value) ->
+                if (file == "royal_tv_broadcast_settings" && key == "logo_uri") return@forEach
                 when (value) {
                     is String, is Boolean, is Int, is Long, is Float, is Double ->
                         values.put(key, value)
@@ -78,6 +79,10 @@ object RoyalTVOptionsBackup {
                 check(editor.commit())
             }
             val logoBase64 = root.optString("logoImageBase64", "")
+            if (logoBase64.isBlank()) {
+                context.getSharedPreferences("royal_tv_broadcast_settings", Context.MODE_PRIVATE)
+                    .edit().remove("logo_uri").apply()
+            }
             if (logoBase64.isNotBlank()) {
                 val logoBytes = Base64.decode(logoBase64, Base64.DEFAULT)
                 require(logoBytes.isNotEmpty() && logoBytes.size <= MAX_LOGO_BYTES)
