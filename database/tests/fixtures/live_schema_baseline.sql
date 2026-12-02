@@ -1349,7 +1349,7 @@ AS $function$
                                                         from public.admin_users
                                                                 where user_id = (select auth.uid())
                                                                     );
-                                                                    $function$
+                                                                    $function$;
 
 
 CREATE OR REPLACE FUNCTION public.is_restaurant_member(p_restaurant_id uuid)
@@ -1588,7 +1588,7 @@ AS $function$
 begin
     return 'OK';
     end;
-    $function$
+    $function$;
 
 
 CREATE OR REPLACE FUNCTION public.update_restaurant_reservation_status(p_reservation_id bigint, p_restaurant_id uuid, p_status text, p_owner_note text DEFAULT ''::text)
