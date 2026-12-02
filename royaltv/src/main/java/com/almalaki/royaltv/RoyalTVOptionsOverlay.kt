@@ -48,6 +48,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -734,7 +735,19 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     onValueChange = { regionDraft = it.take(32) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("المدينة / النص أسفل الساعة") }
+                    textStyle = TextStyle(color = Color.White, fontWeight = FontWeight.Bold),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = OptionsFieldGreen,
+                        unfocusedContainerColor = OptionsFieldGreen,
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedLabelColor = Color.White,
+                        unfocusedLabelColor = Color.White,
+                        cursorColor = Color.White,
+                        focusedBorderColor = OptionsFieldBorder,
+                        unfocusedBorderColor = OptionsFieldBorder
+                    ),
+                    label = { Text("المدينة / النص أسفل الساعة", color = Color.White) }
                 )
 
                 settingToggle("إظهار مؤشر مباشر", liveEnabled) {
@@ -745,7 +758,19 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     onValueChange = { liveDraft = it.take(32) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("نص مؤشر البث") }
+                    textStyle = TextStyle(color = Color.White, fontWeight = FontWeight.Bold),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = OptionsFieldGreen,
+                        unfocusedContainerColor = OptionsFieldGreen,
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedLabelColor = Color.White,
+                        unfocusedLabelColor = Color.White,
+                        cursorColor = Color.White,
+                        focusedBorderColor = OptionsFieldBorder,
+                        unfocusedBorderColor = OptionsFieldBorder
+                    ),
+                    label = { Text("نص مؤشر البث", color = Color.White) }
                 )
 
                 settingToggle("إظهار الشريط الإخباري", tickerEnabled) {
@@ -757,7 +782,19 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 2,
                     maxLines = 4,
-                    label = { Text("نص الشريط الإخباري") }
+                    textStyle = TextStyle(color = Color.White, fontWeight = FontWeight.Bold),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = OptionsFieldGreen,
+                        unfocusedContainerColor = OptionsFieldGreen,
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedLabelColor = Color.White,
+                        unfocusedLabelColor = Color.White,
+                        cursorColor = Color.White,
+                        focusedBorderColor = OptionsFieldBorder,
+                        unfocusedBorderColor = OptionsFieldBorder
+                    ),
+                    label = { Text("نص الشريط الإخباري", color = Color.White) }
                 )
                 Text(
                     "اكتب كل خبر في سطر مستقل. في الوضع الأفقي تمر الأخبار بالتتابع المستمر، وفي الوضع العمودي تنتقل الرسائل واحدة تلو الأخرى.",
