@@ -1679,25 +1679,15 @@ ALTER TABLE public.sales_records ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.user_devices ENABLE ROW LEVEL SECURITY;
 
-ALTER TABLE storage.bucket_lifecycle_states ENABLE ROW LEVEL SECURITY;
 
-ALTER TABLE storage.buckets ENABLE ROW LEVEL SECURITY;
 
-ALTER TABLE storage.buckets_analytics ENABLE ROW LEVEL SECURITY;
 
-ALTER TABLE storage.buckets_vectors ENABLE ROW LEVEL SECURITY;
 
-ALTER TABLE storage.lifecycle_abandoned_artifacts ENABLE ROW LEVEL SECURITY;
 
-ALTER TABLE storage.migrations ENABLE ROW LEVEL SECURITY;
 
-ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 
-ALTER TABLE storage.s3_multipart_uploads ENABLE ROW LEVEL SECURITY;
 
-ALTER TABLE storage.s3_multipart_uploads_parts ENABLE ROW LEVEL SECURITY;
 
-ALTER TABLE storage.vector_indexes ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Deny direct API access to admin registry" ON public.admin_users AS permissive FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 
@@ -1783,6 +1773,9 @@ CREATE POLICY "Users can remove their own devices" ON public.user_devices AS per
 
 CREATE POLICY "Users can update their own devices" ON public.user_devices AS permissive FOR UPDATE TO authenticated USING ((( SELECT auth.uid() AS uid) = user_id)) WITH CHECK ((( SELECT auth.uid() AS uid) = user_id));
 
+-- Supabase Storage owns storage.objects; create app policies as its owner.
+SET ROLE supabase_storage_admin;
+
 CREATE POLICY "Legacy owner can delete root product images" ON storage.objects AS permissive FOR DELETE TO authenticated USING (((bucket_id = 'product-images'::text) AND (POSITION(('/'::text) IN (name)) = 0) AND private.is_restaurant_owner(private.legacy_restaurant_id())));
 
 CREATE POLICY "Legacy owner can update root product images" ON storage.objects AS permissive FOR UPDATE TO authenticated USING (((bucket_id = 'product-images'::text) AND (POSITION(('/'::text) IN (name)) = 0) AND private.is_restaurant_owner(private.legacy_restaurant_id()))) WITH CHECK (((bucket_id = 'product-images'::text) AND (POSITION(('/'::text) IN (name)) = 0) AND private.is_restaurant_owner(private.legacy_restaurant_id())));
@@ -1796,6 +1789,8 @@ CREATE POLICY "Restaurant owner can delete scoped product images" ON storage.obj
 CREATE POLICY "Restaurant owner can update scoped product images" ON storage.objects AS permissive FOR UPDATE TO authenticated USING (((bucket_id = 'product-images'::text) AND (POSITION(('/'::text) IN (name)) > 0) AND (split_part(name, '/'::text, 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) AND private.is_restaurant_owner((split_part(name, '/'::text, 1))::uuid))) WITH CHECK (((bucket_id = 'product-images'::text) AND (POSITION(('/'::text) IN (name)) > 0) AND (split_part(name, '/'::text, 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) AND private.is_restaurant_owner((split_part(name, '/'::text, 1))::uuid)));
 
 CREATE POLICY "Restaurant owner can upload scoped product images" ON storage.objects AS permissive FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'product-images'::text) AND (POSITION(('/'::text) IN (name)) > 0) AND (split_part(name, '/'::text, 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) AND private.is_restaurant_owner((split_part(name, '/'::text, 1))::uuid)));
+
+RESET ROLE;
 
 REVOKE ALL ON ALL TABLES IN SCHEMA public, private FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA public, private FROM PUBLIC, anon, authenticated, service_role;
