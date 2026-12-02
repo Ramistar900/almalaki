@@ -113,7 +113,7 @@ description = "خيارات حفظ إعدادات ROYAL TV"
 RoyalOption(
     icon = "📺",
     title = HOME_SCREEN_BROADCAST_TITLE,
-    description = "التقاط الشاشة بعد موافقة Android؛ لا يرسلها إلى جهاز آخر"
+    description = "بث الشاشة مباشرة إلى شاشة ROYAL TV المتصلة عبر Wi-Fi Direct"
 ),
 RoyalOption(
     icon = "📤",
@@ -804,8 +804,16 @@ private fun RoyalTVScreenManagerDialog(onDismiss: () -> Unit) {
                 }
             }
             override fun onConnectionInfoAvailable(info: android.net.wifi.p2p.WifiP2pInfo) {
-                connectedAddress = if (info.groupFormed) info.groupOwnerAddress?.hostAddress ?: "متصل" else null
-                status = if (info.groupFormed) "تم إنشاء اتصال Wi-Fi Direct. عنوان المجموعة: ${connectedAddress ?: "غير متاح"}" else "لا يوجد اتصال نشط."
+                val groupOwnerHost = info.groupOwnerAddress?.hostAddress
+                connectedAddress = if (info.groupFormed) groupOwnerHost ?: "متصل" else null
+                if (info.groupFormed && !info.isGroupOwner && !groupOwnerHost.isNullOrBlank()) {
+                    prefs.edit().putString("last_receiver_host", groupOwnerHost).apply()
+                    status = "اتصل هذا الجهاز بشاشة الاستقبال. عنوانها محفوظ لبدء بث الشاشة."
+                } else if (info.groupFormed && info.isGroupOwner) {
+                    status = "هذا الجهاز هو مالك المجموعة. اجعل شاشة ROYAL TV هي جهاز الاستقبال وابدأ الاتصال منها."
+                } else {
+                    status = "لا يوجد اتصال نشط."
+                }
             }
             override fun onOperationResult(operation: String, success: Boolean, reason: String) {
                 if (!success) status = "تعذر تنفيذ العملية ($operation): $reason"
