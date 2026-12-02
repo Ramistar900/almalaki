@@ -1,5 +1,3 @@
--- Customer accounts: private profile data, customer-owned restaurant links,
--- and customer-owned order history. Existing anonymous ordering remains supported.
 
 create table if not exists public.customer_profiles (
     user_id uuid primary key references auth.users(id) on delete cascade,
