@@ -757,7 +757,7 @@ private fun openRoyalSystemSettings(context: android.content.Context, action: St
 private fun RoyalTVAutoConnectDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("royal_tv_options", android.content.Context.MODE_PRIVATE) }
-    var enabled by remember { mutableStateOf(prefs.getBoolean("auto_connect_enabled", false)) }
+    var enabled by remember { mutableStateOf(RoyalTVConnectionSettings.isAutoReconnectEnabled(context)) }
     val lastDevice = prefs.getString("last_wifi_direct_device", null)
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -769,7 +769,7 @@ private fun RoyalTVAutoConnectDialog(onDismiss: () -> Unit) {
                     Text("إعادة الاتصال بالجهاز المحفوظ عند البحث", color = OptionsText, modifier = Modifier.weight(1f))
                     Switch(checked = enabled, onCheckedChange = {
                         enabled = it
-                        prefs.edit().putBoolean("auto_connect_enabled", it).apply()
+                        RoyalTVConnectionSettings.setAutoReconnectEnabled(context, it)
                     })
                 }
                 Text(if (lastDevice.isNullOrBlank()) "لم يتم حفظ شاشة بعد. افتح إدارة الشاشات واتصل بجهاز أولًا." else "الجهاز المحفوظ: $lastDevice", color = OptionsText.copy(alpha = 0.8f))
@@ -795,7 +795,7 @@ private fun RoyalTVScreenManagerDialog(onDismiss: () -> Unit) {
                 devices = devicesFound
                 status = if (devicesFound.isEmpty()) "لم يتم العثور على أجهزة. تأكد أن الجهاز الآخر يدعم Wi-Fi Direct وأنه قابل للاكتشاف." else "تم العثور على ${devicesFound.size} جهاز."
                 val saved = prefs.getString("last_wifi_direct_device", null)
-                if (!autoConnectAttempted && prefs.getBoolean("auto_connect_enabled", false) && !saved.isNullOrBlank()) {
+                if (!autoConnectAttempted && RoyalTVConnectionSettings.isAutoReconnectEnabled(context) && !saved.isNullOrBlank()) {
                     devicesFound.firstOrNull { it.deviceAddress == saved }?.let {
                         autoConnectAttempted = true
                         status = "محاولة إعادة الاتصال بـ ${it.deviceName}..."
