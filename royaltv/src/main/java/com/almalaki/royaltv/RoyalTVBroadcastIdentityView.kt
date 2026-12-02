@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -56,14 +57,14 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
             setColor(0xFFFF3030.toInt())
         }
         liveDot.background = dot
-        liveRow.addView(liveDot, LayoutParams(dp(7), dp(7)).apply { marginEnd = dp(5) })
-        liveRow.addView(liveText, LayoutParams(LayoutParams.WRAP_CONTENT, dp(20)))
+        addSafely(liveRow, liveDot, LayoutParams(dp(7), dp(7)).apply { marginEnd = dp(5) })
+        addSafely(liveRow, liveText, LayoutParams(LayoutParams.WRAP_CONTENT, dp(20)))
         val main = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         logo.scaleType = ImageView.ScaleType.FIT_CENTER
-        main.addView(logo, LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(6) })
+        addSafely(main, logo, LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(6) })
 
         clockColumn.orientation = VERTICAL
         clockColumn.gravity = Gravity.CENTER
@@ -74,16 +75,16 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
             setStroke(dp(1), 0xFFD4AF37.toInt())
         }
         clockColumn.setPadding(dp(4), dp(2), dp(4), dp(2))
-        clockColumn.addView(time)
-        clockColumn.addView(date)
-        clockColumn.addView(region)
-        main.addView(clockColumn, LayoutParams(LayoutParams.WRAP_CONTENT, dp(42)).apply { marginEnd = dp(7) })
+        addSafely(clockColumn, time)
+        addSafely(clockColumn, date)
+        addSafely(clockColumn, region)
+        addSafely(main, clockColumn, LayoutParams(LayoutParams.WRAP_CONTENT, dp(42)).apply { marginEnd = dp(7) })
 
         val right = LinearLayout(context).apply {
             orientation = VERTICAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        right.addView(liveRow, LayoutParams(LayoutParams.MATCH_PARENT, dp(20)))
+        addSafely(right, liveRow, LayoutParams(LayoutParams.MATCH_PARENT, dp(20)))
         tickerBox.orientation = HORIZONTAL
         tickerBox.gravity = Gravity.CENTER_VERTICAL
         tickerBox.background = GradientDrawable().apply {
@@ -97,10 +98,10 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
         ticker.isSingleLine = true
         ticker.setHorizontallyScrolling(true)
         ticker.isSelected = true
-        tickerBox.addView(ticker, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        right.addView(tickerBox, LayoutParams(LayoutParams.MATCH_PARENT, dp(24)))
-        main.addView(right, LayoutParams(0, dp(48), 1f))
-        addView(main, LayoutParams(LayoutParams.MATCH_PARENT, dp(50)))
+        addSafely(tickerBox, ticker, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addSafely(right, tickerBox, LayoutParams(LayoutParams.MATCH_PARENT, dp(24)))
+        addSafely(main, right, LayoutParams(0, dp(48), 1f))
+        addSafely(this, main, LayoutParams(LayoutParams.MATCH_PARENT, dp(50)))
         refresh()
     }
 
@@ -113,6 +114,12 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
     override fun onDetachedFromWindow() {
         clockHandler.removeCallbacks(clockTick)
         super.onDetachedFromWindow()
+    }
+
+    /** Detach a reusable child before attaching it to avoid "already has a parent" crashes. */
+    private fun addSafely(parent: ViewGroup, child: View, params: ViewGroup.LayoutParams? = null) {
+        (child.parent as? ViewGroup)?.removeView(child)
+        if (params == null) parent.addView(child) else parent.addView(child, params)
     }
 
     private fun makeText(value: String, size: Float, color: Int, bold: Boolean = false) =
