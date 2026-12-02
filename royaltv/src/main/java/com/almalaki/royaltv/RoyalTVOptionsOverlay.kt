@@ -842,6 +842,11 @@ private fun RoyalTVScreenManagerDialog(onDismiss: () -> Unit) {
             permissionLauncher.launch(permissions)
         }
     }
+    LaunchedEffect(Unit) {
+        if (RoyalTVConnectionSettings.isAutoReconnectEnabled(context)) {
+            scan()
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = OptionsBlack,
