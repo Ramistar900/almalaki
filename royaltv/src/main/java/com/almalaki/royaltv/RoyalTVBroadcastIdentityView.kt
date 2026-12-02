@@ -44,8 +44,10 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
         val message = tickerMessages.getOrElse(tickerMessageIndex) {
             tickerMessages.firstOrNull() ?: "مرحباً بكم في ROYAL TV"
         }
-        ticker.text = buildTickerText(message, RoyalTVBroadcastSettings.logoUri.value)
-        ticker.isSelected = true
+        val horizontal = RoyalTVBroadcastSettings.tickerMotionMode.value == "horizontal"
+        val displayMessage = if (horizontal) "$message     ✦     $message     ✦     " else message
+        ticker.text = buildTickerText(displayMessage, RoyalTVBroadcastSettings.logoUri.value)
+        ticker.isSelected = horizontal
     }
 
     private val clockHandler = android.os.Handler(android.os.Looper.getMainLooper())
