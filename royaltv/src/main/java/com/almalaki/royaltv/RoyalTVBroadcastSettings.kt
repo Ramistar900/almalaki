@@ -66,7 +66,7 @@ object RoyalTVBroadcastSettings {
     @Volatile
     private var initialized = false
 
-    fun initialize(context: Context) {
+    fun reload(context: Context) {\n        initialized = false\n        initialize(context)\n    }\n\n    fun initialize(context: Context) {
         if (initialized) return
         synchronized(this) {
             if (initialized) return
