@@ -3,11 +3,14 @@ package com.almalaki.royaltv
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.text.SpannableStringBuilder
+import android.text.style.ImageSpan
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -32,12 +35,81 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
     private val ticker = makeText("", 12f, 0xFFF9F295.toInt(), true)
     private val tickerBox = LinearLayout(context)
 
+    private var lastTickerText: String? = null
+    private var lastTickerLogoUri: String? = null
+    private var tickerMessages: List<String> = listOf("مرحباً بكم في ROYAL TV")
+    private var tickerMessageIndex: Int = 0
+
+    private fun showTickerMessage() {
+        val message = tickerMessages.getOrElse(tickerMessageIndex) {
+            tickerMessages.firstOrNull() ?: "مرحباً بكم في ROYAL TV"
+        }
+        val horizontal = RoyalTVBroadcastSettings.tickerMotionMode.value == "horizontal"
+        val displayMessage = if (horizontal) "$message     ✦     $message     ✦     " else message
+        ticker.text = buildTickerText(displayMessage, RoyalTVBroadcastSettings.logoUri.value)
+        ticker.isSelected = horizontal
+    }
+
     private val clockHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val clockTick = object : Runnable {
         override fun run() {
             if (isAttachedToWindow) {
                 refresh()
                 clockHandler.postDelayed(this, 1_000L)
+            }
+        }
+    }
+
+    private val tickerCycle = object : Runnable {
+        override fun run() {
+            if (!isAttachedToWindow || tickerBox.visibility != View.VISIBLE) {
+                if (isAttachedToWindow) clockHandler.postDelayed(this, 500L)
+                return
+            }
+
+            val horizontal = RoyalTVBroadcastSettings.tickerMotionMode.value == "horizontal"
+            ticker.animate().cancel()
+            if (horizontal) {
+                // شريط أخبار أفقي مستمر؛ تتبدل الرسائل كل 10 ثوانٍ.
+                ticker.translationY = 0f
+                ticker.isSelected = true
+                clockHandler.postDelayed({
+                    if (isAttachedToWindow && tickerBox.visibility == View.VISIBLE &&
+                        RoyalTVBroadcastSettings.tickerMotionMode.value == "horizontal") {
+                        tickerMessageIndex = (tickerMessageIndex + 1) % tickerMessages.size.coerceAtLeast(1)
+                        showTickerMessage()
+                    }
+                    clockHandler.postDelayed(this, 250L)
+                }, 10_000L)
+            } else {
+                // الوضع العمودي: تدخل الرسالة من الأسفل وتخرج من الأعلى.
+                ticker.isSelected = false
+                val travel = tickerBox.height.coerceAtLeast(dp(24)).toFloat()
+                ticker.translationY = travel
+                ticker.animate()
+                    .translationY(0f)
+                    .setDuration(500L)
+                    .withEndAction {
+                        clockHandler.postDelayed({
+                            if (!isAttachedToWindow || tickerBox.visibility != View.VISIBLE ||
+                                RoyalTVBroadcastSettings.tickerMotionMode.value != "vertical") {
+                                ticker.translationY = travel
+                                clockHandler.postDelayed(this, 250L)
+                            } else {
+                                ticker.animate()
+                                    .translationY(-travel)
+                                    .setDuration(500L)
+                                    .withEndAction {
+                                        tickerMessageIndex = (tickerMessageIndex + 1) % tickerMessages.size.coerceAtLeast(1)
+                                        showTickerMessage()
+                                        ticker.translationY = travel
+                                        clockHandler.postDelayed(this, 250L)
+                                    }
+                                    .start()
+                            }
+                        }, 10_000L)
+                    }
+                    .start()
             }
         }
     }
@@ -94,10 +166,13 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
             setStroke(dp(1), 0xFFD4AF37.toInt())
         }
         tickerBox.setPadding(dp(8), 0, dp(8), 0)
+        tickerBox.clipChildren = true
+        tickerBox.clipToPadding = true
         ticker.ellipsize = android.text.TextUtils.TruncateAt.MARQUEE
         ticker.isSingleLine = true
         ticker.setHorizontallyScrolling(true)
         ticker.isSelected = true
+        ticker.clipToOutline = true
         addSafely(tickerBox, ticker, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addSafely(right, tickerBox, LayoutParams(LayoutParams.MATCH_PARENT, dp(24)))
         addSafely(main, right, LayoutParams(0, dp(48), 1f))
@@ -108,11 +183,15 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         clockHandler.removeCallbacks(clockTick)
+        clockHandler.removeCallbacks(tickerCycle)
         clockHandler.post(clockTick)
+        clockHandler.post(tickerCycle)
     }
 
     override fun onDetachedFromWindow() {
         clockHandler.removeCallbacks(clockTick)
+        clockHandler.removeCallbacks(tickerCycle)
+        ticker.animate().cancel()
         super.onDetachedFromWindow()
     }
 
@@ -133,6 +212,48 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
             setSingleLine(true)
             if (bold) setTypeface(typeface, Typeface.BOLD)
         }
+
+    /**
+     * يحوّل الرمز & إلى الشعار المختار حاليًا، وليس إلى صورة ثابتة.
+     * يعاد بناء النص عند تغيير الشعار حتى يظهر الاختيار الجديد مباشرة.
+     */
+    private fun buildTickerText(value: String, logoUri: String?): CharSequence {
+        val selectedLogo: Drawable? = if (!logoUri.isNullOrBlank()) {
+            runCatching {
+                context.contentResolver.openInputStream(Uri.parse(logoUri))?.use {
+                    Drawable.createFromStream(it, null)
+                }
+            }.getOrNull()
+        } else {
+            null
+        }
+        val logoDrawable = (selectedLogo ?: context.getDrawable(R.drawable.royal_tv_logo))
+            ?.mutate()
+        val builder = SpannableStringBuilder()
+        val parts = value.split('&')
+        parts.forEachIndexed { index, part ->
+            builder.append(part)
+            if (index < parts.lastIndex) {
+                builder.append("  ")
+                val start = builder.length
+                builder.append('\uFFFC')
+                builder.append("  ")
+                if (logoDrawable != null) {
+                    val inlineLogo = logoDrawable.constantState?.newDrawable()?.mutate()
+                        ?: logoDrawable.mutate()
+                    val size = dp(20)
+                    inlineLogo.setBounds(0, 0, size, size)
+                    builder.setSpan(
+                        ImageSpan(inlineLogo, ImageSpan.ALIGN_CENTER),
+                        start,
+                        start + 1,
+                        SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                }
+            }
+        }
+        return builder
+    }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt().coerceAtLeast(1)
 
@@ -158,6 +279,8 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
         val custom = RoyalTVBroadcastSettings.logoUri.value
         if (!custom.isNullOrBlank()) {
             runCatching { logo.setImageURI(Uri.parse(custom)) }
+        } else {
+            logo.setImageResource(R.drawable.royal_tv_logo)
         }
         if (logo.drawable == null) logo.setImageResource(R.drawable.royal_tv_logo)
         val logoSize = (48f * RoyalTVBroadcastSettings.getLogoSizePercent(context) / 100f).toInt().coerceAtLeast(24)
@@ -166,9 +289,17 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
         } ?: LayoutParams(dp(logoSize), dp(logoSize))
         ticker.textSize = 12f * RoyalTVBroadcastSettings.getTickerSizePercent(context) / 100f
         val clean = news.trim().ifEmpty { "مرحباً بكم في ROYAL TV" }
-        val repeated = "$clean     ✦     $clean     ✦     "
-        if (ticker.text.toString() != repeated) ticker.text = repeated
-        ticker.isSelected = true
+        val logoUri = RoyalTVBroadcastSettings.logoUri.value
+        if (lastTickerText != clean) {
+            tickerMessages = clean.lines().map { it.trim() }.filter { it.isNotEmpty() }
+                .ifEmpty { listOf("مرحباً بكم في ROYAL TV") }
+            tickerMessageIndex = 0
+            lastTickerText = clean
+            showTickerMessage()
+        } else if (lastTickerLogoUri != logoUri) {
+            showTickerMessage()
+        }
+        lastTickerLogoUri = logoUri
         liveDot.alpha = if (liveDot.alpha > 0.7f) 0.35f else 1f
     }
 }

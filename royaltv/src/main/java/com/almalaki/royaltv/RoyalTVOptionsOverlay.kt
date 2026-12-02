@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 
 private val OptionsGold = Color(0xFFD4AF37)
@@ -495,6 +496,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
     val logoUri by RoyalTVBroadcastSettings.logoUri.collectAsState()
     val logoSize by RoyalTVBroadcastSettings.logoSizePercent.collectAsState()
     val tickerSize by RoyalTVBroadcastSettings.tickerSizePercent.collectAsState()
+    val tickerMotionMode by RoyalTVBroadcastSettings.tickerMotionMode.collectAsState()
 
     var tickerDraft by remember(tickerText) { mutableStateOf(tickerText) }
     var regionDraft by remember(regionLabel) { mutableStateOf(regionLabel) }
@@ -515,10 +517,39 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
         }
     }
 
+    fun saveIdentityChanges() {
+        RoyalTVBroadcastSettings.setRegionLabel(context, regionDraft)
+        RoyalTVBroadcastSettings.setLiveText(context, liveDraft)
+        RoyalTVTickerManager.setText(context, tickerDraft)
+        onDismiss()
+    }
+
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { },
+        properties = DialogProperties(dismissOnClickOutside = false),
         containerColor = OptionsBlack,
-        title = { Text("إعدادات الهوية العائمة", color = OptionsGold) },
+        title = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    "إعدادات الهوية العائمة",
+                    color = OptionsGold,
+                    modifier = Modifier.weight(1f)
+                )
+                Button(
+                    onClick = { saveIdentityChanges() },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = OptionsGold,
+                        contentColor = OptionsBlack
+                    )
+                ) {
+                    Text("حفظ")
+                }
+            }
+        },
         text = {
             Column(
                 modifier = Modifier
@@ -603,6 +634,41 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     maxLines = 4,
                     label = { Text("نص الشريط الإخباري") }
                 )
+                Text(
+                    "اكتب كل خبر في سطر مستقل؛ سيظهر كل خبر لمدة 10 ثوانٍ ثم ينتقل إلى الخبر التالي.",
+                    color = OptionsText.copy(alpha = 0.8f),
+                    fontSize = 11.sp
+                )
+                Text("طريقة حركة الشريط", color = OptionsGold)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = { RoyalTVBroadcastSettings.setTickerMotionMode(context, "horizontal") },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (tickerMotionMode == "horizontal") OptionsGold else OptionsCard,
+                            contentColor = if (tickerMotionMode == "horizontal") OptionsBlack else OptionsText
+                        )
+                    ) { Text("أفقي متحرك") }
+                    Button(
+                        onClick = { RoyalTVBroadcastSettings.setTickerMotionMode(context, "vertical") },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (tickerMotionMode == "vertical") OptionsGold else OptionsCard,
+                            contentColor = if (tickerMotionMode == "vertical") OptionsBlack else OptionsText
+                        )
+                    ) { Text("عمودي من الأسفل للأعلى") }
+                }
+                Text(
+                    if (tickerMotionMode == "horizontal")
+                        "تتحرك الرسالة أفقيًا باستمرار من اليمين إلى اليسار."
+                    else
+                        "تدخل كل رسالة من أسفل الشريط وتخرج من أعلاه.",
+                    color = OptionsText.copy(alpha = 0.8f),
+                    fontSize = 11.sp
+                )
                 Text("حجم الشريط: $tickerSize%", color = OptionsText)
                 androidx.compose.material3.Slider(
                     value = tickerSize.toFloat(),
@@ -615,12 +681,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
         },
         confirmButton = {
             Button(
-                onClick = {
-                    RoyalTVBroadcastSettings.setRegionLabel(context, regionDraft)
-                    RoyalTVBroadcastSettings.setLiveText(context, liveDraft)
-                    RoyalTVTickerManager.setText(context, tickerDraft)
-                    onDismiss()
-                },
+                onClick = { saveIdentityChanges() },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = OptionsGold,
                     contentColor = OptionsBlack

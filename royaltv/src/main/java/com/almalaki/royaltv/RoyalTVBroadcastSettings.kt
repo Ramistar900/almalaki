@@ -22,6 +22,7 @@ object RoyalTVBroadcastSettings {
     private const val KEY_SPORTS_MODE = "sports_mode"
     private const val KEY_LOGO_SIZE_PERCENT = "logo_size_percent"
     private const val KEY_TICKER_SIZE_PERCENT = "ticker_size_percent"
+    private const val KEY_TICKER_MOTION_MODE = "ticker_motion_mode"
 
     private val _identityEnabled = MutableStateFlow(true)
     val identityEnabled: StateFlow<Boolean> = _identityEnabled.asStateFlow()
@@ -53,6 +54,9 @@ object RoyalTVBroadcastSettings {
     private val _tickerSizePercent = MutableStateFlow(100)
     val tickerSizePercent: StateFlow<Int> = _tickerSizePercent.asStateFlow()
 
+    private val _tickerMotionMode = MutableStateFlow("vertical")
+    val tickerMotionMode: StateFlow<String> = _tickerMotionMode.asStateFlow()
+
     private val _logoUri = MutableStateFlow<String?>(null)
     val logoUri: StateFlow<String?> = _logoUri.asStateFlow()
 
@@ -80,6 +84,8 @@ object RoyalTVBroadcastSettings {
             _sportsMode.value = prefs.getBoolean(KEY_SPORTS_MODE, false)
             _logoSizePercent.value = prefs.getInt(KEY_LOGO_SIZE_PERCENT, 100).coerceIn(60, 160)
             _tickerSizePercent.value = prefs.getInt(KEY_TICKER_SIZE_PERCENT, 100).coerceIn(60, 160)
+            _tickerMotionMode.value = prefs.getString(KEY_TICKER_MOTION_MODE, "vertical")
+                ?.takeIf { it == "horizontal" || it == "vertical" } ?: "vertical"
             _logoUri.value = prefs.getString(KEY_LOGO_URI, null)
             _regionLabel.value = prefs.getString(KEY_REGION_LABEL, "دمشق") ?: "دمشق"
             initialized = true
@@ -207,6 +213,14 @@ object RoyalTVBroadcastSettings {
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit().putInt(KEY_LOGO_SIZE_PERCENT, safeValue).apply()
         _logoSizePercent.value = safeValue
+    }
+
+    fun setTickerMotionMode(context: Context, mode: String) {
+        initialize(context)
+        val safeMode = if (mode == "horizontal") "horizontal" else "vertical"
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putString(KEY_TICKER_MOTION_MODE, safeMode).apply()
+        _tickerMotionMode.value = safeMode
     }
 
     fun setTickerSizePercent(context: Context, value: Int) {
