@@ -1,6 +1,9 @@
 package com.almalaki.royaltv
 
 import android.content.Context
+import android.net.Uri
+import android.util.Base64
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -8,7 +11,7 @@ import org.json.JSONObject
  * Local, versioned backup for ROYAL TV options and broadcast identity.
  * No network or account data is included.
  */
-object RoyalTVOptionsBackup {
+object RoyalTVOptionsBackup {\n    private const val MAX_LOGO_BYTES = 5 * 1024 * 1024
     private val preferenceFiles = listOf(
         "royal_tv_broadcast_settings",
         "royal_tv_ticker",
@@ -29,6 +32,20 @@ object RoyalTVOptionsBackup {
                 }
             }
             all.put(file, values)
+        }
+        val logoUri = context.getSharedPreferences(
+            "royal_tv_broadcast_settings",
+            Context.MODE_PRIVATE
+        ).getString("logo_uri", null)
+        if (!logoUri.isNullOrBlank()) {
+            runCatching {
+                context.contentResolver.openInputStream(Uri.parse(logoUri))?.use { input ->
+                    val bytes = input.readBytes()
+                    if (bytes.size <= MAX_LOGO_BYTES) {
+                        root.put("logoImageBase64", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                    }
+                }
+            }
         }
         return root.put("preferences", all).toString(2)
     }
@@ -58,6 +75,18 @@ object RoyalTVOptionsBackup {
                     }
                 }
                 check(editor.commit())
+            }
+            val logoBase64 = root.optString("logoImageBase64", "")
+            if (logoBase64.isNotBlank()) {
+                val logoBytes = Base64.decode(logoBase64, Base64.DEFAULT)
+                require(logoBytes.isNotEmpty() && logoBytes.size <= MAX_LOGO_BYTES)
+                val logoFile = File(context.filesDir, "royal_tv_restored_logo.img")
+                logoFile.writeBytes(logoBytes)
+                context.getSharedPreferences("royal_tv_broadcast_settings", Context.MODE_PRIVATE)
+                    .edit()
+                    .putString("logo_uri", Uri.fromFile(logoFile).toString())
+                    .putBoolean("logo_enabled", true)
+                    .commit()
             }
             RoyalTVBroadcastSettings.reload(context)
             RoyalTVTickerManager.reload(context)
