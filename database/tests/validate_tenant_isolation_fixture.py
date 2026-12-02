@@ -65,7 +65,7 @@ storage_policy_names = [
 for policy_name in storage_policy_names:
     if policy_name not in storage_policy_sql:
         errors.append(f"missing Storage policy fixture: {policy_name}")
-if re.search(r"(?im)^\\s*SET\\s+(?:LOCAL\\s+)?ROLE\\s+supabase_storage_admin\\b", storage_policy_sql):
+if re.search(r"(?im)^\s*SET\s+(?:LOCAL\s+)?ROLE\s+supabase_storage_admin\b", storage_policy_sql):
     errors.append("Storage policy fixture must connect as supabase_storage_admin, not SET ROLE")
 
 if errors:
