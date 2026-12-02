@@ -37,6 +37,16 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
 
     private var lastTickerText: String? = null
     private var lastTickerLogoUri: String? = null
+    private var tickerMessages: List<String> = listOf("مرحباً بكم في ROYAL TV")
+    private var tickerMessageIndex: Int = 0
+
+    private fun showTickerMessage() {
+        val message = tickerMessages.getOrElse(tickerMessageIndex) {
+            tickerMessages.firstOrNull() ?: "مرحباً بكم في ROYAL TV"
+        }
+        ticker.text = buildTickerText(message, RoyalTVBroadcastSettings.logoUri.value)
+        ticker.isSelected = true
+    }
 
     private val clockHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val clockTick = object : Runnable {
@@ -70,6 +80,8 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
                                 .translationY(-travel)
                                 .setDuration(500L)
                                 .withEndAction {
+                                    tickerMessageIndex = (tickerMessageIndex + 1) % tickerMessages.size.coerceAtLeast(1)
+                                    showTickerMessage()
                                     ticker.translationY = travel
                                     clockHandler.postDelayed(this, 250L)
                                 }
@@ -257,12 +269,16 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
         ticker.textSize = 12f * RoyalTVBroadcastSettings.getTickerSizePercent(context) / 100f
         val clean = news.trim().ifEmpty { "مرحباً بكم في ROYAL TV" }
         val logoUri = RoyalTVBroadcastSettings.logoUri.value
-        if (lastTickerText != clean || lastTickerLogoUri != logoUri) {
-            ticker.text = buildTickerText(clean, logoUri)
+        if (lastTickerText != clean) {
+            tickerMessages = clean.lines().map { it.trim() }.filter { it.isNotEmpty() }
+                .ifEmpty { listOf("مرحباً بكم في ROYAL TV") }
+            tickerMessageIndex = 0
             lastTickerText = clean
-            lastTickerLogoUri = logoUri
-            ticker.isSelected = true
+            showTickerMessage()
+        } else if (lastTickerLogoUri != logoUri) {
+            showTickerMessage()
         }
+        lastTickerLogoUri = logoUri
         liveDot.alpha = if (liveDot.alpha > 0.7f) 0.35f else 1f
     }
 }
