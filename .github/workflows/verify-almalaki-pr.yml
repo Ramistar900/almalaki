@@ -109,10 +109,10 @@ jobs:
           sudo apt-get install --yes postgresql-client
 
       - name: Load schema-only runtime baseline
-        run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f database/tests/fixtures/live_schema_baseline.sql
+        run: PGHOST=127.0.0.1 PGPORT=54322 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/fixtures/live_schema_baseline.sql
 
       - name: Run tenant, customer, reservation and checkout regression fixture
-        run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f database/tests/tenant_isolation_and_checkout.sql
+        run: PGHOST=127.0.0.1 PGPORT=54322 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/tenant_isolation_and_checkout.sql
 
       - name: Run tenant-scoped Storage API tests
         run: bash database/tests/storage_tenant_isolation_api.sh
