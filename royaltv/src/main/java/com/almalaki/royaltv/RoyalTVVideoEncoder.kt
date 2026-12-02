@@ -260,6 +260,21 @@ class RoyalTVVideoEncoder(
     /**
      * أوقف المشفر وحرر موارده بأمان.
      */
+    /** طلب إطار مفتاحي جديد بعد اتصال مستقبل الفيديو. */
+    @Synchronized
+    fun requestSyncFrame(): Boolean {
+        val activeCodec = codec ?: return false
+        if (!running) return false
+        return runCatching {
+            activeCodec.setParameters(
+                android.os.Bundle().apply {
+                    putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0)
+                }
+            )
+            true
+        }.getOrDefault(false)
+    }
+
     @Synchronized
     fun stop() {
         running = false
