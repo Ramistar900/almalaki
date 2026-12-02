@@ -41,12 +41,18 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
     private var tickerMessageIndex: Int = 0
 
     private fun showTickerMessage() {
-        val message = tickerMessages.getOrElse(tickerMessageIndex) {
-            tickerMessages.firstOrNull() ?: "مرحباً بكم في ROYAL TV"
-        }
         val horizontal = RoyalTVBroadcastSettings.tickerMotionMode.value == "horizontal"
-        val displayMessage = if (horizontal) "$message     ✦     $message     ✦     " else message
-        ticker.text = buildTickerText(displayMessage, RoyalTVBroadcastSettings.logoUri.value)
+        val message = if (horizontal) {
+            // اجمع الرسائل كلها في مسار واحد لتتحرك بالتتابع دون تبديل زمني.
+            val sequence = tickerMessages.joinToString("       ✦       ")
+            val first = tickerMessages.firstOrNull() ?: "مرحباً بكم في ROYAL TV"
+            "$sequence       ✦       $first"
+        } else {
+            tickerMessages.getOrElse(tickerMessageIndex) {
+                tickerMessages.firstOrNull() ?: "مرحباً بكم في ROYAL TV"
+            }
+        }
+        ticker.text = buildTickerText(message, RoyalTVBroadcastSettings.logoUri.value)
         ticker.isSelected = horizontal
     }
 
@@ -70,17 +76,11 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
             val horizontal = RoyalTVBroadcastSettings.tickerMotionMode.value == "horizontal"
             ticker.animate().cancel()
             if (horizontal) {
-                // شريط أخبار أفقي مستمر؛ تتبدل الرسائل كل 10 ثوانٍ.
+                // الحركة الأفقية تمرر تسلسل الرسائل كاملاً؛ لا يوجد تبديل كل 10 ثوانٍ.
                 ticker.translationY = 0f
                 ticker.isSelected = true
-                clockHandler.postDelayed({
-                    if (isAttachedToWindow && tickerBox.visibility == View.VISIBLE &&
-                        RoyalTVBroadcastSettings.tickerMotionMode.value == "horizontal") {
-                        tickerMessageIndex = (tickerMessageIndex + 1) % tickerMessages.size.coerceAtLeast(1)
-                        showTickerMessage()
-                    }
-                    clockHandler.postDelayed(this, 250L)
-                }, 10_000L)
+                // نراقب تغيير وضع الحركة فقط، ولا نعيد ضبط النص أو موضعه.
+                clockHandler.postDelayed(this, 500L)
             } else {
                 // الوضع العمودي: تدخل الرسالة من الأسفل وتخرج من الأعلى.
                 ticker.isSelected = false
