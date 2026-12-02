@@ -27,7 +27,7 @@ object RoyalTVOptionsBackup {
             val values = JSONObject()
             context.getSharedPreferences(file, Context.MODE_PRIVATE).all.forEach { (key, value) ->
                 if (!(file == "royal_tv_broadcast_settings" && key == "logo_uri") &&
-                    !(file == "royal_tv_options" && key in setOf("last_wifi_direct_device", "last_receiver_host"))) {
+                    !(file == "royal_tv_options" && key in setOf("last_wifi_direct_device", "last_receiver_host", "sleep_timer_end_at"))) {
                     when (value) {
                         is String, is Boolean, is Int, is Long, is Float, is Double ->
                             values.put(key, value)
