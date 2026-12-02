@@ -148,7 +148,9 @@ LaunchedEffect(context) {
 var showBroadcastSettings by remember { mutableStateOf(false) }
 var showScreenManager by remember { mutableStateOf(false) }
 var showAutoConnect by remember { mutableStateOf(false) }
-var showBackupRestore by remember { mutableStateOf(false) }\nvar showSleepTimer by remember { mutableStateOf(false) }\nvar showAppearance by remember { mutableStateOf(false) }
+var showBackupRestore by remember { mutableStateOf(false) }
+var showSleepTimer by remember { mutableStateOf(false) }
+var showAppearance by remember { mutableStateOf(false) }
 
 val backupExportLauncher = rememberLauncherForActivityResult(
     ActivityResultContracts.CreateDocument("application/json")
@@ -339,7 +341,9 @@ Box(
                                     "أذونات الاتصال" -> openRoyalSystemSettings(context, Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
                                     "إدارة الشاشات" -> showScreenManager = true
                                     "الاتصال التلقائي" -> showAutoConnect = true
-                                    "الحفظ والاستعادة" -> showBackupRestore = true\n                                    "مؤقت النوم" -> showSleepTimer = true\n                                    "وضع الليل والنهار" -> showAppearance = true
+                                    "الحفظ والاستعادة" -> showBackupRestore = true
+                                    "مؤقت النوم" -> showSleepTimer = true
+                                    "وضع الليل والنهار" -> showAppearance = true
                                     "مشاركة التطبيق" -> {
                                         val downloadUrl = "https://github.com/Ramistar900/almalaki/releases/latest"
                                         val shareIntent = Intent(Intent.ACTION_SEND).apply {
