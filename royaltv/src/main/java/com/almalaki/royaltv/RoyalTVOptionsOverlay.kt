@@ -64,7 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 
-private val OptionsGold = Color(0xFFD4AF37)
+private val OptionsGold: Color get() = if (RoyalTVAppearanceSettings.isDayMode) Color(0xFF8A6500) else Color(0xFFD4AF37)
 private val OptionsBlack: Color
     get() = if (RoyalTVAppearanceSettings.isDayMode) Color(0xFFF7F9FB) else Color(0xFF080C12)
 private val OptionsCard: Color
@@ -72,6 +72,7 @@ private val OptionsCard: Color
 private val OptionsText: Color
     get() = if (RoyalTVAppearanceSettings.isDayMode) Color(0xFF17232B) else Color(0xFFDCE5EE)
 private val OptionsFieldGreen = Color(0xFF087653)
+private val OptionsButtonText = Color(0xFF080C12)
 private val OptionsFieldBorder = Color(0xFF36B879)
 
 private const val HOME_SCREEN_BROADCAST_TITLE =
@@ -532,7 +533,7 @@ Box(
                         showSleepTimer = false
                         Toast.makeText(context, "تم ضبط مؤقت النوم لمدة $minutes دقيقة", Toast.LENGTH_LONG).show()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = OptionsGold, contentColor = OptionsBlack)
+                    colors = ButtonDefaults.buttonColors(containerColor = OptionsGold, contentColor = OptionsButtonText)
                 ) { Text("بدء المؤقت") }
             },
             dismissButton = {
@@ -592,7 +593,7 @@ Box(
                 Button(onClick = {
                     showBackupRestore = false
                     backupExportLauncher.launch("royal-tv-settings-backup.json")
-                }, colors = ButtonDefaults.buttonColors(containerColor = OptionsGold, contentColor = OptionsBlack)) { Text("حفظ نسخة") }
+                }, colors = ButtonDefaults.buttonColors(containerColor = OptionsGold, contentColor = OptionsButtonText)) { Text("حفظ نسخة") }
             },
             dismissButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -673,7 +674,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     onClick = { saveIdentityChanges() },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = OptionsGold,
-                        contentColor = OptionsBlack
+                        contentColor = OptionsButtonText
                     )
                 ) {
                     Text("حفظ")
@@ -709,7 +710,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                         onClick = { logoPicker.launch(arrayOf("image/*")) },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = OptionsGold,
-                            contentColor = OptionsBlack
+                            contentColor = OptionsButtonText
                         )
                     ) { Text(if (logoUri == null) "اختيار شعار" else "تغيير الشعار") }
                     if (logoUri != null) {
@@ -815,7 +816,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (tickerMotionMode == "horizontal") OptionsGold else OptionsCard,
-                            contentColor = if (tickerMotionMode == "horizontal") OptionsBlack else OptionsText
+                            contentColor = if (tickerMotionMode == "horizontal") OptionsButtonText else OptionsText
                         )
                     ) { Text("أفقي متحرك") }
                     Button(
@@ -823,7 +824,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (tickerMotionMode == "vertical") OptionsGold else OptionsCard,
-                            contentColor = if (tickerMotionMode == "vertical") OptionsBlack else OptionsText
+                            contentColor = if (tickerMotionMode == "vertical") OptionsButtonText else OptionsText
                         )
                     ) { Text("عمودي من الأسفل للأعلى") }
                 }
@@ -850,7 +851,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                 onClick = { saveIdentityChanges() },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = OptionsGold,
-                    contentColor = OptionsBlack
+                    contentColor = OptionsButtonText
                 )
             ) { Text("حفظ التغييرات") }
         },
@@ -996,7 +997,7 @@ private fun RoyalTVScreenManagerDialog(onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { Button(onClick = { scan() }, colors = ButtonDefaults.buttonColors(containerColor = OptionsGold, contentColor = OptionsBlack)) { Text("بحث عن أجهزة") } },
+        confirmButton = { Button(onClick = { scan() }, colors = ButtonDefaults.buttonColors(containerColor = OptionsGold, contentColor = OptionsButtonText)) { Text("بحث عن أجهزة") } },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = { manager.requestConnectionInfo() }) { Text("حالة الاتصال", color = OptionsGold) }
