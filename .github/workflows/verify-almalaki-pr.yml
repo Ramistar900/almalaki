@@ -112,16 +112,13 @@ jobs:
         run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/fixtures/live_schema_baseline.sql
 
       - name: Install app Storage policies as the Storage table owner
-        shell: bash
-        run: |
-          set -euo pipefail
-          db_container="$(docker ps --format '{{.Names}}' | grep -E '^supabase_db_' | head -n 1 || true)"
-          if [[ -z "$db_container" ]]; then
-            echo "Supabase database container was not found."
-            docker ps --format '{{.Names}}'
-            exit 1
-          fi
-          docker exec -i "$db_container" psql -U supabase_storage_admin -d postgres -v ON_ERROR_STOP=1 < database/tests/fixtures/storage_policies.sql
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 55432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: postgres
+        run: psql -v ON_ERROR_STOP=1 -f database/tests/fixtures/storage_policies.sql
 
       - name: Run tenant, customer, reservation and checkout regression fixture
         run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/tenant_isolation_and_checkout.sql
