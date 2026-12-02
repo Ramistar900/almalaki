@@ -86,47 +86,47 @@ val description: String
 
 private val royalOptions = listOf(
 RoyalOption(
-icon = "📶",
+icon = "bluetooth",
 title = "البلوتوث",
 description = "فتح إعدادات Bluetooth في Android لإقران الأجهزة وإدارتها"
 ),
 RoyalOption(
-icon = "📡",
+icon = "wifi",
 title = "Wi-Fi و Wi-Fi Direct",
 description = "الاتصال المحلي والمباشر بين الأجهزة"
 ),
 RoyalOption(
-icon = "🔐",
+icon = "security",
 title = "أذونات الاتصال",
 description = "متابعة أذونات البلوتوث والشبكة"
 ),
 RoyalOption(
-icon = "📺",
+icon = "tv",
 title = "إدارة الشاشات",
 description = "إعداد الأجهزة وأسماء الشاشات"
 ),
 RoyalOption(
-icon = "🔄",
+icon = "sync",
 title = "الاتصال التلقائي",
 description = "إعادة المحاولة تلقائيًا عند فتح إدارة الشاشات"
 ),
 RoyalOption(
-icon = "🎛️",
+icon = "tune",
 title = "إعدادات القناة",
 description = "تغيير شعار البث والوقت والمنطقة ونص الشريط الإخباري"
 ),
 RoyalOption(
-icon = "💾",
+icon = "backup",
 title = "الحفظ والاستعادة",
 description = "خيارات حفظ إعدادات ROYAL TV"
 ),
 RoyalOption(
-icon = "⏰",
+icon = "sleep",
 title = "مؤقت النوم",
 description = "إغلاق تطبيق ROYAL TV تلقائيًا بعد مدة محددة"
 ),
 RoyalOption(
-icon = "🌗",
+icon = "appearance",
 title = "وضع الليل والنهار",
 description = "اختيار المظهر الليلي أو النهاري أو التبديل التلقائي"
 ),
@@ -136,7 +136,7 @@ RoyalOption(
     description = "بث الشاشة مباشرة إلى شاشة ROYAL TV المتصلة عبر Wi-Fi Direct"
 ),
 RoyalOption(
-    icon = "📤",
+    icon = "share",
     title = "مشاركة التطبيق",
     description = "شارك رابط تنزيل ROYAL TV الرسمي"
 )
@@ -285,11 +285,10 @@ Box(
                     )
                 }
 
-                Text(
-                    text = "✕",
-                    color = OptionsGold,
-                    fontSize = 22.sp,
-                    modifier = Modifier
+                RoyalTVIcon(
+                    name = "close",
+                    tint = OptionsGold,
+                    modifier = Modifier.size(22.dp)
                         .clip(CircleShape)
                         .clickable {
                             menuOpen = false
@@ -372,9 +371,11 @@ Box(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(
-                            text = option.icon,
-                            fontSize = 23.sp
+                        RoyalTVIcon(
+                            name = option.icon,
+                            tint = OptionsGold,
+                            modifier = Modifier.size(24.dp),
+                            contentDescription = option.title
                         )
 
                         Column(
@@ -394,10 +395,10 @@ Box(
                             )
                         }
 
-                        Text(
-                            text = "‹",
-                            color = OptionsGold,
-                            fontSize = 24.sp
+                        RoyalTVIcon(
+                            name = "chevron",
+                            tint = OptionsGold,
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                 }
@@ -466,11 +467,10 @@ Box(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Text(
-            text = "⚙",
-            color = OptionsGold,
-            fontSize = 22.sp,
-            modifier = Modifier.graphicsLayer {
+        RoyalTVIcon(
+            name = "settings",
+            tint = OptionsGold,
+            modifier = Modifier.size(22.dp).graphicsLayer {
                 rotationZ = rotation
             }
         )
