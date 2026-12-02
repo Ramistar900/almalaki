@@ -633,6 +633,11 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     maxLines = 4,
                     label = { Text("نص الشريط الإخباري") }
                 )
+                Text(
+                    "اكتب كل خبر في سطر مستقل؛ سيظهر كل خبر لمدة 10 ثوانٍ ثم ينتقل إلى الخبر التالي.",
+                    color = OptionsText.copy(alpha = 0.8f),
+                    fontSize = 11.sp
+                )
                 Text("حجم الشريط: $tickerSize%", color = OptionsText)
                 androidx.compose.material3.Slider(
                     value = tickerSize.toFloat(),
