@@ -1201,8 +1201,9 @@ private fun BroadcastWindow(
                         }
                     }
 
-                    Text(
-                        text = "‹ العودة",
+                    RoyalTVIconLabel(
+                        text = "العودة",
+                        icon = "back",
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(8.dp)
@@ -1298,8 +1299,9 @@ private fun BroadcastWindow(
                             modifier = Modifier.fillMaxSize()
                         )
 
-                        Text(
-                            text = "‹ العودة",
+                        RoyalTVIconLabel(
+                            text = "العودة",
+                            icon = "back",
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .padding(8.dp)
@@ -1356,8 +1358,9 @@ private fun BroadcastWindow(
             capability?.mode ==
                 RoyalTVAppDisplayMode.NATIVE_LAUNCH_ONLY
         ) {
-            Text(
-                text = "▶ تشغيل التطبيق على الجهاز",
+            RoyalTVIconLabel(
+                text = "تشغيل التطبيق على الجهاز",
+                icon = "play",
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .background(RoyalBlue)
@@ -1463,8 +1466,9 @@ textAlign = TextAlign.Center
 
         }
 
-        Text(
-            text = "‹ العودة إلى التطبيقات",
+        RoyalTVIconLabel(
+            text = "العودة إلى التطبيقات",
+            icon = "back",
             modifier = Modifier
                 .clip(RoundedCornerShape(8.dp))
                 .background(RoyalBlue)
@@ -1532,8 +1536,9 @@ selectedSource == "الفيديو" -> {
                         textAlign = TextAlign.Center
                     )
 
-                    Text(
-                        text = "‹ العودة إلى مصادر البث",
+                    RoyalTVIconLabel(
+                        text = "العودة إلى مصادر البث",
+                        icon = "back",
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .background(RoyalBlue)
@@ -1726,35 +1731,18 @@ selectedSource == "الفيديو" -> {
         
         // مربع «مباشر» وإشارة البث محذوفان؛ زر ملء الشاشة محفوظ ومكبّر.
         if (fullscreenButtonVisible) {
-            Text(
-                text = if (fullscreen) "↙" else "⛶",
+            RoyalTVIcon(
+                name = if (fullscreen) "fullscreen_exit" else "fullscreen",
+                tint = RoyalPearl,
+                contentDescription = if (fullscreen) "إنهاء ملء الشاشة" else "ملء الشاشة",
                 modifier = Modifier
-                    .align(
-                        if (fullscreen) {
-                            Alignment.BottomStart
-                        } else {
-                            Alignment.BottomEnd
-                        }
-                    )
+                    .align(if (fullscreen) Alignment.BottomStart else Alignment.BottomEnd)
                     .padding(16.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    // خلفية الزر شفافة حسب الطلب.
-                    .border(
-                        width = 2.dp,
-                        color = RoyalGold,
-                        shape = RoundedCornerShape(14.dp)
-                    )
-                    .clickable {
-                        onToggleFullscreen()
-                    }
-                    .padding(
-                        horizontal = 20.dp,
-                        vertical = 12.dp
-                    ),
-                color = RoyalPearl,
-                fontSize = 42.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
+                    .border(2.dp, RoyalGold, RoundedCornerShape(14.dp))
+                    .clickable { onToggleFullscreen() }
+                    .padding(20.dp)
+                    .size(32.dp)
             )
         }
 
