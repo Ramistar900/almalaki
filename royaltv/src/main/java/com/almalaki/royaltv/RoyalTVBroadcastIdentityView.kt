@@ -1,0 +1,174 @@
+package com.almalaki.royaltv
+
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+
+/**
+ * Единственный Android Views renderer для broadcast identity.
+ * Используется и внутри ROYAL TV, и системной overlay-службой.
+ */
+class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
+    private val logo = ImageView(context)
+    private val clockColumn = LinearLayout(context)
+    private val time = makeText("--:--", 13f, Color.WHITE, true)
+    private val date = makeText("", 8f, 0xFFF9F295.toInt())
+    private val region = makeText("", 9f, 0xFFF9F295.toInt())
+    private val liveRow = LinearLayout(context)
+    private val liveDot = View(context)
+    private val liveText = makeText("مباشر", 10f, Color.WHITE, true)
+    private val ticker = makeText("", 12f, 0xFFF9F295.toInt(), true)
+    private val tickerBox = LinearLayout(context)
+
+    private val clockHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val clockTick = object : Runnable {
+        override fun run() {
+            if (isAttachedToWindow) {
+                refresh()
+                clockHandler.postDelayed(this, 1_000L)
+            }
+        }
+    }
+
+    init {
+        orientation = VERTICAL
+        gravity = Gravity.BOTTOM
+        setPadding(dp(8), dp(2), dp(8), dp(5))
+        setBackgroundColor(Color.TRANSPARENT)
+        clipChildren = true
+        clipToPadding = true
+
+        liveRow.orientation = HORIZONTAL
+        liveRow.gravity = Gravity.CENTER_VERTICAL or Gravity.END
+        val dot = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(0xFFFF3030.toInt())
+        }
+        liveDot.background = dot
+        addSafely(liveRow, liveDot, LayoutParams(dp(7), dp(7)).apply { marginEnd = dp(5) })
+        addSafely(liveRow, liveText, LayoutParams(LayoutParams.WRAP_CONTENT, dp(20)))
+        val main = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        logo.scaleType = ImageView.ScaleType.FIT_CENTER
+        addSafely(main, logo, LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(6) })
+
+        clockColumn.orientation = VERTICAL
+        clockColumn.gravity = Gravity.CENTER
+        clockColumn.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(8).toFloat()
+            setColor(Color.argb(30, 8, 12, 18))
+            setStroke(dp(1), 0xFFD4AF37.toInt())
+        }
+        clockColumn.setPadding(dp(4), dp(2), dp(4), dp(2))
+        addSafely(clockColumn, time)
+        addSafely(clockColumn, date)
+        addSafely(clockColumn, region)
+        addSafely(main, clockColumn, LayoutParams(LayoutParams.WRAP_CONTENT, dp(42)).apply { marginEnd = dp(7) })
+
+        val right = LinearLayout(context).apply {
+            orientation = VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        addSafely(right, liveRow, LayoutParams(LayoutParams.MATCH_PARENT, dp(20)))
+        tickerBox.orientation = HORIZONTAL
+        tickerBox.gravity = Gravity.CENTER_VERTICAL
+        tickerBox.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(24).toFloat()
+            setColor(0xFF153536.toInt())
+            setStroke(dp(1), 0xFFD4AF37.toInt())
+        }
+        tickerBox.setPadding(dp(8), 0, dp(8), 0)
+        ticker.ellipsize = android.text.TextUtils.TruncateAt.MARQUEE
+        ticker.isSingleLine = true
+        ticker.setHorizontallyScrolling(true)
+        ticker.isSelected = true
+        addSafely(tickerBox, ticker, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addSafely(right, tickerBox, LayoutParams(LayoutParams.MATCH_PARENT, dp(24)))
+        addSafely(main, right, LayoutParams(0, dp(48), 1f))
+        addSafely(this, main, LayoutParams(LayoutParams.MATCH_PARENT, dp(50)))
+        refresh()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        clockHandler.removeCallbacks(clockTick)
+        clockHandler.post(clockTick)
+    }
+
+    override fun onDetachedFromWindow() {
+        clockHandler.removeCallbacks(clockTick)
+        super.onDetachedFromWindow()
+    }
+
+    /** Detach a reusable child before attaching it to avoid "already has a parent" crashes. */
+    private fun addSafely(parent: ViewGroup, child: View, params: ViewGroup.LayoutParams? = null) {
+        (child.parent as? ViewGroup)?.removeView(child)
+        if (params == null) parent.addView(child) else parent.addView(child, params)
+    }
+
+    private fun makeText(value: String, size: Float, color: Int, bold: Boolean = false) =
+        TextView(context).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            maxLines = 1
+            setSingleLine(true)
+            if (bold) setTypeface(typeface, Typeface.BOLD)
+        }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt().coerceAtLeast(1)
+
+    fun refresh(news: String = RoyalTVTickerManager.getText()) {
+        RoyalTVBroadcastSettings.initialize(context)
+        val visible = RoyalTVBroadcastSettings.isIdentityVisible(context)
+        visibility = if (visible) View.VISIBLE else View.GONE
+        logo.visibility = if (RoyalTVBroadcastSettings.isLogoEnabled(context)) View.VISIBLE else View.GONE
+        clockColumn.visibility = if (RoyalTVBroadcastSettings.isClockEnabled(context)) View.VISIBLE else View.GONE
+        date.visibility = if (RoyalTVBroadcastSettings.isDateEnabled(context)) View.VISIBLE else View.GONE
+        liveRow.visibility = if (RoyalTVBroadcastSettings.isLiveEnabled(context)) View.VISIBLE else View.GONE
+        tickerBox.visibility = if (RoyalTVBroadcastSettings.isTickerEnabled(context)) View.VISIBLE else View.GONE
+        liveText.text = RoyalTVBroadcastSettings.getLiveText(context)
+        region.text = RoyalTVBroadcastSettings.regionLabel.value
+        val now = Date()
+        time.text = SimpleDateFormat("HH:mm", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("Asia/Damascus")
+        }.format(now)
+        date.text = SimpleDateFormat("EEEE d/M/yyyy", Locale("ar")).apply {
+            timeZone = TimeZone.getTimeZone("Asia/Damascus")
+        }.format(now)
+
+        val custom = RoyalTVBroadcastSettings.logoUri.value
+        if (!custom.isNullOrBlank()) {
+            runCatching { logo.setImageURI(Uri.parse(custom)) }
+        }
+        if (logo.drawable == null) logo.setImageResource(R.drawable.royal_tv_logo)
+        val logoSize = (48f * RoyalTVBroadcastSettings.getLogoSizePercent(context) / 100f).toInt().coerceAtLeast(24)
+        logo.layoutParams = (logo.layoutParams as? LayoutParams)?.apply {
+            width = dp(logoSize); height = dp(logoSize)
+        } ?: LayoutParams(dp(logoSize), dp(logoSize))
+        ticker.textSize = 12f * RoyalTVBroadcastSettings.getTickerSizePercent(context) / 100f
+        val clean = news.trim().ifEmpty { "مرحباً بكم في ROYAL TV" }
+        val repeated = "$clean     ✦     $clean     ✦     "
+        if (ticker.text.toString() != repeated) ticker.text = repeated
+        ticker.isSelected = true
+        liveDot.alpha = if (liveDot.alpha > 0.7f) 0.35f else 1f
+    }
+}

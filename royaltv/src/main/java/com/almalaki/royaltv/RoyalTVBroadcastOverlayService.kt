@@ -3,6 +3,7 @@ package com.almalaki.royaltv
 import android.app.Service
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -50,7 +51,11 @@ class RoyalTVBroadcastOverlayService : Service() {
     private var tickerView: TextView? = null
     private var tickerContainer: LinearLayout? = null
     private var timeView: TextView? = null
+    private var dateView: TextView? = null
+    private var regionView: TextView? = null
     private var liveDot: View? = null
+    private var liveRow: LinearLayout? = null
+    private var logoView: ImageView? = null
 
     private val damascusTime =
         SimpleDateFormat("HH:mm", Locale("ar")).apply {
@@ -74,15 +79,21 @@ class RoyalTVBroadcastOverlayService : Service() {
      */
     private val refreshRunnable = object : Runnable {
         override fun run() {
+            (overlayView as? RoyalTVBroadcastIdentityView)?.refresh(RoyalTVTickerManager.getText())
             timeView?.text = damascusTime.format(Date())
+            dateView?.text = SimpleDateFormat("EEEE d/M/yyyy", Locale("ar")).apply {
+                timeZone = TimeZone.getTimeZone("Asia/Damascus")
+            }.format(Date())
+            regionView?.text = RoyalTVBroadcastSettings.regionLabel.value
 
-            val enabled =
-                RoyalTVBroadcastSettings.isTickerEnabled(
-                    applicationContext
-                )
-
-            tickerContainer?.visibility =
-                if (enabled) View.VISIBLE else View.GONE
+            val enabled = RoyalTVBroadcastSettings.isTickerEnabled(applicationContext)
+            tickerContainer?.visibility = if (enabled) View.VISIBLE else View.GONE
+            liveRow?.visibility = if (RoyalTVBroadcastSettings.isLiveEnabled(applicationContext)) View.VISIBLE else View.GONE
+            timeView?.parent?.let { parent ->
+                (parent as? View)?.visibility = if (RoyalTVBroadcastSettings.isClockEnabled(applicationContext)) View.VISIBLE else View.GONE
+            }
+            logoView?.visibility = if (RoyalTVBroadcastSettings.isLogoEnabled(applicationContext)) View.VISIBLE else View.GONE
+            overlayView?.visibility = if (RoyalTVBroadcastSettings.isIdentityVisible(applicationContext)) View.VISIBLE else View.GONE
 
             if (enabled) {
                 val latestText = tickerDisplayText(
@@ -208,169 +219,25 @@ class RoyalTVBroadcastOverlayService : Service() {
      */
     private fun buildLogo(): View {
         return ImageView(this).apply {
-            setImageResource(R.drawable.royal_tv_logo)
+            val customUri = RoyalTVBroadcastSettings.logoUri.value
+            if (!customUri.isNullOrBlank()) {
+                runCatching { setImageURI(Uri.parse(customUri)) }
+            }
+            if (drawable == null) setImageResource(R.drawable.royal_tv_logo)
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = "ROYAL TV"
-            layoutParams = LinearLayout.LayoutParams(dp(72), dp(72))
+            val size = (72 * RoyalTVBroadcastSettings.getLogoSizePercent(applicationContext) / 100f).toInt().coerceAtLeast(24)
+            layoutParams = LinearLayout.LayoutParams(dp(size), dp(size))
+            logoView = this
         }
     }
     /**
      * إنشاء الهوية العائمة أسفل التطبيقات الخارجية.
      */
     private fun buildOverlay(): View {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(2), dp(8), dp(4))
-            setBackgroundColor(Color.TRANSPARENT)
-            clipChildren = true
-            clipToPadding = true
+        return RoyalTVBroadcastIdentityView(this).apply {
+            refresh(RoyalTVTickerManager.getText())
         }
-
-        // مؤشر مباشر أعلى الهوية.
-        val liveRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            setBackgroundColor(Color.TRANSPARENT)
-            setPadding(0, 0, dp(2), dp(2))
-        }
-
-        liveDot = View(this).apply {
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(RED)
-            }
-
-            layoutParams =
-                LinearLayout.LayoutParams(dp(8), dp(8)).apply {
-                    marginStart = dp(5)
-                }
-        }
-
-        liveRow.addView(liveDot)
-
-        liveRow.addView(
-            makeText(
-                "مباشر",
-                12f,
-                Color.WHITE,
-                true
-            ),
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                dp(20)
-            )
-        )
-
-        root.addView(
-            liveRow,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(22)
-            )
-        )
-
-        // الشعار والساعة والشريط في صف واحد.
-        val mainRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(Color.TRANSPARENT)
-        }
-
-        mainRow.addView(
-            buildLogo(),
-            LinearLayout.LayoutParams(
-                dp(72),
-                dp(72)
-            ).apply {
-                marginEnd = dp(7)
-            }
-        )
-
-        // الساعة داخل مستطيل شفاف بإطار ذهبي.
-        timeView = makeText(
-            "--:--",
-            17f,
-            GOLD,
-            true
-        ).apply {
-            background = timeBackground()
-            setPadding(dp(10), 0, dp(10), 0)
-            gravity = Gravity.CENTER
-        }
-
-        mainRow.addView(
-            timeView,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                dp(42)
-            ).apply {
-                marginEnd = dp(9)
-            }
-        )
-
-        // حاوية الشريط الإخباري.
-        tickerContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            background = tickerBackground()
-            clipToOutline = true
-            clipChildren = true
-            clipToPadding = true
-            setPadding(dp(10), 0, dp(10), 0)
-        }
-
-        // النص مكرر لتسهيل استمرار حركة الأخبار.
-        tickerView = makeText(
-            tickerDisplayText(
-                RoyalTVTickerManager.getText()
-            ),
-            14f,
-            Color.WHITE,
-            true
-        ).apply {
-            gravity = Gravity.CENTER_VERTICAL or Gravity.START
-            ellipsize = TextUtils.TruncateAt.MARQUEE
-            marqueeRepeatLimit = -1
-            isSingleLine = true
-            setHorizontallyScrolling(true)
-            isFocusable = false
-            isFocusableInTouchMode = false
-            isSelected = true
-        }
-
-        tickerContainer?.addView(
-            tickerView,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.MATCH_PARENT
-            )
-        )
-
-        mainRow.addView(
-            tickerContainer,
-            LinearLayout.LayoutParams(
-                0,
-                dp(42),
-                1f
-            )
-        )
-
-        root.addView(
-            mainRow,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(74)
-            )
-        )
-
-        // إعادة تفعيل الحركة بعد اكتمال قياس النص.
-        tickerView?.post {
-            tickerView?.isSelected = false
-            tickerView?.isSelected = true
-        }
-
-        return root
     }
 
     /**
@@ -405,6 +272,11 @@ class RoyalTVBroadcastOverlayService : Service() {
                 @Suppress("DEPRECATION")
                 WindowManager.LayoutParams.TYPE_PHONE
             }
+
+        if (!RoyalTVBroadcastSettings.isIdentityVisible(applicationContext)) {
+            stopSelf()
+            return
+        }
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -465,6 +337,10 @@ class RoyalTVBroadcastOverlayService : Service() {
         tickerContainer = null
         timeView = null
         liveDot = null
+        liveRow = null
+        dateView = null
+        regionView = null
+        logoView = null
 
         if (view != null) {
             try {

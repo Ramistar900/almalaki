@@ -13,6 +13,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 private const val ROYAL_TV_URL =
     "https://duvxxskgdmgrtaleedqu.supabase.co"
@@ -88,9 +89,8 @@ object RoyalTVRealtime {
 
                 listenJob = launch {
                     commandFlow.collect { payload ->
-                        val typeName = payload["type"]
-                            ?.toString()
-                            ?.trim('"')
+                        val typeName = (payload["type"] as? JsonPrimitive)
+                            ?.content
                             ?: return@collect
 
                         val commandType = try {
@@ -103,9 +103,8 @@ object RoyalTVRealtime {
                             return@collect
                         }
 
-                        val commandPayload = payload["payload"]
-                            ?.toString()
-                            ?.trim('"')
+                        val commandPayload = (payload["payload"] as? JsonPrimitive)
+                            ?.content
                             ?: ""
 
                         val createdAt = payload["createdAt"]
