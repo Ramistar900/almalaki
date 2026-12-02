@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 
 private val OptionsGold = Color(0xFFD4AF37)
@@ -515,10 +516,39 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
         }
     }
 
+    fun saveIdentityChanges() {
+        RoyalTVBroadcastSettings.setRegionLabel(context, regionDraft)
+        RoyalTVBroadcastSettings.setLiveText(context, liveDraft)
+        RoyalTVTickerManager.setText(context, tickerDraft)
+        onDismiss()
+    }
+
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { },
+        properties = DialogProperties(dismissOnClickOutside = false),
         containerColor = OptionsBlack,
-        title = { Text("إعدادات الهوية العائمة", color = OptionsGold) },
+        title = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    "إعدادات الهوية العائمة",
+                    color = OptionsGold,
+                    modifier = Modifier.weight(1f)
+                )
+                Button(
+                    onClick = { saveIdentityChanges() },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = OptionsGold,
+                        contentColor = OptionsBlack
+                    )
+                ) {
+                    Text("حفظ")
+                }
+            }
+        },
         text = {
             Column(
                 modifier = Modifier
@@ -615,12 +645,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
         },
         confirmButton = {
             Button(
-                onClick = {
-                    RoyalTVBroadcastSettings.setRegionLabel(context, regionDraft)
-                    RoyalTVBroadcastSettings.setLiveText(context, liveDraft)
-                    RoyalTVTickerManager.setText(context, tickerDraft)
-                    onDismiss()
-                },
+                onClick = { saveIdentityChanges() },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = OptionsGold,
                     contentColor = OptionsBlack
