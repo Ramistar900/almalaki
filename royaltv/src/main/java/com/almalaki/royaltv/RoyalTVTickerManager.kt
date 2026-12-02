@@ -24,7 +24,12 @@ object RoyalTVTickerManager {
     @Volatile
     private var initialized = false
 
-    fun reload(context: Context) {\n        initialized = false\n        initialize(context)\n    }\n\n    fun initialize(context: Context) {
+    fun reload(context: Context) {
+        initialized = false
+        initialize(context)
+    }
+
+    fun initialize(context: Context) {
         if (initialized) return
 
         synchronized(this) {
