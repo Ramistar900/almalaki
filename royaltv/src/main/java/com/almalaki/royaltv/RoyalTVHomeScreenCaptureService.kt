@@ -3,6 +3,7 @@ package com.almalaki.royaltv
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -194,11 +195,25 @@ class RoyalTVHomeScreenCaptureService : Service() {
                 Notification.Builder(this)
             }
 
+        val stopIntent = Intent(this, RoyalTVHomeScreenCaptureService::class.java).apply {
+            action = ACTION_STOP
+        }
+        val stopPendingIntent = PendingIntent.getService(
+            this,
+            NOTIFICATION_ID,
+            stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val notification = builder
             .setSmallIcon(android.R.drawable.presence_video_online)
             .setContentTitle("ROYAL TV")
-            .setContentText("خدمة بث الفيديو قيد التشغيل")
+            .setContentText("يبث الشاشة إلى جهاز ROYAL TV")
             .setOngoing(true)
+            .addAction(
+                android.R.drawable.ic_media_pause,
+                "إيقاف البث",
+                stopPendingIntent
+            )
             .build()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
