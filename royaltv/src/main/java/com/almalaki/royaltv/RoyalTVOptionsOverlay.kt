@@ -121,6 +121,16 @@ title = "الحفظ والاستعادة",
 description = "خيارات حفظ إعدادات ROYAL TV"
 ),
 RoyalOption(
+icon = "⏰",
+title = "مؤقت النوم",
+description = "إغلاق تطبيق ROYAL TV تلقائيًا بعد مدة محددة"
+),
+RoyalOption(
+icon = "🌗",
+title = "وضع الليل والنهار",
+description = "اختيار المظهر الليلي أو النهاري أو التبديل التلقائي"
+),
+RoyalOption(
     icon = "📺",
     title = HOME_SCREEN_BROADCAST_TITLE,
     description = "بث الشاشة مباشرة إلى شاشة ROYAL TV المتصلة عبر Wi-Fi Direct"
