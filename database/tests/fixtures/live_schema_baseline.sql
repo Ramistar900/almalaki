@@ -225,29 +225,51 @@ CREATE TABLE IF NOT EXISTS public.user_devices (
   last_seen_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
+
+
 ALTER TABLE ONLY private.checkout_idempotency ADD CONSTRAINT checkout_idempotency_pkey PRIMARY KEY (idempotency_key);
-
 ALTER TABLE ONLY public.admin_users ADD CONSTRAINT admin_users_pkey PRIMARY KEY (user_id);
-
+ALTER TABLE ONLY public.app_remote_settings ADD CONSTRAINT app_remote_settings_pkey PRIMARY KEY (app_key);
+ALTER TABLE ONLY public.customer_profiles ADD CONSTRAINT customer_profiles_pkey PRIMARY KEY (user_id);
+ALTER TABLE ONLY public.customer_restaurants ADD CONSTRAINT customer_restaurants_pkey PRIMARY KEY (user_id, restaurant_id);
+ALTER TABLE ONLY public.customer_sections ADD CONSTRAINT customer_sections_pkey PRIMARY KEY (restaurant_id, section_key);
+ALTER TABLE ONLY public.order_items ADD CONSTRAINT order_items_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_id_restaurant_id_key UNIQUE (id, restaurant_id);
+ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_order_number_key UNIQUE (order_number);
+ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.orders_archive ADD CONSTRAINT orders_archive_pkey PRIMARY KEY (archive_id);
+ALTER TABLE ONLY public.owner_activation_codes ADD CONSTRAINT owner_activation_codes_code_hash_key UNIQUE (code_hash);
+ALTER TABLE ONLY public.owner_activation_codes ADD CONSTRAINT owner_activation_codes_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.products ADD CONSTRAINT products_id_restaurant_id_key UNIQUE (id, restaurant_id);
+ALTER TABLE ONLY public.products ADD CONSTRAINT products_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.restaurant_interface_settings ADD CONSTRAINT restaurant_interface_settings_pkey PRIMARY KEY (restaurant_id);
+ALTER TABLE ONLY public.restaurant_join_codes ADD CONSTRAINT restaurant_join_codes_join_code_key UNIQUE (join_code);
+ALTER TABLE ONLY public.restaurant_join_codes ADD CONSTRAINT restaurant_join_codes_pkey PRIMARY KEY (restaurant_id);
+ALTER TABLE ONLY public.restaurant_members ADD CONSTRAINT restaurant_members_pkey PRIMARY KEY (restaurant_id, user_id);
+ALTER TABLE ONLY public.restaurant_reservations ADD CONSTRAINT restaurant_reservations_id_restaurant_unique UNIQUE (id, restaurant_id);
+ALTER TABLE ONLY public.restaurant_reservations ADD CONSTRAINT restaurant_reservations_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.restaurants ADD CONSTRAINT restaurants_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.sales_history ADD CONSTRAINT sales_history_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.sales_record_items ADD CONSTRAINT sales_record_items_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.sales_records ADD CONSTRAINT sales_records_id_restaurant_id_key UNIQUE (id, restaurant_id);
+ALTER TABLE ONLY public.sales_records ADD CONSTRAINT sales_records_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.user_devices ADD CONSTRAINT user_devices_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.user_devices ADD CONSTRAINT user_devices_user_device_unique UNIQUE (user_id, device_id);
 ALTER TABLE ONLY public.admin_users ADD CONSTRAINT admin_users_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 ALTER TABLE ONLY public.app_remote_settings ADD CONSTRAINT app_remote_settings_app_key_check CHECK (app_key = ANY (ARRAY['almalaki'::text, 'royaltv'::text]));
 
-ALTER TABLE ONLY public.app_remote_settings ADD CONSTRAINT app_remote_settings_pkey PRIMARY KEY (app_key);
 
 ALTER TABLE ONLY public.customer_profiles ADD CONSTRAINT customer_profiles_fulfillment_type_check CHECK (fulfillment_type = ANY (ARRAY['داخل المحل'::text, 'توصيل إلى المنزل'::text]));
 
-ALTER TABLE ONLY public.customer_profiles ADD CONSTRAINT customer_profiles_pkey PRIMARY KEY (user_id);
 
 ALTER TABLE ONLY public.customer_profiles ADD CONSTRAINT customer_profiles_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
-ALTER TABLE ONLY public.customer_restaurants ADD CONSTRAINT customer_restaurants_pkey PRIMARY KEY (user_id, restaurant_id);
 
 ALTER TABLE ONLY public.customer_restaurants ADD CONSTRAINT customer_restaurants_restaurant_id_fkey FOREIGN KEY (restaurant_id) REFERENCES restaurants(id) ON DELETE CASCADE;
 
 ALTER TABLE ONLY public.customer_restaurants ADD CONSTRAINT customer_restaurants_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
-ALTER TABLE ONLY public.customer_sections ADD CONSTRAINT customer_sections_pkey PRIMARY KEY (restaurant_id, section_key);
 
 ALTER TABLE ONLY public.customer_sections ADD CONSTRAINT customer_sections_restaurant_id_fkey FOREIGN KEY (restaurant_id) REFERENCES restaurants(id) ON DELETE RESTRICT;
 
@@ -255,7 +277,6 @@ ALTER TABLE ONLY public.order_items ADD CONSTRAINT order_items_order_id_fkey FOR
 
 ALTER TABLE ONLY public.order_items ADD CONSTRAINT order_items_order_restaurant_fkey FOREIGN KEY (order_id, restaurant_id) REFERENCES orders(id, restaurant_id);
 
-ALTER TABLE ONLY public.order_items ADD CONSTRAINT order_items_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.order_items ADD CONSTRAINT order_items_product_restaurant_fkey FOREIGN KEY (product_id, restaurant_id) REFERENCES products(id, restaurant_id) ON DELETE SET NULL (product_id);
 
@@ -267,31 +288,25 @@ ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_customer_user_id_fkey FOREI
 
 ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_fulfillment_type_check CHECK (fulfillment_type = ANY (ARRAY['داخل المحل'::text, 'توصيل إلى المنزل'::text]));
 
-ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_id_restaurant_id_key UNIQUE (id, restaurant_id);
 
-ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_order_number_key UNIQUE (order_number);
 
 ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_payment_method_check CHECK (payment_method = ANY (ARRAY['cash'::text, 'online'::text]));
 
 ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_payment_status_check CHECK (payment_status = ANY (ARRAY['unpaid'::text, 'paid'::text, 'failed'::text, 'refunded'::text]));
 
-ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_restaurant_id_fkey FOREIGN KEY (restaurant_id) REFERENCES restaurants(id) ON DELETE RESTRICT;
 
 ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_status_check CHECK (status = ANY (ARRAY['new'::text, 'preparing'::text, 'ready'::text, 'completed'::text, 'cancelled'::text, 'archived'::text]));
 
-ALTER TABLE ONLY public.orders_archive ADD CONSTRAINT orders_archive_pkey PRIMARY KEY (archive_id);
 
 ALTER TABLE ONLY public.orders_archive ADD CONSTRAINT orders_archive_restaurant_id_fkey FOREIGN KEY (restaurant_id) REFERENCES restaurants(id) ON DELETE RESTRICT;
 
 ALTER TABLE ONLY public.owner_activation_codes ADD CONSTRAINT owner_activation_codes_code_hash_check CHECK (code_hash ~ '^[0-9a-f]{64}$'::text);
 
-ALTER TABLE ONLY public.owner_activation_codes ADD CONSTRAINT owner_activation_codes_code_hash_key UNIQUE (code_hash);
 
 ALTER TABLE ONLY public.owner_activation_codes ADD CONSTRAINT owner_activation_codes_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE RESTRICT;
 
-ALTER TABLE ONLY public.owner_activation_codes ADD CONSTRAINT owner_activation_codes_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.owner_activation_codes ADD CONSTRAINT owner_activation_codes_redeemed_by_fkey FOREIGN KEY (redeemed_by) REFERENCES auth.users(id) ON DELETE RESTRICT;
 
@@ -301,9 +316,7 @@ ALTER TABLE ONLY public.owner_activation_codes ADD CONSTRAINT owner_activation_c
 
 ALTER TABLE ONLY public.owner_activation_codes ADD CONSTRAINT owner_activation_codes_status_check CHECK (status = ANY (ARRAY['active'::text, 'paused'::text, 'revoked'::text, 'redeemed'::text]));
 
-ALTER TABLE ONLY public.products ADD CONSTRAINT products_id_restaurant_id_key UNIQUE (id, restaurant_id);
 
-ALTER TABLE ONLY public.products ADD CONSTRAINT products_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.products ADD CONSTRAINT products_restaurant_id_fkey FOREIGN KEY (restaurant_id) REFERENCES restaurants(id) ON DELETE RESTRICT;
 
@@ -313,7 +326,6 @@ ALTER TABLE ONLY public.restaurant_interface_settings ADD CONSTRAINT restaurant_
 
 ALTER TABLE ONLY public.restaurant_interface_settings ADD CONSTRAINT restaurant_interface_logo_path_tenant_check CHECK (active_logo_path IS NULL OR active_logo_path ~~ (restaurant_id::text || '/branding/%'::text));
 
-ALTER TABLE ONLY public.restaurant_interface_settings ADD CONSTRAINT restaurant_interface_settings_pkey PRIMARY KEY (restaurant_id);
 
 ALTER TABLE ONLY public.restaurant_interface_settings ADD CONSTRAINT restaurant_interface_settings_restaurant_id_fkey FOREIGN KEY (restaurant_id) REFERENCES restaurants(id) ON DELETE CASCADE;
 
@@ -325,13 +337,10 @@ ALTER TABLE ONLY public.restaurant_interface_settings ADD CONSTRAINT restaurant_
 
 ALTER TABLE ONLY public.restaurant_join_codes ADD CONSTRAINT restaurant_join_codes_join_code_check CHECK (join_code ~ '^ROYAL-[A-F0-9]{12}$'::text);
 
-ALTER TABLE ONLY public.restaurant_join_codes ADD CONSTRAINT restaurant_join_codes_join_code_key UNIQUE (join_code);
 
-ALTER TABLE ONLY public.restaurant_join_codes ADD CONSTRAINT restaurant_join_codes_pkey PRIMARY KEY (restaurant_id);
 
 ALTER TABLE ONLY public.restaurant_join_codes ADD CONSTRAINT restaurant_join_codes_restaurant_id_fkey FOREIGN KEY (restaurant_id) REFERENCES restaurants(id) ON DELETE CASCADE;
 
-ALTER TABLE ONLY public.restaurant_members ADD CONSTRAINT restaurant_members_pkey PRIMARY KEY (restaurant_id, user_id);
 
 ALTER TABLE ONLY public.restaurant_members ADD CONSTRAINT restaurant_members_restaurant_id_fkey FOREIGN KEY (restaurant_id) REFERENCES restaurants(id) ON DELETE CASCADE;
 
@@ -347,13 +356,11 @@ ALTER TABLE ONLY public.restaurant_reservations ADD CONSTRAINT restaurant_reserv
 
 ALTER TABLE ONLY public.restaurant_reservations ADD CONSTRAINT restaurant_reservations_customer_user_id_fkey FOREIGN KEY (customer_user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
-ALTER TABLE ONLY public.restaurant_reservations ADD CONSTRAINT restaurant_reservations_id_restaurant_unique UNIQUE (id, restaurant_id);
 
 ALTER TABLE ONLY public.restaurant_reservations ADD CONSTRAINT restaurant_reservations_owner_note_check CHECK (char_length(owner_note) <= 500);
 
 ALTER TABLE ONLY public.restaurant_reservations ADD CONSTRAINT restaurant_reservations_party_size_check CHECK (party_size >= 1 AND party_size <= 20);
 
-ALTER TABLE ONLY public.restaurant_reservations ADD CONSTRAINT restaurant_reservations_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.restaurant_reservations ADD CONSTRAINT restaurant_reservations_restaurant_id_fkey FOREIGN KEY (restaurant_id) REFERENCES restaurants(id) ON DELETE CASCADE;
 
@@ -361,15 +368,12 @@ ALTER TABLE ONLY public.restaurant_reservations ADD CONSTRAINT restaurant_reserv
 
 ALTER TABLE ONLY public.restaurants ADD CONSTRAINT restaurants_name_check CHECK (char_length(btrim(name)) >= 2 AND char_length(btrim(name)) <= 100);
 
-ALTER TABLE ONLY public.restaurants ADD CONSTRAINT restaurants_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.restaurants ADD CONSTRAINT restaurants_status_check CHECK (status = ANY (ARRAY['active'::text, 'suspended'::text]));
 
-ALTER TABLE ONLY public.sales_history ADD CONSTRAINT sales_history_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.sales_history ADD CONSTRAINT sales_history_restaurant_id_fkey FOREIGN KEY (restaurant_id) REFERENCES restaurants(id) ON DELETE RESTRICT;
 
-ALTER TABLE ONLY public.sales_record_items ADD CONSTRAINT sales_record_items_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.sales_record_items ADD CONSTRAINT sales_record_items_product_restaurant_fkey FOREIGN KEY (product_id, restaurant_id) REFERENCES products(id, restaurant_id) ON DELETE SET NULL (product_id);
 
@@ -377,21 +381,17 @@ ALTER TABLE ONLY public.sales_record_items ADD CONSTRAINT sales_record_items_res
 
 ALTER TABLE ONLY public.sales_record_items ADD CONSTRAINT sales_record_items_sale_restaurant_fkey FOREIGN KEY (sales_record_id, restaurant_id) REFERENCES sales_records(id, restaurant_id) ON DELETE CASCADE;
 
-ALTER TABLE ONLY public.sales_records ADD CONSTRAINT sales_records_id_restaurant_id_key UNIQUE (id, restaurant_id);
 
 ALTER TABLE ONLY public.sales_records ADD CONSTRAINT sales_records_order_restaurant_fkey FOREIGN KEY (order_id, restaurant_id) REFERENCES orders(id, restaurant_id) ON DELETE SET NULL (order_id);
 
-ALTER TABLE ONLY public.sales_records ADD CONSTRAINT sales_records_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.sales_records ADD CONSTRAINT sales_records_restaurant_id_fkey FOREIGN KEY (restaurant_id) REFERENCES restaurants(id) ON DELETE RESTRICT;
 
 ALTER TABLE ONLY public.user_devices ADD CONSTRAINT user_devices_label_length CHECK (device_label IS NULL OR char_length(device_label) <= 80);
 
-ALTER TABLE ONLY public.user_devices ADD CONSTRAINT user_devices_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.user_devices ADD CONSTRAINT user_devices_platform_check CHECK (platform = 'android'::text);
 
-ALTER TABLE ONLY public.user_devices ADD CONSTRAINT user_devices_user_device_unique UNIQUE (user_id, device_id);
 
 ALTER TABLE ONLY public.user_devices ADD CONSTRAINT user_devices_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
