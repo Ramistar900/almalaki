@@ -98,7 +98,7 @@ description = "إعداد الأجهزة وأسماء الشاشات"
 RoyalOption(
 icon = "🔄",
 title = "الاتصال التلقائي",
-description = "إعدادات إعادة الاتصال عند الانقطاع"
+description = "إعادة المحاولة تلقائيًا عند فتح إدارة الشاشات"
 ),
 RoyalOption(
 icon = "🎛️",
