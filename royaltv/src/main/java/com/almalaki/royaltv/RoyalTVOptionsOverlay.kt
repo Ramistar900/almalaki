@@ -136,6 +136,8 @@ RoyalOption(
 fun RoyalTVOptionsOverlay(
 modifier: Modifier = Modifier,
 onRequestHomeScreenBroadcast: () -> Unit = {},
+onStartSleepTimer: (Long) -> Unit = {},
+onCancelSleepTimer: () -> Unit = {},
 onRequestExit: () -> Unit = {}
 ) {
 var menuOpen by remember {
