@@ -39,6 +39,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
@@ -57,13 +58,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 
 private val OptionsGold = Color(0xFFD4AF37)
-private val OptionsBlack = Color(0xFF080C12)
-private val OptionsCard = Color(0xFF171B23)
-private val OptionsText = Color(0xFFDCE5EE)
+private val OptionsBlack: Color
+    get() = if (RoyalTVAppearanceSettings.isDayMode) Color(0xFFF7F9FB) else Color(0xFF080C12)
+private val OptionsCard: Color
+    get() = if (RoyalTVAppearanceSettings.isDayMode) Color(0xFFE8EEF2) else Color(0xFF171B23)
+private val OptionsText: Color
+    get() = if (RoyalTVAppearanceSettings.isDayMode) Color(0xFF17232B) else Color(0xFFDCE5EE)
+private val OptionsFieldGreen = Color(0xFF087653)
+private val OptionsFieldBorder = Color(0xFF36B879)
 
 private const val HOME_SCREEN_BROADCAST_TITLE =
 "بث الشاشة إلى ROYAL TV"
@@ -139,7 +147,7 @@ LaunchedEffect(context) {
 var showBroadcastSettings by remember { mutableStateOf(false) }
 var showScreenManager by remember { mutableStateOf(false) }
 var showAutoConnect by remember { mutableStateOf(false) }
-var showBackupRestore by remember { mutableStateOf(false) }
+var showBackupRestore by remember { mutableStateOf(false) }\nvar showSleepTimer by remember { mutableStateOf(false) }\nvar showAppearance by remember { mutableStateOf(false) }
 
 val backupExportLauncher = rememberLauncherForActivityResult(
     ActivityResultContracts.CreateDocument("application/json")
@@ -330,7 +338,7 @@ Box(
                                     "أذونات الاتصال" -> openRoyalSystemSettings(context, Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
                                     "إدارة الشاشات" -> showScreenManager = true
                                     "الاتصال التلقائي" -> showAutoConnect = true
-                                    "الحفظ والاستعادة" -> showBackupRestore = true
+                                    "الحفظ والاستعادة" -> showBackupRestore = true\n                                    "مؤقت النوم" -> showSleepTimer = true\n                                    "وضع الليل والنهار" -> showAppearance = true
                                     "مشاركة التطبيق" -> {
                                         val downloadUrl = "https://github.com/Ramistar900/almalaki/releases/latest"
                                         val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -490,6 +498,80 @@ Box(
         )
     }
 
+    if (showSleepTimer) {
+        var minutes by remember { mutableIntStateOf(30) }
+        AlertDialog(
+            onDismissRequest = { showSleepTimer = false },
+            containerColor = OptionsBlack,
+            title = { Text("مؤقت النوم", color = OptionsGold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("إغلاق ROYAL TV بعد المدة المحددة: $minutes دقيقة", color = OptionsText)
+                    androidx.compose.material3.Slider(
+                        value = minutes.toFloat(),
+                        onValueChange = { minutes = (it.toInt() / 5 * 5).coerceIn(5, 240) },
+                        valueRange = 5f..240f,
+                        steps = 46
+                    )
+                    Text(
+                        "عند انتهاء المؤقت سيغلق التطبيق ويترك الشاشة للنظام. إطفاء الجهاز بالكامل يحتاج صلاحية نظام لا يملكها التطبيق العادي.",
+                        color = OptionsText.copy(alpha = 0.82f),
+                        fontSize = 11.sp
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onStartSleepTimer(minutes.toLong())
+                        showSleepTimer = false
+                        Toast.makeText(context, "تم ضبط مؤقت النوم لمدة $minutes دقيقة", Toast.LENGTH_LONG).show()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = OptionsGold, contentColor = OptionsBlack)
+                ) { Text("بدء المؤقت") }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = {
+                        onCancelSleepTimer()
+                        Toast.makeText(context, "تم إلغاء مؤقت النوم", Toast.LENGTH_SHORT).show()
+                    }) { Text("إلغاء المؤقت", color = OptionsGold) }
+                    TextButton(onClick = {
+                        showSleepTimer = false
+                        openRoyalSystemSettings(context, Settings.ACTION_DISPLAY_SETTINGS)
+                    }) { Text("إعدادات سكون الشاشة", color = OptionsText) }
+                }
+            }
+        )
+    }
+    if (showAppearance) {
+        AlertDialog(
+            onDismissRequest = { showAppearance = false },
+            containerColor = OptionsBlack,
+            title = { Text("وضع الليل والنهار", color = OptionsGold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("اختر مظهر التطبيق:", color = OptionsText)
+                    listOf("night" to "الوضع الليلي", "day" to "الوضع النهاري", "auto" to "تلقائي (نهار 06:00 - ليل 18:00)").forEach { (mode, label) ->
+                        Button(
+                            onClick = {
+                                RoyalTVAppearanceSettings.setMode(context, mode)
+                                showAppearance = false
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (RoyalTVAppearanceSettings.mode == mode) OptionsGold else OptionsCard,
+                                contentColor = if (RoyalTVAppearanceSettings.mode == mode) Color(0xFF080C12) else OptionsText
+                            )
+                        ) { Text(label, fontWeight = FontWeight.Bold) }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAppearance = false }) { Text("إغلاق", color = OptionsText) }
+            }
+        )
+    }
     if (showBroadcastSettings) {
         RoyalTVBroadcastIdentitySettingsDialog(onDismiss = { showBroadcastSettings = false })
     }
