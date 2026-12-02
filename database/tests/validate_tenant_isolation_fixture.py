@@ -51,4 +51,27 @@ if errors:
         print(f"- {error}")
     sys.exit(1)
 
-print(f"Tenant integration fixture safety validation passed ({len(required)} required checks).")
+storage_policy_path = Path(__file__).with_name("fixtures") / "storage_policies.sql"
+storage_policy_sql = storage_policy_path.read_text(encoding="utf-8")
+storage_policy_names = [
+    "Legacy owner can delete root product images",
+    "Legacy owner can update root product images",
+    "Legacy owner can upload root product images",
+    "Public can view product images",
+    "Restaurant owner can delete scoped product images",
+    "Restaurant owner can update scoped product images",
+    "Restaurant owner can upload scoped product images",
+]
+for policy_name in storage_policy_names:
+    if policy_name not in storage_policy_sql:
+        errors.append(f"missing Storage policy fixture: {policy_name}")
+if re.search(r"(?im)^\\s*SET\\s+(?:LOCAL\\s+)?ROLE\\s+supabase_storage_admin\\b", storage_policy_sql):
+    errors.append("Storage policy fixture must connect as supabase_storage_admin, not SET ROLE")
+
+if errors:
+    print("Tenant integration fixture safety validation FAILED:")
+    for error in errors:
+        print(f"- {error}")
+    sys.exit(1)
+
+print(f"Tenant integration fixture safety validation passed ({len(required)} required checks and {len(storage_policy_names)} Storage policies).")
