@@ -90,7 +90,7 @@ import kotlin.math.sin
 
 
 private val RoyalBlue: Color get() = if (RoyalTVAppearanceSettings.isDayMode) Color(0xFFDDEBF0) else Color(0xFF123B43)
-private val RoyalGold = Color(0xFFD4AF37)
+private val RoyalGold: Color get() = if (RoyalTVAppearanceSettings.isDayMode) Color(0xFF8A6500) else Color(0xFFD4AF37)
 private val RoyalEmerald = Color(0xFF087653)
 private val RoyalTurquoise = Color(0xFF16858A)
 private val RoyalBurgundy = Color(0xFF54245F)
@@ -137,7 +137,10 @@ class RoyalTVMainActivity : ComponentActivity() {
                 .remove("sleep_timer_end_at").apply()
             sleepTimerEndAt = 0L
             window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            Toast.makeText(this, "انتهى مؤقت النوم، تم إغلاق ROYAL TV", Toast.LENGTH_LONG).show()
+            stopService(Intent(this, RoyalTVMusicPlaybackService::class.java))
+            stopService(Intent(this, RoyalTVBroadcastOverlayService::class.java))
+            stopService(Intent(this, RoyalTVHomeScreenCaptureService::class.java))
+            Toast.makeText(this, "انتهى مؤقت النوم، تم إيقاف خدمات ROYAL TV وإغلاق التطبيق", Toast.LENGTH_LONG).show()
             finishAndRemoveTask()
         }
     }
