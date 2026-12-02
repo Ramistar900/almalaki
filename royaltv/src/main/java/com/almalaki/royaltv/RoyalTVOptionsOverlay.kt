@@ -66,7 +66,7 @@ private val OptionsCard = Color(0xFF171B23)
 private val OptionsText = Color(0xFFDCE5EE)
 
 private const val HOME_SCREEN_BROADCAST_TITLE =
-"التقاط الشاشة محليًا"
+"بث الشاشة إلى ROYAL TV"
 
 private data class RoyalOption(
 val icon: String,
@@ -78,7 +78,7 @@ private val royalOptions = listOf(
 RoyalOption(
 icon = "📶",
 title = "البلوتوث",
-description = "اكتشاف الأجهزة القريبة وإدارة الاتصال"
+description = "فتح إعدادات Bluetooth في Android لإقران الأجهزة وإدارتها"
 ),
 RoyalOption(
 icon = "📡",
