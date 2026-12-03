@@ -14,7 +14,8 @@ private const val STORAGE_KEY =
 data class OwnerRestaurant(
     val id: String,
     val name: String,
-    val status: String
+    val status: String,
+    val joinCode: String = ""
 )
 
 /** Load every active owner restaurant visible to the authenticated account. */
@@ -48,7 +49,7 @@ fun loadOwnerRestaurants(accessToken: String): List<OwnerRestaurant> {
     if (restaurantIds.isEmpty()) throw Exception("لا يوجد مطعم نشط مرتبط بحساب المالك.")
 
     val restaurantsUrl = URL(
-        "$STORAGE_URL/rest/v1/restaurants?select=id,name,status&id=in.(${restaurantIds.joinToString(",")})&order=created_at.asc"
+        "$STORAGE_URL/rest/v1/restaurants?select=id,name,status,join_code&id=in.(${restaurantIds.joinToString(",")})&order=created_at.asc"
     )
     val restaurantsConnection = restaurantsUrl.openConnection() as HttpURLConnection
     try {
@@ -69,7 +70,8 @@ fun loadOwnerRestaurants(accessToken: String): List<OwnerRestaurant> {
             if (id in restaurantIds) byId[id] = OwnerRestaurant(
                 id = id,
                 name = row.optString("name", "مطعم"),
-                status = row.optString("status", "")
+                status = row.optString("status", ""),
+                joinCode = row.optString("join_code", "").trim()
             )
         }
         val result = restaurantIds.mapNotNull { byId[it] }
