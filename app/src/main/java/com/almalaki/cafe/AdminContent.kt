@@ -39,6 +39,9 @@ fun AdminContent(
     accessToken: String,
     context: android.content.Context,
     restaurantId: String,
+    restaurantName: String,
+    restaurantJoinCode: String,
+    onShowRestaurantCode: () -> Unit,
     onNameChange: (String) -> Unit,
     onCategoryChange: (String) -> Unit,
     onPriceChange: (String) -> Unit,
@@ -282,6 +285,31 @@ AdminSection.INTERFACE_SETTINGS -> {
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = AdminPanel)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("ربط الزبائن بمتجرك", color = AdminGold, fontSize = 18.sp)
+                    Text(restaurantName, color = AdminCream)
+                    Text("اعرض رمز QR أو شارك الرمز النصي ليتمكن الزبائن من الربط.", color = AdminCream, fontSize = 12.sp)
+                    Button(
+                        onClick = onShowRestaurantCode,
+                        enabled = restaurantJoinCode.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = AdminGold, contentColor = AdminBlack)
+                    ) {
+                        Text("عرض رمز QR والرمز النصي")
+                    }
+                    if (restaurantJoinCode.isBlank()) {
+                        Text("رمز الربط غير متاح حالياً؛ حدّث بيانات المطعم.", color = AdminGold, fontSize = 12.sp)
+                    }
+                }
+            }
+
             if (restaurantId.isNotBlank()) {
                 AdminInterfaceSettings(
                     context = context,
