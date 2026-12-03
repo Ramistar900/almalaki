@@ -54,7 +54,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.compose.ui.input.key.nativeKeyEvent
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
@@ -396,20 +396,17 @@ private fun RoyalPremiumVideoPlayer(
             .pointerInput(media.uri) { detectTapGestures { controlsVisible = !controlsVisible } }
             .onPreviewKeyEvent { event ->
                 controlsVisible = true
-                when (event.nativeKeyEvent.keyCode) {
-                    android.view.KeyEvent.KEYCODE_DPAD_CENTER,
-                    android.view.KeyEvent.KEYCODE_ENTER,
-                    android.view.KeyEvent.KEYCODE_SPACE,
-                    android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                when (event.key) {
+                    Key.DirectionCenter, Key.Enter, Key.Spacebar, Key.MediaPlayPause -> {
                         videoView?.let { if (it.isPlaying) it.pause() else it.start() }
                         isPlaying = videoView?.isPlaying == true
                         true
                     }
-                    android.view.KeyEvent.KEYCODE_DPAD_LEFT -> {
+                    Key.DirectionLeft -> {
                         videoView?.let { it.seekTo((it.currentPosition - 10_000).coerceAtLeast(0)) }
                         true
                     }
-                    android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    Key.DirectionRight -> {
                         videoView?.let { it.seekTo((it.currentPosition + 10_000).coerceAtMost(duration)) }
                         true
                     }
