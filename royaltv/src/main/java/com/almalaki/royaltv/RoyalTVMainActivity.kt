@@ -1361,6 +1361,7 @@ private fun BroadcastWindow(
             RoyalTVIconLabel(
                 text = "تشغيل التطبيق على الجهاز",
                 icon = "play",
+                color = RoyalPearl,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .background(RoyalBlue)
