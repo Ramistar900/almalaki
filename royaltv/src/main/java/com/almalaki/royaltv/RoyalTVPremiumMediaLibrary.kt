@@ -131,6 +131,7 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
     var slideshowMode by rememberSaveable { mutableIntStateOf(0) }
     var slideshow by rememberSaveable { mutableStateOf(false) }
     var imageFit by rememberSaveable { mutableStateOf(true) }
+    var imageControlsVisible by rememberSaveable { mutableStateOf(true) }
 
     DisposableEffect(videoFullscreen, immersive, hostView) {
         val window = (context as? android.app.Activity)?.window
@@ -167,6 +168,12 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
         videos = if (videosAllowed) loadMedia(context, true) else emptyList()
     }
     LaunchedEffect(Unit) { refresh() }
+    LaunchedEffect(page, immersive, imageControlsVisible) {
+        if (page == "image" && immersive && imageControlsVisible) {
+            delay(3200)
+            imageControlsVisible = false
+        }
+    }
     LaunchedEffect(slideshow, imageIndex, slideshowMode, images.size) {
         if (slideshow && images.size > 1) {
             delay(4500)
@@ -310,13 +317,16 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                 page == "image" && images.isNotEmpty() -> {
                     val index = imageIndex.coerceIn(0, images.lastIndex)
                     val selected = images[index]
-                    Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black), contentAlignment = Alignment.Center) {
+                    Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black)
+                        .pointerInput(immersive) { detectTapGestures { if (immersive) imageControlsVisible = !imageControlsVisible } }
+                        .onPreviewKeyEvent { if (immersive) { imageControlsVisible = true; true } else false }
+                        .focusable(), contentAlignment = Alignment.Center) {
                         MediaThumbnail(selected.uri, false, Modifier.fillMaxSize(), fit = imageFit)
                         if (!immersive) {
                             Text("${index + 1} / ${images.size}  •  ${selected.name}", color = MediaText, modifier = Modifier.align(Alignment.BottomCenter).background(MediaInk.copy(alpha = .75f), RoundedCornerShape(10.dp)).padding(10.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        if (immersive) {
-                            MediaAction("إغلاق العرض", Icons.Filled.Close, { immersive = false }, Modifier.align(Alignment.TopEnd).padding(12.dp))
+                        if (immersive && imageControlsVisible) {
+                            MediaAction("إغلاق العرض", Icons.Filled.Close, { immersive = false; imageControlsVisible = true }, Modifier.align(Alignment.TopEnd).padding(12.dp))
                         }
                     }
                     if (!immersive) {
@@ -324,7 +334,7 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                             MediaAction("السابق", Icons.Filled.SkipPrevious, { imageIndex = (index - 1 + images.size) % images.size })
                             MediaAction("التالي", Icons.Filled.SkipNext, { imageIndex = (index + 1) % images.size })
                             MediaAction(if (imageFit) "احتواء" else "ملء", Icons.Filled.Fullscreen, { imageFit = !imageFit })
-                            MediaAction("ملء الشاشة", Icons.Filled.Fullscreen, { immersive = true })
+                            MediaAction("ملء الشاشة", Icons.Filled.Fullscreen, { immersive = true; imageControlsVisible = true })
                             MediaAction("النمط: " + listOf("تتابعي", "عشوائي", "عكسي")[slideshowMode], Icons.Filled.Slideshow, { slideshowMode = (slideshowMode + 1) % 3 })
                             if (slideshow) MediaAction("إيقاف الشرائح", Icons.Filled.Close, onClick = { slideshow = false; page = "photos" })
                             else MediaAction("بدء الشرائح", Icons.Filled.Slideshow, onClick = { slideshow = true })
@@ -369,7 +379,7 @@ private fun RoyalPremiumVideoPlayer(
         }
     }
     LaunchedEffect(controlsVisible, isPlaying, fullscreen) {
-        if (controlsVisible && isPlaying) {
+        if (controlsVisible) {
             delay(3200)
             controlsVisible = false
         }
