@@ -211,7 +211,7 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                         Text("معرض الصور", color = MediaText, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
                         Text("${images.size} صورة", color = MediaGold)
-                        MediaAction("شرائح", Icons.Filled.Slideshow) { if (images.isNotEmpty()) { imageIndex = 0; page = "image"; slideshow = true } }
+                        MediaAction("شرائح", Icons.Filled.Slideshow, onClick = { if (images.isNotEmpty()) { imageIndex = 0; page = "image"; slideshow = true } })
                     }
                     if (images.isEmpty()) MediaEmpty("لا توجد صور أو لم يتم منح الإذن") {
                         permission.launch(if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.READ_MEDIA_IMAGES) else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE))
