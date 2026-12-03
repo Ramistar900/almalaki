@@ -86,6 +86,7 @@ val useWideAdminLayout = isLandscape &&
     var ownerRestaurants by remember { mutableStateOf<List<OwnerRestaurant>>(emptyList()) }
     var restaurantMenuExpanded by remember { mutableStateOf(false) }
     var isDeveloperAccount by remember { mutableStateOf<Boolean?>(null) }
+    var showRestaurantCodeDialog by remember { mutableStateOf(false) }
     var interfaceSettings by remember {
         mutableStateOf(RoyalInterfaceSettings())
     }
@@ -528,6 +529,22 @@ Column(
         Spacer(modifier = Modifier.weight(1f))
 
         RoyalShinyLogo(restaurantId = ownerRestaurantId)
+    }
+    if (ownerRestaurants.isNotEmpty()) {
+        val selectedRestaurant = ownerRestaurants.firstOrNull { it.id == ownerRestaurantId }
+        TextButton(
+            onClick = { showRestaurantCodeDialog = true },
+            colors = ButtonDefaults.textButtonColors(contentColor = AdminGold)
+        ) {
+            Text("رمز المتجر")
+        }
+        if (showRestaurantCodeDialog && selectedRestaurant != null) {
+            OwnerRestaurantCodeDialog(
+                restaurantName = selectedRestaurant.name,
+                joinCode = selectedRestaurant.joinCode,
+                onDismiss = { showRestaurantCodeDialog = false }
+            )
+        }
     }
     if (useWideAdminLayout) {
     Column(
