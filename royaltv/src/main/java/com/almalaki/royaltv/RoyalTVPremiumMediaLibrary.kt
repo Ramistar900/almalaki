@@ -49,6 +49,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.nativeKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -113,6 +116,7 @@ private fun mediaTime(ms: Int): String {
 @Composable
 fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit) {
     val context = LocalContext.current
+    val hostView = LocalView.current
     var imagesAllowed by remember { mutableStateOf(hasMediaPermission(context, false)) }
     var videosAllowed by remember { mutableStateOf(hasMediaPermission(context, true)) }
     var images by remember { mutableStateOf(emptyList<MediaEntry>()) }
@@ -125,6 +129,27 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
     var slideshowMode by remember { mutableIntStateOf(0) }
     var slideshow by remember { mutableStateOf(false) }
     var imageFit by remember { mutableStateOf(true) }
+
+    DisposableEffect(videoFullscreen, immersive, hostView) {
+        val window = (context as? android.app.Activity)?.window
+        if (window != null) {
+            val controller = WindowCompat.getInsetsController(window, hostView)
+            if (videoFullscreen || immersive) {
+                WindowCompat.setDecorFitsSystemWindows(window, false)
+                controller.systemBarsBehavior = WindowInsetsCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+            } else {
+                controller.show(WindowInsetsCompat.Type.systemBars())
+                WindowCompat.setDecorFitsSystemWindows(window, true)
+            }
+        }
+        onDispose {
+            if (window != null) {
+                WindowCompat.getInsetsController(window, hostView).show(WindowInsetsCompat.Type.systemBars())
+                WindowCompat.setDecorFitsSystemWindows(window, true)
+            }
+        }
+    }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         imagesAllowed = hasMediaPermission(context, false)
@@ -162,7 +187,7 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
     BackHandler { back() }
 
     Box(modifier.fillMaxSize().background(MediaInk)) {
-        Column(Modifier.fillMaxSize().then(if (videoFullscreen) Modifier else Modifier.padding(horizontal = 20.dp, vertical = 12.dp))) {
+        Column(Modifier.fillMaxSize().then(if (videoFullscreen || immersive) Modifier else Modifier.padding(horizontal = 20.dp, vertical = 12.dp))) {
             if (!immersive && !videoFullscreen && playing == null) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     MediaAction("رجوع", Icons.Filled.ArrowBack, ::back)
