@@ -148,7 +148,7 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp)) {
             if (!immersive) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MediaAction("رجوع", Icons.Filled.ArrowBack, back)
+                    MediaAction("رجوع", Icons.Filled.ArrowBack, ::back)
                     Spacer(Modifier.weight(1f))
                     Text("ROYAL MEDIA", color = MediaGold, fontSize = 18.sp, fontWeight = FontWeight.Black)
                     Spacer(Modifier.weight(1f))
@@ -176,10 +176,10 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                     }
                     if (!imagesAllowed || !videosAllowed) {
                         Spacer(Modifier.height(20.dp))
-                        MediaAction("السماح بالوصول إلى الوسائط", Icons.Filled.Image) {
+                        MediaAction("السماح بالوصول إلى الوسائط", Icons.Filled.Image, onClick = {
                             val perms = if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO) else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
                             permission.launch(perms)
-                        }
+                        })
                     }
                 }
                 page == "videos" -> {
@@ -245,7 +245,7 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                             MediaAction("التالي", Icons.Filled.SkipNext, { imageIndex = (index + 1) % images.size })
                             MediaAction(if (imageFit) "احتواء" else "ملء", Icons.Filled.Fullscreen, { imageFit = !imageFit })
                             MediaAction("ملء الشاشة", Icons.Filled.Fullscreen, { immersive = true })
-                            if (slideshow) MediaAction("إيقاف الشرائح", Icons.Filled.Close, { slideshow = false; page = "photos" })
+                            if (slideshow) MediaAction("إيقاف الشرائح", Icons.Filled.Close, onClick = { slideshow = false; page = "photos" })
                         }
                         if (slideshow) {
                             LaunchedEffect(imageIndex) { delay(4500); imageIndex = (imageIndex + 1) % images.size }
