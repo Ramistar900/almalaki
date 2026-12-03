@@ -1036,9 +1036,12 @@ modifier = Modifier.fillMaxSize()
                     showExitDialog = false
                 },
                 title = {
-                    Text(
+                    RoyalTVIconLabel(
                         text = "الخروج من القناة",
-                        color = RoyalGold
+                        icon = "exit",
+                        color = RoyalGold,
+                        fontWeight = FontWeight.Bold,
+                        iconSize = 24.dp
                     )
                 },
                 text = {
@@ -1504,7 +1507,7 @@ selectedSource == "موسيقى" -> {
     )
 }
 selectedSource == "الفيديو" -> {
-    RoyalTVVideoLibrary(
+    RoyalTVPremiumMediaLibrary(
         modifier = Modifier.fillMaxSize(),
         onBack = {
             selectedSource = null
