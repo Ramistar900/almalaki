@@ -44,6 +44,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,8 +54,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.nativeKeyEvent
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
@@ -122,14 +122,14 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
     var videosAllowed by remember { mutableStateOf(hasMediaPermission(context, true)) }
     var images by remember { mutableStateOf(emptyList<MediaEntry>()) }
     var videos by remember { mutableStateOf(emptyList<MediaEntry>()) }
-    var page by remember { mutableStateOf("home") }
-    var imageIndex by remember { mutableIntStateOf(0) }
+    var page by rememberSaveable { mutableStateOf("home") }
+    var imageIndex by rememberSaveable { mutableIntStateOf(0) }
     var playing by remember { mutableStateOf<MediaEntry?>(null) }
-    var immersive by remember { mutableStateOf(false) }
-    var videoFullscreen by remember { mutableStateOf(false) }
-    var slideshowMode by remember { mutableIntStateOf(0) }
-    var slideshow by remember { mutableStateOf(false) }
-    var imageFit by remember { mutableStateOf(true) }
+    var immersive by rememberSaveable { mutableStateOf(false) }
+    var videoFullscreen by rememberSaveable { mutableStateOf(false) }
+    var slideshowMode by rememberSaveable { mutableIntStateOf(0) }
+    var slideshow by rememberSaveable { mutableStateOf(false) }
+    var imageFit by rememberSaveable { mutableStateOf(true) }
 
     DisposableEffect(videoFullscreen, immersive, hostView) {
         val window = (context as? android.app.Activity)?.window
@@ -384,22 +384,18 @@ private fun RoyalPremiumVideoPlayer(
             .background(Color.Black)
             .pointerInput(media.uri) { detectTapGestures { controlsVisible = !controlsVisible } }
             .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 controlsVisible = true
-                when (event.nativeKeyEvent.keyCode) {
-                    android.view.KeyEvent.KEYCODE_DPAD_CENTER,
-                    android.view.KeyEvent.KEYCODE_ENTER,
-                    android.view.KeyEvent.KEYCODE_SPACE,
-                    android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                when (event.key) {
+                    Key.DirectionCenter, Key.Enter, Key.Spacebar, Key.MediaPlayPause -> {
                         videoView?.let { if (it.isPlaying) it.pause() else it.start() }
                         isPlaying = videoView?.isPlaying == true
                         true
                     }
-                    android.view.KeyEvent.KEYCODE_DPAD_LEFT -> {
+                    Key.DirectionLeft -> {
                         videoView?.let { it.seekTo((it.currentPosition - 10_000).coerceAtLeast(0)) }
                         true
                     }
-                    android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    Key.DirectionRight -> {
                         videoView?.let { it.seekTo((it.currentPosition + 10_000).coerceAtMost(duration)) }
                         true
                     }
