@@ -11,6 +11,7 @@ on:
       - 'royal-ui-sounds/**'
       - 'royal-adaptive-ui/**'
       - 'database/**'
+      - 'supabase/**'
       - 'gradle/**'
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
@@ -27,6 +28,7 @@ on:
       - 'royal-ui-sounds/**'
       - 'royal-adaptive-ui/**'
       - 'database/**'
+      - 'supabase/**'
       - 'gradle/**'
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
@@ -40,6 +42,15 @@ permissions:
   contents: read
 
 jobs:
+  migration-ledger-integrity:
+    name: Verify applied migration files against ledger
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Verify exact migration source hashes
+        run: python3 database/tests/verify_migration_ledger_sources.py
+
   tenant-scope-sql:
     name: Test strict owner restaurant scope migration
     runs-on: ubuntu-latest
@@ -72,6 +83,61 @@ jobs:
           PGPASSWORD: postgres
           PGDATABASE: almalaki_test
         run: psql -v ON_ERROR_STOP=1 -f database/tests/strict_owner_restaurant_scope.sql
+
+  supabase-runtime-integration:
+    name: Test tenant isolation on local Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+
+      - name: Start isolated local Supabase
+        run: supabase start
+
+      - name: Export local Supabase credentials
+        run: supabase status -o env >> "$GITHUB_ENV"
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Load schema-only runtime baseline
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/fixtures/live_schema_baseline.sql
+
+      - name: Install app Storage policies as the Storage table owner
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 55432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: postgres
+        run: psql -v ON_ERROR_STOP=1 -f database/tests/fixtures/storage_policies.sql
+
+      - name: Run tenant, customer, reservation and checkout regression fixture
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/tenant_isolation_and_checkout.sql
+
+      - name: Run tenant-scoped Storage API tests
+        run: bash database/tests/storage_tenant_isolation_api.sh
+
+      - name: Stop isolated Supabase
+        if: always()
+        run: supabase stop --no-backup
+
+  fixture-safety:
+    name: Guard tenant integration fixture safety
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate rollback and tenant coverage guards
+        run: python3 database/tests/validate_tenant_isolation_fixture.py
 
   debug-build:
     name: Compile Almalaki Debug APK

@@ -1,0 +1,1 @@
+REVOKE TRUNCATE ON TABLE public.app_remote_settings, public.customer_sections, public.order_items, public.orders, public.orders_archive, public.products, public.restaurant_join_codes, public.restaurant_members, public.restaurants, public.sales_history, public.sales_record_items, public.sales_records FROM anon, authenticated;

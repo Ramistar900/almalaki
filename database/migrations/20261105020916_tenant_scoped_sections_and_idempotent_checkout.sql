@@ -99,7 +99,7 @@ BEGIN
     END IF;
 
     IF p_fulfillment_type = 'توصيل إلى المنزل'
-       AND NULLIF(pg_catalog.btrim(coalesce(p_delivery_address, '')), '') IS NULL THEN
+       AND pg_catalog.nullif(pg_catalog.btrim(coalesce(p_delivery_address, '')), '') IS NULL THEN
         RAISE EXCEPTION 'Delivery address is required';
     END IF;
 
@@ -113,7 +113,7 @@ BEGIN
     END IF;
 
     -- Bind the key to the authenticated customer (or anonymous checkout).
-    -- Another user cannot replay a key to retrieve an existing customer's order.
+    -- A different user cannot replay another customer's key and retrieve its order.
     v_request_hash := pg_catalog.md5(
         pg_catalog.jsonb_build_object(
             'customer_user_id', coalesce((select auth.uid())::text, 'anonymous'),
@@ -147,8 +147,8 @@ BEGIN
         RETURN;
     END IF;
 
-    -- Required by existing order/item guard triggers. The order implementation
-    -- validates the restaurant code, product ownership, quantities and prices.
+    -- Required by the existing order/item guard triggers. The actual order
+    -- implementation validates the store code, products, quantities and prices.
     PERFORM pg_catalog.set_config('royal.atomic_checkout', 'on', true);
 
     SELECT result.order_number, result.total_amount, result.items
