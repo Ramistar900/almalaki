@@ -1057,9 +1057,11 @@ modifier = Modifier.fillMaxSize()
                             (context as? android.app.Activity)?.finish()
                         }
                     ) {
-                        Text(
-                            text = "نعم",
-                            color = RoyalGold
+                        RoyalTVIconLabel(
+                            text = "نعم، خروج",
+                            icon = "exit",
+                            color = RoyalGold,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 },
@@ -1069,9 +1071,11 @@ modifier = Modifier.fillMaxSize()
                             showExitDialog = false
                         }
                     ) {
-                        Text(
-                            text = "لا",
-                            color = RoyalPearl
+                        RoyalTVIconLabel(
+                            text = "إلغاء",
+                            icon = "close",
+                            color = RoyalPearl,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 },
