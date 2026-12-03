@@ -245,6 +245,7 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                             MediaAction("التالي", Icons.Filled.SkipNext, { imageIndex = (index + 1) % images.size })
                             MediaAction(if (imageFit) "احتواء" else "ملء", Icons.Filled.Fullscreen, { imageFit = !imageFit })
                             MediaAction("ملء الشاشة", Icons.Filled.Fullscreen, { immersive = true })
+                            if (slideshow) MediaAction("إيقاف الشرائح", Icons.Filled.Close, { slideshow = false; page = "photos" })
                         }
                         if (slideshow) {
                             LaunchedEffect(imageIndex) { delay(4500); imageIndex = (imageIndex + 1) % images.size }
