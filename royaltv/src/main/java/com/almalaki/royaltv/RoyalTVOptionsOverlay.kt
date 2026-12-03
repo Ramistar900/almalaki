@@ -504,10 +504,11 @@ Box(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(
-            text = "⏻",
-            color = OptionsGold,
-            fontSize = 20.sp
+        RoyalTVIcon(
+            name = "exit",
+            tint = OptionsGold,
+            modifier = Modifier.size(22.dp),
+            contentDescription = "الخروج من القناة"
         )
         Text(
             text = "خروج",
