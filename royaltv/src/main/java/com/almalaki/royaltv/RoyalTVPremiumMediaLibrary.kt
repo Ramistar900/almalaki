@@ -54,7 +54,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.nativeKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
@@ -212,7 +212,7 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                     if (videoFullscreen) {
                         RoyalPremiumVideoPlayer(
                             media = playing!!,
-                            onClose = { playing = null; videoFullscreen = false },
+                            onClose = { playingId = null; videoFullscreen = false },
                             fullscreen = true,
                             onFullscreenChange = { videoFullscreen = it },
                             modifier = Modifier.fillMaxSize()
@@ -221,7 +221,7 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                         Column(Modifier.fillMaxSize()) {
                             RoyalPremiumVideoPlayer(
                                 media = playing!!,
-                                onClose = { playing = null },
+                                onClose = { playingId = null },
                                 fullscreen = false,
                                 onFullscreenChange = { videoFullscreen = it },
                                 modifier = Modifier.fillMaxWidth()
@@ -280,7 +280,7 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                     } else {
                         LazyVerticalGrid(columns = GridCells.Adaptive(210.dp), contentPadding = PaddingValues(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.weight(1f)) {
                             items(videos, key = { it.id }) { item ->
-                                Column(Modifier.clip(RoundedCornerShape(16.dp)).background(MediaPanel).border(1.dp, MediaGold.copy(alpha = .35f), RoundedCornerShape(16.dp)).clickable { playing = item }.padding(12.dp)) {
+                                Column(Modifier.clip(RoundedCornerShape(16.dp)).background(MediaPanel).border(1.dp, MediaGold.copy(alpha = .35f), RoundedCornerShape(16.dp)).clickable { playingId = item.id }.padding(12.dp)) {
                                     Box(Modifier.fillMaxWidth().height(122.dp).clip(RoundedCornerShape(12.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
                                         MediaThumbnail(item.uri, true)
                                         Icon(Icons.Filled.PlayArrow, null, tint = MediaGold, modifier = Modifier.size(42.dp).background(MediaInk.copy(alpha = .75f), CircleShape).padding(6.dp))
@@ -396,17 +396,20 @@ private fun RoyalPremiumVideoPlayer(
             .pointerInput(media.uri) { detectTapGestures { controlsVisible = !controlsVisible } }
             .onPreviewKeyEvent { event ->
                 controlsVisible = true
-                when (event.key) {
-                    Key.DirectionCenter, Key.Enter, Key.Spacebar, Key.MediaPlayPause -> {
+                when (event.nativeKeyEvent.keyCode) {
+                    android.view.KeyEvent.KEYCODE_DPAD_CENTER,
+                    android.view.KeyEvent.KEYCODE_ENTER,
+                    android.view.KeyEvent.KEYCODE_SPACE,
+                    android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
                         videoView?.let { if (it.isPlaying) it.pause() else it.start() }
                         isPlaying = videoView?.isPlaying == true
                         true
                     }
-                    Key.DirectionLeft -> {
+                    android.view.KeyEvent.KEYCODE_DPAD_LEFT -> {
                         videoView?.let { it.seekTo((it.currentPosition - 10_000).coerceAtLeast(0)) }
                         true
                     }
-                    Key.DirectionRight -> {
+                    android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> {
                         videoView?.let { it.seekTo((it.currentPosition + 10_000).coerceAtMost(duration)) }
                         true
                     }
