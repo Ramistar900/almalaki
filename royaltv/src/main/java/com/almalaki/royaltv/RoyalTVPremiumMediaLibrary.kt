@@ -317,7 +317,6 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                     val selected = images[index]
                     Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black)
                         .pointerInput(immersive) { detectTapGestures { if (immersive) imageControlsVisible = !imageControlsVisible } }
-                        .onPreviewKeyEvent { if (immersive) { imageControlsVisible = true; true } else false }
                         .focusable(), contentAlignment = Alignment.Center) {
                         MediaThumbnail(selected.uri, false, Modifier.fillMaxSize(), fit = imageFit)
                         if (!immersive) {
