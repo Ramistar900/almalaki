@@ -1,6 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# supabase status -o env emits shell-style quoted assignments. Values written
+# through GITHUB_ENV may retain those quotes, so normalize them before curl/psql.
+unquote_env_value() {
+  local name="$1"
+  local value="${!name}"
+  if [[ "${value:0:1}" == '"' && "${value: -1}" == '"' ]]; then
+    value="${value:1:${#value}-2}"
+  fi
+  printf -v "$name" '%s' "$value"
+  export "$name"
+}
+
+for name in API_URL DB_URL ANON_KEY SERVICE_ROLE_KEY; do
+  if [[ -n "${!name:-}" ]]; then
+    unquote_env_value "$name"
+  fi
+done
+
 : "${API_URL:?Supabase API_URL missing; run supabase status -o env}"
 : "${DB_URL:?Supabase DB_URL missing; run supabase status -o env}"
 : "${ANON_KEY:?Supabase ANON_KEY missing; run supabase status -o env}"
