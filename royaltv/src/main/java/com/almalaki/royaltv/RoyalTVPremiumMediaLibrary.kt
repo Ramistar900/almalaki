@@ -124,7 +124,8 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
     var videos by remember { mutableStateOf(emptyList<MediaEntry>()) }
     var page by rememberSaveable { mutableStateOf("home") }
     var imageIndex by rememberSaveable { mutableIntStateOf(0) }
-    var playing by remember { mutableStateOf<MediaEntry?>(null) }
+    var playingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val playing = videos.firstOrNull { it.id == playingId }
     var immersive by rememberSaveable { mutableStateOf(false) }
     var videoFullscreen by rememberSaveable { mutableStateOf(false) }
     var slideshowMode by rememberSaveable { mutableIntStateOf(0) }
@@ -179,7 +180,7 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
 
     fun back() {
         when {
-            playing != null -> playing = null
+            playing != null -> playingId = null
             page == "image" -> { page = "photos"; immersive = false; slideshow = false }
             page != "home" -> { page = "home"; immersive = false; slideshow = false }
             else -> onBack()
@@ -228,7 +229,7 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                                 items(videos.filterNot { it.id == playing!!.id }, key = { it.id }) { item ->
                                     Row(
                                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MediaPanel)
-                                            .clickable { playing = item }.padding(8.dp),
+                                            .clickable { playingId = item.id }.padding(8.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         MediaThumbnail(item.uri, true, Modifier.width(150.dp).height(84.dp).clip(RoundedCornerShape(9.dp)))
