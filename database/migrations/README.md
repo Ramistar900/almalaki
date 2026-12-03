@@ -99,7 +99,7 @@ canonical, reviewed migration before claiming full from-zero reproducibility.
 6. Verify RLS, grants, constraints, policies, and rollback behavior.
 7. Commit the exact applied SQL to `main`; never publish a second filename/version for an already-applied migration.
 
-A live database with all migrations applied is not automatically reproducible from GitHub until the six remaining historical source files above are recovered.
+The 23 applied migration source files listed above are now present in the repository and checked against the recorded ledger hashes. This still does not make the database reproducible from zero: the original pre-tenant application schema predates the tracked migration history and needs its own canonical, reviewed baseline migration.
 
 ## Current tenant domains
 
