@@ -54,8 +54,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -394,25 +392,6 @@ private fun RoyalPremiumVideoPlayer(
             .then(if (fullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16f / 9f))
             .background(Color.Black)
             .pointerInput(media.uri) { detectTapGestures { controlsVisible = !controlsVisible } }
-            .onPreviewKeyEvent { event ->
-                controlsVisible = true
-                when (event.key) {
-                    Key.DirectionCenter, Key.Enter, Key.Spacebar, Key.MediaPlayPause -> {
-                        videoView?.let { if (it.isPlaying) it.pause() else it.start() }
-                        isPlaying = videoView?.isPlaying == true
-                        true
-                    }
-                    Key.DirectionLeft -> {
-                        videoView?.let { it.seekTo((it.currentPosition - 10_000).coerceAtLeast(0)) }
-                        true
-                    }
-                    Key.DirectionRight -> {
-                        videoView?.let { it.seekTo((it.currentPosition + 10_000).coerceAtMost(duration)) }
-                        true
-                    }
-                    else -> false
-                }
-            }
             .focusable()
     ) {
         AndroidView(
