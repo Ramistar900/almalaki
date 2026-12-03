@@ -154,6 +154,7 @@ onSearchQueryChange: (String) -> Unit = {},
 
     val scope =
         rememberCoroutineScope()
+    var developerTapCount by remember { mutableStateOf(0) }
 
     val backgroundColor =
         if (isDarkMode) {
@@ -249,6 +250,14 @@ onSearchQueryChange: (String) -> Unit = {},
                     Spacer(Modifier.height(7.dp))
                     Text(
                         text = "مركز الخيارات",
+                        modifier = Modifier.clickable {
+                            developerTapCount += 1
+                            if (developerTapCount >= 10) {
+                                developerTapCount = 0
+                                scope.launch { drawerState.close() }
+                                onDeveloperLogin()
+                            }
+                        },
                         color = Color(0xFFFFE5A0),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold
@@ -269,18 +278,6 @@ onSearchQueryChange: (String) -> Unit = {},
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )
-
-                RoyalDrawerItem(
-                    RoyalIcon.PROFILE,
-                    "المطور الملكي",
-                    isDarkMode,
-                    subtitle = "دخول حساب المطوّر"
-                ) {
-                    scope.launch {
-                        drawerState.close()
-                    }
-                    onDeveloperLogin()
-                }
 
                 RoyalDrawerItem(
                     RoyalIcon.STORE,
