@@ -530,21 +530,13 @@ Column(
 
         RoyalShinyLogo(restaurantId = ownerRestaurantId)
     }
-    if (ownerRestaurants.isNotEmpty()) {
-        val selectedRestaurant = ownerRestaurants.firstOrNull { it.id == ownerRestaurantId }
-        TextButton(
-            onClick = { showRestaurantCodeDialog = true },
-            colors = ButtonDefaults.textButtonColors(contentColor = AdminGold)
-        ) {
-            Text("رمز المتجر")
-        }
-        if (showRestaurantCodeDialog && selectedRestaurant != null) {
-            OwnerRestaurantCodeDialog(
-                restaurantName = selectedRestaurant.name,
-                joinCode = selectedRestaurant.joinCode,
-                onDismiss = { showRestaurantCodeDialog = false }
-            )
-        }
+    val selectedOwnerRestaurant = ownerRestaurants.firstOrNull { it.id == ownerRestaurantId }
+    if (showRestaurantCodeDialog && selectedOwnerRestaurant != null) {
+        OwnerRestaurantCodeDialog(
+            restaurantName = selectedOwnerRestaurant.name,
+            joinCode = selectedOwnerRestaurant.joinCode,
+            onDismiss = { showRestaurantCodeDialog = false }
+        )
     }
     if (useWideAdminLayout) {
     Column(
@@ -585,7 +577,7 @@ Column(
                 onRefreshAccount = ::refreshAccount, onChangeEmail = ::changeEmail, onChangePassword = ::changePassword,
                 message = message, name = name, category = category, price = price,
                 selectedImageUri = selectedImageUri, editingProductId = editingProductId, loading = loading,
-                accessToken = accessToken, context = context, restaurantId = ownerRestaurantId, onNameChange = { name = it },
+                accessToken = accessToken, context = context, restaurantId = ownerRestaurantId, restaurantName = selectedOwnerRestaurant?.name.orEmpty(), restaurantJoinCode = selectedOwnerRestaurant?.joinCode.orEmpty(), onShowRestaurantCode = { showRestaurantCodeDialog = true }, onNameChange = { name = it },
                 onCategoryChange = { category = it }, onPriceChange = { price = it },
                 onPickImage = { imagePicker.launch("image/*") },
                 onEditProduct = {
@@ -744,7 +736,7 @@ Column(
                 onRefreshAccount = ::refreshAccount, onChangeEmail = ::changeEmail, onChangePassword = ::changePassword,
                 message = message, name = name, category = category, price = price,
                 selectedImageUri = selectedImageUri, editingProductId = editingProductId, loading = loading,
-                accessToken = accessToken, context = context, restaurantId = ownerRestaurantId, onNameChange = { name = it },
+                accessToken = accessToken, context = context, restaurantId = ownerRestaurantId, restaurantName = selectedOwnerRestaurant?.name.orEmpty(), restaurantJoinCode = selectedOwnerRestaurant?.joinCode.orEmpty(), onShowRestaurantCode = { showRestaurantCodeDialog = true }, onNameChange = { name = it },
                 onCategoryChange = { category = it }, onPriceChange = { price = it },
                 onPickImage = { imagePicker.launch("image/*") },
                 onEditProduct = {
