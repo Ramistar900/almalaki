@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.PlayArrow
@@ -58,6 +59,7 @@ internal fun RoyalTVIcon(
         "share" -> Icons.Filled.Share
         "close" -> Icons.Filled.Close
         "back" -> Icons.Filled.ArrowBack
+        "exit" -> Icons.Filled.ExitToApp
         "chevron" -> Icons.Filled.ChevronLeft
         "settings" -> Icons.Filled.Settings
         "play" -> Icons.Filled.PlayArrow
