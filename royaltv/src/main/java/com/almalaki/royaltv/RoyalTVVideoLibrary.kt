@@ -360,7 +360,7 @@ Box(
             
 
                         RoyalVideoButton(
-                text = "‹ رجوع",
+                text = "رجوع",
                 onClick = { goBack() }
             )
         }
@@ -616,23 +616,17 @@ Box(
             }
         )
     } else {
-        Text(
-            text = "▶",
-            color = gold,
-            fontWeight = FontWeight.ExtraBold
-        )
+        RoyalTVIcon("play", gold, Modifier.size(28.dp), "تشغيل الفيديو")
     }
 
-    Text(
-        text = "▶",
-        modifier = Modifier
-            .background(
-                VideoBlack.copy(alpha = 0.65f),
-                RoundedCornerShape(50)
-            )
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        color = gold,
-        fontWeight = FontWeight.ExtraBold
+    RoyalTVIcon(
+        "play",
+        gold,
+        Modifier
+            .background(VideoBlack.copy(alpha = 0.65f), RoundedCornerShape(50))
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .size(22.dp),
+        "تشغيل الفيديو"
     )
 }
 
@@ -659,7 +653,7 @@ Box(
                                             color = gold
                                         )
                                         Text(
-                                            text = "تشغيل  ▶",
+                                            text = "تشغيل",
                                             color = pearl
                                         )
                                     }
@@ -1077,14 +1071,18 @@ private fun RoyalVideoButton(
             ),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = text,
-            color = VideoPearl,
-            textAlign = TextAlign.Center,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
+        when {
+            text.contains("رجوع") -> RoyalTVIconLabel(text.replace("‹", "").trim(), "back", color = VideoPearl, fontWeight = FontWeight.SemiBold)
+            text.contains("▶") -> RoyalTVIconLabel(text.replace("▶", "").trim(), "play", color = VideoPearl, fontWeight = FontWeight.SemiBold)
+            else -> Text(
+                text = text,
+                color = VideoPearl,
+                textAlign = TextAlign.Center,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 @Composable

@@ -674,7 +674,7 @@ Box(
                     )
 
                     MusicButton(
-                        "المفضلة ♥",
+                        "المفضلة",
                         active = libraryTab == 1,
                         onClick = { libraryTab = 1 }
                     )
@@ -1573,19 +1573,28 @@ private fun MusicButton(
             .focusable(),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
-            color = when {
-                !enabled -> MusicPearl.copy(alpha = 0.3f)
-                primary -> MusicPanel
-                else -> MusicPearl
-            },
-            fontSize = if (compact) 11.sp else 13.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 8.dp)
-        )
+        val iconTint = when {
+            !enabled -> MusicPearl.copy(alpha = 0.3f)
+            primary -> MusicPanel
+            else -> MusicPearl
+        }
+        when (label) {
+            "♥" -> RoyalTVIcon("favorite", iconTint, Modifier.size(if (compact) 18.dp else 22.dp), "إزالة من المفضلة")
+            "♡" -> RoyalTVIcon("favorite_outline", iconTint, Modifier.size(if (compact) 18.dp else 22.dp), "إضافة إلى المفضلة")
+            "المفضلة" -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                RoyalTVIcon("favorite", iconTint, Modifier.size(16.dp), null)
+                Text(label, color = iconTint, fontSize = if (compact) 11.sp else 13.sp, fontWeight = FontWeight.Bold)
+            }
+            else -> Text(
+                text = label,
+                color = iconTint,
+                fontSize = if (compact) 11.sp else 13.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
+        }
     }
 }

@@ -20,6 +20,8 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
@@ -87,15 +89,15 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 
-private val RoyalBlue = Color(0xFF123B43)
-private val RoyalGold = Color(0xFFD4AF37)
+private val RoyalBlue: Color get() = if (RoyalTVAppearanceSettings.isDayMode) Color(0xFFDDEBF0) else Color(0xFF123B43)
+private val RoyalGold: Color get() = if (RoyalTVAppearanceSettings.isDayMode) Color(0xFF8A6500) else Color(0xFFD4AF37)
 private val RoyalEmerald = Color(0xFF087653)
 private val RoyalTurquoise = Color(0xFF16858A)
 private val RoyalBurgundy = Color(0xFF54245F)
-private val RoyalPearl = Color(0xFFF0E9F5)
-private val RoyalCharcoal = Color(0xFF17191F)
+private val RoyalPearl: Color get() = if (RoyalTVAppearanceSettings.isDayMode) Color(0xFF1B2930) else Color(0xFFF0E9F5)
+private val RoyalCharcoal: Color get() = if (RoyalTVAppearanceSettings.isDayMode) Color(0xFFE9EEF1) else Color(0xFF17191F)
 private val RoyalRed = Color(0xFFFF3038)
-private val RoyalBlack = Color(0xFF050609)
+private val RoyalBlack: Color get() = if (RoyalTVAppearanceSettings.isDayMode) Color(0xFFF7F9FB) else Color(0xFF050609)
 
 private data class RoyalDemoProduct(
     val name: String,
@@ -126,6 +128,52 @@ private val demoProducts = listOf(
 )
 
 class RoyalTVMainActivity : ComponentActivity() {
+
+    private val sleepTimerHandler = Handler(Looper.getMainLooper())
+    private var sleepTimerEndAt: Long = 0L
+    private val sleepTimerRunnable = Runnable {
+        if (sleepTimerEndAt > 0L && System.currentTimeMillis() >= sleepTimerEndAt) {
+            getSharedPreferences("royal_tv_options", MODE_PRIVATE).edit()
+                .remove("sleep_timer_end_at").apply()
+            sleepTimerEndAt = 0L
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            stopService(Intent(this, RoyalTVMusicPlaybackService::class.java))
+            stopService(Intent(this, RoyalTVBroadcastOverlayService::class.java))
+            stopService(Intent(this, RoyalTVHomeScreenCaptureService::class.java))
+            Toast.makeText(this, "انتهى مؤقت النوم، تم إيقاف خدمات ROYAL TV وإغلاق التطبيق", Toast.LENGTH_LONG).show()
+            finishAndRemoveTask()
+        }
+    }
+
+    fun scheduleSleepTimer(minutes: Long) {
+        sleepTimerHandler.removeCallbacks(sleepTimerRunnable)
+        sleepTimerEndAt = System.currentTimeMillis() + minutes.coerceIn(1L, 1440L) * 60_000L
+        getSharedPreferences("royal_tv_options", MODE_PRIVATE).edit()
+            .putLong("sleep_timer_end_at", sleepTimerEndAt).apply()
+        sleepTimerHandler.postDelayed(
+            sleepTimerRunnable,
+            (sleepTimerEndAt - System.currentTimeMillis()).coerceAtLeast(0L)
+        )
+    }
+
+    fun cancelSleepTimer() {
+        sleepTimerHandler.removeCallbacks(sleepTimerRunnable)
+        sleepTimerEndAt = 0L
+        getSharedPreferences("royal_tv_options", MODE_PRIVATE).edit()
+            .remove("sleep_timer_end_at").apply()
+    }
+
+    private fun restoreSleepTimer() {
+        val savedEnd = getSharedPreferences("royal_tv_options", MODE_PRIVATE)
+            .getLong("sleep_timer_end_at", 0L)
+        if (savedEnd > System.currentTimeMillis()) {
+            sleepTimerEndAt = savedEnd
+            sleepTimerHandler.postDelayed(sleepTimerRunnable, savedEnd - System.currentTimeMillis())
+        } else if (savedEnd > 0L) {
+            sleepTimerEndAt = savedEnd
+            sleepTimerRunnable.run()
+        }
+    }
 
     private val remoteExitRequested =
         androidx.compose.runtime.mutableStateOf(false)
@@ -161,6 +209,8 @@ class RoyalTVMainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        RoyalTVAppearanceSettings.initialize(applicationContext)
+        restoreSleepTimer()
         RoyalUiSounds.initialize(applicationContext, setOf(
             RoyalUiSound.NAV_TV_FOCUS,
             RoyalUiSound.NAV_BACK,
@@ -245,6 +295,16 @@ class RoyalTVMainActivity : ComponentActivity() {
                             RoyalTVHomeScreenCaptureService.EXTRA_RESULT_DATA,
                             permissionData
                         )
+
+                        putExtra(
+                            RoyalTVHomeScreenCaptureService.EXTRA_RECEIVER_HOST,
+                            getSharedPreferences("royal_tv_options", MODE_PRIVATE)
+                                .getString("last_receiver_host", "").orEmpty()
+                        )
+                        putExtra(
+                            RoyalTVHomeScreenCaptureService.EXTRA_RECEIVER_PORT,
+                            39872
+                        )
                     }
 
                     try {
@@ -256,7 +316,7 @@ class RoyalTVMainActivity : ComponentActivity() {
 
                         Toast.makeText(
                             this,
-                            "بدأ تجهيز التقاط الشاشة",
+                            "بدأ تجهيز بث الشاشة إلى شاشة ROYAL TV",
                             Toast.LENGTH_LONG
                         ).show()
                     } catch (error: Exception) {
@@ -284,14 +344,28 @@ class RoyalTVMainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 RoyalTVChannelScreen(
+                    onStartSleepTimer = { minutes -> scheduleSleepTimer(minutes) },
+                    onCancelSleepTimer = { cancelSleepTimer() },
                     remoteExitRequested = remoteExitRequested.value,
                     onRemoteExitHandled = {
                         remoteExitRequested.value = false
                     },
                     onRequestHomeScreenBroadcast = {
-                        screenCapturePermissionLauncher.launch(
-                            projectionManager.createScreenCaptureIntent()
-                        )
+                        val receiverHost = getSharedPreferences(
+                            "royal_tv_options",
+                            MODE_PRIVATE
+                        ).getString("last_receiver_host", null)
+                        if (receiverHost.isNullOrBlank()) {
+                            Toast.makeText(
+                                this,
+                                "اتصل أولاً بشاشة ROYAL TV من إدارة الشاشات، واجعل شاشة الاستقبال جاهزة على بث الملكي.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        } else {
+                            screenCapturePermissionLauncher.launch(
+                                projectionManager.createScreenCaptureIntent()
+                            )
+                        }
                     }
                 )
             }
@@ -336,10 +410,20 @@ class RoyalTVMainActivity : ComponentActivity() {
 @Composable
 private fun RoyalTVChannelScreen(
     onRequestHomeScreenBroadcast: () -> Unit,
+    onStartSleepTimer: (Long) -> Unit,
+    onCancelSleepTimer: () -> Unit,
     remoteExitRequested: Boolean,
     onRemoteExitHandled: () -> Unit
 ) {
         val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        RoyalTVAppearanceSettings.initialize(context)
+        while (true) {
+            delay(60_000L)
+            RoyalTVAppearanceSettings.refresh()
+        }
+    }
 
     val productSection =
         RoyalTVLocalMediaLibrary.Section.NEW_PRODUCTS
@@ -690,7 +774,7 @@ LaunchedEffect(adsImageUris) {
     // ضباب أقرب وأوضح حتى تظهر الحركة للعين
     val radius = maxOf(w, h) * 0.48f
 
-    drawRect(Color(0xFF080C12))
+    drawRect(if (RoyalTVAppearanceSettings.isDayMode) Color(0xFFF7F9FB) else Color(0xFF080C12))
 
     drawRect(
         brush = Brush.radialGradient(
@@ -938,9 +1022,11 @@ modifier = Modifier.fillMaxSize()
                 modifier = Modifier.fillMaxSize(),
                 onRequestHomeScreenBroadcast =
                     onRequestHomeScreenBroadcast,
+                onStartSleepTimer = onStartSleepTimer,
+                onCancelSleepTimer = onCancelSleepTimer,
                 onRequestExit = {
                     showExitDialog = true
-                }
+                },
             )
         }
 
@@ -1115,8 +1201,9 @@ private fun BroadcastWindow(
                         }
                     }
 
-                    Text(
-                        text = "‹ العودة",
+                    RoyalTVIconLabel(
+                        text = "العودة",
+                        icon = "back",
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(8.dp)
@@ -1212,8 +1299,9 @@ private fun BroadcastWindow(
                             modifier = Modifier.fillMaxSize()
                         )
 
-                        Text(
-                            text = "‹ العودة",
+                        RoyalTVIconLabel(
+                            text = "العودة",
+                            icon = "back",
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .padding(8.dp)
@@ -1270,8 +1358,10 @@ private fun BroadcastWindow(
             capability?.mode ==
                 RoyalTVAppDisplayMode.NATIVE_LAUNCH_ONLY
         ) {
-            Text(
-                text = "▶ تشغيل التطبيق على الجهاز",
+            RoyalTVIconLabel(
+                text = "تشغيل التطبيق على الجهاز",
+                icon = "play",
+                color = RoyalPearl,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .background(RoyalBlue)
@@ -1370,15 +1460,13 @@ context.startActivity(launchIntent)
     horizontal = 16.dp,
     vertical = 12.dp
 ),
-color = RoyalPearl,
-fontWeight = FontWeight.Bold,
-textAlign = TextAlign.Center
 )
 
         }
 
-        Text(
-            text = "‹ العودة إلى التطبيقات",
+        RoyalTVIconLabel(
+            text = "العودة إلى التطبيقات",
+            icon = "back",
             modifier = Modifier
                 .clip(RoundedCornerShape(8.dp))
                 .background(RoyalBlue)
@@ -1446,8 +1534,9 @@ selectedSource == "الفيديو" -> {
                         textAlign = TextAlign.Center
                     )
 
-                    Text(
-                        text = "‹ العودة إلى مصادر البث",
+                    RoyalTVIconLabel(
+                        text = "العودة إلى مصادر البث",
+                        icon = "back",
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .background(RoyalBlue)
@@ -1640,35 +1729,18 @@ selectedSource == "الفيديو" -> {
         
         // مربع «مباشر» وإشارة البث محذوفان؛ زر ملء الشاشة محفوظ ومكبّر.
         if (fullscreenButtonVisible) {
-            Text(
-                text = if (fullscreen) "↙" else "⛶",
+            RoyalTVIcon(
+                name = if (fullscreen) "fullscreen_exit" else "fullscreen",
+                tint = RoyalPearl,
+                contentDescription = if (fullscreen) "إنهاء ملء الشاشة" else "ملء الشاشة",
                 modifier = Modifier
-                    .align(
-                        if (fullscreen) {
-                            Alignment.BottomStart
-                        } else {
-                            Alignment.BottomEnd
-                        }
-                    )
+                    .align(if (fullscreen) Alignment.BottomStart else Alignment.BottomEnd)
                     .padding(16.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    // خلفية الزر شفافة حسب الطلب.
-                    .border(
-                        width = 2.dp,
-                        color = RoyalGold,
-                        shape = RoundedCornerShape(14.dp)
-                    )
-                    .clickable {
-                        onToggleFullscreen()
-                    }
-                    .padding(
-                        horizontal = 20.dp,
-                        vertical = 12.dp
-                    ),
-                color = RoyalPearl,
-                fontSize = 42.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
+                    .border(2.dp, RoyalGold, RoundedCornerShape(14.dp))
+                    .clickable { onToggleFullscreen() }
+                    .padding(20.dp)
+                    .size(32.dp)
             )
         }
 
@@ -1808,7 +1880,7 @@ private fun RoyalTVSourceTile(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF111722))
+            .background(if (RoyalTVAppearanceSettings.isDayMode) Color(0xFFE9EEF1) else Color(0xFF111722))
             .border(1.dp, RoyalGold, RoundedCornerShape(12.dp))
             .clickable(onClick = {
                 RoyalUiSounds.play(context, RoyalUiSound.NAV_SELECT)

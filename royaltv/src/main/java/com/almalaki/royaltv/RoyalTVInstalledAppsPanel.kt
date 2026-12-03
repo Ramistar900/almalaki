@@ -170,12 +170,7 @@ fun RoyalTVInstalledAppsPanel(
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    "▶",
-                                    color = AppsGold,
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                RoyalTVIcon("play", AppsGold, Modifier.size(22.dp), "تشغيل التطبيق")
                             }
 
                             Column(

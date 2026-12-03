@@ -1,6 +1,10 @@
 package com.almalaki.royaltv
 
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
@@ -35,13 +39,16 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -52,16 +59,24 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 
-private val OptionsGold = Color(0xFFD4AF37)
-private val OptionsBlack = Color(0xFF080C12)
-private val OptionsCard = Color(0xFF171B23)
-private val OptionsText = Color(0xFFDCE5EE)
+private val OptionsGold: Color get() = if (RoyalTVAppearanceSettings.isDayMode) Color(0xFF8A6500) else Color(0xFFD4AF37)
+private val OptionsBlack: Color
+    get() = if (RoyalTVAppearanceSettings.isDayMode) Color(0xFFF7F9FB) else Color(0xFF080C12)
+private val OptionsCard: Color
+    get() = if (RoyalTVAppearanceSettings.isDayMode) Color(0xFFE8EEF2) else Color(0xFF171B23)
+private val OptionsText: Color
+    get() = if (RoyalTVAppearanceSettings.isDayMode) Color(0xFF17232B) else Color(0xFFDCE5EE)
+private val OptionsFieldGreen = Color(0xFF087653)
+private val OptionsButtonText = Color(0xFF080C12)
+private val OptionsFieldBorder = Color(0xFF36B879)
 
 private const val HOME_SCREEN_BROADCAST_TITLE =
-"بث محتوى الشاشة الرئيسية"
+"بث الشاشة إلى ROYAL TV"
 
 private data class RoyalOption(
 val icon: String,
@@ -71,47 +86,57 @@ val description: String
 
 private val royalOptions = listOf(
 RoyalOption(
-icon = "📶",
+icon = "bluetooth",
 title = "البلوتوث",
-description = "اكتشاف الأجهزة القريبة وإدارة الاتصال"
+description = "فتح إعدادات Bluetooth في Android لإقران الأجهزة وإدارتها"
 ),
 RoyalOption(
-icon = "📡",
+icon = "wifi",
 title = "Wi-Fi و Wi-Fi Direct",
 description = "الاتصال المحلي والمباشر بين الأجهزة"
 ),
 RoyalOption(
-icon = "🔐",
+icon = "security",
 title = "أذونات الاتصال",
 description = "متابعة أذونات البلوتوث والشبكة"
 ),
 RoyalOption(
-icon = "📺",
+icon = "tv",
 title = "إدارة الشاشات",
 description = "إعداد الأجهزة وأسماء الشاشات"
 ),
 RoyalOption(
-icon = "🔄",
+icon = "sync",
 title = "الاتصال التلقائي",
-description = "إعدادات إعادة الاتصال عند الانقطاع"
+description = "إعادة المحاولة تلقائيًا عند فتح إدارة الشاشات"
 ),
 RoyalOption(
-icon = "🎛️",
+icon = "tune",
 title = "إعدادات القناة",
 description = "تغيير شعار البث والوقت والمنطقة ونص الشريط الإخباري"
 ),
 RoyalOption(
-icon = "💾",
+icon = "backup",
 title = "الحفظ والاستعادة",
 description = "خيارات حفظ إعدادات ROYAL TV"
 ),
 RoyalOption(
-    icon = "📺",
-    title = HOME_SCREEN_BROADCAST_TITLE,
-    description = "مشاركة الشاشة بعد موافقة Android"
+icon = "sleep",
+title = "مؤقت النوم",
+description = "إغلاق تطبيق ROYAL TV تلقائيًا بعد مدة محددة"
 ),
 RoyalOption(
-    icon = "📤",
+icon = "appearance",
+title = "وضع الليل والنهار",
+description = "اختيار المظهر الليلي أو النهاري أو التبديل التلقائي"
+),
+RoyalOption(
+    icon = "📺",
+    title = HOME_SCREEN_BROADCAST_TITLE,
+    description = "بث الشاشة مباشرة إلى شاشة ROYAL TV المتصلة عبر Wi-Fi Direct"
+),
+RoyalOption(
+    icon = "share",
     title = "مشاركة التطبيق",
     description = "شارك رابط تنزيل ROYAL TV الرسمي"
 )
@@ -121,6 +146,8 @@ RoyalOption(
 fun RoyalTVOptionsOverlay(
 modifier: Modifier = Modifier,
 onRequestHomeScreenBroadcast: () -> Unit = {},
+onStartSleepTimer: (Long) -> Unit = {},
+onCancelSleepTimer: () -> Unit = {},
 onRequestExit: () -> Unit = {}
 ) {
 var menuOpen by remember {
@@ -132,6 +159,36 @@ LaunchedEffect(context) {
     RoyalTVTickerManager.initialize(context)
 }
 var showBroadcastSettings by remember { mutableStateOf(false) }
+var showScreenManager by remember { mutableStateOf(false) }
+var showAutoConnect by remember { mutableStateOf(false) }
+var showBackupRestore by remember { mutableStateOf(false) }
+var showSleepTimer by remember { mutableStateOf(false) }
+var showAppearance by remember { mutableStateOf(false) }
+
+val backupExportLauncher = rememberLauncherForActivityResult(
+    ActivityResultContracts.CreateDocument("application/json")
+) { uri ->
+    if (uri != null) {
+        val saved = runCatching {
+            context.contentResolver.openOutputStream(uri)?.use { output ->
+                output.write(RoyalTVOptionsBackup.export(context).toByteArray(Charsets.UTF_8))
+            } ?: error("تعذر فتح ملف النسخة الاحتياطية")
+        }.isSuccess
+        Toast.makeText(context, if (saved) "تم حفظ نسخة الإعدادات" else "تعذر حفظ النسخة الاحتياطية", Toast.LENGTH_LONG).show()
+    }
+}
+val backupImportLauncher = rememberLauncherForActivityResult(
+    ActivityResultContracts.OpenDocument()
+) { uri ->
+    if (uri != null) {
+        val restored = runCatching {
+            val raw = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                ?: error("تعذر قراءة الملف")
+            RoyalTVOptionsBackup.import(context, raw)
+        }.getOrDefault(false)
+        Toast.makeText(context, if (restored) "تمت استعادة إعدادات ROYAL TV" else "الملف غير صالح أو تعذرت استعادته", Toast.LENGTH_LONG).show()
+    }
+}
 
 var selectedOption by remember {
     mutableStateOf<RoyalOption?>(null)
@@ -228,11 +285,10 @@ Box(
                     )
                 }
 
-                Text(
-                    text = "✕",
-                    color = OptionsGold,
-                    fontSize = 22.sp,
-                    modifier = Modifier
+                RoyalTVIcon(
+                    name = "close",
+                    tint = OptionsGold,
+                    modifier = Modifier.size(22.dp)
                         .clip(CircleShape)
                         .clickable {
                             menuOpen = false
@@ -288,47 +344,38 @@ Box(
                             .clickable {
                                 selectedOption = option
 
-                                if (
-    option.title == HOME_SCREEN_BROADCAST_TITLE
-) {
-    menuOpen = false
-    onRequestHomeScreenBroadcast()
-} else if (option.title == "إعدادات القناة") {
-    menuOpen = false
-    showBroadcastSettings = true
-} else if (option.title == "مشاركة التطبيق") {
-    menuOpen = false
-
-    val downloadUrl =
-        "https://github.com/Ramistar900/almalaki/releases/download/royaltv-v1.3/royaltv-release.apk"
-
-    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(
-            Intent.EXTRA_SUBJECT,
-            "تنزيل ROYAL TV"
-        )
-        putExtra(
-            Intent.EXTRA_TEXT,
-            "حمّل تطبيق ROYAL TV من الرابط الرسمي:\n$downloadUrl"
-        )
-    }
-
-    context.startActivity(
-        Intent.createChooser(
-            shareIntent,
-            "مشاركة ROYAL TV"
-        )
-    )
+                                menuOpen = false
+                                when (option.title) {
+                                    HOME_SCREEN_BROADCAST_TITLE -> onRequestHomeScreenBroadcast()
+                                    "إعدادات القناة" -> showBroadcastSettings = true
+                                    "البلوتوث" -> openRoyalSystemSettings(context, Settings.ACTION_BLUETOOTH_SETTINGS)
+                                    "Wi-Fi و Wi-Fi Direct" -> openRoyalSystemSettings(context, Settings.ACTION_WIFI_SETTINGS)
+                                    "أذونات الاتصال" -> openRoyalSystemSettings(context, Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                                    "إدارة الشاشات" -> showScreenManager = true
+                                    "الاتصال التلقائي" -> showAutoConnect = true
+                                    "الحفظ والاستعادة" -> showBackupRestore = true
+                                    "مؤقت النوم" -> showSleepTimer = true
+                                    "وضع الليل والنهار" -> showAppearance = true
+                                    "مشاركة التطبيق" -> {
+                                        val downloadUrl = "https://github.com/Ramistar900/almalaki/releases/latest"
+                                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_SUBJECT, "تنزيل ROYAL TV")
+                                            putExtra(Intent.EXTRA_TEXT, "حمّل تطبيق ROYAL TV من الرابط الرسمي:\n$downloadUrl")
+                                        }
+                                        context.startActivity(Intent.createChooser(shareIntent, "مشاركة ROYAL TV"))
+                                    }
                                 }
                             }
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(
-                            text = option.icon,
-                            fontSize = 23.sp
+                        RoyalTVIcon(
+                            name = option.icon,
+                            tint = OptionsGold,
+                            modifier = Modifier.size(24.dp),
+                            contentDescription = option.title
                         )
 
                         Column(
@@ -348,10 +395,10 @@ Box(
                             )
                         }
 
-                        Text(
-                            text = "‹",
-                            color = OptionsGold,
-                            fontSize = 24.sp
+                        RoyalTVIcon(
+                            name = "chevron",
+                            tint = OptionsGold,
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                 }
@@ -366,7 +413,7 @@ Box(
                         ) {
                             "تم طلب فتح إذن مشاركة الشاشة."
                         } else {
-                            "سيتم ربط الوظيفة الفعلية ضمن مراحل الاتصال."
+                            "تم فتح الوظيفة المرتبطة بهذا الخيار."
                         }
                 } ?: "اختر قسمًا لعرض خياراته.",
                 color = OptionsText,
@@ -420,11 +467,10 @@ Box(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Text(
-            text = "⚙",
-            color = OptionsGold,
-            fontSize = 22.sp,
-            modifier = Modifier.graphicsLayer {
+        RoyalTVIcon(
+            name = "settings",
+            tint = OptionsGold,
+            modifier = Modifier.size(22.dp).graphicsLayer {
                 rotationZ = rotation
             }
         )
@@ -470,9 +516,106 @@ Box(
         )
     }
 
+    if (showSleepTimer) {
+        var minutes by remember { mutableIntStateOf(30) }
+        AlertDialog(
+            onDismissRequest = { showSleepTimer = false },
+            containerColor = OptionsBlack,
+            title = { Text("مؤقت النوم", color = OptionsGold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("إغلاق ROYAL TV بعد المدة المحددة: $minutes دقيقة", color = OptionsText)
+                    androidx.compose.material3.Slider(
+                        value = minutes.toFloat(),
+                        onValueChange = { minutes = (it.toInt() / 5 * 5).coerceIn(5, 240) },
+                        valueRange = 5f..240f,
+                        steps = 46
+                    )
+                    Text(
+                        "عند انتهاء المؤقت سيغلق التطبيق ويترك الشاشة للنظام. إطفاء الجهاز بالكامل يحتاج صلاحية نظام لا يملكها التطبيق العادي.",
+                        color = OptionsText.copy(alpha = 0.82f),
+                        fontSize = 11.sp
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onStartSleepTimer(minutes.toLong())
+                        showSleepTimer = false
+                        Toast.makeText(context, "تم ضبط مؤقت النوم لمدة $minutes دقيقة", Toast.LENGTH_LONG).show()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = OptionsGold, contentColor = OptionsButtonText)
+                ) { Text("بدء المؤقت") }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = {
+                        onCancelSleepTimer()
+                        Toast.makeText(context, "تم إلغاء مؤقت النوم", Toast.LENGTH_SHORT).show()
+                    }) { Text("إلغاء المؤقت", color = OptionsGold) }
+                    TextButton(onClick = {
+                        showSleepTimer = false
+                        openRoyalSystemSettings(context, Settings.ACTION_DISPLAY_SETTINGS)
+                    }) { Text("إعدادات سكون الشاشة", color = OptionsText) }
+                }
+            }
+        )
+    }
+    if (showAppearance) {
+        AlertDialog(
+            onDismissRequest = { showAppearance = false },
+            containerColor = OptionsBlack,
+            title = { Text("وضع الليل والنهار", color = OptionsGold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("اختر مظهر التطبيق:", color = OptionsText)
+                    listOf("night" to "الوضع الليلي", "day" to "الوضع النهاري", "auto" to "تلقائي (نهار 06:00 - ليل 18:00)").forEach { (mode, label) ->
+                        Button(
+                            onClick = {
+                                RoyalTVAppearanceSettings.setMode(context, mode)
+                                showAppearance = false
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (RoyalTVAppearanceSettings.mode == mode) OptionsGold else OptionsCard,
+                                contentColor = if (RoyalTVAppearanceSettings.mode == mode) Color(0xFF080C12) else OptionsText
+                            )
+                        ) { Text(label, fontWeight = FontWeight.Bold) }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAppearance = false }) { Text("إغلاق", color = OptionsText) }
+            }
+        )
+    }
     if (showBroadcastSettings) {
-        RoyalTVBroadcastIdentitySettingsDialog(
-            onDismiss = { showBroadcastSettings = false }
+        RoyalTVBroadcastIdentitySettingsDialog(onDismiss = { showBroadcastSettings = false })
+    }
+    if (showScreenManager) RoyalTVScreenManagerDialog(onDismiss = { showScreenManager = false })
+    if (showAutoConnect) RoyalTVAutoConnectDialog(onDismiss = { showAutoConnect = false })
+    if (showBackupRestore) {
+        AlertDialog(
+            onDismissRequest = { showBackupRestore = false },
+            containerColor = OptionsBlack,
+            title = { Text("الحفظ والاستعادة", color = OptionsGold) },
+            text = { Text("احفظ إعدادات الهوية والشعار ونصوص الشريط وخيارات الاتصال في ملف JSON، ثم استعدها على هذا الجهاز أو جهاز آخر.", color = OptionsText) },
+            confirmButton = {
+                Button(onClick = {
+                    showBackupRestore = false
+                    backupExportLauncher.launch("royal-tv-settings-backup.json")
+                }, colors = ButtonDefaults.buttonColors(containerColor = OptionsGold, contentColor = OptionsButtonText)) { Text("حفظ نسخة") }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TextButton(onClick = {
+                        showBackupRestore = false
+                        backupImportLauncher.launch(arrayOf("application/json", "text/json", "*/*"))
+                    }) { Text("استعادة نسخة", color = OptionsGold) }
+                    TextButton(onClick = { showBackupRestore = false }) { Text("إغلاق", color = OptionsText) }
+                }
+            }
         )
     }
 }
@@ -543,7 +686,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     onClick = { saveIdentityChanges() },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = OptionsGold,
-                        contentColor = OptionsBlack
+                        contentColor = OptionsButtonText
                     )
                 ) {
                     Text("حفظ")
@@ -579,7 +722,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                         onClick = { logoPicker.launch(arrayOf("image/*")) },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = OptionsGold,
-                            contentColor = OptionsBlack
+                            contentColor = OptionsButtonText
                         )
                     ) { Text(if (logoUri == null) "اختيار شعار" else "تغيير الشعار") }
                     if (logoUri != null) {
@@ -609,7 +752,19 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     onValueChange = { regionDraft = it.take(32) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("المدينة / النص أسفل الساعة") }
+                    textStyle = TextStyle(color = Color.White, fontWeight = FontWeight.Bold),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = OptionsFieldGreen,
+                        unfocusedContainerColor = OptionsFieldGreen,
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedLabelColor = Color.White,
+                        unfocusedLabelColor = Color.White,
+                        cursorColor = Color.White,
+                        focusedBorderColor = OptionsFieldBorder,
+                        unfocusedBorderColor = OptionsFieldBorder
+                    ),
+                    label = { Text("المدينة / النص أسفل الساعة", color = Color.White) }
                 )
 
                 settingToggle("إظهار مؤشر مباشر", liveEnabled) {
@@ -620,7 +775,19 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     onValueChange = { liveDraft = it.take(32) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("نص مؤشر البث") }
+                    textStyle = TextStyle(color = Color.White, fontWeight = FontWeight.Bold),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = OptionsFieldGreen,
+                        unfocusedContainerColor = OptionsFieldGreen,
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedLabelColor = Color.White,
+                        unfocusedLabelColor = Color.White,
+                        cursorColor = Color.White,
+                        focusedBorderColor = OptionsFieldBorder,
+                        unfocusedBorderColor = OptionsFieldBorder
+                    ),
+                    label = { Text("نص مؤشر البث", color = Color.White) }
                 )
 
                 settingToggle("إظهار الشريط الإخباري", tickerEnabled) {
@@ -632,10 +799,22 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 2,
                     maxLines = 4,
-                    label = { Text("نص الشريط الإخباري") }
+                    textStyle = TextStyle(color = Color.White, fontWeight = FontWeight.Bold),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = OptionsFieldGreen,
+                        unfocusedContainerColor = OptionsFieldGreen,
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedLabelColor = Color.White,
+                        unfocusedLabelColor = Color.White,
+                        cursorColor = Color.White,
+                        focusedBorderColor = OptionsFieldBorder,
+                        unfocusedBorderColor = OptionsFieldBorder
+                    ),
+                    label = { Text("نص الشريط الإخباري", color = Color.White) }
                 )
                 Text(
-                    "اكتب كل خبر في سطر مستقل؛ سيظهر كل خبر لمدة 10 ثوانٍ ثم ينتقل إلى الخبر التالي.",
+                    "اكتب كل خبر في سطر مستقل. في الوضع الأفقي تمر الأخبار بالتتابع المستمر، وفي الوضع العمودي تنتقل الرسائل واحدة تلو الأخرى.",
                     color = OptionsText.copy(alpha = 0.8f),
                     fontSize = 11.sp
                 )
@@ -649,7 +828,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (tickerMotionMode == "horizontal") OptionsGold else OptionsCard,
-                            contentColor = if (tickerMotionMode == "horizontal") OptionsBlack else OptionsText
+                            contentColor = if (tickerMotionMode == "horizontal") OptionsButtonText else OptionsText
                         )
                     ) { Text("أفقي متحرك") }
                     Button(
@@ -657,7 +836,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (tickerMotionMode == "vertical") OptionsGold else OptionsCard,
-                            contentColor = if (tickerMotionMode == "vertical") OptionsBlack else OptionsText
+                            contentColor = if (tickerMotionMode == "vertical") OptionsButtonText else OptionsText
                         )
                     ) { Text("عمودي من الأسفل للأعلى") }
                 }
@@ -684,7 +863,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                 onClick = { saveIdentityChanges() },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = OptionsGold,
-                    contentColor = OptionsBlack
+                    contentColor = OptionsButtonText
                 )
             ) { Text("حفظ التغييرات") }
         },
@@ -701,4 +880,141 @@ return this.size(
 width = 1.dp,
 height = 1.dp
 )
+}
+
+
+private fun openRoyalSystemSettings(context: android.content.Context, action: String, data: Uri? = null) {
+    val intent = Intent(action).apply { if (data != null) this.data = data }
+    runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        .onFailure { Toast.makeText(context, "لا تتوفر صفحة الإعدادات المطلوبة على هذا الجهاز", Toast.LENGTH_LONG).show() }
+}
+
+@Composable
+private fun RoyalTVAutoConnectDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("royal_tv_options", android.content.Context.MODE_PRIVATE) }
+    var enabled by remember { mutableStateOf(RoyalTVConnectionSettings.isAutoReconnectEnabled(context)) }
+    val lastDevice = prefs.getString("last_wifi_direct_device", null)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = OptionsBlack,
+        title = { Text("الاتصال التلقائي", color = OptionsGold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("إعادة الاتصال بالجهاز المحفوظ عند البحث", color = OptionsText, modifier = Modifier.weight(1f))
+                    Switch(checked = enabled, onCheckedChange = {
+                        enabled = it
+                        RoyalTVConnectionSettings.setAutoReconnectEnabled(context, it)
+                    })
+                }
+                Text(if (lastDevice.isNullOrBlank()) "لم يتم حفظ شاشة بعد. افتح إدارة الشاشات واتصل بجهاز أولًا." else "الجهاز المحفوظ: $lastDevice", color = OptionsText.copy(alpha = 0.8f))
+                Text("تتم إعادة المحاولة عند فتح إدارة الشاشات وبدء البحث. لا يستطيع Android ضمان الاتصال في الخلفية إذا أوقف النظام التطبيق أو Wi-Fi Direct.", color = OptionsText.copy(alpha = 0.7f))
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("تم", color = OptionsGold) } }
+    )
+}
+
+@Composable
+private fun RoyalTVScreenManagerDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val manager = remember { RoyalTVWiFiDirectManager(context) }
+    var devices by remember { mutableStateOf(emptyList<android.net.wifi.p2p.WifiP2pDevice>()) }
+    var status by remember { mutableStateOf("اضغط بحث لاكتشاف الشاشات والأجهزة الداعمة لـ Wi-Fi Direct.") }
+    var connectedAddress by remember { mutableStateOf<String?>(null) }
+    var autoConnectAttempted by remember { mutableStateOf(false) }
+    val prefs = remember { context.getSharedPreferences("royal_tv_options", android.content.Context.MODE_PRIVATE) }
+    val listener = remember(manager) {
+        object : RoyalTVWiFiDirectManager.Listener {
+            override fun onPeersAvailable(devicesFound: List<android.net.wifi.p2p.WifiP2pDevice>) {
+                devices = devicesFound
+                status = if (devicesFound.isEmpty()) "لم يتم العثور على أجهزة. تأكد أن الجهاز الآخر يدعم Wi-Fi Direct وأنه قابل للاكتشاف." else "تم العثور على ${devicesFound.size} جهاز."
+                val saved = prefs.getString("last_wifi_direct_device", null)
+                if (!autoConnectAttempted && RoyalTVConnectionSettings.isAutoReconnectEnabled(context) && !saved.isNullOrBlank()) {
+                    devicesFound.firstOrNull { it.deviceAddress == saved }?.let {
+                        autoConnectAttempted = true
+                        status = "محاولة إعادة الاتصال بـ ${it.deviceName}..."
+                        manager.connect(it)
+                    }
+                }
+            }
+            override fun onConnectionInfoAvailable(info: android.net.wifi.p2p.WifiP2pInfo) {
+                val groupOwnerHost = info.groupOwnerAddress?.hostAddress
+                connectedAddress = if (info.groupFormed) groupOwnerHost ?: "متصل" else null
+                if (info.groupFormed && !info.isGroupOwner && !groupOwnerHost.isNullOrBlank()) {
+                    prefs.edit().putString("last_receiver_host", groupOwnerHost).apply()
+                    status = "اتصل هذا الجهاز بشاشة الاستقبال. عنوانها محفوظ لبدء بث الشاشة."
+                } else if (info.groupFormed && info.isGroupOwner) {
+                    status = "هذا الجهاز هو مالك المجموعة. اجعل شاشة ROYAL TV هي جهاز الاستقبال وابدأ الاتصال منها."
+                } else {
+                    status = "لا يوجد اتصال نشط."
+                }
+            }
+            override fun onOperationResult(operation: String, success: Boolean, reason: String) {
+                if (!success) status = "تعذر تنفيذ العملية ($operation): $reason"
+                else if (operation == "connect") status = "قبل Android طلب الاتصال. انتظر تأكيد الجهاز الآخر."
+                else if (operation == "discoverPeers") status = "بدأ البحث عن الأجهزة القريبة..."
+            }
+        }
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        if (result.values.all { it }) {
+            manager.initialize(listener)
+            manager.discoverPeers()
+        } else status = "لم تمنح صلاحية الأجهزة القريبة؛ لا يمكن البحث."
+    }
+    DisposableEffect(manager) {
+        manager.initialize(listener)
+        onDispose { manager.release() }
+    }
+    fun scan() {
+        autoConnectAttempted = false
+        if (manager.hasRequiredPermissions()) {
+            if (!manager.initialize(listener)) status = "تعذر تهيئة Wi-Fi Direct على هذا الجهاز."
+            else if (!manager.discoverPeers()) status = "تعذر بدء البحث. تحقق من تشغيل Wi-Fi وصلاحيات الأجهزة القريبة."
+        } else {
+            val permissions = if (Build.VERSION.SDK_INT >= 33) arrayOf(android.Manifest.permission.NEARBY_WIFI_DEVICES) else arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION)
+            permissionLauncher.launch(permissions)
+        }
+    }
+    LaunchedEffect(Unit) {
+        if (RoyalTVConnectionSettings.isAutoReconnectEnabled(context)) {
+            scan()
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = OptionsBlack,
+        title = { Text("إدارة الشاشات القريبة", color = OptionsGold) },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(status, color = OptionsText)
+                Text("هذا القسم يكتشف أجهزة Wi-Fi Direct ويطلب الاتصال بها. الاتصال وحده لا ينقل صورة الشاشة أو الفيديو؛ يلزم مستقبل ROYAL TV وبروتوكول استقبال متوافق.", color = OptionsText.copy(alpha = 0.72f), fontSize = 11.sp)
+                devices.forEach { device ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(OptionsCard).clickable {
+                            prefs.edit().putString("last_wifi_direct_device", device.deviceAddress).apply()
+                            status = "إرسال طلب الاتصال إلى ${device.deviceName}..."
+                            manager.connect(device)
+                        }.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(device.deviceName.ifBlank { "جهاز بدون اسم" }, color = OptionsGold)
+                            Text(device.deviceAddress, color = OptionsText.copy(alpha = 0.7f), fontSize = 10.sp)
+                        }
+                        Text("اتصال", color = OptionsGold)
+                    }
+                }
+            }
+        },
+        confirmButton = { Button(onClick = { scan() }, colors = ButtonDefaults.buttonColors(containerColor = OptionsGold, contentColor = OptionsButtonText)) { Text("بحث عن أجهزة") } },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = { manager.requestConnectionInfo() }) { Text("حالة الاتصال", color = OptionsGold) }
+                TextButton(onClick = onDismiss) { Text("إغلاق", color = OptionsText) }
+            }
+        }
+    )
 }
