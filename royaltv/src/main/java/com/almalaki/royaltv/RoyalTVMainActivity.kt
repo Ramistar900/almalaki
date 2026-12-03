@@ -1459,9 +1459,6 @@ context.startActivity(launchIntent)
     horizontal = 16.dp,
     vertical = 12.dp
 ),
-color = RoyalPearl,
-fontWeight = FontWeight.Bold,
-textAlign = TextAlign.Center
 )
 
         }
