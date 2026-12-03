@@ -263,7 +263,6 @@ private fun RoyalPremiumVideoPlayer(media: MediaEntry, queue: List<MediaEntry>, 
     var position by remember { mutableIntStateOf(0) }
     var isPlaying by remember { mutableStateOf(false) }
     var fullscreen by remember { mutableStateOf(false) }
-    var muted by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val audio = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
 
@@ -283,11 +282,11 @@ private fun RoyalPremiumVideoPlayer(media: MediaEntry, queue: List<MediaEntry>, 
 
     Column(modifier.background(MediaInk)) {
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            MediaAction("إغلاق", Icons.Filled.Close, onClose)
+            MediaAction("إغلاق المشغل", Icons.Filled.Close, onClose)
             Spacer(Modifier.weight(1f))
             Text(media.name, color = MediaText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(3f))
             Spacer(Modifier.weight(1f))
-            MediaAction(if (fullscreen) "تصغير" else "ملء الشاشة", if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen, { fullscreen = !fullscreen })
+            MediaAction(if (fullscreen) "إظهار التحكم" else "ملء الشاشة", if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen, { fullscreen = !fullscreen })
         }
         AndroidView(
             modifier = Modifier.fillMaxWidth().weight(1f).background(Color.Black),
@@ -313,10 +312,11 @@ private fun RoyalPremiumVideoPlayer(media: MediaEntry, queue: List<MediaEntry>, 
                 MediaIconButton(Icons.Filled.Replay10, "إرجاع 10 ثوان") { videoView?.let { it.seekTo((it.currentPosition - 10_000).coerceAtLeast(0)) } }
                 MediaIconButton(if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (isPlaying) "إيقاف مؤقت" else "تشغيل") { videoView?.let { if (it.isPlaying) it.pause() else it.start(); isPlaying = it.isPlaying } }
                 MediaIconButton(Icons.Filled.FastForward, "تقديم 10 ثوان") { videoView?.let { it.seekTo((it.currentPosition + 10_000).coerceAtMost(duration)) } }
-                MediaIconButton(if (muted) Icons.Filled.VolumeDown else Icons.Filled.VolumeUp, "مستوى صوت الجهاز") {
-                    val direction = if (muted) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
-                    audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, 0)
-                    muted = !muted
+                MediaIconButton(Icons.Filled.VolumeDown, "خفض الصوت") {
+                    audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
+                }
+                MediaIconButton(Icons.Filled.VolumeUp, "رفع الصوت") {
+                    audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
                 }
             }
         }
