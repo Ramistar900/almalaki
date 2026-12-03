@@ -17,6 +17,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -48,6 +49,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.nativeKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -116,6 +121,8 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
     var imageIndex by remember { mutableIntStateOf(0) }
     var playing by remember { mutableStateOf<MediaEntry?>(null) }
     var immersive by remember { mutableStateOf(false) }
+    var videoFullscreen by remember { mutableStateOf(false) }
+    var slideshowMode by remember { mutableIntStateOf(0) }
     var slideshow by remember { mutableStateOf(false) }
     var imageFit by remember { mutableStateOf(true) }
 
@@ -133,6 +140,16 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
         videos = if (videosAllowed) loadMedia(context, true) else emptyList()
     }
     LaunchedEffect(Unit) { refresh() }
+    LaunchedEffect(slideshow, imageIndex, slideshowMode, images.size) {
+        if (slideshow && images.size > 1) {
+            delay(4500)
+            imageIndex = when (slideshowMode) {
+                1 -> (0 until images.size).filter { it != imageIndex }.random()
+                2 -> (imageIndex - 1 + images.size) % images.size
+                else -> (imageIndex + 1) % images.size
+            }
+        }
+    }
 
     fun back() {
         when {
@@ -145,8 +162,8 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
     BackHandler { back() }
 
     Box(modifier.fillMaxSize().background(MediaInk)) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp)) {
-            if (!immersive) {
+        Column(Modifier.fillMaxSize().then(if (videoFullscreen) Modifier else Modifier.padding(horizontal = 20.dp, vertical = 12.dp))) {
+            if (!immersive && !videoFullscreen && playing == null) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     MediaAction("رجوع", Icons.Filled.ArrowBack, ::back)
                     Spacer(Modifier.weight(1f))
@@ -157,12 +174,48 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
             }
 
             when {
-                playing != null -> RoyalPremiumVideoPlayer(
-                    media = playing!!,
-                    queue = videos,
-                    onClose = { playing = null },
-                    modifier = Modifier.weight(1f).fillMaxWidth()
-                )
+                playing != null -> {
+                    if (videoFullscreen) {
+                        RoyalPremiumVideoPlayer(
+                            media = playing!!,
+                            onClose = { playing = null; videoFullscreen = false },
+                            fullscreen = true,
+                            onFullscreenChange = { videoFullscreen = it },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Column(Modifier.fillMaxSize()) {
+                            RoyalPremiumVideoPlayer(
+                                media = playing!!,
+                                onClose = { playing = null },
+                                fullscreen = false,
+                                onFullscreenChange = { videoFullscreen = it },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Text("الفيديوهات التالية", color = MediaText, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
+                            LazyVerticalGrid(
+                                columns = GridCells.Fixed(1),
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(bottom = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                items(videos.filterNot { it.id == playing!!.id }, key = { it.id }) { item ->
+                                    Row(
+                                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MediaPanel)
+                                            .clickable { playing = item }.padding(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        MediaThumbnail(item.uri, true, Modifier.width(150.dp).height(84.dp).clip(RoundedCornerShape(9.dp)))
+                                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                            Text(item.name, color = MediaText, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                            Text(mediaTime(item.duration.toInt()), color = MediaGold, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 page == "home" -> {
                     Text("مكتبتك المرئية", color = MediaText, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
                     Text("صورك وفيديوهاتك بتجربة عرض جديدة", color = MediaText.copy(alpha = .65f), modifier = Modifier.padding(top = 4.dp, bottom = 18.dp))
@@ -245,10 +298,9 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                             MediaAction("التالي", Icons.Filled.SkipNext, { imageIndex = (index + 1) % images.size })
                             MediaAction(if (imageFit) "احتواء" else "ملء", Icons.Filled.Fullscreen, { imageFit = !imageFit })
                             MediaAction("ملء الشاشة", Icons.Filled.Fullscreen, { immersive = true })
+                            MediaAction("النمط: " + listOf("تتابعي", "عشوائي", "عكسي")[slideshowMode], Icons.Filled.Slideshow, { slideshowMode = (slideshowMode + 1) % 3 })
                             if (slideshow) MediaAction("إيقاف الشرائح", Icons.Filled.Close, onClick = { slideshow = false; page = "photos" })
-                        }
-                        if (slideshow) {
-                            LaunchedEffect(imageIndex) { delay(4500); imageIndex = (imageIndex + 1) % images.size }
+                            else MediaAction("بدء الشرائح", Icons.Filled.Slideshow, onClick = { slideshow = true })
                         }
                     }
                 }
@@ -258,12 +310,19 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
 }
 
 @Composable
-private fun RoyalPremiumVideoPlayer(media: MediaEntry, queue: List<MediaEntry>, onClose: () -> Unit, modifier: Modifier = Modifier) {
+private fun RoyalPremiumVideoPlayer(
+    media: MediaEntry,
+    onClose: () -> Unit,
+    fullscreen: Boolean,
+    onFullscreenChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
     var videoView by remember { mutableStateOf<VideoView?>(null) }
     var duration by remember { mutableIntStateOf(0) }
     var position by remember { mutableIntStateOf(0) }
     var isPlaying by remember { mutableStateOf(false) }
-    var fullscreen by remember { mutableStateOf(false) }
+    var controlsVisible by remember { mutableStateOf(true) }
+    var dragging by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val audio = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
 
@@ -274,50 +333,132 @@ private fun RoyalPremiumVideoPlayer(media: MediaEntry, queue: List<MediaEntry>, 
                     position = view.currentPosition
                     duration = view.duration.coerceAtLeast(0)
                     isPlaying = true
-                } else isPlaying = false
+                } else {
+                    isPlaying = false
+                    if (!dragging) position = view.currentPosition
+                }
             }
-            delay(450)
+            delay(400)
         }
     }
-    DisposableEffect(media.uri, videoView) { onDispose { videoView?.stopPlayback() } }
-
-    Column(modifier.background(MediaInk)) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            MediaAction("إغلاق المشغل", Icons.Filled.Close, onClose)
-            Spacer(Modifier.weight(1f))
-            Text(media.name, color = MediaText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(3f))
-            Spacer(Modifier.weight(1f))
-            MediaAction(if (fullscreen) "إظهار التحكم" else "ملء الشاشة", if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen, { fullscreen = !fullscreen })
+    LaunchedEffect(controlsVisible, isPlaying, fullscreen) {
+        if (controlsVisible && isPlaying) {
+            delay(3200)
+            controlsVisible = false
         }
+    }
+    DisposableEffect(media.uri) {
+        onDispose { videoView?.stopPlayback() }
+    }
+    BackHandler(enabled = fullscreen) { onFullscreenChange(false) }
+
+    Box(
+        modifier = modifier
+            .then(if (fullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+            .background(Color.Black)
+            .pointerInput(media.uri) { detectTapGestures { controlsVisible = !controlsVisible } }
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                controlsVisible = true
+                when (event.nativeKeyEvent.keyCode) {
+                    android.view.KeyEvent.KEYCODE_DPAD_CENTER,
+                    android.view.KeyEvent.KEYCODE_ENTER,
+                    android.view.KeyEvent.KEYCODE_SPACE,
+                    android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                        videoView?.let { if (it.isPlaying) it.pause() else it.start() }
+                        isPlaying = videoView?.isPlaying == true
+                        true
+                    }
+                    android.view.KeyEvent.KEYCODE_DPAD_LEFT -> {
+                        videoView?.let { it.seekTo((it.currentPosition - 10_000).coerceAtLeast(0)) }
+                        true
+                    }
+                    android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                        videoView?.let { it.seekTo((it.currentPosition + 10_000).coerceAtMost(duration)) }
+                        true
+                    }
+                    else -> false
+                }
+            }
+            .focusable()
+    ) {
         AndroidView(
-            modifier = Modifier.fillMaxWidth().weight(1f).background(Color.Black),
+            modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
                 VideoView(ctx).apply {
                     layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                     videoView = this
                     setVideoURI(media.uri)
-                    setOnPreparedListener { player -> duration = player.duration; player.start(); isPlaying = true }
-                    setOnCompletionListener { isPlaying = false; position = duration }
+                    setOnPreparedListener { player ->
+                        duration = player.duration.coerceAtLeast(0)
+                        player.start()
+                        isPlaying = true
+                    }
+                    setOnCompletionListener {
+                        isPlaying = false
+                        position = duration
+                    }
                 }
             },
-            update = { view -> if (view.tag != media.uri.toString()) { view.tag = media.uri.toString(); view.setVideoURI(media.uri); view.setOnPreparedListener { player -> duration = player.duration; player.start(); isPlaying = true } } }
-        )
-        if (!fullscreen) {
-            Slider(value = if (duration > 0) position.toFloat().coerceIn(0f, duration.toFloat()) else 0f, onValueChange = { position = it.toInt() }, onValueChangeFinished = { videoView?.seekTo(position) }, valueRange = 0f..duration.coerceAtLeast(1).toFloat(), modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).focusable())
-            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(mediaTime(position), color = MediaText, fontSize = 12.sp)
-                Spacer(Modifier.weight(1f))
-                Text(mediaTime(duration), color = MediaText, fontSize = 12.sp)
-            }
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                MediaIconButton(Icons.Filled.Replay10, "إرجاع 10 ثوان") { videoView?.let { it.seekTo((it.currentPosition - 10_000).coerceAtLeast(0)) } }
-                MediaIconButton(if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (isPlaying) "إيقاف مؤقت" else "تشغيل") { videoView?.let { if (it.isPlaying) it.pause() else it.start(); isPlaying = it.isPlaying } }
-                MediaIconButton(Icons.Filled.FastForward, "تقديم 10 ثوان") { videoView?.let { it.seekTo((it.currentPosition + 10_000).coerceAtMost(duration)) } }
-                MediaIconButton(Icons.Filled.VolumeDown, "خفض الصوت") {
-                    audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
+            update = { view ->
+                if (view.tag != media.uri.toString()) {
+                    view.tag = media.uri.toString()
+                    view.setVideoURI(media.uri)
+                    view.setOnPreparedListener { player ->
+                        duration = player.duration.coerceAtLeast(0)
+                        player.start()
+                        isPlaying = true
+                    }
                 }
-                MediaIconButton(Icons.Filled.VolumeUp, "رفع الصوت") {
-                    audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
+            }
+        )
+
+        if (controlsVisible) {
+            Row(
+                Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                    .background(MediaInk.copy(alpha = .78f)).padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                MediaIconButton(Icons.Filled.Close, "إغلاق") { onClose() }
+                Text(media.name, color = MediaText, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
+                MediaIconButton(if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen, if (fullscreen) "تصغير" else "ملء الشاشة") {
+                    onFullscreenChange(!fullscreen)
+                    controlsVisible = true
+                }
+            }
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .background(MediaInk.copy(alpha = .84f)).padding(horizontal = 14.dp, vertical = 10.dp)
+            ) {
+                Slider(
+                    value = if (duration > 0) position.toFloat().coerceIn(0f, duration.toFloat()) else 0f,
+                    onValueChange = { dragging = true; position = it.toInt() },
+                    onValueChangeFinished = { videoView?.seekTo(position); dragging = false },
+                    valueRange = 0f..duration.coerceAtLeast(1).toFloat(),
+                    modifier = Modifier.fillMaxWidth().focusable()
+                )
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(mediaTime(position), color = MediaText, fontSize = 12.sp)
+                    Spacer(Modifier.weight(1f))
+                    MediaIconButton(Icons.Filled.Replay10, "رجوع 10 ثوان") {
+                        videoView?.let { it.seekTo((it.currentPosition - 10_000).coerceAtLeast(0)) }
+                    }
+                    MediaIconButton(if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (isPlaying) "إيقاف مؤقت" else "تشغيل") {
+                        videoView?.let { if (it.isPlaying) it.pause() else it.start() }
+                        isPlaying = videoView?.isPlaying == true
+                        controlsVisible = true
+                    }
+                    MediaIconButton(Icons.Filled.FastForward, "تقديم 10 ثوان") {
+                        videoView?.let { it.seekTo((it.currentPosition + 10_000).coerceAtMost(duration)) }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    MediaIconButton(Icons.Filled.VolumeDown, "خفض الصوت") {
+                        audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
+                    }
+                    MediaIconButton(Icons.Filled.VolumeUp, "رفع الصوت") {
+                        audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
+                    }
+                    Text(mediaTime(duration), color = MediaText, fontSize = 12.sp)
                 }
             }
         }
