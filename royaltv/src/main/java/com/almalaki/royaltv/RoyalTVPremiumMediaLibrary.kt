@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -116,6 +117,10 @@ private fun mediaTime(ms: Int): String {
 fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit) {
     val context = LocalContext.current
     val hostView = LocalView.current
+    val configuration = LocalConfiguration.current
+    val isTelevision = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) || !context.packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN) }
+    val isTabletLayout = configuration.screenWidthDp >= 600
+    val controlIconSize = when { isTelevision -> 30.dp; isTabletLayout -> 26.dp; else -> 22.dp }
     var imagesAllowed by remember { mutableStateOf(hasMediaPermission(context, false)) }
     var videosAllowed by remember { mutableStateOf(hasMediaPermission(context, true)) }
     var images by remember { mutableStateOf(emptyList<MediaEntry>()) }
@@ -138,7 +143,9 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
             if (videoFullscreen || immersive) {
                 WindowCompat.setDecorFitsSystemWindows(window, false)
                 controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                controller.hide(WindowInsetsCompat.Type.systemBars())
+                controller.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout())
+                if (Build.VERSION.SDK_INT >= 29) { window.isNavigationBarContrastEnforced = false; window.isStatusBarContrastEnforced = false }
+                window.navigationBarColor = android.graphics.Color.TRANSPARENT
             } else {
                 controller.show(WindowInsetsCompat.Type.systemBars())
                 WindowCompat.setDecorFitsSystemWindows(window, true)
@@ -197,11 +204,11 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
         Column(Modifier.fillMaxSize().then(if (videoFullscreen || immersive) Modifier else Modifier.padding(horizontal = 20.dp, vertical = 12.dp))) {
             if (!immersive && !videoFullscreen && playing == null) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MediaAction("رجوع", Icons.Filled.ArrowBack, ::back)
+                    MediaAction("رجوع", Icons.Filled.ArrowBack, ::back, iconSize = controlIconSize)
                     Spacer(Modifier.weight(1f))
                     Text("ROYAL MEDIA", color = MediaGold, fontSize = 18.sp, fontWeight = FontWeight.Black)
                     Spacer(Modifier.weight(1f))
-                    MediaAction("تحديث", Icons.Filled.SkipNext, ::refresh)
+                    MediaAction("تحديث", Icons.Filled.SkipNext, ::refresh, iconSize = controlIconSize)
                 }
             }
 
@@ -306,7 +313,7 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                                 val index = images.indexOf(item)
                                 Column(Modifier.clip(RoundedCornerShape(13.dp)).background(MediaPanel).clickable { imageIndex = index; page = "image" }.padding(6.dp)) {
                                     MediaThumbnail(item.uri, false, Modifier.fillMaxWidth().height(122.dp).clip(RoundedCornerShape(9.dp)))
-                                    Text(item.name, color = MediaText, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(7.dp))
+                                    // أسماء الصور مخفية؛ المعرض يعرض الصورة فقط.
                                 }
                             }
                         }
@@ -320,7 +327,7 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                         .focusable(), contentAlignment = Alignment.Center) {
                         MediaThumbnail(selected.uri, false, Modifier.fillMaxSize(), fit = imageFit)
                         if (!immersive) {
-                            Text("${index + 1} / ${images.size}  •  ${selected.name}", color = MediaText, modifier = Modifier.align(Alignment.BottomCenter).background(MediaInk.copy(alpha = .75f), RoundedCornerShape(10.dp)).padding(10.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${index + 1} / ${images.size}", color = MediaText, modifier = Modifier.align(Alignment.BottomCenter).background(MediaInk.copy(alpha = .38f), RoundedCornerShape(10.dp)).padding(8.dp), maxLines = 1)
                         }
                         if (immersive && imageControlsVisible) {
                             MediaAction("إغلاق العرض", Icons.Filled.Close, { immersive = false; imageControlsVisible = true }, Modifier.align(Alignment.TopEnd).padding(12.dp))
@@ -505,18 +512,18 @@ private fun MediaHomeCard(title: String, subtitle: String, icon: androidx.compos
 }
 
 @Composable
-private fun MediaAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.clip(RoundedCornerShape(11.dp)).background(MediaPanel).border(1.dp, MediaGold.copy(alpha = .65f), RoundedCornerShape(11.dp)).clickable(onClick = onClick).focusable().padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Icon(icon, contentDescription = label, tint = MediaGold, modifier = Modifier.size(19.dp))
-        Text(label, color = MediaText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+private fun MediaAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, iconSize: androidx.compose.ui.unit.Dp = 22.dp) {
+    Row(modifier.clip(RoundedCornerShape(8.dp)).background(Color.Transparent).clickable(onClick = onClick).focusable().padding(horizontal = 8.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(icon, contentDescription = label, tint = MediaGold, modifier = Modifier.size(iconSize))
+        Text(label, color = MediaText, fontSize = 12.sp, fontWeight = FontWeight.Medium)
     }
 }
 
 @Composable
 private fun MediaIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    Column(Modifier.clip(RoundedCornerShape(13.dp)).background(MediaPanel).clickable(onClick = onClick).focusable().padding(horizontal = 16.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(icon, contentDescription = label, tint = MediaGold, modifier = Modifier.size(27.dp))
-        Text(label, color = MediaText, fontSize = 10.sp)
+    Column(Modifier.clip(CircleShape).background(Color.Transparent).clickable(onClick = onClick).focusable().padding(horizontal = 10.dp, vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, contentDescription = label, tint = MediaGold, modifier = Modifier.size(25.dp))
+        Text(label, color = MediaText, fontSize = 10.sp, maxLines = 1)
     }
 }
 
