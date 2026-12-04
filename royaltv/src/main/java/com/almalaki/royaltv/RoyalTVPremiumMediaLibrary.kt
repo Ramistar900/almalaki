@@ -256,22 +256,44 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                     }
                 }
                 page == "home" -> {
-                    Text("مكتبتك المرئية", color = MediaText, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("صورك وفيديوهاتك بتجربة عرض جديدة", color = MediaText.copy(alpha = .65f), modifier = Modifier.padding(top = 4.dp, bottom = 18.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        MediaHomeCard("الفيديو", "مشاهدة وتشغيل وتحكم كامل", Icons.Filled.VideoLibrary, videos.size, Modifier.weight(1f)) {
-                            refresh(); page = "videos"
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Text("الفيديوهات", color = MediaText, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        MediaAction("الصور", Icons.Filled.Image, { refresh(); page = "photos" }, iconSize = controlIconSize)
+                        MediaAction("تحديث", Icons.Filled.SkipNext, ::refresh, iconSize = controlIconSize)
+                    }
+                    if (videos.isEmpty()) {
+                        MediaEmpty("لا توجد فيديوهات أو لم يتم منح الإذن") {
+                            permission.launch(if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.READ_MEDIA_VIDEO) else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE))
                         }
-                        MediaHomeCard("الصور", "معرض صور أنيق ومنظم", Icons.Filled.Image, images.size, Modifier.weight(1f)) {
-                            refresh(); page = "photos"
+                    } else {
+                        LazyVerticalGrid(
+                            columns = GridCells.Adaptive(if (isTelevision) 260.dp else if (isTabletLayout) 230.dp else 165.dp),
+                            contentPadding = PaddingValues(vertical = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            items(videos, key = { it.id }) { item ->
+                                Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable { playingId = item.id }.padding(4.dp)) {
+                                    Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(9.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
+                                        MediaThumbnail(item.uri, true, Modifier.fillMaxSize())
+                                        Box(Modifier.fillMaxSize().clickable { playingId = item.id })
+                                        Icon(Icons.Filled.PlayArrow, null, tint = MediaGold, modifier = Modifier.size(44.dp).background(MediaInk.copy(alpha = .42f), CircleShape).padding(7.dp))
+                                        Text(mediaTime(item.duration.toInt()), color = MediaText,
+                                            modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).background(MediaInk.copy(alpha = .65f), RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 2.dp), fontSize = 11.sp)
+                                    }
+                                    Text(item.name, color = MediaText, fontWeight = FontWeight.Medium, maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 7.dp, start = 3.dp))
+                                }
+                            }
                         }
                     }
                     if (!imagesAllowed || !videosAllowed) {
-                        Spacer(Modifier.height(20.dp))
                         MediaAction("السماح بالوصول إلى الوسائط", Icons.Filled.Image, onClick = {
                             val perms = if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO) else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
                             permission.launch(perms)
-                        })
+                        }, iconSize = controlIconSize)
                     }
                 }
                 page == "videos" -> {
