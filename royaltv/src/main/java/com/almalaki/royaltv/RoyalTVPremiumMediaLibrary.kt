@@ -399,12 +399,10 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                                 }
                                 Key.DirectionCenter,
                                 Key.Enter -> {
-                                    if (immersive && imageControlsVisible) false
-                                    else {
-                                        if (immersive) imageControlsVisible = true
-                                        else slideshow = !slideshow
+                                    if (immersive && !imageControlsVisible) {
+                                        imageControlsVisible = true
                                         true
-                                    }
+                                    } else false
                                 }
                                 Key.MediaPlayPause -> {
                                     slideshow = !slideshow
