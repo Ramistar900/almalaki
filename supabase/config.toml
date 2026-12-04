@@ -27,3 +27,10 @@ site_url = "http://localhost:3000"
 [auth.email]
 enable_signup = true
 enable_confirmations = false
+
+# Keep Supabase's email test service away from ports used by other CI services.
+[inbucket]
+enabled = true
+port = 55424
+smtp_port = 55425
+pop3_port = 55426
