@@ -290,6 +290,13 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
         logo.layoutParams = (logo.layoutParams as? LayoutParams)?.apply {
             width = dp(logoSize); height = dp(logoSize)
         } ?: LayoutParams(dp(logoSize), dp(logoSize))
+        // Match the identity row height to the configured logo size; never crop half of the logo.
+        (getChildAt(0) as? LinearLayout)?.let { mainRow ->
+            mainRow.layoutParams = mainRow.layoutParams.apply {
+                height = dp(maxOf(50, logoSize))
+            }
+            mainRow.requestLayout()
+        }
         ticker.textSize = 12f * RoyalTVBroadcastSettings.getTickerSizePercent(context) / 100f
         val clean = news.trim().ifEmpty { "مرحباً بكم في ROYAL TV" }
         val logoUri = RoyalTVBroadcastSettings.logoUri.value
