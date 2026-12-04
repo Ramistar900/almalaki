@@ -532,7 +532,6 @@ private fun RoyalPremiumVideoPlayer(
     }
 }
 
-@Composable
 private fun loadVideoThumbnail(context: Context, uri: Uri): android.graphics.Bitmap? {
     return runCatching {
         if (Build.VERSION.SDK_INT >= 29) {
