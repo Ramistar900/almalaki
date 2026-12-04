@@ -63,7 +63,8 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.key.nativeKeyEvent
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.produceState
@@ -381,23 +382,23 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                         .focusRequester(imageFocusRequester)
                         .onPreviewKeyEvent { event ->
                             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                            when (event.nativeKeyEvent.keyCode) {
-                                android.view.KeyEvent.KEYCODE_DPAD_LEFT -> {
+                            when (event.key) {
+                                Key.DirectionLeft -> {
                                     if (immersive && imageControlsVisible) false else {
                                         imageIndex = (index - 1 + images.size) % images.size
                                         imageControlsVisible = true
                                         true
                                     }
                                 }
-                                android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                                Key.DirectionRight -> {
                                     if (immersive && imageControlsVisible) false else {
                                         imageIndex = (index + 1) % images.size
                                         imageControlsVisible = true
                                         true
                                     }
                                 }
-                                android.view.KeyEvent.KEYCODE_DPAD_CENTER,
-                                android.view.KeyEvent.KEYCODE_ENTER -> {
+                                Key.DirectionCenter,
+                                Key.Enter -> {
                                     if (immersive && imageControlsVisible) false
                                     else {
                                         if (immersive) imageControlsVisible = true
@@ -405,7 +406,7 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                                         true
                                     }
                                 }
-                                android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                                Key.MediaPlayPause -> {
                                     slideshow = !slideshow
                                     true
                                 }
@@ -502,36 +503,36 @@ private fun RoyalPremiumVideoPlayer(
             .focusRequester(playerFocusRequester)
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                when (event.nativeKeyEvent.keyCode) {
-                    android.view.KeyEvent.KEYCODE_DPAD_LEFT -> {
+                when (event.key) {
+                    Key.DirectionLeft -> {
                         if (!controlsVisible) {
                             videoView?.let { it.seekTo((it.currentPosition - 10_000).coerceAtLeast(0)) }
                             controlsVisible = true
                             true
                         } else false
                     }
-                    android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    Key.DirectionRight -> {
                         if (!controlsVisible) {
                             videoView?.let { it.seekTo((it.currentPosition + 10_000).coerceAtMost(duration)) }
                             controlsVisible = true
                             true
                         } else false
                     }
-                    android.view.KeyEvent.KEYCODE_DPAD_UP,
-                    android.view.KeyEvent.KEYCODE_DPAD_DOWN -> {
+                    Key.DirectionUp,
+                    Key.DirectionDown -> {
                         if (!controlsVisible) {
                             controlsVisible = true
                             true
                         } else false
                     }
-                    android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                    Key.MediaPlayPause -> {
                         videoView?.let { if (it.isPlaying) it.pause() else it.start() }
                         isPlaying = videoView?.isPlaying == true
                         controlsVisible = true
                         true
                     }
-                    android.view.KeyEvent.KEYCODE_DPAD_CENTER,
-                    android.view.KeyEvent.KEYCODE_ENTER -> {
+                    Key.DirectionCenter,
+                    Key.Enter -> {
                         if (!controlsVisible) {
                             videoView?.let { if (it.isPlaying) it.pause() else it.start() }
                             isPlaying = videoView?.isPlaying == true
