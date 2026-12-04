@@ -58,6 +58,15 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.nativeKeyEvent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -138,6 +147,7 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
     var slideshow by rememberSaveable { mutableStateOf(false) }
     var imageFit by rememberSaveable { mutableStateOf(true) }
     var imageControlsVisible by rememberSaveable { mutableStateOf(true) }
+    val imageFocusRequester = remember { FocusRequester() }
 
     DisposableEffect(videoFullscreen, immersive, hostView) {
         val window = (context as? android.app.Activity)?.window
@@ -178,6 +188,11 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
         videos = if (videosAllowed) loadMedia(context, true) else emptyList()
     }
     LaunchedEffect(Unit) { refresh() }
+    LaunchedEffect(page, immersive) {
+        if (isTelevision && page == "image" && playing == null) {
+            runCatching { imageFocusRequester.requestFocus() }
+        }
+    }
     LaunchedEffect(page, immersive, imageControlsVisible) {
         if (page == "image" && immersive && imageControlsVisible) {
             delay(3200)
@@ -362,6 +377,33 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                     val selected = images[index]
                     Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black)
                         .pointerInput(immersive) { detectTapGestures { if (immersive) imageControlsVisible = !imageControlsVisible } }
+                        .focusRequester(imageFocusRequester)
+                        .onPreviewKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            when (event.nativeKeyEvent.keyCode) {
+                                android.view.KeyEvent.KEYCODE_DPAD_LEFT -> {
+                                    imageIndex = (index - 1 + images.size) % images.size
+                                    imageControlsVisible = true
+                                    true
+                                }
+                                android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                                    imageIndex = (index + 1) % images.size
+                                    imageControlsVisible = true
+                                    true
+                                }
+                                android.view.KeyEvent.KEYCODE_DPAD_CENTER,
+                                android.view.KeyEvent.KEYCODE_ENTER -> {
+                                    if (immersive) imageControlsVisible = !imageControlsVisible
+                                    else slideshow = !slideshow
+                                    true
+                                }
+                                android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                                    slideshow = !slideshow
+                                    true
+                                }
+                                else -> false
+                            }
+                        }
                         .focusable(), contentAlignment = Alignment.Center) {
                         MediaThumbnail(selected.uri, false, Modifier.fillMaxSize(), fit = imageFit)
                         if (!immersive) {
@@ -409,8 +451,15 @@ private fun RoyalPremiumVideoPlayer(
     var controlsVisible by remember { mutableStateOf(true) }
     var dragging by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val playerFocusRequester = remember { FocusRequester() }
     val audio = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
 
+    LaunchedEffect(media.uri) {
+        controlsVisible = true
+        if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) || !context.packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)) {
+            runCatching { playerFocusRequester.requestFocus() }
+        }
+    }
     LaunchedEffect(media.uri, videoView) {
         while (videoView != null) {
             videoView?.let { view ->
@@ -442,6 +491,42 @@ private fun RoyalPremiumVideoPlayer(
             .then(if (fullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16f / 9f))
             .background(Color.Black)
             .pointerInput(media.uri) { detectTapGestures { controlsVisible = !controlsVisible } }
+            .focusRequester(playerFocusRequester)
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when (event.nativeKeyEvent.keyCode) {
+                    android.view.KeyEvent.KEYCODE_DPAD_LEFT -> {
+                        if (!controlsVisible) {
+                            videoView?.let { it.seekTo((it.currentPosition - 10_000).coerceAtLeast(0)) }
+                            controlsVisible = true
+                            true
+                        } else false
+                    }
+                    android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                        if (!controlsVisible) {
+                            videoView?.let { it.seekTo((it.currentPosition + 10_000).coerceAtMost(duration)) }
+                            controlsVisible = true
+                            true
+                        } else false
+                    }
+                    android.view.KeyEvent.KEYCODE_DPAD_UP,
+                    android.view.KeyEvent.KEYCODE_DPAD_DOWN -> {
+                        if (!controlsVisible) {
+                            controlsVisible = true
+                            true
+                        } else false
+                    }
+                    android.view.KeyEvent.KEYCODE_DPAD_CENTER,
+                    android.view.KeyEvent.KEYCODE_ENTER,
+                    android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                        videoView?.let { if (it.isPlaying) it.pause() else it.start() }
+                        isPlaying = videoView?.isPlaying == true
+                        controlsVisible = true
+                        true
+                    }
+                    else -> false
+                }
+            }
             .focusable()
     ) {
         AndroidView(
@@ -558,18 +643,26 @@ private fun createLegacyVideoThumbnail(context: Context, uri: Uri): android.grap
 
 @Composable
 private fun MediaThumbnail(uri: Uri, video: Boolean, modifier: Modifier = Modifier, fit: Boolean = false) {
+    val context = LocalContext.current
+    val thumbnail by produceState<android.graphics.Bitmap?>(initialValue = null, uri, video) {
+        value = if (video) withContext(Dispatchers.IO) {
+            loadVideoThumbnail(context.applicationContext, uri)
+        } else null
+    }
     AndroidView(modifier = modifier, factory = { ctx ->
         ImageView(ctx).apply {
             scaleType = if (fit) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
             setBackgroundColor(android.graphics.Color.BLACK)
-            if (!video) setImageURI(uri) else setImageBitmap(loadVideoThumbnail(ctx, uri))
+            if (!video) setImageURI(uri) else setImageBitmap(thumbnail)
             tag = uri.toString()
         }
     }, update = { view ->
         view.scaleType = if (fit) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
         if (view.tag != uri.toString()) {
             view.tag = uri.toString()
-            if (!video) view.setImageURI(uri) else view.setImageBitmap(loadVideoThumbnail(view.context, uri))
+            if (!video) view.setImageURI(uri) else view.setImageBitmap(thumbnail)
+        } else if (video) {
+            view.setImageBitmap(thumbnail)
         }
     })
 }
