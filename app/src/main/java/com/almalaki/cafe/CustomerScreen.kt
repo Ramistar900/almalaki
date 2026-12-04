@@ -450,6 +450,19 @@ LaunchedEffect(syncedCustomerUserId) {
     onDispose { stopRoyalRestaurantProductsRealtime() }
 }
 
+// Realtime row events are subject to products-table RLS. For non-legacy
+// tenants the public menu is intentionally exposed only through scoped RPCs,
+// so keep a low-frequency refresh as a safe fallback for every linked store.
+LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityReady, isRestaurantLinked) {
+    if (!customerIdentityReady || !isRestaurantLinked || activeRestaurant.joinCode.isBlank()) {
+        return@LaunchedEffect
+    }
+    while (true) {
+        delay(60_000L)
+        menuRefreshRevision += 1
+    }
+}
+
 LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityReady, menuRefreshRevision) {
         // Do not load a previously selected tenant until the current account
         // has been identified and its local cache has been prepared.
