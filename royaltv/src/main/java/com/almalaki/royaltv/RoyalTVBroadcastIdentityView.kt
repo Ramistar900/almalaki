@@ -119,8 +119,9 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
         gravity = Gravity.BOTTOM
         setPadding(dp(8), dp(2), dp(8), dp(5))
         setBackgroundColor(Color.TRANSPARENT)
-        clipChildren = true
-        clipToPadding = true
+        // Allow the broadcast logo to grow beyond the ticker row without being cropped.
+        clipChildren = false
+        clipToPadding = false
 
         liveRow.orientation = HORIZONTAL
         liveRow.gravity = Gravity.CENTER_VERTICAL or Gravity.END
@@ -134,6 +135,8 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
         val main = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            clipChildren = false
+            clipToPadding = false
         }
         logo.scaleType = ImageView.ScaleType.FIT_CENTER
         addSafely(main, logo, LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(6) })
