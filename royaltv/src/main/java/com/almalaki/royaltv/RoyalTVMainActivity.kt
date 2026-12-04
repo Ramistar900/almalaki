@@ -13,6 +13,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import android.util.Log
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
@@ -1884,6 +1885,12 @@ private fun RoyalTVSourceTile(
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val television = remember(context) { context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) || !context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN) }
+    val tablet = configuration.screenWidthDp >= 600
+    val tileIconSize = when { television -> 58.dp; tablet -> 52.dp; else -> 42.dp }
+    val tileTitleSize = when { television -> 18.sp; tablet -> 17.sp; else -> 14.sp }
+    val tilePadding = when { television -> 16.dp; tablet -> 13.dp; else -> 9.dp }
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
@@ -1893,20 +1900,20 @@ private fun RoyalTVSourceTile(
                 RoyalUiSounds.play(context, RoyalUiSound.NAV_SELECT)
                 onClick()
             })
-            .padding(horizontal = 8.dp, vertical = 14.dp),
+            .padding(horizontal = tilePadding, vertical = tilePadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(if (television) 8.dp else 5.dp)
     ) {
         Image(
     painter = painterResource(id = iconRes),
     contentDescription = title,
-    modifier = Modifier.size(48.dp),
+    modifier = Modifier.size(tileIconSize),
     contentScale = ContentScale.Fit
 )
         Text(
             title,
             color = RoyalPearl,
-            fontSize = 16.sp,
+            fontSize = tileTitleSize,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
