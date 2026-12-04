@@ -236,23 +236,15 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
 
             when {
                 playing != null -> {
-                    if (videoFullscreen) {
+                    Column(Modifier.fillMaxSize()) {
                         RoyalPremiumVideoPlayer(
                             media = playing!!,
                             onClose = { playingId = null; videoFullscreen = false },
-                            fullscreen = true,
+                            fullscreen = videoFullscreen,
                             onFullscreenChange = { videoFullscreen = it },
-                            modifier = Modifier.fillMaxSize()
+                            modifier = if (videoFullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth()
                         )
-                    } else {
-                        Column(Modifier.fillMaxSize()) {
-                            RoyalPremiumVideoPlayer(
-                                media = playing!!,
-                                onClose = { playingId = null },
-                                fullscreen = false,
-                                onFullscreenChange = { videoFullscreen = it },
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                        if (!videoFullscreen) {
                             Text("الفيديوهات التالية", color = MediaText, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
                             LazyVerticalGrid(
                                 columns = GridCells.Fixed(1),
