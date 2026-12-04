@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,6 +33,8 @@ fun RoyalTVWiFiDirectHostPanel(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val screenWidth = LocalConfiguration.current.screenWidthDp
+    val controlFontSize = when { screenWidth >= 900 -> 18.sp; screenWidth >= 600 -> 16.sp; else -> 13.sp }
 
     var status by remember {
         mutableStateOf(
@@ -176,6 +179,7 @@ fun RoyalTVWiFiDirectHostPanel(
         ) {
             Text(
                 text = "تهيئة اتصال Wi-Fi Direct",
+                fontSize = controlFontSize,
                 fontWeight = FontWeight.Bold
             )
         }
