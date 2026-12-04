@@ -1476,10 +1476,7 @@ private fun MusicImageButton(
                 contentDescription = description,
                 modifier = Modifier
                     .fillMaxSize(0.70f)
-                    .then(
-                        if (enabled) Modifier
-                        else Modifier.alpha(0.35f)
-                    ),
+                    .alpha(if (!enabled) 0.35f else if (active) 1f else 0.82f),
                 contentScale = ContentScale.Fit
             )
         }
