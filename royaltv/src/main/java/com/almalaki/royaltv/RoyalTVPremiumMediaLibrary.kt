@@ -589,7 +589,9 @@ private fun MediaIconButton(icon: androidx.compose.ui.graphics.vector.ImageVecto
     val touchPadding = when { television -> 14.dp; config.screenWidthDp >= 600 -> 12.dp; else -> 8.dp }
     Column(Modifier.clip(CircleShape).background(Color.Transparent).clickable(onClick = onClick).focusable().padding(horizontal = touchPadding, vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(icon, contentDescription = label, tint = MediaGold, modifier = Modifier.size(iconSize))
-        Text(label, color = MediaText, fontSize = if (television) 12.sp else 10.sp, maxLines = 1)
+        if (television || config.screenWidthDp >= 600) {
+            Text(label, color = MediaText, fontSize = if (television) 12.sp else 10.sp, maxLines = 1)
+        }
     }
 }
 
