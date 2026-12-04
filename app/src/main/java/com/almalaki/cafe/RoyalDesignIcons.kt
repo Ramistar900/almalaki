@@ -58,18 +58,18 @@ fun royalFoodIconResource(category: String): Int {
         value == "الكل" || value == "all" ||
             listOf("جميع", "كل المنتجات", "all products").any { value.contains(it, ignoreCase = true) } ->
             R.drawable.royal_customer_category_all_animated
-        listOf("قهوة", "كافي", "كافيه", "coffee", "espresso", "لاتيه").any { value.contains(it, ignoreCase = true) } ->
+        listOf("قهوة", "كافي", "كافيه", "coffee", "espresso", "لاتيه", "موكا", "كابتشينو").any { value.contains(it, ignoreCase = true) } ->
             R.drawable.royal_coffee_animated
-        listOf("عصير", "juice", "سموذي", "smoothie").any { value.contains(it, ignoreCase = true) } ->
+        listOf("عصير", "juice", "سموذي", "smoothie", "مشروبات", "مشروب", "drinks", "drink", "beverages", "beverage", "مياه", "ماء", "soda", "مشروبات باردة").any { value.contains(it, ignoreCase = true) } ->
             R.drawable.royal_juice_animated
+        listOf("حلويات", "حلوى", "dessert", "sweets", "كيك", "cake", "معجنات حلوة", "cupcake").any { value.contains(it, ignoreCase = true) } ->
+            R.drawable.royal_dessert_animated
         listOf("شاورما", "shawarma").any { value.contains(it, ignoreCase = true) } ->
             R.drawable.royal_food_shawarma_animated
         listOf("برغر", "برجر", "burger", "hamburger").any { value.contains(it, ignoreCase = true) } ->
             R.drawable.royal_food_burger_animated
         listOf("بيتزا", "pizza").any { value.contains(it, ignoreCase = true) } ->
             R.drawable.royal_food_pizza_animated
-        listOf("حلويات", "حلوى", "dessert", "sweets", "كيك", "cake").any { value.contains(it, ignoreCase = true) } ->
-            R.drawable.royal_food_dessert_animated
         listOf("شاي", "tea").any { value.contains(it, ignoreCase = true) } ->
             R.drawable.royal_food_tea_animated
         listOf("سلطة", "salad").any { value.contains(it, ignoreCase = true) } ->
@@ -78,6 +78,8 @@ fun royalFoodIconResource(category: String): Int {
             R.drawable.royal_food_ice_cream_animated
         listOf("ساندويش", "ساندويتش", "سندويش", "sandwich").any { value.contains(it, ignoreCase = true) } ->
             R.drawable.royal_food_sandwich_animated
+        listOf("طعام", "الطعام", "أطعمة", "اطعمة", "مأكولات", "ماكولات", "وجبات", "وجبة", "food", "meals", "meal", "main dishes").any { value.contains(it, ignoreCase = true) } ->
+            R.drawable.royal_food_meal_animated
         else -> R.drawable.royal_customer_category_other_animated
     }
 }
