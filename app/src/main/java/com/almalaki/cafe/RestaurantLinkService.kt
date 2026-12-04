@@ -88,8 +88,7 @@ fun linkRoyalRestaurant(context: Context, code: String): RoyalLinkedRestaurant {
         .filterNot { it.id == restaurant.id || it.id == ROYAL_DEFAULT_RESTAURANT_ID } + restaurant
     saveRoyalLinkedRestaurants(context, all)
     saveRoyalActiveRestaurant(context, restaurant)
-    context.getSharedPreferences(RESTAURANT_LINK_PREFS, Context.MODE_PRIVATE)
-        .edit().putBoolean(RESTAURANT_LINKED_PREF, true).apply()
+    setCustomerLinkedRestaurant(context, true)
     return restaurant
 }
 
@@ -99,10 +98,15 @@ fun hasCustomerLinkedRestaurant(context: Context): Boolean =
     context.getSharedPreferences(RESTAURANT_LINK_PREFS, Context.MODE_PRIVATE)
         .getBoolean(RESTAURANT_LINKED_PREF, false)
 
-fun selectRoyalRestaurant(context: Context, restaurant: RoyalLinkedRestaurant) {
-    saveRoyalActiveRestaurant(context, restaurant)
+fun setCustomerLinkedRestaurant(context: Context, linked: Boolean) {
     context.getSharedPreferences(RESTAURANT_LINK_PREFS, Context.MODE_PRIVATE)
-        .edit().putBoolean(RESTAURANT_LINKED_PREF, true).apply()
+        .edit().putBoolean(RESTAURANT_LINKED_PREF, linked).apply()
+}
+
+fun selectRoyalRestaurant(context: Context, restaurant: RoyalLinkedRestaurant) {
+    // Selecting the default placeholder is not proof that a customer linked a store.
+    // The actual link flow and a verified cloud snapshot set this flag explicitly.
+    saveRoyalActiveRestaurant(context, restaurant)
 }
 
 fun loadProductsForRestaurantCode(code: String): List<Product> {
