@@ -540,7 +540,7 @@ Box(
                 }
             },
             confirmButton = {
-                Button(
+                TextButton(
                     onClick = {
                         onStartSleepTimer(minutes.toLong())
                         showSleepTimer = false
@@ -572,7 +572,7 @@ Box(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("اختر مظهر التطبيق:", color = OptionsText)
                     listOf("night" to "الوضع الليلي", "day" to "الوضع النهاري", "auto" to "تلقائي (نهار 06:00 - ليل 18:00)").forEach { (mode, label) ->
-                        Button(
+                        TextButton(
                             onClick = {
                                 RoyalTVAppearanceSettings.setMode(context, mode)
                                 showAppearance = false
@@ -603,7 +603,7 @@ Box(
             title = { Text("الحفظ والاستعادة", color = OptionsGold) },
             text = { Text("احفظ إعدادات الهوية والشعار ونصوص الشريط وخيارات الاتصال في ملف JSON، ثم استعدها على هذا الجهاز أو جهاز آخر.", color = OptionsText) },
             confirmButton = {
-                Button(onClick = {
+                TextButton(onClick = {
                     showBackupRestore = false
                     backupExportLauncher.launch("royal-tv-settings-backup.json")
                 }, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = OptionsGold)) { Text("حفظ نسخة") }
@@ -683,7 +683,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     color = OptionsGold,
                     modifier = Modifier.weight(1f)
                 )
-                Button(
+                TextButton(
                     onClick = { saveIdentityChanges() },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color.Transparent,
@@ -719,7 +719,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     RoyalTVBroadcastSettings.setLogoEnabled(context, it)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
+                    TextButton(
                         onClick = { logoPicker.launch(arrayOf("image/*")) },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color.Transparent,
@@ -824,7 +824,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Button(
+                    TextButton(
                         onClick = { RoyalTVBroadcastSettings.setTickerMotionMode(context, "horizontal") },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(
@@ -832,7 +832,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                             contentColor = if (tickerMotionMode == "horizontal") OptionsButtonText else OptionsText
                         )
                     ) { Text("أفقي متحرك") }
-                    Button(
+                    TextButton(
                         onClick = { RoyalTVBroadcastSettings.setTickerMotionMode(context, "vertical") },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(
@@ -860,7 +860,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
             }
         },
         confirmButton = {
-            Button(
+            TextButton(
                 onClick = { saveIdentityChanges() },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color.Transparent,
@@ -1010,7 +1010,7 @@ private fun RoyalTVScreenManagerDialog(onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { Button(onClick = { scan() }, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = OptionsGold)) { Text("بحث عن أجهزة") } },
+        confirmButton = { TextButton(onClick = { scan() }, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = OptionsGold)) { Text("بحث عن أجهزة") } },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = { manager.requestConnectionInfo() }) { Text("حالة الاتصال", color = OptionsGold) }
