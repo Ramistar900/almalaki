@@ -23,6 +23,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -382,20 +385,16 @@ class RoyalTVMainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
 
-        window.setFlags(
-            android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN,
-            android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN
-        )
-
-        window.decorView.systemUiVisibility =
-            (
-                android.view.View.SYSTEM_UI_FLAG_FULLSCREEN or
-                    android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                    android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-                    android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                    android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                    android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-            )
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        insetsController.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        insetsController.hide(WindowInsetsCompat.Type.systemBars())
+        if (Build.VERSION.SDK_INT >= 29) {
+            window.isNavigationBarContrastEnforced = false
+            window.isStatusBarContrastEnforced = false
+        }
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
 
         val stopOverlayIntent = Intent(
             this,
@@ -1133,7 +1132,7 @@ private fun BroadcastWindow(
                     touchVersion++
                 }
             }
-            .clip(RoundedCornerShape(9.dp))
+            .clip(if (fullscreen) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(9.dp))
             .background(
                 Brush.linearGradient(
                     listOf(
@@ -1744,11 +1743,11 @@ selectedSource == "الفيديو" -> {
                 modifier = Modifier
                     .align(if (fullscreen) Alignment.BottomStart else Alignment.BottomEnd)
                     .padding(16.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .border(2.dp, RoyalGold, RoundedCornerShape(14.dp))
+                    .clip(CircleShape)
+                    .background(Color.Transparent)
                     .clickable { onToggleFullscreen() }
-                    .padding(20.dp)
-                    .size(32.dp)
+                    .padding(14.dp)
+                    .size(30.dp)
             )
         }
 
