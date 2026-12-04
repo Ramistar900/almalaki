@@ -83,15 +83,12 @@ fun RoyalTVInstalledAppsPanel(
                 )
             }
 
-            Button(
+            TextButton(
                 onClick = {
                 RoyalUiSounds.play(context, RoyalUiSound.SYSTEM_LOADING_TICK)
                 refreshApps()
             },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AppsCard,
-                    contentColor = AppsGold
-                )
+                colors = ButtonDefaults.textButtonColors(contentColor = AppsGold)
             ) {
                 Text("تحديث")
             }
@@ -206,13 +203,10 @@ fun RoyalTVInstalledAppsPanel(
         }
 
         if (onClose != null) {
-            Button(
+            TextButton(
                 onClick = onClose,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AppsGreen,
-                    contentColor = Color.White
-                )
+                colors = ButtonDefaults.textButtonColors(contentColor = AppsGold)
             ) {
                 Text("العودة إلى ROYAL TV")
             }
