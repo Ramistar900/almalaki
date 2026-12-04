@@ -621,16 +621,17 @@ var showExitDialog by remember {
 
 val handleBackOrExit: () -> Unit = {
     when {
+        // Exit fullscreen first and preserve the currently selected source/app.
+        fullscreen -> {
+            fullscreen = false
+        }
+
         selectedAppState.value != null -> {
             selectedAppState.value = null
         }
 
         selectedSourceState.value != null -> {
             selectedSourceState.value = null
-        }
-
-        fullscreen -> {
-            fullscreen = false
         }
 
         else -> {
