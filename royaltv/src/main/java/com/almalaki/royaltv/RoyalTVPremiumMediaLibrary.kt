@@ -281,43 +281,41 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                     }
                 }
                 page == "home" -> {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Text("الفيديوهات", color = MediaText, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.weight(1f))
-                        MediaAction("الصور", Icons.Filled.Image, { refresh(); page = "photos" }, iconSize = controlIconSize)
-                        MediaAction("تحديث", Icons.Filled.SkipNext, ::refresh, iconSize = controlIconSize)
+                    Column(Modifier.fillMaxWidth()) {
+                        Text("مكتبة الوسائط", color = MediaText, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                        Text("اختر القسم الذي تريد فتحه", color = MediaText.copy(alpha = .7f), fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp))
                     }
-                    if (videos.isEmpty()) {
-                        MediaEmpty("لا توجد فيديوهات أو لم يتم منح الإذن") {
-                            permission.launch(if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.READ_MEDIA_VIDEO) else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE))
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(if (isTelevision) 320.dp else 220.dp),
+                        contentPadding = PaddingValues(vertical = 18.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        item {
+                            MediaHomeCard(
+                                title = "الفيديوهات",
+                                subtitle = "مكتبة تشغيل الفيديو",
+                                icon = Icons.Filled.VideoLibrary,
+                                count = videos.size,
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = { page = "videos"; refresh() }
+                            )
                         }
-                    } else {
-                        LazyVerticalGrid(
-                            columns = GridCells.Adaptive(if (isTelevision) 260.dp else if (isTabletLayout) 230.dp else 165.dp),
-                            contentPadding = PaddingValues(vertical = 14.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            items(videos, key = { it.id }) { item ->
-                                Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable { playingId = item.id }.padding(4.dp)) {
-                                    Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(9.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
-                                        MediaThumbnail(item.uri, true, Modifier.fillMaxSize())
-                                        Box(Modifier.fillMaxSize().clickable { playingId = item.id })
-                                        Icon(Icons.Filled.PlayArrow, null, tint = MediaGold, modifier = Modifier.size(44.dp).background(MediaInk.copy(alpha = .42f), CircleShape).padding(7.dp))
-                                        Text(mediaTime(item.duration.toInt()), color = MediaText,
-                                            modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).background(MediaInk.copy(alpha = .65f), RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 2.dp), fontSize = 11.sp)
-                                    }
-                                    Text(item.name, color = MediaText, fontWeight = FontWeight.Medium, maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 7.dp, start = 3.dp))
-                                }
-                            }
+                        item {
+                            MediaHomeCard(
+                                title = "الصور",
+                                subtitle = "معرض الصور وعرض الشرائح",
+                                icon = Icons.Filled.Image,
+                                count = images.size,
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = { page = "photos"; refresh() }
+                            )
                         }
                     }
-                    if (!imagesAllowed || !videosAllowed) {
+                    if ((!imagesAllowed || !videosAllowed) && Build.VERSION.SDK_INT >= 33) {
                         MediaAction("السماح بالوصول إلى الوسائط", Icons.Filled.Image, onClick = {
-                            val perms = if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO) else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
-                            permission.launch(perms)
+                            permission.launch(arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO))
                         }, iconSize = controlIconSize)
                     }
                 }
@@ -489,7 +487,10 @@ private fun RoyalPremiumVideoPlayer(
         }
     }
     DisposableEffect(media.uri) {
-        onDispose { videoView?.stopPlayback() }
+        onDispose {
+            videoView?.let { view -> runCatching { view.stopPlayback() } }
+            videoView = null
+        }
     }
     BackHandler(enabled = fullscreen) { onFullscreenChange(false) }
 
@@ -543,7 +544,8 @@ private fun RoyalPremiumVideoPlayer(
             }
             .focusable()
     ) {
-        AndroidView(
+        key(media.uri) {
+            AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
                 VideoView(ctx).apply {
@@ -564,18 +566,10 @@ private fun RoyalPremiumVideoPlayer(
                     }
                 }
             },
-            update = { view ->
-                if (view.tag != media.uri.toString()) {
-                    view.tag = media.uri.toString()
-                    view.setVideoURI(media.uri)
-                    view.setOnPreparedListener { player ->
-                        duration = player.duration.coerceAtLeast(0)
-                        player.start()
-                        isPlaying = true
-                    }
-                }
-            }
-        )
+            update = { }
+
+            )
+        }
 
         if (controlsVisible) {
             Row(
