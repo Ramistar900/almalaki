@@ -141,22 +141,24 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
     DisposableEffect(videoFullscreen, immersive, hostView) {
         val window = (context as? android.app.Activity)?.window
         if (window != null) {
+            WindowCompat.setDecorFitsSystemWindows(window, false)
             val controller = WindowCompat.getInsetsController(window, hostView)
-            if (videoFullscreen || immersive) {
-                WindowCompat.setDecorFitsSystemWindows(window, false)
-                controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                controller.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout())
-                if (Build.VERSION.SDK_INT >= 29) { window.isNavigationBarContrastEnforced = false; window.isStatusBarContrastEnforced = false }
-                window.navigationBarColor = android.graphics.Color.TRANSPARENT
-            } else {
-                controller.show(WindowInsetsCompat.Type.systemBars())
-                WindowCompat.setDecorFitsSystemWindows(window, true)
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            // ROYAL TV keeps Android navigation/status overlays out of every app section,
+            // not only the dedicated fullscreen player, so they cannot cover the broadcast identity.
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+            if (Build.VERSION.SDK_INT >= 29) {
+                window.isNavigationBarContrastEnforced = false
+                window.isStatusBarContrastEnforced = false
             }
+            window.navigationBarColor = android.graphics.Color.TRANSPARENT
         }
         onDispose {
             if (window != null) {
-                WindowCompat.getInsetsController(window, hostView).show(WindowInsetsCompat.Type.systemBars())
-                WindowCompat.setDecorFitsSystemWindows(window, true)
+                WindowCompat.setDecorFitsSystemWindows(window, false)
+                val controller = WindowCompat.getInsetsController(window, hostView)
+                controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(WindowInsetsCompat.Type.systemBars())
             }
         }
     }
