@@ -88,11 +88,21 @@ fun linkRoyalRestaurant(context: Context, code: String): RoyalLinkedRestaurant {
         .filterNot { it.id == restaurant.id || it.id == ROYAL_DEFAULT_RESTAURANT_ID } + restaurant
     saveRoyalLinkedRestaurants(context, all)
     saveRoyalActiveRestaurant(context, restaurant)
+    context.getSharedPreferences(RESTAURANT_LINK_PREFS, Context.MODE_PRIVATE)
+        .edit().putBoolean(RESTAURANT_LINKED_PREF, true).apply()
     return restaurant
 }
 
+private const val RESTAURANT_LINKED_PREF = "has_customer_linked_restaurant"
+
+fun hasCustomerLinkedRestaurant(context: Context): Boolean =
+    context.getSharedPreferences(RESTAURANT_LINK_PREFS, Context.MODE_PRIVATE)
+        .getBoolean(RESTAURANT_LINKED_PREF, false)
+
 fun selectRoyalRestaurant(context: Context, restaurant: RoyalLinkedRestaurant) {
     saveRoyalActiveRestaurant(context, restaurant)
+    context.getSharedPreferences(RESTAURANT_LINK_PREFS, Context.MODE_PRIVATE)
+        .edit().putBoolean(RESTAURANT_LINKED_PREF, true).apply()
 }
 
 fun loadProductsForRestaurantCode(code: String): List<Product> {
