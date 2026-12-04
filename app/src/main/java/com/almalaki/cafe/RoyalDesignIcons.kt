@@ -55,6 +55,8 @@ fun RoyalAnimatedIcon(
 fun royalFoodIconResource(category: String): Int {
     val value = category.trim().lowercase(Locale.ROOT)
     return when {
+        listOf("لدينا أيضاً", "لدينا ايضا", "لدينا أيضًا", "لدينا ايضاً", "لدينا كذلك", "we also have", "more for you").any { value.contains(it, ignoreCase = true) } ->
+            R.drawable.royal_we_have_more_animated
         value == "الكل" || value == "all" ||
             listOf("جميع", "كل المنتجات", "all products").any { value.contains(it, ignoreCase = true) } ->
             R.drawable.royal_customer_category_all_animated
