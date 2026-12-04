@@ -212,8 +212,10 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
 
     fun back() {
         when {
+            playing != null && videoFullscreen -> videoFullscreen = false
             playing != null -> playingId = null
-            page == "image" -> { page = "photos"; immersive = false; slideshow = false }
+            page == "image" && immersive -> { immersive = false; imageControlsVisible = true }
+            page == "image" -> { page = "photos"; slideshow = false }
             page != "home" -> { page = "home"; immersive = false; slideshow = false }
             else -> onBack()
         }
@@ -382,20 +384,27 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                             when (event.nativeKeyEvent.keyCode) {
                                 android.view.KeyEvent.KEYCODE_DPAD_LEFT -> {
-                                    imageIndex = (index - 1 + images.size) % images.size
-                                    imageControlsVisible = true
-                                    true
+                                    if (immersive && imageControlsVisible) false else {
+                                        imageIndex = (index - 1 + images.size) % images.size
+                                        imageControlsVisible = true
+                                        true
+                                    }
                                 }
                                 android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                                    imageIndex = (index + 1) % images.size
-                                    imageControlsVisible = true
-                                    true
+                                    if (immersive && imageControlsVisible) false else {
+                                        imageIndex = (index + 1) % images.size
+                                        imageControlsVisible = true
+                                        true
+                                    }
                                 }
                                 android.view.KeyEvent.KEYCODE_DPAD_CENTER,
                                 android.view.KeyEvent.KEYCODE_ENTER -> {
-                                    if (immersive) imageControlsVisible = !imageControlsVisible
-                                    else slideshow = !slideshow
-                                    true
+                                    if (immersive && imageControlsVisible) false
+                                    else {
+                                        if (immersive) imageControlsVisible = true
+                                        else slideshow = !slideshow
+                                        true
+                                    }
                                 }
                                 android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
                                     slideshow = !slideshow
@@ -541,6 +550,8 @@ private fun RoyalPremiumVideoPlayer(
             factory = { ctx ->
                 VideoView(ctx).apply {
                     layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                    isFocusable = false
+                    isFocusableInTouchMode = false
                     videoView = this
                     setVideoURI(media.uri)
                     setOnPreparedListener { player ->
