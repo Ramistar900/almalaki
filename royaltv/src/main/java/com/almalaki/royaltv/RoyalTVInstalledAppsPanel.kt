@@ -33,6 +33,8 @@ fun RoyalTVInstalledAppsPanel(
     onClose: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val screenWidth = LocalConfiguration.current.screenWidthDp
+    val controlFontSize = when { screenWidth >= 900 -> 18.sp; screenWidth >= 600 -> 16.sp; else -> 13.sp }
     val apps = remember {
         mutableStateListOf<RoyalTVInstalledApp>()
     }
@@ -90,7 +92,7 @@ fun RoyalTVInstalledAppsPanel(
             },
                 colors = ButtonDefaults.textButtonColors(contentColor = AppsGold)
             ) {
-                Text("تحديث")
+                Text("تحديث", fontSize = controlFontSize)
             }
         }
 
@@ -208,7 +210,7 @@ fun RoyalTVInstalledAppsPanel(
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.textButtonColors(contentColor = AppsGold)
             ) {
-                Text("العودة إلى ROYAL TV")
+                Text("العودة إلى ROYAL TV", fontSize = controlFontSize)
             }
         }
     }
