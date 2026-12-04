@@ -1243,9 +1243,9 @@ private fun BroadcastWindow(
                 }
             }
             
-            // عرض صفحة YouTube داخل نافذة البث نفسها.
+            // فتح YouTube خارج التطبيق دون WebView.
             selectedSource == "يوتيوب" -> {
-                RoyalTVEmbeddedWebSource(
+                RoyalTVExternalSourceLauncher(
                     url = "https://www.youtube.com/tv",
                     modifier = Modifier.fillMaxSize()
                 )
@@ -1282,7 +1282,7 @@ private fun BroadcastWindow(
 
         
             
-            // فحص طريقة عرض التطبيق داخل نافذة ROYAL TV.
+            // فتح مصادر الويب في تطبيق خارجي أو متصفح النظام.
             selectedSource == "التطبيق المختار" -> {
                 val context = LocalContext.current
                 val app = selectedApp
@@ -1304,7 +1304,7 @@ private fun BroadcastWindow(
                     Box(
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        RoyalTVEmbeddedWebSource(
+                        RoyalTVExternalSourceLauncher(
                             url = capability.embeddedUrl!!,
                             modifier = Modifier.fillMaxSize()
                         )
