@@ -543,9 +543,14 @@ private fun MediaAction(label: String, icon: androidx.compose.ui.graphics.vector
 
 @Composable
 private fun MediaIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    Column(Modifier.clip(CircleShape).background(Color.Transparent).clickable(onClick = onClick).focusable().padding(horizontal = 10.dp, vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(icon, contentDescription = label, tint = MediaGold, modifier = Modifier.size(25.dp))
-        Text(label, color = MediaText, fontSize = 10.sp, maxLines = 1)
+    val context = LocalContext.current
+    val config = LocalConfiguration.current
+    val television = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) || !context.packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN) }
+    val iconSize = when { television -> 32.dp; config.screenWidthDp >= 600 -> 28.dp; else -> 23.dp }
+    val touchPadding = when { television -> 14.dp; config.screenWidthDp >= 600 -> 12.dp; else -> 8.dp }
+    Column(Modifier.clip(CircleShape).background(Color.Transparent).clickable(onClick = onClick).focusable().padding(horizontal = touchPadding, vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, contentDescription = label, tint = MediaGold, modifier = Modifier.size(iconSize))
+        Text(label, color = MediaText, fontSize = if (television) 12.sp else 10.sp, maxLines = 1)
     }
 }
 
