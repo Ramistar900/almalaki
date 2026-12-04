@@ -256,6 +256,11 @@ fun syncCustomerAccount() {
             saveRoyalLinkedRestaurants(context, mergedRestaurantLinks)
             linkedRestaurants = loadRoyalLinkedRestaurants(context)
             activeRestaurant = loadRoyalActiveRestaurant(context)
+            // Recover links created by older APKs too: the built-in Royal store
+            // shares its restaurant ID with the default placeholder, so ID alone
+            // cannot tell whether the customer actually linked it.
+            isRestaurantLinked = snapshot.restaurants.any { it.id == activeRestaurant.id } ||
+                hasCustomerLinkedRestaurant(context)
             customerOrderHistory = snapshot.orders
         } catch (_: Exception) {
             // Keep the local copy available if the network is temporarily unavailable.
