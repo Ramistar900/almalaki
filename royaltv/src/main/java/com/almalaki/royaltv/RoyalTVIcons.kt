@@ -1,6 +1,7 @@
 package com.almalaki.royaltv
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -101,8 +102,9 @@ internal fun RoyalTVIconLabel(
         else -> fontSize
     }
     val resolvedSpacing = when { television -> maxOf(spacing, 9.dp); tablet -> maxOf(spacing, 7.dp); else -> spacing }
+    val touchPadding = when { television -> 12.dp; tablet -> 10.dp; else -> 6.dp }
     Row(
-        modifier = modifier,
+        modifier = modifier.padding(horizontal = touchPadding, vertical = touchPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(resolvedSpacing)
     ) {
