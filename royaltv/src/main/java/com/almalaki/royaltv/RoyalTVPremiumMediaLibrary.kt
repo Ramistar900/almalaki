@@ -137,6 +137,7 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
     var videosAllowed by remember { mutableStateOf(hasMediaPermission(context, true)) }
     var images by remember { mutableStateOf(emptyList<MediaEntry>()) }
     var videos by remember { mutableStateOf(emptyList<MediaEntry>()) }
+    var mediaRefreshVersion by remember { mutableIntStateOf(0) }
     var page by rememberSaveable { mutableStateOf("home") }
     var imageIndex by rememberSaveable { mutableIntStateOf(0) }
     var playingId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -175,19 +176,25 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
     }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        imagesAllowed = hasMediaPermission(context, false)
-        videosAllowed = hasMediaPermission(context, true)
-        images = if (imagesAllowed) loadMedia(context, false) else emptyList()
-        videos = if (videosAllowed) loadMedia(context, true) else emptyList()
+        mediaRefreshVersion++
     }
 
     fun refresh() {
-        imagesAllowed = hasMediaPermission(context, false)
-        videosAllowed = hasMediaPermission(context, true)
-        images = if (imagesAllowed) loadMedia(context, false) else emptyList()
-        videos = if (videosAllowed) loadMedia(context, true) else emptyList()
+        mediaRefreshVersion++
     }
-    LaunchedEffect(Unit) { refresh() }
+    LaunchedEffect(mediaRefreshVersion) {
+        val allowImages = hasMediaPermission(context, false)
+        val allowVideos = hasMediaPermission(context, true)
+        imagesAllowed = allowImages
+        videosAllowed = allowVideos
+        val loaded = withContext(Dispatchers.IO) {
+            val loadedImages = if (allowImages) loadMedia(context.applicationContext, false) else emptyList()
+            val loadedVideos = if (allowVideos) loadMedia(context.applicationContext, true) else emptyList()
+            loadedImages to loadedVideos
+        }
+        images = loaded.first
+        videos = loaded.second
+    }
     LaunchedEffect(page, immersive) {
         if (isTelevision && page == "image" && playing == null) {
             runCatching { imageFocusRequester.requestFocus() }
@@ -643,7 +650,11 @@ private fun createLegacyVideoThumbnail(context: Context, uri: Uri): android.grap
     val retriever = MediaMetadataRetriever()
     return try {
         retriever.setDataSource(context, uri)
-        retriever.getFrameAtTime(1_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+        if (Build.VERSION.SDK_INT >= 27) {
+            retriever.getScaledFrameAtTime(1_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 640, 360)
+        } else {
+            retriever.getFrameAtTime(1_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+        }
     } catch (_: Exception) {
         null
     } finally {
