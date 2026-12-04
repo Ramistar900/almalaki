@@ -240,11 +240,14 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                             ) {
                                 items(videos.filterNot { it.id == playing!!.id }, key = { it.id }) { item ->
                                     Row(
-                                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MediaPanel)
+                                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.Transparent)
                                             .clickable { playingId = item.id }.padding(8.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        MediaThumbnail(item.uri, true, Modifier.width(150.dp).height(84.dp).clip(RoundedCornerShape(9.dp)))
+                                        Box(Modifier.width(150.dp).height(84.dp).clip(RoundedCornerShape(9.dp))) {
+                                            MediaThumbnail(item.uri, true, Modifier.fillMaxSize())
+                                            Box(Modifier.fillMaxSize().clickable { playingId = item.id })
+                                        }
                                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                                             Text(item.name, color = MediaText, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                             Text(mediaTime(item.duration.toInt()), color = MediaGold, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
@@ -535,9 +538,22 @@ private fun MediaHomeCard(title: String, subtitle: String, icon: androidx.compos
 
 @Composable
 private fun MediaAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, iconSize: androidx.compose.ui.unit.Dp = 22.dp) {
-    Row(modifier.clip(RoundedCornerShape(8.dp)).background(Color.Transparent).clickable(onClick = onClick).focusable().padding(horizontal = 8.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Icon(icon, contentDescription = label, tint = MediaGold, modifier = Modifier.size(iconSize))
-        Text(label, color = MediaText, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val television = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) || !context.packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN) }
+    val tablet = configuration.screenWidthDp >= 600
+    val resolvedIconSize = when { television -> maxOf(iconSize, 30.dp); tablet -> maxOf(iconSize, 26.dp); else -> minOf(iconSize, 23.dp) }
+    val labelSize = when { television -> 14.sp; tablet -> 13.sp; else -> 11.sp }
+    val horizontalPadding = when { television -> 14.dp; tablet -> 11.dp; else -> 7.dp }
+    val verticalPadding = when { television -> 11.dp; tablet -> 9.dp; else -> 7.dp }
+    Row(
+        modifier.clip(CircleShape).background(Color.Transparent).clickable(onClick = onClick).focusable()
+            .padding(horizontal = horizontalPadding, vertical = verticalPadding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (television) 9.dp else 6.dp)
+    ) {
+        Icon(icon, contentDescription = label, tint = MediaGold, modifier = Modifier.size(resolvedIconSize))
+        Text(label, color = MediaText, fontSize = labelSize, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
 
