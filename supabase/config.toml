@@ -29,7 +29,7 @@ enable_signup = true
 enable_confirmations = false
 
 # Keep Supabase's email test service away from ports used by other CI services.
-[inbucket]
+[local_smtp]
 enabled = true
 port = 55424
 smtp_port = 55425
