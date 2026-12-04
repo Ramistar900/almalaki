@@ -19,6 +19,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -113,6 +114,7 @@ private fun mediaTime(ms: Int): String {
     return "%d:%02d".format(seconds / 60, seconds % 60)
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -300,24 +302,32 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                     }
                 }
                 page == "videos" -> {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("الفيديوهات", color = MediaText, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Text("الفيديوهات", color = MediaText, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
                         Text("${videos.size} فيديو", color = MediaGold)
                     }
                     if (videos.isEmpty()) MediaEmpty("لا توجد فيديوهات أو لم يتم منح الإذن") {
                         permission.launch(if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.READ_MEDIA_VIDEO) else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE))
                     } else {
-                        LazyVerticalGrid(columns = GridCells.Adaptive(210.dp), contentPadding = PaddingValues(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.weight(1f)) {
+                        LazyVerticalGrid(
+                            columns = GridCells.Adaptive(if (isTelevision) 260.dp else if (isTabletLayout) 230.dp else 165.dp),
+                            contentPadding = PaddingValues(vertical = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
                             items(videos, key = { it.id }) { item ->
-                                Column(Modifier.clip(RoundedCornerShape(16.dp)).background(MediaPanel).border(1.dp, MediaGold.copy(alpha = .35f), RoundedCornerShape(16.dp)).clickable { playingId = item.id }.padding(12.dp)) {
-                                    Box(Modifier.fillMaxWidth().height(122.dp).clip(RoundedCornerShape(12.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
-                                        MediaThumbnail(item.uri, true)
-                                        Icon(Icons.Filled.PlayArrow, null, tint = MediaGold, modifier = Modifier.size(42.dp).background(MediaInk.copy(alpha = .75f), CircleShape).padding(6.dp))
-                                        Text(mediaTime(item.duration.toInt()), color = MediaText, modifier = Modifier.align(Alignment.BottomEnd).padding(7.dp).background(MediaInk.copy(alpha = .8f), RoundedCornerShape(5.dp)).padding(horizontal = 6.dp, vertical = 2.dp), fontSize = 11.sp)
+                                Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable { playingId = item.id }.padding(4.dp)) {
+                                    Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(9.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
+                                        MediaThumbnail(item.uri, true, Modifier.fillMaxSize())
+                                        Box(Modifier.fillMaxSize().clickable { playingId = item.id })
+                                        Icon(Icons.Filled.PlayArrow, null, tint = MediaGold, modifier = Modifier.size(44.dp).background(MediaInk.copy(alpha = .42f), CircleShape).padding(7.dp))
+                                        Text(mediaTime(item.duration.toInt()), color = MediaText,
+                                            modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).background(MediaInk.copy(alpha = .65f), RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 2.dp), fontSize = 11.sp)
                                     }
-                                    Text(item.name, color = MediaText, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp))
-                                    Text("تشغيل الآن", color = MediaGold, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                                    Text(item.name, color = MediaText, fontWeight = FontWeight.Medium, maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 7.dp, start = 3.dp))
                                 }
                             }
                         }
@@ -359,7 +369,12 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                         }
                     }
                     if (!immersive) {
-                        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            maxItemsInEachRow = if (isTelevision) 7 else if (isTabletLayout) 5 else 3
+                        ) {
                             MediaAction("السابق", Icons.Filled.SkipPrevious, { imageIndex = (index - 1 + images.size) % images.size })
                             MediaAction("التالي", Icons.Filled.SkipNext, { imageIndex = (index + 1) % images.size })
                             MediaAction(if (imageFit) "احتواء" else "ملء", Icons.Filled.Fullscreen, { imageFit = !imageFit })
