@@ -43,6 +43,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.PullToRefreshBox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -73,6 +75,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import androidx.compose.material.icons.filled.ShoppingCart
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomerScreen(
     darkMode: Boolean,
@@ -90,6 +93,8 @@ fun CustomerScreen(
     }
     val customerScope = rememberCoroutineScope()
     var customerSyncGeneration by remember { mutableStateOf(0) }
+    var menuRefreshRevision by remember { mutableStateOf(0) }
+    var isRestaurantLinked by remember(context) { mutableStateOf(hasCustomerLinkedRestaurant(context)) }
     var customerIdentityReady by remember { mutableStateOf(false) }
     var syncedCustomerUserId by remember { mutableStateOf<String?>(null) }
 var showCustomerSettings by remember {
@@ -159,6 +164,7 @@ fun linkRestaurantFromHome() {
             }
             linkedRestaurants = loadRoyalLinkedRestaurants(context)
             activeRestaurant = linked
+            isRestaurantLinked = true
             restaurantLinkCode = ""
             showRestaurantLinkSuccess = true
         } catch (error: Exception) {
@@ -197,6 +203,7 @@ fun syncCustomerAccount() {
             )
             selectRoyalRestaurant(context, defaultRestaurant)
             activeRestaurant = defaultRestaurant
+            isRestaurantLinked = false
             syncedCustomerUserId = null
             customerIdentityReady = true
             return@launch
@@ -425,7 +432,7 @@ LaunchedEffect(syncedCustomerUserId) {
         mutableStateOf("الكل")
     }
 
-    LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityReady) {
+    LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityReady, menuRefreshRevision) {
         // Do not load a previously selected tenant until the current account
         // has been identified and its local cache has been prepared.
         if (!customerIdentityReady) {
@@ -453,13 +460,8 @@ LaunchedEffect(syncedCustomerUserId) {
                 // correctly returns this tenant's products.
                 val productsForRestaurant =
                     loadProductsForRestaurantCode(activeRestaurant.joinCode)
-                val sectionsForRestaurant = try {
+                val sectionsForRestaurant =
                     loadCustomerSectionsForRestaurantCode(activeRestaurant.joinCode)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    emptyList()
-                }
                 productsForRestaurant to sectionsForRestaurant
             }
 
@@ -649,9 +651,12 @@ LaunchedEffect(syncedCustomerUserId) {
          * عرض المنتجات مجمّعة حسب التصنيف
          */
         // تبقى مساحة المنتجات ضمن نفس الواجهة دائمًا؛ عند فراغ القائمة لا نظهر بطاقة تنبيه.
-                BoxWithConstraints(
-                    Modifier.weight(1f)
+                PullToRefreshBox(
+                    isRefreshing = loading,
+                    onRefresh = { menuRefreshRevision += 1 },
+                    modifier = Modifier.weight(1f)
                 ) {
+                BoxWithConstraints(Modifier.fillMaxSize()) {
                     // ارتفاع تقريبي مطابق لبنر الاسم، لتبقى التصنيفات تحته.
                     val titleBannerHeight = if (adaptiveProfile.isLandscape) 122.dp else (maxWidth / 2.6f) + 6.dp
                     val columns = adaptiveProfile.customerProductColumns(maxWidth)
@@ -667,7 +672,7 @@ LaunchedEffect(syncedCustomerUserId) {
                         .groupBy { it.category.trim() }
                         .toList()
 
-                    if (activeRestaurant.id == ROYAL_DEFAULT_RESTAURANT_ID) {
+                    if (!isRestaurantLinked) {
                         // Direct restaurant linking stays in the existing empty product area.
                         Column(
                             modifier = Modifier
@@ -847,6 +852,7 @@ LaunchedEffect(syncedCustomerUserId) {
                         )
                     }
                     }
+                }
                 }
         
         
