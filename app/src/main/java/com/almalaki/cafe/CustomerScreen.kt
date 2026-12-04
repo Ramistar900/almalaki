@@ -1385,12 +1385,16 @@ if (showRestaurantLinks) {
             if (!restaurantLinkLoading) {
                 restaurantLinkLoading = true
                 restaurantLinkMessage = ""
-                Thread {
+                customerScope.launch {
                     try {
-                        val linked = linkRoyalRestaurant(context, code)
+                        val linked = withContext(Dispatchers.IO) {
+                            linkRoyalRestaurant(context, code)
+                        }
                         linkedRestaurants = loadRoyalLinkedRestaurants(context)
                         selectedCategory = "الكل"
                         activeRestaurant = linked
+                        isRestaurantLinked = true
+                        setCustomerLinkedRestaurant(context, true)
                         restaurantLinkMessage = ""
                         showRestaurantLinks = false
                     } catch (e: Exception) {
@@ -1398,7 +1402,7 @@ if (showRestaurantLinks) {
                     } finally {
                         restaurantLinkLoading = false
                     }
-                }.start()
+                }
             }
         },
         onSelect = { restaurant ->
