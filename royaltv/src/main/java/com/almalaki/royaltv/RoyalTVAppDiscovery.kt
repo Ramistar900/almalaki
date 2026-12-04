@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -37,6 +38,8 @@ internal fun RoyalTVAppDiscoveryPanel(
     onAppSelected: ((RoyalTVInstalledApp) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val screenWidth = LocalConfiguration.current.screenWidthDp
+    val controlFontSize = when { screenWidth >= 900 -> 18.sp; screenWidth >= 600 -> 16.sp; else -> 13.sp }
 
     var apps by remember {
         mutableStateOf<List<RoyalTVInstalledApp>>(emptyList())
@@ -99,7 +102,7 @@ internal fun RoyalTVAppDiscoveryPanel(
                 enabled = !loading,
                 colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFD4AF37))
             ) {
-                Text("تحديث")
+                Text("تحديث", fontSize = controlFontSize)
             }
         }
 
@@ -136,7 +139,7 @@ internal fun RoyalTVAppDiscoveryPanel(
                         onClick = { selectedApp = null },
                         colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFD4AF37))
                     ) {
-                        Text("العودة إلى القائمة")
+                        Text("العودة إلى القائمة", fontSize = controlFontSize)
                     }
                 }
             }
