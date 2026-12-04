@@ -235,7 +235,14 @@ fun syncCustomerAccount() {
                 saveRoyalCustomerProfile(context, it)
                 customerProfile = it
             }
-            saveRoyalLinkedRestaurants(context, snapshot.restaurants)
+            // A cloud snapshot may have started before the customer linked a new
+            // restaurant. Never let that older response erase a link created while
+            // the request was in flight; merge the latest local links with the cloud.
+            val latestLocalLinks = loadRoyalLinkedRestaurants(context)
+                .filterNot { it.id == ROYAL_DEFAULT_RESTAURANT_ID }
+            val mergedRestaurantLinks = (latestLocalLinks + snapshot.restaurants)
+                .distinctBy { it.id }
+            saveRoyalLinkedRestaurants(context, mergedRestaurantLinks)
             linkedRestaurants = loadRoyalLinkedRestaurants(context)
             activeRestaurant = loadRoyalActiveRestaurant(context)
             customerOrderHistory = snapshot.orders
