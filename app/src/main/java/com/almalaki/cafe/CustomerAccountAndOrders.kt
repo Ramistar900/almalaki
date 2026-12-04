@@ -133,6 +133,7 @@ fun clearRoyalCustomerLocalAccount(context: Context) {
     context.getSharedPreferences(CUSTOMER_ORDERS_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
     context.getSharedPreferences(CUSTOMER_ACCOUNT_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
     saveRoyalLinkedRestaurants(context, emptyList())
+    setCustomerLinkedRestaurant(context, false)
     saveRoyalActiveRestaurant(context, RoyalLinkedRestaurant(ROYAL_DEFAULT_RESTAURANT_ID, "الملكي"))
 }
 
