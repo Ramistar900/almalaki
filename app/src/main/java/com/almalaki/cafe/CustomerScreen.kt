@@ -259,8 +259,12 @@ fun syncCustomerAccount() {
             // Recover links created by older APKs too: the built-in Royal store
             // shares its restaurant ID with the default placeholder, so ID alone
             // cannot tell whether the customer actually linked it.
-            isRestaurantLinked = snapshot.restaurants.any { it.id == activeRestaurant.id } ||
-                hasCustomerLinkedRestaurant(context)
+            val hasVerifiedActiveLink =
+                snapshot.restaurants.any { it.id == activeRestaurant.id } ||
+                    latestLocalLinks.any { it.id == activeRestaurant.id } ||
+                    hasCustomerLinkedRestaurant(context)
+            isRestaurantLinked = hasVerifiedActiveLink
+            setCustomerLinkedRestaurant(context, hasVerifiedActiveLink)
             customerOrderHistory = snapshot.orders
         } catch (_: Exception) {
             // Keep the local copy available if the network is temporarily unavailable.
@@ -1386,6 +1390,8 @@ if (showRestaurantLinks) {
         },
         onSelect = { restaurant ->
             selectRoyalRestaurant(context, restaurant)
+            setCustomerLinkedRestaurant(context, true)
+            isRestaurantLinked = true
             selectedCategory = "الكل"
             cart = emptyMap()
             activeRestaurant = restaurant
