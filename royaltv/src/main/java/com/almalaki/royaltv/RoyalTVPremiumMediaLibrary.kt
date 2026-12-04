@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioManager
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -532,20 +533,45 @@ private fun RoyalPremiumVideoPlayer(
 }
 
 @Composable
+private fun loadVideoThumbnail(context: Context, uri: Uri): android.graphics.Bitmap? {
+    return runCatching {
+        if (Build.VERSION.SDK_INT >= 29) {
+            runCatching {
+                context.contentResolver.loadThumbnail(uri, android.util.Size(640, 360), null)
+            }.getOrNull() ?: createLegacyVideoThumbnail(context, uri)
+        } else {
+            createLegacyVideoThumbnail(context, uri)
+        }
+    }.getOrNull()
+}
+
+private fun createLegacyVideoThumbnail(context: Context, uri: Uri): android.graphics.Bitmap? {
+    val retriever = MediaMetadataRetriever()
+    return try {
+        retriever.setDataSource(context, uri)
+        retriever.getFrameAtTime(1_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+    } catch (_: Exception) {
+        null
+    } finally {
+        runCatching { retriever.release() }
+    }
+}
+
+@Composable
 private fun MediaThumbnail(uri: Uri, video: Boolean, modifier: Modifier = Modifier, fit: Boolean = false) {
     AndroidView(modifier = modifier, factory = { ctx ->
         ImageView(ctx).apply {
             scaleType = if (fit) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
             setBackgroundColor(android.graphics.Color.BLACK)
-            if (!video) setImageURI(uri) else {
-                if (Build.VERSION.SDK_INT >= 29) {
-                    try { setImageBitmap(ctx.contentResolver.loadThumbnail(uri, android.util.Size(640, 360), null)) } catch (_: Exception) { }
-                }
-            }
+            if (!video) setImageURI(uri) else setImageBitmap(loadVideoThumbnail(ctx, uri))
+            tag = uri.toString()
         }
     }, update = { view ->
         view.scaleType = if (fit) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
-        if (view.tag != uri.toString()) { view.tag = uri.toString(); if (!video) view.setImageURI(uri) }
+        if (view.tag != uri.toString()) {
+            view.tag = uri.toString()
+            if (!video) view.setImageURI(uri) else view.setImageBitmap(loadVideoThumbnail(view.context, uri))
+        }
     })
 }
 
