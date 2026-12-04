@@ -516,13 +516,20 @@ private fun RoyalPremiumVideoPlayer(
                             true
                         } else false
                     }
-                    android.view.KeyEvent.KEYCODE_DPAD_CENTER,
-                    android.view.KeyEvent.KEYCODE_ENTER,
                     android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
                         videoView?.let { if (it.isPlaying) it.pause() else it.start() }
                         isPlaying = videoView?.isPlaying == true
                         controlsVisible = true
                         true
+                    }
+                    android.view.KeyEvent.KEYCODE_DPAD_CENTER,
+                    android.view.KeyEvent.KEYCODE_ENTER -> {
+                        if (!controlsVisible) {
+                            videoView?.let { if (it.isPlaying) it.pause() else it.start() }
+                            isPlaying = videoView?.isPlaying == true
+                            controlsVisible = true
+                            true
+                        } else false
                     }
                     else -> false
                 }
