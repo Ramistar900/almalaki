@@ -546,7 +546,7 @@ Box(
                         showSleepTimer = false
                         Toast.makeText(context, "تم ضبط مؤقت النوم لمدة $minutes دقيقة", Toast.LENGTH_LONG).show()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = OptionsButtonText)
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = OptionsGold)
                 ) { Text("بدء المؤقت") }
             },
             dismissButton = {
@@ -580,7 +580,7 @@ Box(
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color.Transparent,
-                                contentColor = if (RoyalTVAppearanceSettings.mode == mode) Color(0xFF080C12) else OptionsText
+                                contentColor = if (RoyalTVAppearanceSettings.mode == mode) OptionsGold else OptionsText
                             )
                         ) { Text(label, fontWeight = FontWeight.Bold) }
                     }
@@ -606,7 +606,7 @@ Box(
                 Button(onClick = {
                     showBackupRestore = false
                     backupExportLauncher.launch("royal-tv-settings-backup.json")
-                }, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = OptionsButtonText)) { Text("حفظ نسخة") }
+                }, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = OptionsGold)) { Text("حفظ نسخة") }
             },
             dismissButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -687,7 +687,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     onClick = { saveIdentityChanges() },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color.Transparent,
-                        contentColor = OptionsButtonText
+                        contentColor = OptionsGold
                     )
                 ) {
                     Text("حفظ")
@@ -723,7 +723,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                         onClick = { logoPicker.launch(arrayOf("image/*")) },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color.Transparent,
-                            contentColor = OptionsButtonText
+                            contentColor = OptionsGold
                         )
                     ) { Text(if (logoUri == null) "اختيار شعار" else "تغيير الشعار") }
                     if (logoUri != null) {
@@ -864,7 +864,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                 onClick = { saveIdentityChanges() },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color.Transparent,
-                    contentColor = OptionsButtonText
+                    contentColor = OptionsGold
                 )
             ) { Text("حفظ التغييرات") }
         },
@@ -1010,7 +1010,7 @@ private fun RoyalTVScreenManagerDialog(onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { Button(onClick = { scan() }, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = OptionsButtonText)) { Text("بحث عن أجهزة") } },
+        confirmButton = { Button(onClick = { scan() }, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = OptionsGold)) { Text("بحث عن أجهزة") } },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = { manager.requestConnectionInfo() }) { Text("حالة الاتصال", color = OptionsGold) }
