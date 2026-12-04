@@ -12,6 +12,9 @@ import android.widget.ImageView
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import android.util.Log
@@ -1137,6 +1140,10 @@ private fun BroadcastWindow(
                     )
                     touchVersion++
                 }
+            }
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown) touchVersion++
+                false
             }
             .clip(if (fullscreen) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(9.dp))
             .background(
