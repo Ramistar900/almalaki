@@ -1219,13 +1219,8 @@ private fun BroadcastWindow(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(8.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(RoyalBlue)
-                            .border(
-                                1.dp,
-                                RoyalGold,
-                                RoundedCornerShape(8.dp)
-                            )
+                            .clip(CircleShape)
+                            .background(Color.Transparent)
                             .clickable {
                                 incomingStreamActive = false
                                 selectedSource = null
@@ -1262,14 +1257,9 @@ private fun BroadcastWindow(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(8.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(RoyalBlue)
-                        .border(
-                            1.dp,
-                            RoyalGold,
-                            RoundedCornerShape(8.dp)
-                        )
-                        .clickable {
+                        .clip(CircleShape)
+                            .background(Color.Transparent)
+                            .clickable {
                             selectedSource = null
                             selectedApp = null
                         }
@@ -1317,14 +1307,9 @@ private fun BroadcastWindow(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .padding(8.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(RoyalBlue)
-                                .border(
-                                    1.dp,
-                                    RoyalGold,
-                                    RoundedCornerShape(8.dp)
-                                )
-                                .clickable {
+                                .clip(CircleShape)
+                            .background(Color.Transparent)
+                            .clickable {
                                     selectedSource = "التطبيقات"
                                 }
                                 .padding(
@@ -1375,15 +1360,9 @@ private fun BroadcastWindow(
                 icon = "play",
                 color = RoyalPearl,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(RoyalBlue)
-                    .border(
-                        1.dp,
-                        RoyalGold,
-                        RoundedCornerShape(8.dp)
-                    )
-                    
-.clickable {
+                    .clip(CircleShape)
+                            .background(Color.Transparent)
+                            .clickable {
     // فحص اتجاه الشاشة قبل محاولة تشغيل التطبيق.
     if (
         context.resources.configuration.orientation !=
@@ -1480,14 +1459,9 @@ context.startActivity(launchIntent)
             text = "العودة إلى التطبيقات",
             icon = "back",
             modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .background(RoyalBlue)
-                .border(
-                    1.dp,
-                    RoyalGold,
-                    RoundedCornerShape(8.dp)
-                )
-                .clickable {
+                .clip(CircleShape)
+                            .background(Color.Transparent)
+                            .clickable {
                     selectedSource = "التطبيقات"
                 }
                 .padding(
@@ -1550,13 +1524,8 @@ selectedSource == "الفيديو" -> {
                         text = "العودة إلى مصادر البث",
                         icon = "back",
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(RoyalBlue)
-                            .border(
-                                1.dp,
-                                RoyalGold,
-                                RoundedCornerShape(8.dp)
-                            )
+                            .clip(CircleShape)
+                            .background(Color.Transparent)
                             .clickable {
                                 selectedSource = null
                             }
@@ -1702,13 +1671,8 @@ selectedSource == "الفيديو" -> {
                     Text(
                         text = "مصادر البث",
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(RoyalBlue)
-                            .border(
-                                1.dp,
-                                RoyalGold,
-                                RoundedCornerShape(8.dp)
-                            )
+                            .clip(CircleShape)
+                            .background(Color.Transparent)
                             .clickable {
                                 selectedSource = null
                             }
