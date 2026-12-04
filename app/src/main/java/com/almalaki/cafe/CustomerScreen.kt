@@ -45,6 +45,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -92,6 +93,7 @@ fun CustomerScreen(
         else -> 88.dp
     }
     val customerScope = rememberCoroutineScope()
+    val customerPullRefreshState = rememberPullToRefreshState()
     var customerSyncGeneration by remember { mutableStateOf(0) }
     var menuRefreshRevision by remember { mutableStateOf(0) }
     var isRestaurantLinked by remember(context) { mutableStateOf(hasCustomerLinkedRestaurant(context)) }
@@ -685,7 +687,31 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                 PullToRefreshBox(
                     isRefreshing = loading,
                     onRefresh = { menuRefreshRevision += 1 },
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    state = customerPullRefreshState,
+                    indicator = {
+                        val pullFraction = customerPullRefreshState.distanceFraction.coerceIn(0f, 1f)
+                        Canvas(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = 10.dp)
+                                .size(30.dp)
+                                .graphicsLayer {
+                                    alpha = if (loading) 1f else pullFraction
+                                }
+                        ) {
+                            drawArc(
+                                color = Gold,
+                                startAngle = -90f,
+                                sweepAngle = 320f,
+                                useCenter = false,
+                                style = Stroke(
+                                    width = 2.6.dp.toPx(),
+                                    cap = androidx.compose.ui.graphics.StrokeCap.Round
+                                )
+                            )
+                        }
+                    }
                 ) {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     // ارتفاع تقريبي مطابق لبنر الاسم، لتبقى التصنيفات تحته.
