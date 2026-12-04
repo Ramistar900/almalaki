@@ -1102,7 +1102,11 @@ private fun BroadcastWindow(
     var selectedSource by selectedSourceState
     var selectedApp by selectedAppState
     val broadcastContext = LocalContext.current
-    
+    val broadcastConfiguration = LocalConfiguration.current
+    val televisionLayout = remember(broadcastContext) { broadcastContext.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) || !broadcastContext.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN) }
+    val fullscreenControlSize = when { televisionLayout -> 38.dp; broadcastConfiguration.screenWidthDp >= 600 -> 34.dp; else -> 28.dp }
+    val fullscreenControlPadding = when { televisionLayout -> 20.dp; broadcastConfiguration.screenWidthDp >= 600 -> 16.dp; else -> 12.dp }
+
     var incomingStreamActive by remember {
         mutableStateOf(false)
         }
@@ -1747,8 +1751,8 @@ selectedSource == "الفيديو" -> {
                     .clip(CircleShape)
                     .background(Color.Transparent)
                     .clickable { onToggleFullscreen() }
-                    .padding(14.dp)
-                    .size(30.dp)
+                    .padding(fullscreenControlPadding)
+                    .size(fullscreenControlSize)
             )
         }
 
