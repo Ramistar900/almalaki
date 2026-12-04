@@ -384,14 +384,14 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                             when (event.key) {
                                 Key.DirectionLeft -> {
-                                    if (immersive && imageControlsVisible) false else {
+                                    if (!immersive || imageControlsVisible) false else {
                                         imageIndex = (index - 1 + images.size) % images.size
                                         imageControlsVisible = true
                                         true
                                     }
                                 }
                                 Key.DirectionRight -> {
-                                    if (immersive && imageControlsVisible) false else {
+                                    if (!immersive || imageControlsVisible) false else {
                                         imageIndex = (index + 1) % images.size
                                         imageControlsVisible = true
                                         true
