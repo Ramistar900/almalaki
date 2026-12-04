@@ -190,7 +190,11 @@ fun syncCustomerAccount() {
             customerOrderHistory = emptyList()
             saveRoyalLinkedRestaurants(context, emptyList())
             linkedRestaurants = loadRoyalLinkedRestaurants(context)
-            val defaultRestaurant = RoyalLinkedRestaurant(ROYAL_DEFAULT_RESTAURANT_ID, "الملكي")
+            val defaultRestaurant = RoyalLinkedRestaurant(
+                ROYAL_DEFAULT_RESTAURANT_ID,
+                "الملكي",
+                ROYAL_DEFAULT_RESTAURANT_CODE
+            )
             selectRoyalRestaurant(context, defaultRestaurant)
             activeRestaurant = defaultRestaurant
             syncedCustomerUserId = null
@@ -443,19 +447,14 @@ LaunchedEffect(syncedCustomerUserId) {
         showCheckout = false
         try {
             val (loadedProducts, loadedSections) = withContext(Dispatchers.IO) {
-                val productsForRestaurant = if (
-                    activeRestaurant.id == ROYAL_DEFAULT_RESTAURANT_ID
-                ) {
-                    loadProducts()
-                } else {
+                // Every tenant, including the built-in Royal store, must use the
+                // same code-scoped RPC. The direct products REST path is owner-oriented
+                // and can return no rows under customer RLS, even when the public RPC
+                // correctly returns this tenant's products.
+                val productsForRestaurant =
                     loadProductsForRestaurantCode(activeRestaurant.joinCode)
-                }
                 val sectionsForRestaurant = try {
-                    if (activeRestaurant.id == ROYAL_DEFAULT_RESTAURANT_ID) {
-                        loadCustomerSections()
-                    } else {
-                        loadCustomerSectionsForRestaurantCode(activeRestaurant.joinCode)
-                    }
+                    loadCustomerSectionsForRestaurantCode(activeRestaurant.joinCode)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
