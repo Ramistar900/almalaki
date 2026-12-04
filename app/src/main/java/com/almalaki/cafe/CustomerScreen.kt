@@ -437,7 +437,16 @@ LaunchedEffect(syncedCustomerUserId) {
         mutableStateOf("الكل")
     }
 
-    LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityReady, menuRefreshRevision) {
+    DisposableEffect(activeRestaurant.id, customerIdentityReady, isRestaurantLinked) {
+    if (customerIdentityReady && isRestaurantLinked && activeRestaurant.id.isNotBlank()) {
+        startRoyalRestaurantProductsRealtime(activeRestaurant.id) {
+            menuRefreshRevision += 1
+        }
+    }
+    onDispose { stopRoyalRestaurantProductsRealtime() }
+}
+
+LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityReady, menuRefreshRevision) {
         // Do not load a previously selected tenant until the current account
         // has been identified and its local cache has been prepared.
         if (!customerIdentityReady) {
