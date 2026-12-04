@@ -97,8 +97,8 @@ internal fun RoyalTVIconLabel(
     val tablet = configuration.screenWidthDp >= 600
     val resolvedIconSize = when { television -> maxOf(iconSize, 24.dp); tablet -> maxOf(iconSize, 21.dp); else -> iconSize }
     val resolvedFontSize = when {
-        television -> maxOf(fontSize, 18.sp)
-        tablet -> maxOf(fontSize, 16.sp)
+        television -> 18.sp
+        tablet -> 16.sp
         else -> fontSize
     }
     val resolvedSpacing = when { television -> maxOf(spacing, 9.dp); tablet -> maxOf(spacing, 7.dp); else -> spacing }
