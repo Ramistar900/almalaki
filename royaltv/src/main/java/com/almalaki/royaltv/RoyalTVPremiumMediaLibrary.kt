@@ -552,6 +552,7 @@ private fun RoyalPremiumVideoPlayer(
                     isFocusable = false
                     isFocusableInTouchMode = false
                     videoView = this
+                    tag = media.uri.toString()
                     setVideoURI(media.uri)
                     setOnPreparedListener { player ->
                         duration = player.duration.coerceAtLeast(0)
