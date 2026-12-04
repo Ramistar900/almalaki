@@ -28,6 +28,10 @@ import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.pm.PackageManager
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -83,12 +87,26 @@ internal fun RoyalTVIconLabel(
     iconSize: Dp = 18.dp,
     spacing: Dp = 6.dp
 ) {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val television = remember(context) {
+        context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+            !context.packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
+    }
+    val tablet = configuration.screenWidthDp >= 600
+    val resolvedIconSize = when { television -> maxOf(iconSize, 24.dp); tablet -> maxOf(iconSize, 21.dp); else -> iconSize }
+    val resolvedFontSize = when {
+        television -> maxOf(fontSize, 18.sp)
+        tablet -> maxOf(fontSize, 16.sp)
+        else -> fontSize
+    }
+    val resolvedSpacing = when { television -> maxOf(spacing, 9.dp); tablet -> maxOf(spacing, 7.dp); else -> spacing }
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing)
+        horizontalArrangement = Arrangement.spacedBy(resolvedSpacing)
     ) {
-        RoyalTVIcon(icon, color, Modifier.size(iconSize), contentDescription = null)
-        Text(text = text, color = color, fontSize = fontSize, fontWeight = fontWeight)
+        RoyalTVIcon(icon, color, Modifier.size(resolvedIconSize), contentDescription = null)
+        Text(text = text, color = color, fontSize = resolvedFontSize, fontWeight = fontWeight)
     }
 }
