@@ -392,6 +392,7 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun RoyalPremiumVideoPlayer(
     media: MediaEntry,
@@ -497,9 +498,15 @@ private fun RoyalPremiumVideoPlayer(
                     valueRange = 0f..duration.coerceAtLeast(1).toFloat(),
                     modifier = Modifier.fillMaxWidth().focusable()
                 )
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(mediaTime(position), color = MediaText, fontSize = 12.sp)
-                    Spacer(Modifier.weight(1f))
+                val configuration = LocalConfiguration.current
+                val television = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) || !context.packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN) }
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalArrangement = Arrangement.Center,
+                    maxItemsInEachRow = if (television) 7 else if (configuration.screenWidthDp >= 600) 6 else 4
+                ) {
+                    Text(mediaTime(position), color = MediaText, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterVertically).padding(horizontal = 4.dp))
                     MediaIconButton(Icons.Filled.Replay10, "رجوع 10 ثوان") {
                         videoView?.let { it.seekTo((it.currentPosition - 10_000).coerceAtLeast(0)) }
                     }
@@ -511,14 +518,13 @@ private fun RoyalPremiumVideoPlayer(
                     MediaIconButton(Icons.Filled.FastForward, "تقديم 10 ثوان") {
                         videoView?.let { it.seekTo((it.currentPosition + 10_000).coerceAtMost(duration)) }
                     }
-                    Spacer(Modifier.weight(1f))
                     MediaIconButton(Icons.Filled.VolumeDown, "خفض الصوت") {
                         audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
                     }
                     MediaIconButton(Icons.Filled.VolumeUp, "رفع الصوت") {
                         audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
                     }
-                    Text(mediaTime(duration), color = MediaText, fontSize = 12.sp)
+                    Text(mediaTime(duration), color = MediaText, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterVertically).padding(horizontal = 4.dp))
                 }
             }
         }
