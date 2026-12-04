@@ -49,6 +49,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.pm.PackageManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -1458,34 +1460,7 @@ private fun MusicImageButton(
             modifier = Modifier
                 .size(buttonSize)
                 .clip(shape)
-                .background(
-                    when {
-                        !enabled ->
-                            Color.White.copy(alpha = 0.04f)
-
-                        primary ->
-                            MusicGold.copy(alpha = 0.18f)
-
-                        active ->
-                            MusicEmerald.copy(alpha = 0.35f)
-
-                        else ->
-                            Color.Transparent
-                    }
-                )
-                
-                .then(
-                    if (active && !primary) {
-                        Modifier.border(
-                            width = 1.5.dp,
-                            color = MusicGold.copy(alpha = 0.95f),
-                            shape = shape
-                        )
-                    } else {
-                        Modifier
-                    }
-                )
-                
+                .background(Color.Transparent)
                 .clickable(
                     enabled = enabled,
                     onClick = {
@@ -1533,36 +1508,30 @@ private fun MusicButton(
         active -> RoyalUiSound.SELECT_TOGGLE_OFF
         else -> RoyalUiSound.NAV_SELECT
     }
+    val configuration = LocalConfiguration.current
+    val television = remember(context) {
+        context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+            !context.packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
+    }
+    val tablet = configuration.screenWidthDp >= 600
+    val buttonHeight = when {
+        television -> 56.dp
+        tablet -> if (compact) 42.dp else 50.dp
+        compact -> 36.dp
+        else -> 44.dp
+    }
+    val labelSize = when { television -> 16.sp; tablet -> 14.sp; compact -> 11.sp; else -> 13.sp }
     val shape = when {
         round -> CircleShape
         square -> RoundedCornerShape(8.dp)
         else -> RoundedCornerShape(if (compact) 10.dp else 13.dp)
     }
-    
 
     Box(
         modifier = modifier
-            .height(if (compact) 34.dp else 44.dp)
+            .height(buttonHeight)
             .clip(shape)
-            .background(
-                when {
-                    !enabled -> Color.White.copy(alpha = 0.04f)
-                    primary -> MusicGold
-                    active -> MusicEmerald.copy(alpha = 0.88f)
-                    else -> MusicBlue.copy(alpha = 0.95f)
-                }
-            )
-            .border(
-                1.dp,
-                if (enabled) {
-                    MusicGold.copy(
-                        alpha = if (active || primary) 0.9f else 0.45f
-                    )
-                } else {
-                    MusicGold.copy(alpha = 0.15f)
-                },
-                shape
-            )
+            .background(Color.Transparent)
             .clickable(
                 enabled = enabled,
                 onClick = {
@@ -1575,7 +1544,8 @@ private fun MusicButton(
     ) {
         val iconTint = when {
             !enabled -> MusicPearl.copy(alpha = 0.3f)
-            primary -> MusicPanel
+            primary -> MusicGold
+            active -> MusicEmerald
             else -> MusicPearl
         }
         when (label) {
@@ -1583,12 +1553,12 @@ private fun MusicButton(
             "♡" -> RoyalTVIcon("favorite_outline", iconTint, Modifier.size(if (compact) 18.dp else 22.dp), "إضافة إلى المفضلة")
             "المفضلة" -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 RoyalTVIcon("favorite", iconTint, Modifier.size(16.dp), null)
-                Text(label, color = iconTint, fontSize = if (compact) 11.sp else 13.sp, fontWeight = FontWeight.Bold)
+                Text(label, color = iconTint, fontSize = labelSize, fontWeight = FontWeight.Bold)
             }
             else -> Text(
                 text = label,
                 color = iconTint,
-                fontSize = if (compact) 11.sp else 13.sp,
+                fontSize = labelSize,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
