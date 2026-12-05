@@ -154,6 +154,7 @@ class RoyalTVMusicPlaybackService : Service() {
 
             ACTION_STOP -> {
                 releasePlayer()
+                broadcastState()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
             }
