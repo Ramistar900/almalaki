@@ -243,17 +243,12 @@ class RoyalTVMainActivity : ComponentActivity() {
         
                 RoyalTVUpdateChecker.check(this)
                 
-        /*
-         * بدء استقبال أوامر ROYAL TV.
-         */
         val royalTvDisplayId =
-            RoyalTVDisplayIdAllocator.getDisplayId(
-                applicationContext
-            )
+            RoyalTVDisplayIdAllocator.getDisplayId(applicationContext)
 
-                RoyalTVTickerManager.initialize(applicationContext)
+        RoyalTVTickerManager.initialize(applicationContext)
 
-        RoyalTVRealtime.start(royalTvDisplayId) { command ->
+        val onRoyalTVCommand: (RoyalTVCommand) -> Unit = { command ->
             Log.i(
                 "RoyalTVMainActivity",
                 "تم استقبال أمر ROYAL TV: ${command.type}"
@@ -354,37 +349,77 @@ class RoyalTVMainActivity : ComponentActivity() {
             android.graphics.Color.rgb(8, 12, 18)
 
         setContent {
-            MaterialTheme {
-                RoyalTVChannelScreen(
-                    onStartSleepTimer = { minutes -> scheduleSleepTimer(minutes) },
-                    onCancelSleepTimer = { cancelSleepTimer() },
-                    remoteExitRequested = remoteExitRequested.value,
-                    onRemoteExitHandled = {
-                        remoteExitRequested.value = false
-                    },
-                    onRequestHomeScreenBroadcast = {
-                        val receiverHost = getSharedPreferences(
-                            "royal_tv_options",
-                            MODE_PRIVATE
-                        ).getString("last_receiver_host", null)
-                        if (receiverHost.isNullOrBlank()) {
-                            Toast.makeText(
-                                this,
-                                "اتصل أولاً بشاشة ROYAL TV من إدارة الشاشات، واجعل شاشة الاستقبال جاهزة على بث الملكي.",
-                                Toast.LENGTH_LONG
-                            ).show()
-                        } else {
-                            screenCapturePermissionLauncher.launch(
-                                projectionManager.createScreenCaptureIntent()
-                            )
-                        }
-                    }
+            var deviceRegistered by remember {
+                mutableStateOf(
+                    RoyalTVDeviceAuthManager.hasSession(applicationContext)
                 )
             }
+
+            MaterialTheme {
+                if (deviceRegistered) {
+                    LaunchedEffect(deviceRegistered) {
+                        RoyalTVRealtime.start(
+                            context = applicationContext,
+                            deviceId = royalTvDisplayId,
+                            onCommand = onRoyalTVCommand,
+                            onAuthenticationInvalid = {
+                                runOnUiThread {
+                                    RoyalTVRealtime.stop()
+                                    deviceRegistered = false
+                                }
+                            }
+                        )
+                    }
+
+                    RoyalTVChannelScreen(
+                        onPairingInvalid = {
+                            RoyalTVRealtime.stop()
+                            RoyalTVDeviceAuthManager.clearSession(applicationContext)
+                            deviceRegistered = false
+                        },
+                        onStartSleepTimer = { minutes -> scheduleSleepTimer(minutes) },
+                        onCancelSleepTimer = { cancelSleepTimer() },
+                        remoteExitRequested = remoteExitRequested.value,
+                        onRemoteExitHandled = {
+                            remoteExitRequested.value = false
+                        },
+                        onRequestHomeScreenBroadcast = {
+                            val receiverHost = getSharedPreferences(
+                                "royal_tv_options",
+                                MODE_PRIVATE
+                            ).getString("last_receiver_host", null)
+                            if (receiverHost.isNullOrBlank()) {
+                                Toast.makeText(
+                                    this,
+                                    "اتصل أولاً بشاشة ROYAL TV من إدارة الشاشات، واجعل شاشة الاستقبال جاهزة على بث الملكي.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            } else {
+                                screenCapturePermissionLauncher.launch(
+                                    projectionManager.createScreenCaptureIntent()
+                                )
+                            }
+                        }
+                    )
+                } else {
+                    RoyalTVDeviceActivationScreen(
+                        deviceId = royalTvDisplayId,
+                        onActivate = { code ->
+                            RoyalTVDeviceAuthManager.redeemActivationCode(
+                                applicationContext,
+                                code
+                            )
+                        },
+                        onActivated = {
+                            deviceRegistered = true
+                        }
+                    )
+                }
+            }
         }
+
     }
 
-    
     override fun onDestroy() {
         RoyalUiSounds.release()
         super.onDestroy()
@@ -417,6 +452,7 @@ class RoyalTVMainActivity : ComponentActivity() {
 
 @Composable
 private fun RoyalTVChannelScreen(
+    onPairingInvalid: () -> Unit,
     onRequestHomeScreenBroadcast: () -> Unit,
     onStartSleepTimer: (Long) -> Unit,
     onCancelSleepTimer: () -> Unit,
@@ -424,6 +460,25 @@ private fun RoyalTVChannelScreen(
     onRemoteExitHandled: () -> Unit
 ) {
         val context = LocalContext.current
+    var storeSnapshot by remember { mutableStateOf<RoyalTVStoreSnapshot?>(null) }
+    var storeSyncError by remember { mutableStateOf<String?>(null) }
+    var showStoreDashboard by remember { mutableStateOf(false) }
+
+    LaunchedEffect(context) {
+        while (true) {
+            try {
+                storeSnapshot = RoyalTVStoreSync.fetchSnapshot(context)
+                storeSyncError = null
+            } catch (error: SecurityException) {
+                storeSyncError = error.message ?: "تم إلغاء ربط هذا التلفاز."
+                onPairingInvalid()
+                break
+            } catch (error: Exception) {
+                storeSyncError = error.message ?: "تعذرت مزامنة بيانات المتجر."
+            }
+            delay(60_000L)
+        }
+    }
 
     LaunchedEffect(Unit) {
         RoyalTVAppearanceSettings.initialize(context)
@@ -1025,6 +1080,15 @@ modifier = Modifier.fillMaxSize()
             }
         }
 
+        if (!fullscreen) {
+            Button(
+                onClick = { showStoreDashboard = true },
+                modifier = Modifier.align(Alignment.TopEnd).padding(14.dp)
+            ) {
+                Text(storeSnapshot?.restaurantName ?: "بيانات المتجر")
+            }
+        }
+
         // زر الخيارات في واجهة القناة فقط
         if (!fullscreen) {
             RoyalTVOptionsOverlay(
@@ -1036,6 +1100,14 @@ modifier = Modifier.fillMaxSize()
                 onRequestExit = {
                     showExitDialog = true
                 },
+            )
+        }
+
+        if (showStoreDashboard) {
+            RoyalTVStoreDashboardOverlay(
+                snapshot = storeSnapshot,
+                syncError = storeSyncError,
+                onClose = { showStoreDashboard = false }
             )
         }
 
