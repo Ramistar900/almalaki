@@ -551,6 +551,13 @@ Column(
         RoyalShinyLogo(restaurantId = ownerRestaurantId)
     }
     val selectedOwnerRestaurant = ownerRestaurants.firstOrNull { it.id == ownerRestaurantId }
+    if (selectedOwnerRestaurant != null) {
+        OwnerStoreLicenseCard(
+            accessToken = accessToken,
+            restaurantId = selectedOwnerRestaurant.id,
+            restaurantName = selectedOwnerRestaurant.name
+        )
+    }
     if (showRestaurantCodeDialog && selectedOwnerRestaurant != null) {
         OwnerRestaurantCodeDialog(
             restaurantName = selectedOwnerRestaurant.name,
