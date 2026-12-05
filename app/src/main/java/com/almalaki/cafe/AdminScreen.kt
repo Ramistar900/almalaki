@@ -114,6 +114,20 @@ var editingProductId by remember { mutableStateOf<Int?>(null) }
 var message by remember { mutableStateOf("") }
 
 LaunchedEffect(accessToken) {
+    isDeveloperAccount = try {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            isRoyalDeveloperAccount(accessToken)
+        }
+    } catch (_: Exception) {
+        null
+    }
+
+    if (isDeveloperAccount == true) {
+        ownerRestaurants = emptyList()
+        ownerRestaurantId = ""
+        return@LaunchedEffect
+    }
+
     try {
         val loadedRestaurants = kotlinx.coroutines.withContext(
             kotlinx.coroutines.Dispatchers.IO
@@ -121,15 +135,13 @@ LaunchedEffect(accessToken) {
             loadOwnerRestaurants(accessToken)
         }
         ownerRestaurants = loadedRestaurants
+        if (loadedRestaurants.isEmpty()) {
+            ownerRestaurantId = ""
+            message = "لا توجد متاجر مرتبطة بهذا الحساب. استخدم رمز تفعيل المالك أولاً."
+            return@LaunchedEffect
+        }
         if (ownerRestaurantId !in loadedRestaurants.map { it.id }) {
             ownerRestaurantId = loadedRestaurants.first().id
-        }
-        isDeveloperAccount = try {
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                isRoyalDeveloperAccount(accessToken)
-            }
-        } catch (_: Exception) {
-            null
         }
     } catch (error: Exception) {
         ownerRestaurants = emptyList()
@@ -473,6 +485,14 @@ fun openSection(target: AdminSection) {
         AdminSection.ROYAL_TV_IDENTITY -> Unit
     }
 }
+if (isDeveloperAccount == true) {
+    DeveloperAdminScreen(
+        accessToken = accessToken,
+        onLogout = onLogout
+    )
+    return
+}
+
 if (section == AdminSection.ROYAL_TV) {
     RoyalTVScreen(
         modifier = Modifier.fillMaxSize()
