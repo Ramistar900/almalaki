@@ -1355,6 +1355,24 @@ MusicImageButton(
 
 Spacer(Modifier.height(8.dp))
 
+MusicButton(
+    "× إيقاف الموسيقى وإزالتها من الخلفية",
+    modifier = Modifier.fillMaxWidth(),
+    enabled = selectedId != null || isPlaying,
+    onClick = {
+        val stopIntent = Intent(context, RoyalTVMusicPlaybackService::class.java).apply {
+            action = RoyalTVMusicPlaybackService.ACTION_STOP
+        }
+        runCatching { context.startService(stopIntent) }
+        selectedId = null
+        isPlaying = false
+        positionMs = 0
+        durationMs = 0
+        spectrumData = ByteArray(0)
+        message = "تم إيقاف الموسيقى وإزالتها من الخلفية"
+    }
+)
+
 Text(
     message,
     color = MusicPearl.copy(alpha = 0.55f),
