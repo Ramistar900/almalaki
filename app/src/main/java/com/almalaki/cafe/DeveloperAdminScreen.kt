@@ -301,6 +301,9 @@ fun DeveloperAdminScreen(
                             loadActivations()
                         }
                     }
+                    item {
+                        DeveloperContactSettings(accessToken = accessToken)
+                    }
                 }
             }
 
