@@ -26,5 +26,6 @@ enum class AdminSection {
     TV_SETTINGS,
     ROYAL_TV,
     ROYAL_TV_CONTROL,
-    ROYAL_TV_IDENTITY
+    ROYAL_TV_IDENTITY,
+    ROYAL_TV_DEVICES
 }
