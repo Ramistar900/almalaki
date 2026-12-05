@@ -129,7 +129,7 @@ title = "مؤقت النوم",
 description = "إغلاق تطبيق ROYAL TV تلقائيًا بعد مدة محددة"
 ),
 RoyalOption(
-icon = "volume",
+icon = "tune",
 title = "الأصوات والإشعارات",
 description = "تخفيف أصوات الأزرار والتنبيهات أو إيقافها وضبط مستواها"
 ),
