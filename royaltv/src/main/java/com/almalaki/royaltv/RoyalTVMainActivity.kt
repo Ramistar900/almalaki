@@ -236,6 +236,10 @@ class RoyalTVMainActivity : ComponentActivity() {
             RoyalUiSound.MEDIA_FULLSCREEN_ENTER,
             RoyalUiSound.MEDIA_FULLSCREEN_EXIT
         ))
+        val uiSoundPreferences = getSharedPreferences("royal_ui_sounds", MODE_PRIVATE)
+        if (!uiSoundPreferences.contains("volume")) {
+            RoyalUiSounds.setVolume(this, 0.18f)
+        }
         
                 RoyalTVUpdateChecker.check(this)
                 
