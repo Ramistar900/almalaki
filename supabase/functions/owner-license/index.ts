@@ -107,7 +107,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     });
     const action = typeof body.action === "string" ? body.action : "";
 
-    if (action === "activate_royaltv" || action === "tv_orders" || action === "tv_validate") {
+    if (action === "activate_royaltv" || action === "tv_orders" || action === "tv_validate" || action === "tv_sync") {
       const code = typeof body.code === "string" ? body.code.trim() : "";
       const fields = deviceFields(body);
       if (code.length < 20 || code.length > 100) return respond(400, { error: "أدخل رمز متجر صحيحاً." });
@@ -137,6 +137,24 @@ Deno.serve(async (req: Request): Promise<Response> => {
         return respond(403, { error: message });
       }
       const registrationRow = Array.isArray(registration) ? registration[0] : registration;
+      if (action === "tv_sync") {
+        const [{ data: restaurant, error: restaurantError }, { data: products, error: productsError }, { data: interfaceSettings, error: settingsError }] = await Promise.all([
+          adminClient.from("restaurants").select("id, name, status").eq("id", license.restaurant_id).eq("status", "active").maybeSingle(),
+          adminClient.from("products").select("*").eq("restaurant_id", license.restaurant_id).order("id", { ascending: true }),
+          adminClient.from("restaurant_interface_settings").select("*").eq("restaurant_id", license.restaurant_id).maybeSingle(),
+        ]);
+        if (restaurantError || productsError || settingsError || !restaurant) {
+          return respond(500, { error: "تعذر مزامنة هوية المتجر ومحتواه وإعداداته." });
+        }
+        return respond(200, {
+          ok: true,
+          restaurant,
+          products: products ?? [],
+          interface_settings: interfaceSettings ?? null,
+          synced_at: new Date().toISOString(),
+        });
+      }
+
       if (action !== "tv_orders") {
         return respond(200, {
           ok: true,
@@ -168,6 +186,30 @@ Deno.serve(async (req: Request): Promise<Response> => {
     });
     const { data: userData, error: userError } = await userClient.auth.getUser(accessToken);
     if (userError || !userData.user) return respond(401, { error: "Invalid or expired session" });
+
+    if (action === "list_royaltv_devices" || action === "revoke_royaltv_device") {
+      const restaurantId = typeof body.restaurant_id === "string" ? body.restaurant_id.trim() : "";
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(restaurantId)) {
+        return respond(400, { error: "Invalid restaurant" });
+      }
+      if (action === "list_royaltv_devices") {
+        const { data, error } = await adminClient.rpc("list_restaurant_royaltv_devices", {
+          p_user_id: userData.user.id,
+          p_restaurant_id: restaurantId,
+        });
+        if (error) return respond(403, { error: "تعذر تحميل أجهزة ROYAL TV لهذا المتجر." });
+        return respond(200, { ok: true, devices: data ?? [] });
+      }
+      const deviceId = typeof body.device_id === "string" ? body.device_id.trim() : "";
+      if (deviceId.length < 8 || deviceId.length > 120) return respond(400, { error: "Invalid device identifier" });
+      const { data, error } = await adminClient.rpc("revoke_restaurant_royaltv_device", {
+        p_user_id: userData.user.id,
+        p_restaurant_id: restaurantId,
+        p_device_id: deviceId,
+      });
+      if (error || data !== true) return respond(404, { error: "الجهاز غير مرتبط بهذا المتجر أو سبق إلغاء ربطه." });
+      return respond(200, { ok: true, revoked: true });
+    }
 
     if (action === "register_almalaki_device") {
       const fields = deviceFields(body);
