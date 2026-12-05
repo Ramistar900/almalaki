@@ -287,7 +287,7 @@ Deno.serve(async (req: Request) => {
 
       const orders = ordersResult.data ?? [];
       const orderIds = orders.map((order) => order.id);
-      let orderItems: Record<string, unknown>[] = [];
+      let orderItems: unknown[] = [];
       if (orderIds.length > 0) {
         const { data, error } = await admin
           .from("order_items")
