@@ -118,15 +118,30 @@ Deno.serve(async (req: Request) => {
       const codeHash = await sha256Hex(activationCode);
       const { data: codeRow, error: codeLookupError } = await admin
         .from("royal_tv_activation_codes")
-        .select("id, expires_at, consumed_at")
+        .select("id, expires_at")
         .eq("code_hash", codeHash)
         .maybeSingle();
 
       if (codeLookupError ||
           !codeRow ||
-          codeRow.consumed_at !== null ||
           (codeRow.expires_at !== null && Date.parse(codeRow.expires_at) <= Date.now())) {
         return respond(403, { error: "activation_code_invalid_or_used" });
+      }
+
+      // Permanent codes can be reused only after the previously assigned TV
+      // is revoked. The database RPC enforces this atomically as well.
+      const { data: assignedDevice, error: assignmentError } = await admin
+        .from("royal_tv_devices")
+        .select("device_id")
+        .eq("activation_code_id", codeRow.id)
+        .is("revoked_at", null)
+        .maybeSingle();
+
+      if (assignmentError) {
+        return respond(503, { error: "device_registration_unavailable" });
+      }
+      if (assignedDevice) {
+        return respond(409, { error: "activation_code_already_assigned" });
       }
 
       // Do not silently replace a still-active registration. A revoked TV
