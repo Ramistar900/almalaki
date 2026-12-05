@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/royal_we_have_more_motion_base">
-    <target android:name="gift_box_motion" android:animation="@animator/royal_we_have_more_bow"/>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/royal_we_have_more_motion_base">
+    <target
+        android:name="mix_sign_motion"
+        android:animation="@animator/royal_we_have_more_bow" />
 </animated-vector>
