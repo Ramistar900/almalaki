@@ -493,12 +493,8 @@ private fun RoyalPremiumVideoPlayer(
             controlsVisible = false
         }
     }
-    DisposableEffect(media.uri) {
-        onDispose {
-            videoView?.let { view -> runCatching { view.stopPlayback() } }
-            videoView = null
-        }
-    }
+    // AndroidView.onRelease owns VideoView cleanup for both video switches and player exit.
+    // Avoid a second URI-keyed cleanup effect racing with creation of the replacement player.
     BackHandler(enabled = fullscreen) { onFullscreenChange(false) }
 
     Box(
