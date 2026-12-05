@@ -1,7 +1,7 @@
 -- Permanent restaurant license code and per-product installation limits.
 -- Pending repository migration; test only in isolated CI.
 
-grant usage on schema private to service_role;
+
 
 create table if not exists public.restaurant_license_codes (
     restaurant_id uuid primary key references public.restaurants(id) on delete cascade,
@@ -36,7 +36,7 @@ revoke all on table public.restaurant_license_devices from public, anon, authent
 grant all on table public.restaurant_license_codes to service_role;
 grant all on table public.restaurant_license_devices to service_role;
 
-create or replace function private.ensure_restaurant_license_code(
+create or replace function public.ensure_restaurant_license_code(
     p_user_id uuid, p_restaurant_id uuid, p_code_hash text,
     p_code_ciphertext text, p_code_prefix text
 )
@@ -79,7 +79,7 @@ begin
 end;
 $function$;
 
-create or replace function private.register_restaurant_license_device(
+create or replace function public.register_restaurant_license_device(
     p_user_id uuid, p_restaurant_id uuid, p_app_id text,
     p_device_id text, p_device_label text, p_code_hash text default null
 )
@@ -144,11 +144,11 @@ begin
 end;
 $function$;
 
-revoke all on function private.ensure_restaurant_license_code(uuid, uuid, text, text, text)
+revoke all on function public.ensure_restaurant_license_code(uuid, uuid, text, text, text)
     from public, anon, authenticated;
-revoke all on function private.register_restaurant_license_device(uuid, uuid, text, text, text, text)
+revoke all on function public.register_restaurant_license_device(uuid, uuid, text, text, text, text)
     from public, anon, authenticated;
-grant execute on function private.ensure_restaurant_license_code(uuid, uuid, text, text, text)
+grant execute on function public.ensure_restaurant_license_code(uuid, uuid, text, text, text)
     to service_role;
-grant execute on function private.register_restaurant_license_device(uuid, uuid, text, text, text, text)
+grant execute on function public.register_restaurant_license_device(uuid, uuid, text, text, text, text)
     to service_role;
