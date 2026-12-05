@@ -212,6 +212,9 @@ fun syncCustomerAccount() {
         }
 
         prepareRoyalCustomerLocalAccount(context, currentUserId)
+        // Re-read the account-scoped link flag after account preparation; never
+        // carry a previous customer's linked-store state into this session.
+        isRestaurantLinked = hasCustomerLinkedRestaurant(context)
         if (
             syncGeneration != customerSyncGeneration ||
             RoyalSupabaseAuth.currentUserId() != currentUserId
