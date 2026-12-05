@@ -1368,7 +1368,6 @@ if (showCustomerAccount) {
             showCustomerProfileEditor = true
         },
         ownerWhatsAppPhone = ownerWhatsAppPhone,
-        restaurantName = activeRestaurant.name,
         onContactOwner = {
             val digits = ownerWhatsAppPhone.filter(Char::isDigit)
             if (digits.length in 8..15) {
