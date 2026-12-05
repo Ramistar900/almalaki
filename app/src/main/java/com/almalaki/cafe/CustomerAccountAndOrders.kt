@@ -504,11 +504,11 @@ fun RoyalCustomerOrdersDialog(
 
 
 private enum class RoyalAccountPage {
-    HOME, REGISTER_METHODS, SIGN_IN, EMAIL_REGISTER, FACEBOOK, WHATSAPP
+    HOME, REGISTER_METHODS, SIGN_IN, EMAIL_REGISTER, WHATSAPP
 }
 
 /**
- * بوابة حساب العميل: بريد، Facebook OAuth، أو WhatsApp OTP.
+ * بوابة حساب العميل: بريد إلكتروني أو WhatsApp OTP.
  * لا تعتبر إدخال الهاتف وحده دليلاً على ملكية الرقم.
  */
 @Composable
@@ -566,7 +566,6 @@ fun RoyalCustomerAccountPortal(
                     RoyalAccountPage.REGISTER_METHODS -> "إنشاء حساب"
                     RoyalAccountPage.SIGN_IN -> "الدخول إلى حسابي"
                     RoyalAccountPage.EMAIL_REGISTER -> "التسجيل بالبريد الإلكتروني"
-                    RoyalAccountPage.FACEBOOK -> "الدخول عبر Facebook"
                     RoyalAccountPage.WHATSAPP -> "الدخول عبر WhatsApp"
                 },
                 color = CustomerRoyalGold,
@@ -640,14 +639,6 @@ fun RoyalCustomerAccountPortal(
                         ) {
                             email = ""; password = ""; statusMessage = ""
                             page = RoyalAccountPage.EMAIL_REGISTER
-                        }
-                        AccountProviderButton(
-                            label = "Facebook",
-                            iconRes = R.drawable.brand_facebook,
-                            backgroundColor = Color(0xFF1877F2)
-                        ) {
-                            statusMessage = ""
-                            page = RoyalAccountPage.FACEBOOK
                         }
                         AccountProviderButton(
                             label = "WhatsApp",
@@ -753,38 +744,6 @@ fun RoyalCustomerAccountPortal(
                         }
                     }
 
-                    RoyalAccountPage.FACEBOOK -> {
-                        Text(
-                            "سيفتح Facebook صفحة تسجيل الدخول الرسمية، ثم يعود التطبيق إلى حسابك.",
-                            color = secondaryText,
-                            fontSize = 13.sp
-                        )
-                        TextButton(
-                            enabled = !isBusy,
-                            onClick = {
-                                isBusy = true
-                                statusMessage = ""
-                                coroutineScope.launch {
-                                    try {
-                                        RoyalSupabaseAuth.signInWithFacebook()
-                                        if (RoyalSupabaseAuth.currentUserId() != null) {
-                                            authenticated()
-                                        } else {
-                                            statusMessage = "أكمل تسجيل الدخول في نافذة Facebook ثم ارجع إلى التطبيق."
-                                        }
-                                    } catch (error: Exception) {
-                                        statusMessage = error.message?.take(220)
-                                            ?: "تعذر بدء تسجيل الدخول عبر Facebook."
-                                    } finally {
-                                        isBusy = false
-                                    }
-                                }
-                            }
-                        ) {
-                            Text(if (isBusy) "جارٍ فتح Facebook..." else "متابعة عبر Facebook", color = CustomerRoyalGold)
-                        }
-                    }
-
                     RoyalAccountPage.WHATSAPP -> {
                         Text(
                             "أدخل رقم WhatsApp بصيغته الدولية، وسنرسل رمز تحقق لمرة واحدة.",
@@ -880,7 +839,6 @@ fun RoyalCustomerAccountPortal(
                     RoyalAccountPage.REGISTER_METHODS,
                     RoyalAccountPage.SIGN_IN -> page = RoyalAccountPage.HOME
                     RoyalAccountPage.EMAIL_REGISTER,
-                    RoyalAccountPage.FACEBOOK,
                     RoyalAccountPage.WHATSAPP -> page = RoyalAccountPage.REGISTER_METHODS
                 }
                 statusMessage = ""
