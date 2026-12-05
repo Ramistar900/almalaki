@@ -31,6 +31,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 private const val DEVELOPER_CONTACT_SETTING = "developerContactEmail"
 
@@ -102,7 +106,12 @@ suspend fun saveDeveloperContactEmail(
 
     val updateBody = JSONObject()
         .put("settings", currentSettings)
-        .put("updated_at", java.time.Instant.now().toString())
+        .put(
+            "updated_at",
+            SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
+                timeZone = TimeZone.getTimeZone("UTC")
+            }.format(Date())
+        )
 
     val response = requestAlmalakiRemoteSettings("PATCH", accessToken, updateBody)
     if (response.isBlank() || response == "[]") {
