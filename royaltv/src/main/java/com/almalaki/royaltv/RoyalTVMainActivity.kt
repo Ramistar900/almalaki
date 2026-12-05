@@ -1089,14 +1089,6 @@ modifier = Modifier.fillMaxSize()
             }
         }
 
-        if (showStoreDashboard) {
-            RoyalTVStoreDashboardOverlay(
-                snapshot = storeSnapshot,
-                syncError = storeSyncError,
-                onClose = { showStoreDashboard = false }
-            )
-        }
-
         // زر الخيارات في واجهة القناة فقط
         if (!fullscreen) {
             RoyalTVOptionsOverlay(
@@ -1108,6 +1100,14 @@ modifier = Modifier.fillMaxSize()
                 onRequestExit = {
                     showExitDialog = true
                 },
+            )
+        }
+
+        if (showStoreDashboard) {
+            RoyalTVStoreDashboardOverlay(
+                snapshot = storeSnapshot,
+                syncError = storeSyncError,
+                onClose = { showStoreDashboard = false }
             )
         }
 
