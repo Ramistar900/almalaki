@@ -81,6 +81,7 @@ internal fun OwnerRoyalTVDevicesScreen(
                                     revokeOwnerRoyalTVDevice(accessToken, restaurantId, device.deviceId)
                                 }
                                 selectedDevice = null
+                                working = false
                                 message = "تم إلغاء ربط التلفاز. يمكنك الآن تفعيل تلفاز بديل."
                                 refresh()
                             } catch (error: Exception) {
