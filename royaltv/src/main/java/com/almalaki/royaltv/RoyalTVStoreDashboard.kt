@@ -1,5 +1,8 @@
 package com.almalaki.royaltv
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,13 +22,23 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.net.URL
 
 private val StoreGold = Color(0xFFD4AF37)
 private val StorePanel = Color(0xFF121820)
@@ -53,6 +66,13 @@ fun RoyalTVStoreDashboardOverlay(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                if (snapshot?.logoUrl != null) {
+                    RoyalTVRemoteImage(
+                        url = snapshot.logoUrl,
+                        modifier = Modifier.width(72.dp).height(72.dp)
+                    )
+                    Spacer(Modifier.width(12.dp))
+                }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         snapshot?.restaurantName ?: "بيانات المتجر",
@@ -110,6 +130,13 @@ fun RoyalTVStoreDashboardOverlay(
                                 modifier = Modifier.fillMaxWidth().padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                if (product.imageUrl.startsWith("https://")) {
+                                    RoyalTVRemoteImage(
+                                        url = product.imageUrl,
+                                        modifier = Modifier.width(76.dp).height(76.dp)
+                                    )
+                                    Spacer(Modifier.width(10.dp))
+                                }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(product.name, color = StoreText, fontWeight = FontWeight.Bold)
                                     if (product.category.isNotBlank()) {
@@ -192,6 +219,41 @@ fun RoyalTVStoreDashboardOverlay(
                 )
             }
             Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+
+@Composable
+private fun RoyalTVRemoteImage(
+    url: String,
+    modifier: Modifier = Modifier
+) {
+    var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(url) {
+        bitmap = withContext(Dispatchers.IO) {
+            runCatching {
+                val connection = URL(url).openConnection().apply {
+                    connectTimeout = 10_000
+                    readTimeout = 15_000
+                }
+                connection.getInputStream().use(BitmapFactory::decodeStream)
+            }.getOrNull()
+        }
+    }
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap!!.asImageBitmap(),
+            contentDescription = null,
+            modifier = modifier,
+            contentScale = ContentScale.Crop
+        )
+    } else {
+        Box(
+            modifier = modifier.background(StorePanel, RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("ROYAL", color = StoreGold, fontSize = 10.sp)
         }
     }
 }
