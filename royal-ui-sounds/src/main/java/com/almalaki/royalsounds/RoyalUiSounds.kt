@@ -64,7 +64,7 @@ object RoyalUiSounds {
     private const val PREFS_NAME = "royal_ui_sounds"
     private const val KEY_ENABLED = "enabled"
     private const val KEY_VOLUME = "volume"
-    private const val DEFAULT_VOLUME = 0.62f
+    private const val DEFAULT_VOLUME = 0.18f
     // Keep headroom below SoundPool's approximately 1 MiB decoded sample limit.
     private const val MAX_CACHED_BYTES = 900 * 1024
 
@@ -185,6 +185,11 @@ object RoyalUiSounds {
         if (!value) synchronized(lock) { pendingPlaySampleIds.clear() }
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit().putBoolean(KEY_ENABLED, value).apply()
+    }
+
+    fun getVolume(context: Context): Float {
+        initialize(context)
+        return volume
     }
 
     fun setVolume(context: Context, value: Float) {
