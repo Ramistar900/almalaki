@@ -488,7 +488,7 @@ fun RoyalCustomerSettings(
                                 putExtra(Intent.EXTRA_SUBJECT, "رسالة إلى مطوّر تطبيق الملكي")
                                 putExtra(
                                     Intent.EXTRA_TEXT,
-                                    "مرحباً،\\n\\nأرغب بالتواصل بخصوص تطبيق الملكي.\\n\\n"
+                                    "مرحباً،\n\nأرغب بالتواصل بخصوص تطبيق الملكي.\n\n"
                                 )
                             }
                             runCatching {
