@@ -157,15 +157,15 @@ object RoyalTVDeviceAuthManager {
                 throw IllegalStateException(
                     when (code) {
                         "activation_code_invalid_or_used" ->
-                            "رمز التفعيل منتهي أو مستخدم أو غير صالح. اطلب رمزًا جديدًا من المالك."
+                            "رمز الربط غير صالح أو سبق استخدامه على جهاز آخر. تحقق من الرمز مع مالك المتجر."
                         "device_already_registered" ->
                             "هذا التلفاز مرتبط بالفعل. اطلب من المالك إلغاء ربطه أولًا قبل نقله إلى مطعم آخر."
                         "device_registration_unavailable" ->
-                            "تعذر تسجيل هذا التلفاز الآن. حاول إصدار رمز جديد."
+                            "تعذر تسجيل هذا التلفاز الآن. حاول مجددًا أو تواصل مع مالك المتجر."
                         "service_not_configured" ->
                             "خدمة تسجيل التلفاز غير مهيأة بعد."
                         "device_session_creation_failed_request_new_code" ->
-                            "فشل إنشاء جلسة آمنة للتلفاز. اطلب رمز تفعيل جديدًا."
+                            "فشل إنشاء جلسة آمنة للتلفاز. حاول مجددًا."
                         else -> "تعذر إكمال ربط التلفاز (HTTP $status)."
                     }
                 )
