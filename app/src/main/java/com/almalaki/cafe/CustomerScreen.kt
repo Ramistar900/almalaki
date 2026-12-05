@@ -260,10 +260,23 @@ fun syncCustomerAccount() {
                 .distinctBy { it.id }
             saveRoyalLinkedRestaurants(context, mergedRestaurantLinks)
             linkedRestaurants = loadRoyalLinkedRestaurants(context)
-            activeRestaurant = loadRoyalActiveRestaurant(context)
-            // Recover links created by older APKs too: the built-in Royal store
-            // shares its restaurant ID with the default placeholder, so ID alone
-            // cannot tell whether the customer actually linked it.
+            val savedActiveRestaurant = loadRoyalActiveRestaurant(context)
+            // On a fresh install or another device, local preferences may still
+            // point to the default placeholder while the cloud account already
+            // has linked stores. Restore the saved tenant, or the first verified
+            // cloud link, instead of leaving the customer on the empty placeholder.
+            val restoredActiveRestaurant =
+                snapshot.restaurants.firstOrNull { it.id == savedActiveRestaurant.id }
+                    ?: latestLocalLinks.firstOrNull { it.id == savedActiveRestaurant.id }
+                    ?: snapshot.restaurants.firstOrNull()
+                    ?: savedActiveRestaurant
+            if (restoredActiveRestaurant.id != savedActiveRestaurant.id) {
+                saveRoyalActiveRestaurant(context, restoredActiveRestaurant)
+            }
+            activeRestaurant = restoredActiveRestaurant
+            // The built-in Royal store shares its ID with the default placeholder,
+            // so only a verified cloud/local link or an existing account link flag
+            // can establish that the customer actually linked it.
             val hasVerifiedActiveLink =
                 snapshot.restaurants.any { it.id == activeRestaurant.id } ||
                     latestLocalLinks.any { it.id == activeRestaurant.id } ||
