@@ -68,6 +68,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import android.net.Uri
+import java.net.URLEncoder
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -125,6 +128,9 @@ var interfaceSettings by remember(activeRestaurant.id, customerIdentityReady) {
 }
 var linkedRestaurants by remember(context) {
     mutableStateOf(loadRoyalLinkedRestaurants(context))
+}
+var ownerWhatsAppPhone by remember(activeRestaurant.id) {
+    mutableStateOf("")
 }
 var showCustomerAccount by remember {
     mutableStateOf(false)
@@ -301,6 +307,18 @@ LaunchedEffect(Unit) {
         // Also sync on sign-out/expired sessions so local account data is cleared.
         syncCustomerAccount()
     }
+}
+
+LaunchedEffect(activeRestaurant.id, customerIdentityReady, isRestaurantLinked) {
+    ownerWhatsAppPhone = ""
+    if (!customerIdentityReady || !isRestaurantLinked || activeRestaurant.id.isBlank()) {
+        return@LaunchedEffect
+    }
+    ownerWhatsAppPhone = runCatching {
+        withContext(Dispatchers.IO) {
+            RoyalCustomerCloud.loadRestaurantWhatsAppPhone(activeRestaurant.id)
+        }
+    }.getOrDefault("")
 }
 
 LaunchedEffect(activeRestaurant.id, customerIdentityReady) {
@@ -1348,6 +1366,21 @@ if (showCustomerAccount) {
             customerProfile = loadRoyalCustomerProfile(context)
             showCustomerAccount = false
             showCustomerProfileEditor = true
+        },
+        ownerWhatsAppPhone = ownerWhatsAppPhone,
+        restaurantName = activeRestaurant.name,
+        onContactOwner = {
+            val digits = ownerWhatsAppPhone.filter(Char::isDigit)
+            if (digits.length in 8..15) {
+                val greeting = URLEncoder.encode(
+                    "مرحباً، أتواصل معكم بخصوص متجر ${activeRestaurant.name}",
+                    "UTF-8"
+                )
+                val contactUri = Uri.parse("https://wa.me/$digits?text=$greeting")
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, contactUri))
+                }
+            }
         },
         onAuthChanged = { syncCustomerAccount() }
     )
