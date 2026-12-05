@@ -66,7 +66,7 @@ as $$
 declare
     v_user_id uuid := (select auth.uid());
     v_code text;
-    v_expires_at timestamptz := now() + interval '10 minutes';
+    v_expires_at timestamptz := null;
 begin
     if v_user_id is null then
         raise exception using errcode = '28000',
@@ -95,13 +95,8 @@ begin
         )
     );
 
-    -- Only the newest unused code for this owner/restaurant remains valid.
-    update public.royal_tv_activation_codes c
-       set expires_at = now()
-     where c.restaurant_id = p_restaurant_id
-       and c.owner_user_id = v_user_id
-       and c.consumed_at is null
-       and c.expires_at > now();
+    -- Keep every issued code independent; each code is permanently valid
+    -- until its first successful redemption or explicit server-side revocation.
 
     v_code := pg_catalog.encode(
         extensions.gen_random_bytes(32),
