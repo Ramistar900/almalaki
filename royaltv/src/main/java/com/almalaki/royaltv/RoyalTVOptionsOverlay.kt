@@ -42,6 +42,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Slider
+import com.almalaki.royalsounds.RoyalUiSound
+import com.almalaki.royalsounds.RoyalUiSounds
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -126,6 +129,11 @@ title = "مؤقت النوم",
 description = "إغلاق تطبيق ROYAL TV تلقائيًا بعد مدة محددة"
 ),
 RoyalOption(
+icon = "volume",
+title = "الأصوات والإشعارات",
+description = "تخفيف أصوات الأزرار والتنبيهات أو إيقافها وضبط مستواها"
+),
+RoyalOption(
 icon = "appearance",
 title = "وضع الليل والنهار",
 description = "اختيار المظهر الليلي أو النهاري أو التبديل التلقائي"
@@ -164,6 +172,9 @@ var showAutoConnect by remember { mutableStateOf(false) }
 var showBackupRestore by remember { mutableStateOf(false) }
 var showSleepTimer by remember { mutableStateOf(false) }
 var showAppearance by remember { mutableStateOf(false) }
+var showSoundSettings by remember { mutableStateOf(false) }
+var soundsEnabled by remember { mutableStateOf(RoyalUiSounds.isEnabled(context)) }
+var soundsVolume by remember { mutableStateOf(RoyalUiSounds.getVolume(context)) }
 
 val backupExportLauncher = rememberLauncherForActivityResult(
     ActivityResultContracts.CreateDocument("application/json")
@@ -356,6 +367,7 @@ Box(
                                     "الحفظ والاستعادة" -> showBackupRestore = true
                                     "مؤقت النوم" -> showSleepTimer = true
                                     "وضع الليل والنهار" -> showAppearance = true
+                                    "الأصوات والإشعارات" -> showSoundSettings = true
                                     "مشاركة التطبيق" -> {
                                         val downloadUrl = "https://github.com/Ramistar900/almalaki/releases/latest"
                                         val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -560,6 +572,50 @@ Box(
                         openRoyalSystemSettings(context, Settings.ACTION_DISPLAY_SETTINGS)
                     }) { Text("إعدادات سكون الشاشة", color = OptionsText) }
                 }
+            }
+        )
+    }
+    if (showSoundSettings) {
+        AlertDialog(
+            onDismissRequest = { showSoundSettings = false },
+            containerColor = OptionsBlack,
+            title = { Text("الأصوات والإشعارات", color = OptionsGold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("أصوات التطبيق", color = OptionsGold, fontWeight = FontWeight.Bold)
+                            Text("إيقاف هذا المفتاح يكتم أصوات الأزرار والتنقل والتنبيهات داخل ROYAL TV", color = OptionsText, fontSize = 11.sp)
+                        }
+                        Switch(checked = soundsEnabled, onCheckedChange = {
+                            soundsEnabled = it
+                            RoyalUiSounds.setEnabled(context, it)
+                        })
+                    }
+                    Text("مستوى الصوت: ${(soundsVolume * 100).toInt()}%", color = OptionsText)
+                    Slider(
+                        value = soundsVolume,
+                        onValueChange = { value ->
+                            soundsVolume = value.coerceIn(0f, 1f)
+                            RoyalUiSounds.setVolume(context, soundsVolume)
+                        },
+                        valueRange = 0f..1f,
+                        enabled = soundsEnabled
+                    )
+                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Text("هادئ", color = OptionsText, fontSize = 11.sp)
+                        Text("مرتفع", color = OptionsText, fontSize = 11.sp)
+                    }
+                    Text("يمكنك اختيار 0% لكتم الصوت تماماً، أو إيقاف المفتاح لإلغاء جميع مؤثرات التطبيق.", color = OptionsText.copy(alpha = 0.78f), fontSize = 11.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSoundSettings = false }) { Text("تم", color = OptionsGold) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    if (soundsEnabled) RoyalUiSounds.play(RoyalUiSound.NAV_SELECT)
+                }) { Text("معاينة الصوت", color = OptionsText) }
             }
         )
     }
