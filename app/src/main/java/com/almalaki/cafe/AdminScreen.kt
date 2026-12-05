@@ -484,6 +484,7 @@ fun openSection(target: AdminSection) {
         AdminSection.ROYAL_TV -> Unit
         AdminSection.ROYAL_TV_CONTROL -> Unit
         AdminSection.ROYAL_TV_IDENTITY -> Unit
+        AdminSection.ROYAL_TV_DEVICES -> Unit
     }
 }
 if (isDeveloperAccount == true) {
