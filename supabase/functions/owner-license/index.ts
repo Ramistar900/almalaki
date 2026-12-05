@@ -1,0 +1,225 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json; charset=utf-8",
+};
+
+function respond(status: number, body: Record<string, unknown>): Response {
+  return new Response(JSON.stringify(body), { status, headers: corsHeaders });
+}
+
+function normalizeCode(value: string): string {
+  return value.toUpperCase().replace(/[\\s-]/g, "");
+}
+
+function base32(bytes: Uint8Array): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let bits = 0, value = 0, output = "";
+  for (const byte of bytes) {
+    value = (value << 8) | byte;
+    bits += 8;
+    while (bits >= 5) {
+      output += alphabet[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+  if (bits > 0) output += alphabet[(value << (5 - bits)) & 31];
+  return output;
+}
+
+function formatCode(raw: string): string {
+  return "ROYAL-STORE-" + (raw.match(/.{1,4}/g) ?? []).join("-");
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(normalizeCode(value)));
+  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function toBase64(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+function fromBase64(value: string): Uint8Array {
+  return Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
+}
+
+async function encryptionKey(secret: string): Promise<CryptoKey> {
+  const raw = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("royal-store-code-encryption:" + secret));
+  return crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+}
+
+async function encryptCode(code: string, secret: string): Promise<string> {
+  const key = await encryptionKey(secret);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(code));
+  const packed = new Uint8Array(iv.length + encrypted.byteLength);
+  packed.set(iv, 0);
+  packed.set(new Uint8Array(encrypted), iv.length);
+  return toBase64(packed);
+}
+
+async function decryptCode(value: string, secret: string): Promise<string> {
+  const packed = fromBase64(value);
+  if (packed.length < 29) throw new Error("Stored store code is invalid");
+  const key = await encryptionKey(secret);
+  const plain = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: packed.slice(0, 12) }, key, packed.slice(12),
+  );
+  return new TextDecoder().decode(plain);
+}
+
+function deviceFields(body: Record<string, unknown>) {
+  const deviceId = typeof body.device_id === "string" ? body.device_id.trim() : "";
+  const deviceLabel = typeof body.device_label === "string" ? body.device_label.trim() : "Android device";
+  if (deviceId.length < 8 || deviceId.length > 120) throw new Error("Invalid device identifier");
+  return { deviceId, deviceLabel: deviceLabel.slice(0, 80) || "Android device" };
+}
+
+Deno.serve(async (req: Request): Promise<Response> => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return respond(405, { error: "Method not allowed" });
+
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+      return respond(503, { error: "Store license service is not configured" });
+    }
+
+    let body: Record<string, unknown>;
+    try {
+      const parsed = await req.json();
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return respond(400, { error: "Invalid JSON body" });
+      body = parsed as Record<string, unknown>;
+    } catch {
+      return respond(400, { error: "Invalid JSON body" });
+    }
+
+    const adminClient = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const action = typeof body.action === "string" ? body.action : "";
+
+    if (action === "activate_royaltv" || action === "tv_orders" || action === "tv_validate") {
+      const code = typeof body.code === "string" ? body.code.trim() : "";
+      const fields = deviceFields(body);
+      if (code.length < 20 || code.length > 100) return respond(400, { error: "أدخل رمز متجر صحيحاً." });
+      const codeHash = await sha256Hex(code);
+      const { data: license, error: licenseError } = await adminClient
+        .from("restaurant_license_codes").select("restaurant_id, status")
+        .eq("code_hash", codeHash).maybeSingle();
+      if (licenseError || !license || license.status !== "active") {
+        return respond(403, { error: "رمز المتجر غير صحيح أو موقوف." });
+      }
+
+      const { data: registration, error: registrationError } = await adminClient.rpc(
+        "register_restaurant_license_device",
+        {
+          p_user_id: null,
+          p_restaurant_id: license.restaurant_id,
+          p_app_id: "royaltv",
+          p_device_id: fields.deviceId,
+          p_device_label: fields.deviceLabel,
+          p_code_hash: codeHash,
+        },
+      );
+      if (registrationError) {
+        const message = registrationError.message.includes("Device limit reached")
+          ? "تم استخدام جهاز Royal TV المسموح لهذا المتجر. تواصل مع المطوّر لتحرير الجهاز القديم."
+          : "تعذر تفعيل قسم الطلبات بهذا الرمز.";
+        return respond(403, { error: message });
+      }
+      const registrationRow = Array.isArray(registration) ? registration[0] : registration;
+      if (action !== "tv_orders") {
+        return respond(200, {
+          ok: true,
+          restaurant_id: registrationRow?.registered_restaurant_id,
+          restaurant_name: registrationRow?.registered_restaurant_name,
+          device_count: registrationRow?.registered_device_count,
+          device_limit: registrationRow?.registered_device_limit,
+        });
+      }
+
+      const { data: orders, error: ordersError } = await adminClient
+        .from("orders")
+        .select("id, order_number, customer_name, customer_phone, delivery_address, fulfillment_type, total_amount, status, created_at, order_items(id, product_name, quantity, unit_price, item_total)")
+        .eq("restaurant_id", license.restaurant_id)
+        .is("archived_at", null)
+        .order("id", { ascending: false })
+        .limit(30);
+      if (ordersError) return respond(500, { error: "تعذر تحميل طلبات المتجر." });
+      return respond(200, { ok: true, restaurant_id: license.restaurant_id, orders: orders ?? [] });
+    }
+
+    const authorization = req.headers.get("Authorization") ?? "";
+    const bearer = authorization.match(/^Bearer\\s+(.+)$/i);
+    if (!bearer) return respond(401, { error: "Authentication required" });
+    const accessToken = bearer[1];
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: "Bearer " + accessToken } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: userData, error: userError } = await userClient.auth.getUser(accessToken);
+    if (userError || !userData.user) return respond(401, { error: "Invalid or expired session" });
+
+    if (action === "register_almalaki_device") {
+      const fields = deviceFields(body);
+      const { data: memberships, error: membershipsError } = await adminClient
+        .from("restaurant_members").select("restaurant_id")
+        .eq("user_id", userData.user.id).eq("role", "owner").eq("is_active", true);
+      if (membershipsError || !memberships?.length) return respond(403, { error: "لا يوجد متجر مالك مرتبط بهذا الحساب." });
+      const registered = [];
+      for (const membership of memberships) {
+        const { data, error } = await adminClient.rpc("register_restaurant_license_device", {
+          p_user_id: userData.user.id,
+          p_restaurant_id: membership.restaurant_id,
+          p_app_id: "almalaki",
+          p_device_id: fields.deviceId,
+          p_device_label: fields.deviceLabel,
+          p_code_hash: null,
+        });
+        if (error) {
+          const message = error.message.includes("Device limit reached")
+            ? "وصل هذا المتجر إلى الحد الأقصى: جهازان لتطبيق الملكي. تواصل مع المطوّر لتحرير جهاز قديم."
+            : "تعذر تسجيل جهاز تطبيق الملكي لهذا المتجر.";
+          return respond(403, { error: message });
+        }
+        registered.push(Array.isArray(data) ? data[0] : data);
+      }
+      return respond(200, { ok: true, registered });
+    }
+
+    if (action === "get_code") {
+      const restaurantId = typeof body.restaurant_id === "string" ? body.restaurant_id.trim() : "";
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(restaurantId)) {
+        return respond(400, { error: "Invalid restaurant" });
+      }
+      const code = formatCode(base32(crypto.getRandomValues(new Uint8Array(20))));
+      const codeHash = await sha256Hex(code);
+      const ciphertext = await encryptCode(code, serviceRoleKey);
+      const { data, error } = await adminClient.rpc("ensure_restaurant_license_code", {
+        p_user_id: userData.user.id,
+        p_restaurant_id: restaurantId,
+        p_code_hash: codeHash,
+        p_code_ciphertext: ciphertext,
+        p_code_prefix: code.slice(0, 20),
+      });
+      if (error) return respond(403, { error: "تعذر تحميل رمز المتجر. تأكد من صلاحية مالك المتجر." });
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row || row.returned_status !== "active") return respond(403, { error: "رمز المتجر موقوف. تواصل مع المطوّر." });
+      const storedCode = await decryptCode(row.returned_code_ciphertext, serviceRoleKey);
+      return respond(200, { ok: true, code: storedCode, code_prefix: row.returned_code_prefix });
+    }
+
+    return respond(400, { error: "Unsupported action" });
+  } catch (error) {
+    return respond(500, { error: error instanceof Error ? error.message : "Unexpected store license service error" });
+  }
+});
