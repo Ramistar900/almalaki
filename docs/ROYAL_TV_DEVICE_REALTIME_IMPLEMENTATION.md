@@ -1,15 +1,15 @@
 # ROYAL TV tenant-bound registration and Realtime authorization
 
-Status: implementation and automated regression coverage are on the draft branch `feature/royal-tv-device-registration-uuid`. CI passed on PR head `5e63ddb40c956ac21dc730e70e86660811946053` (Almalaki Debug APK, standalone ROYAL TV Debug APK, PostgreSQL authorization suites, and Deno type-check). Production migration, Edge Function deployment, Auth changes, and Realtime project settings remain untouched. Keep PR #40 as a draft until staging and physical-device gates below pass.
+Status: implementation and automated regression coverage are on draft PR #68, branch `feature/royaltv-owner-store-pairing`. Latest changes are awaiting CI. Production migration, Edge Function deployment, Auth changes, and Realtime project settings remain untouched.
 
 ## What this stage implements
 
 - A durable registration UUID per TV, separate from the legacy channel/display ID. Existing `ROYAL-TV-001` numeric IDs and 12-hex IDs remain unchanged.
-- A cryptographically random 256-bit activation code, hashed in the database, valid for 10 minutes and redeemable once for one active restaurant.
+- Multiple independent cryptographically random 256-bit activation codes per restaurant. Codes are permanent (no expiry timestamp), stored as hashes, and each can be redeemed once by exactly one TV for one active restaurant.
 - One Supabase Auth identity per TV. The trusted Edge Function creates the identity, atomically redeems the restaurant code through a server-only RPC, and returns a session to the TV over TLS.
 - Encrypted local persistence of the device access/refresh tokens using Android Keystore AES-GCM. The TV refreshes its own session and does not fall back to expired credentials.
 - A private server registry mapping Auth identity, registration UUID, channel display ID, restaurant ID, owner, and revocation state.
-- Owner-only code issuance, device listing, and device revocation. Each list/revoke request revalidates the caller's signed-in user against active owner membership server-side.
+- Owner-side integration endpoints support code issuance, device listing, and device revocation. Each code issuance is independent; each list/revoke request revalidates active owner membership server-side. The owner-facing UI remains in the separate Almalaki app and is not changed by this PR.
 - Revocation marks the registry row and bans the device Auth user. When the TV can no longer refresh/reauthorize its session, it closes the receiver, clears its local session, and returns to the activation screen. A later pairing uses the same durable device UUID/channel ID but a fresh Auth identity; the old identity remains revoked. The database refuses to replace a still-active device with a new code.
 
 ## Realtime channel authorization
@@ -32,11 +32,11 @@ Supabase caches channel authorization for an already-open WebSocket until the JW
 
 ## Automated verification
 
-CI passed on PR head `5e63ddb40c956ac21dc730e70e86660811946053`:
+Latest CI is pending for the current PR head. An earlier CI run passed the migration fixture and Android build before the final multiple-code test additions.
 
 - Almalaki Debug APK build and standalone ROYAL TV Debug APK build.
 - Existing strict owner/restaurant-scope SQL suite.
-- ROYAL TV registration, one-use/expiry, active-device replacement denial, revoked-device re-pair with a fresh Auth identity, cross-tenant, read/write, revocation, anonymous-denial, owner-order-topic, and customer-interface-topic SQL regression fixture.
+- ROYAL TV registration, multiple permanent one-use codes, replay denial, active-device replacement denial, revoked-device re-pair with a fresh Auth identity, cross-tenant, read/write, revocation, anonymous-denial, owner-order-topic, and customer-interface-topic SQL regression fixture.
 - Deno type-check of `supabase/functions/royal-tv-device-auth/index.ts`.
 
 A successful build and disposable PostgreSQL test do not replace the staging and physical-device checks below.
@@ -44,9 +44,9 @@ A successful build and disposable PostgreSQL test do not replace the staging and
 ## Remaining gates before production
 
 1. Run CI on the latest PR head and inspect both Android APK builds, PostgreSQL suites, and Deno type-check.
-2. Deploy the migration and Edge Function only to an isolated Supabase staging project first. Verify actual Auth session creation/refresh, invalid/expired/reused activation codes, owner A versus owner B, TV A versus TV B, device publish denial, device listing, and revoke.
+2. Deploy the migration and Edge Function only to an isolated Supabase staging project first. Verify actual Auth session creation/refresh, invalid/reused activation codes and legacy expired-code rejection, owner A versus owner B, TV A versus TV B, device publish denial, device listing, and revoke.
 3. Test actual Realtime joins against the staging Realtime service with two restaurants and two registered TVs. Confirm row-level owner scoping for `royal-orders`, and confirm a customer can only join the matching active restaurant interface topic.
-4. Add/confirm invalid-code abuse controls, monitoring, and operational alerting before public rollout. The activation token has 256 bits of entropy and is one-use, but that does not replace monitoring.
+4. Add/confirm invalid-code abuse controls, monitoring, and operational alerting before public rollout. Each activation token has 256 bits of entropy and is single-use; multiple permanent tokens may coexist for the same restaurant. This does not replace monitoring.
 5. On physical devices, test pairing, app restart, session refresh, revoke/re-pair, and preservation of the existing Wi-Fi Direct/H.264 transport (including port 39872). The SQL fixture simulates two restaurants and TVs; it does not prove two physical televisions work end to end.
 6. Only after the migration and both updated clients are deployed and verified should the Supabase Realtime setting **Allow public access to channels** be disabled. Supabase disconnects existing clients when this setting changes. Do not toggle it from this PR or before the production rollout is coordinated.
 
