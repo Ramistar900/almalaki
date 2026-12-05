@@ -276,6 +276,12 @@ if (section == AdminSection.ROYAL_TV_CONTROL) {
                         onChangeEmail = onChangeEmail,
                         onChangePassword = onChangePassword
                     )
+                    if (restaurantId.isNotBlank() && isDeveloperAccount != true) {
+                        OwnerWhatsAppSettings(
+                            accessToken = accessToken,
+                            restaurantId = restaurantId
+                        )
+                    }
                 }
             }
             
