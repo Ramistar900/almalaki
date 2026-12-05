@@ -34,3 +34,7 @@ enabled = true
 port = 55424
 smtp_port = 55425
 pop3_port = 55426
+
+[functions.owner-license]
+# The function validates owner JWTs itself; TV activation uses a high-entropy store code.
+verify_jwt = false
