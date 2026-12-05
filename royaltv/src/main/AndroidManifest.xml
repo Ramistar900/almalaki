@@ -16,6 +16,7 @@
     <!-- مكتبة الصور والفيديو في ROYAL TV -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
 
     <!-- دعم أجهزة Android 12 والإصدارات الأقدم -->
     <uses-permission
