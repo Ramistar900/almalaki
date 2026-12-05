@@ -12,9 +12,8 @@ import androidx.core.content.ContextCompat
 import java.util.Locale
 
 /**
- * Displays the ROYAL v9 Android VectorDrawable / AnimatedVectorDrawable assets.
- * The drawable starts only while its Compose host is on screen and is stopped
- * when the host leaves composition.
+ * Displays purpose-built Royal VectorDrawable / AnimatedVectorDrawable category art.
+ * Motion runs only while the icon is visible and is stopped when it leaves composition.
  */
 @Composable
 fun RoyalAnimatedIcon(
@@ -51,7 +50,7 @@ fun RoyalAnimatedIcon(
     )
 }
 
-/** Resolve every customer category to a purpose-built animated Royal icon. */
+/** Resolve every customer category to a purpose-built animated Royal illustration. */
 fun royalFoodIconResource(category: String): Int {
     val value = category.trim().lowercase(Locale.ROOT)
     return when {
@@ -64,7 +63,7 @@ fun royalFoodIconResource(category: String): Int {
             R.drawable.royal_coffee_animated
         listOf("عصير", "juice", "سموذي", "smoothie", "مشروبات", "مشروب", "drinks", "drink", "beverages", "beverage", "مياه", "ماء", "soda", "مشروبات باردة").any { value.contains(it, ignoreCase = true) } ->
             R.drawable.royal_juice_animated
-        listOf("حلويات", "حلوى", "dessert", "sweets", "كيك", "cake", "معجنات حلوة", "cupcake").any { value.contains(it, ignoreCase = true) } ->
+        listOf("حلويات", "حلوى", "dessert", "sweets", "كيك", "cake", "معجنات حلوة", "cupcake", "بوظة", "آيس كريم", "ايس كريم", "ice cream", "ice_cream").any { value.contains(it, ignoreCase = true) } ->
             R.drawable.royal_dessert_animated
         listOf("شاورما", "shawarma").any { value.contains(it, ignoreCase = true) } ->
             R.drawable.royal_food_shawarma_animated
@@ -76,13 +75,13 @@ fun royalFoodIconResource(category: String): Int {
             R.drawable.royal_food_tea_animated
         listOf("سلطة", "salad").any { value.contains(it, ignoreCase = true) } ->
             R.drawable.royal_food_salad_animated
-        listOf("آيس كريم", "ايس كريم", "بوظة", "ice cream", "ice_cream").any { value.contains(it, ignoreCase = true) } ->
-            R.drawable.royal_food_ice_cream_animated
-        listOf("ساندويش", "ساندويتش", "سندويش", "sandwich").any { value.contains(it, ignoreCase = true) } ->
+        listOf("ساندويش", "ساندويتش", "سندويش", "سندويشة", "sandwich").any { value.contains(it, ignoreCase = true) } ->
             R.drawable.royal_food_sandwich_animated
-        listOf("طعام", "الطعام", "أطعمة", "اطعمة", "مأكولات", "ماكولات", "وجبات", "وجبة", "food", "meals", "meal", "main dishes").any { value.contains(it, ignoreCase = true) } ->
+        listOf("طعام", "الطعام", "أطعمة", "اطعمة", "مأكولات", "ماكولات", "وجبات", "وجبة", "مشكل", "مشكلّ", "مشاوي", "مشويات", "food", "meals", "meal", "main dishes", "mixed").any { value.contains(it, ignoreCase = true) } ->
             R.drawable.royal_food_meal_animated
-        else -> R.drawable.royal_customer_category_other_animated
+        // Unknown/custom categories still receive a detailed animated food illustration,
+        // never an emoji, gift box, or plain generic symbol.
+        else -> R.drawable.royal_food_meal_animated
     }
 }
 
