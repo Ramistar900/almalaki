@@ -413,6 +413,8 @@ class RoyalTVMainActivity : ComponentActivity() {
             }
         }
 
+    }
+
     override fun onDestroy() {
         RoyalUiSounds.release()
         super.onDestroy()
