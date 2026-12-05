@@ -110,6 +110,7 @@ insert into auth.users (id, email) values
 ('b2000000-0000-4000-8000-000000000002', 'tv-b@royal-tv.invalid'),
 ('a3000000-0000-4000-8000-000000000003', 'tv-a-reactivated@royal-tv.invalid'),
 ('c4000000-0000-4000-8000-000000000004', 'tv-c-permanent@royal-tv.invalid');
+('a5000000-0000-4000-8000-000000000005', 'tv-a-second-copy@royal-tv.invalid');
 
 insert into public.restaurants (id, name, status) values
 ('aaaaaaaa-0000-4000-8000-000000000001', 'Restaurant A', 'active'),
@@ -173,6 +174,10 @@ select activation_code as code_a
   from public.issue_royal_tv_activation_code('aaaaaaaa-0000-4000-8000-000000000001')
 \gset
 
+select activation_code as code_a_second
+  from public.issue_royal_tv_activation_code('aaaaaaaa-0000-4000-8000-000000000001')
+\gset
+
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
 select activation_code as code_b
   from public.issue_royal_tv_activation_code('bbbbbbbb-0000-4000-8000-000000000002')
@@ -190,6 +195,15 @@ select *
     'ROYAL-TV-001',
     'TV A',
     'a1000000-0000-4000-8000-000000000001'
+  );
+
+select *
+  from public.redeem_royal_tv_activation_code(
+    encode(extensions.digest(convert_to(:'code_a_second', 'UTF8'), 'sha256'), 'hex'),
+    'aaaaaaa5-1111-4111-8111-111111111115',
+    'ROYAL-TV-005',
+    'TV A second copy',
+    'a5000000-0000-4000-8000-000000000005'
   );
 
 select *
@@ -247,7 +261,7 @@ begin
              'hex'
          )
            and consumed_at is null
-           and expires_at > now()
+           and expires_at is null
     ) then
         raise exception 'Rejected active-device pairing consumed or invalidated its code';
     end if;
