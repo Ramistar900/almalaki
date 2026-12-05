@@ -516,6 +516,9 @@ fun RoyalCustomerAccountPortal(
     isDarkMode: Boolean,
     onDismiss: () -> Unit,
     onCustomerDetails: () -> Unit,
+    ownerWhatsAppPhone: String = "",
+    restaurantName: String = "",
+    onContactOwner: () -> Unit = {},
     onAuthChanged: () -> Unit = {}
 ) {
     var page by remember { mutableStateOf(RoyalAccountPage.HOME) }
@@ -586,6 +589,11 @@ fun RoyalCustomerAccountPortal(
                             Text("أنت مسجّل الدخول إلى حساب العميل.", color = secondaryText, fontSize = 13.sp)
                             Text(signedInLabel, color = CustomerRoyalGold, fontWeight = FontWeight.SemiBold)
                             CustomerPrivacyNotice()
+                            if (ownerWhatsAppPhone.isNotBlank()) {
+                                AccountPortalButton("تواصل مع مالك المتجر عبر WhatsApp", primaryText) {
+                                    onContactOwner()
+                                }
+                            }
                             AccountPortalButton("بياناتي والمطاعم المرتبطة", primaryText) {
                                 onCustomerDetails()
                             }
