@@ -29,6 +29,7 @@ The migration filename prefix is the Supabase migration version. Keep it identic
 | 20261105020916 | tenant_scoped_sections_and_idempotent_checkout | 20261105020916_tenant_scoped_sections_and_idempotent_checkout.sql |
 | 20261105021156 | fix_customer_restaurant_link_conflict | 20261105021156_fix_customer_restaurant_link_conflict.sql |
 | 20261105021223 | fix_idempotent_checkout_nullif_expression | 20261105021223_fix_idempotent_checkout_nullif_expression.sql |
+| 20261205045423 | restaurant_tv_license | 20261205045423_restaurant_tv_license.sql |
 
 ## Edge Functions
 
