@@ -993,14 +993,7 @@ modifier = Modifier.fillMaxSize()
                             .weight(1f)
                             .fillMaxWidth()
                     ) {
-                        InfoPanel(
-                            title = "الطلبات",
-                            subtitle = "حالة الطلبات",
-                            accent = RoyalEmerald,
-                            imageUri = ordersImageUri,
-                            onChooseImage = {
-                                ordersImagePicker.launch(arrayOf("image/*"))
-                            },
+                        RoyalTVOrdersPanel(
                             modifier = Modifier.fillMaxSize()
                         )
                         
