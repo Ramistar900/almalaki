@@ -64,7 +64,7 @@ fun RoyalTVDeviceActivationScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "أدخل رمز المالك الصادر من تطبيق الملكي للمتاجر. الرمز صالح لمدة 10 دقائق ويُستخدم مرة واحدة.",
+                        "أدخل رمز المالك الدائم الصادر من تطبيق الملكي. كل رمز مخصص لتلفاز واحد فقط.",
                         color = PairingText
                     )
                     OutlinedTextField(
