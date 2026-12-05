@@ -670,7 +670,29 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                 if (customerIdentityReady) showCustomerSettings = true
             },
             searchQuery = searchQuery,
-            onSearchQueryChange = { searchQuery = it }
+            onSearchQueryChange = { searchQuery = it },
+            refreshIndicator = {
+                val pullFraction = customerPullRefreshState.distanceFraction.coerceIn(0f, 1f)
+                Canvas(
+                    modifier = Modifier
+                        .padding(top = 10.dp)
+                        .size(30.dp)
+                        .graphicsLayer {
+                            alpha = if (loading) 1f else pullFraction
+                        }
+                ) {
+                    drawArc(
+                        color = Gold,
+                        startAngle = -90f,
+                        sweepAngle = 320f,
+                        useCenter = false,
+                        style = Stroke(
+                            width = 2.6.dp.toPx(),
+                            cap = androidx.compose.ui.graphics.StrokeCap.Round
+                        )
+                    )
+                }
+            }
         ) {        
     Column(
     Modifier
@@ -692,29 +714,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                     onRefresh = { menuRefreshRevision += 1 },
                     modifier = Modifier.weight(1f),
                     state = customerPullRefreshState,
-                    indicator = {
-                        val pullFraction = customerPullRefreshState.distanceFraction.coerceIn(0f, 1f)
-                        Canvas(
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .padding(top = 10.dp)
-                                .size(30.dp)
-                                .graphicsLayer {
-                                    alpha = if (loading) 1f else pullFraction
-                                }
-                        ) {
-                            drawArc(
-                                color = Gold,
-                                startAngle = -90f,
-                                sweepAngle = 320f,
-                                useCenter = false,
-                                style = Stroke(
-                                    width = 2.6.dp.toPx(),
-                                    cap = androidx.compose.ui.graphics.StrokeCap.Round
-                                )
-                            )
-                        }
-                    }
+                    indicator = {}
                 ) {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     // ارتفاع تقريبي مطابق لبنر الاسم، لتبقى التصنيفات تحته.
