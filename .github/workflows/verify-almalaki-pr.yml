@@ -123,6 +123,12 @@ jobs:
       - name: Verify owner and customer WhatsApp contact behavior
         run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/restaurant_whatsapp_contact.sql
 
+      - name: Apply pending restaurant and Royal TV license migration in isolated test database
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261205120000_restaurant_tv_license.sql
+
+      - name: Verify permanent store codes and separate app device limits
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/restaurant_tv_license.sql
+
       - name: Install app Storage policies as the Storage table owner
         env:
           PGHOST: 127.0.0.1
