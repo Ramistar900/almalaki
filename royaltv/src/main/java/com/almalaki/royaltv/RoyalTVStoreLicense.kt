@@ -23,7 +23,7 @@ internal object RoyalTVStoreLicense {
     private const val CODE = "store_code"
     private const val RESTAURANT_ID = "restaurant_id"
     private const val RESTAURANT_NAME = "restaurant_name"
-    private const val URL = "https://duvxxskgdmgrtaleedqu.supabase.co/functions/v1/owner-license"
+    private const val ENDPOINT = "https://duvxxskgdmgrtaleedqu.supabase.co/functions/v1/owner-license"
     private const val KEY = "sb_publishable_L-BfALjb0TkdTlyLTWbFIg_aez3fjQd"
 
     fun savedCode(context: Context): String =
@@ -87,7 +87,7 @@ internal object RoyalTVStoreLicense {
     }
 
     private fun request(body: JSONObject): JSONObject {
-        val connection = URL(URL).openConnection() as HttpURLConnection
+        val connection = URL(ENDPOINT).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
             connection.doOutput = true
