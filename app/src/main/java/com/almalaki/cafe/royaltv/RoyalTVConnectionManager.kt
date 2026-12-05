@@ -10,8 +10,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancel
 
 class RoyalTVConnectionManager(
-    context: Context,
-    private val ownerAccessToken: String
+    context: Context
 ) {
 
     private val appContext =
@@ -55,8 +54,8 @@ class RoyalTVConnectionManager(
      * بدء مراقبة الاتصال وربط جهاز ROYAL TV.
      */
     fun start(
-        @Suppress("UNUSED_PARAMETER") onCommand:
-            (RoyalTVCommand) -> Unit = {},
+        onCommand:
+            (RoyalTVCommand) -> Unit,
         onConnectionStateChanged:
             (RoyalTVNetworkState) -> Unit = {}
     ) {
@@ -86,7 +85,9 @@ class RoyalTVConnectionManager(
 
                 RoyalTVNetworkState.ONLINE -> {
 
-                    scheduleReconnect()
+                    scheduleReconnect(
+                        onCommand
+                    )
                 }
 
                 RoyalTVNetworkState.OFFLINE -> {
@@ -103,7 +104,10 @@ class RoyalTVConnectionManager(
     /**
      * تجهيز اتصال ROYAL TV بعد عودة الشبكة.
      */
-    private fun scheduleReconnect() {
+    private fun scheduleReconnect(
+        onCommand:
+            (RoyalTVCommand) -> Unit
+    ) {
 
         reconnectJob?.cancel()
 
@@ -122,9 +126,17 @@ class RoyalTVConnectionManager(
 
                 try {
 
+                    RoyalTVRealtime.start(
+                        deviceId =
+                            deviceId,
+                        onCommand =
+                            onCommand
+                    )
+
                     /*
-                     * لا يشترك تطبيق المالك كمستقبل تلفاز.
-                     * كل إرسال ينشئ قناة خاصة جديدة باستخدام JWT المالك.
+                     * بعد نجاح تشغيل قناة Realtime
+                     * نحاول إرسال جميع الأوامر
+                     * التي تم حفظها أثناء Offline.
                      */
                     syncOfflineCommands()
 
@@ -179,9 +191,10 @@ class RoyalTVConnectionManager(
 
         val sent =
             RoyalTVRealtime.sendCommand(
-                targetDeviceId = targetDeviceId,
-                ownerAccessToken = ownerAccessToken,
-                command = command
+                targetDeviceId =
+                    targetDeviceId,
+                command =
+                    command
             )
 
         if (!sent) {
@@ -236,9 +249,11 @@ class RoyalTVConnectionManager(
 
                     val sent =
                         RoyalTVRealtime.sendCommand(
-                            targetDeviceId = pendingCommand.targetDeviceId,
-                            ownerAccessToken = ownerAccessToken,
-                            command = pendingCommand.command
+                            targetDeviceId =
+                                pendingCommand
+                                    .targetDeviceId,
+                            command =
+                                pendingCommand.command
                         )
 
                     if (sent) {
