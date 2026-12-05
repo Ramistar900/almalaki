@@ -26,7 +26,8 @@ create table if not exists public.royal_tv_activation_codes (
     owner_user_id uuid not null references auth.users(id) on delete cascade,
     code_hash text not null unique
         check (code_hash ~ '^[0-9a-f]{64}$'),
-    expires_at timestamptz not null,
+    -- NULL means a permanent owner-issued code; redemption still consumes it once.
+    expires_at timestamptz,
     consumed_at timestamptz,
     created_at timestamptz not null default now()
 );
