@@ -36,6 +36,16 @@ create index if not exists royal_tv_activation_codes_owner_idx
     on public.royal_tv_activation_codes (owner_user_id, restaurant_id, expires_at desc)
     where consumed_at is null;
 
+-- Keep the permanent code reusable after its assigned TV is revoked.
+-- A partial unique index guarantees that one code can have only one active TV.
+alter table public.royal_tv_devices
+    add column if not exists activation_code_id uuid
+    references public.royal_tv_activation_codes(id) on delete restrict;
+
+create unique index if not exists royal_tv_devices_one_active_per_code_idx
+    on public.royal_tv_devices (activation_code_id)
+    where activation_code_id is not null and revoked_at is null;
+
 alter table public.royal_tv_devices enable row level security;
 alter table public.royal_tv_activation_codes enable row level security;
 
@@ -174,10 +184,20 @@ begin
      for update;
 
     if not found
-       or v_code.consumed_at is not null
-       or v_code.expires_at <= now() then
+       or (v_code.expires_at is not null and v_code.expires_at <= now()) then
         raise exception using errcode = '28000',
-            message = 'Activation code is invalid, expired, or already used';
+            message = 'Activation code is invalid or expired';
+    end if;
+
+    -- A permanent code may be reassigned only after its current TV is revoked.
+    if exists (
+        select 1
+          from public.royal_tv_devices d
+         where d.activation_code_id = v_code.id
+           and d.revoked_at is null
+    ) then
+        raise exception using errcode = '55000',
+            message = 'Activation code is already assigned to an active TV';
     end if;
 
     if not exists (
@@ -199,7 +219,8 @@ begin
         channel_device_id,
         restaurant_id,
         device_name,
-        registered_by
+        registered_by,
+        activation_code_id
     )
     values (
         p_device_id,
@@ -207,7 +228,8 @@ begin
         v_channel_id,
         v_code.restaurant_id,
         v_name,
-        v_code.owner_user_id
+        v_code.owner_user_id,
+        v_code.id
     )
     on conflict (device_id) do update
        set auth_user_id = excluded.auth_user_id,
@@ -215,6 +237,7 @@ begin
            restaurant_id = excluded.restaurant_id,
            device_name = excluded.device_name,
            registered_by = excluded.registered_by,
+           activation_code_id = excluded.activation_code_id,
            created_at = now(),
            last_seen_at = now(),
            revoked_at = null
@@ -226,15 +249,8 @@ begin
             message = 'Device is already registered and active';
     end if;
 
-    update public.royal_tv_activation_codes
-       set consumed_at = now()
-     where id = v_code.id
-       and consumed_at is null;
-
-    if not found then
-        raise exception using errcode = '28000',
-            message = 'Activation code has already been used';
-    end if;
+    -- Do not consume permanent codes: the active-device binding above
+    -- prevents parallel reuse and revocation releases the code for a TV replacement.
 
     return query
     select v_registered_device_id, v_code.restaurant_id;
