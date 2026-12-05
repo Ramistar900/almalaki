@@ -566,8 +566,11 @@ private fun RoyalPremiumVideoPlayer(
                     }
                 }
             },
-            update = { }
-
+            update = { },
+            onRelease = { view ->
+                runCatching { view.stopPlayback() }
+                if (videoView === view) videoView = null
+            }
             )
         }
 
