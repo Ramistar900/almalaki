@@ -130,6 +130,7 @@ fun RoyalCustomerInterface(
 onSearchQueryChange: (String) -> Unit = {},
     restaurantId: String = ROYAL_DEFAULT_RESTAURANT_ID,
     brandingRevision: Int = 0,
+    refreshIndicator: @Composable () -> Unit = {},
     content: @Composable () -> Unit
 ) {
 
@@ -400,6 +401,15 @@ Box(
                     .align(Alignment.TopCenter)
             ) {
                 RoyalTitleFrame(isDarkMode)
+            }
+
+            // Draw the refresh ring after the title banner so it remains visible
+            // instead of being covered by the fixed banner layer.
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                refreshIndicator()
             }
         }
     }
