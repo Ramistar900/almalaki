@@ -93,8 +93,27 @@ private fun mediaPermission(video: Boolean): String =
         if (video) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_MEDIA_IMAGES
     } else Manifest.permission.READ_EXTERNAL_STORAGE
 
-private fun hasMediaPermission(context: Context, video: Boolean): Boolean =
-    ContextCompat.checkSelfPermission(context, mediaPermission(video)) == PackageManager.PERMISSION_GRANTED
+private fun mediaPermissions(video: Boolean? = null): Array<String> =
+    when {
+        Build.VERSION.SDK_INT >= 34 -> when (video) {
+            true -> arrayOf(Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+            false -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+            null -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+        }
+        Build.VERSION.SDK_INT >= 33 -> when (video) {
+            true -> arrayOf(Manifest.permission.READ_MEDIA_VIDEO)
+            false -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES)
+            null -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+        }
+        else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+    }
+
+private fun hasMediaPermission(context: Context, video: Boolean): Boolean {
+    val fullAccess = ContextCompat.checkSelfPermission(context, mediaPermission(video)) == PackageManager.PERMISSION_GRANTED
+    val selectedAccess = Build.VERSION.SDK_INT >= 34 &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) == PackageManager.PERMISSION_GRANTED
+    return fullAccess || selectedAccess
+}
 
 private fun loadMedia(context: Context, video: Boolean): List<MediaEntry> {
     val collection = if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
@@ -315,7 +334,7 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                     }
                     if ((!imagesAllowed || !videosAllowed) && Build.VERSION.SDK_INT >= 33) {
                         MediaAction("السماح بالوصول إلى الوسائط", Icons.Filled.Image, onClick = {
-                            permission.launch(arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO))
+                            permission.launch(mediaPermissions())
                         }, iconSize = controlIconSize)
                     }
                 }
@@ -326,7 +345,7 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                         Text("${videos.size} فيديو", color = MediaGold)
                     }
                     if (videos.isEmpty()) MediaEmpty("لا توجد فيديوهات أو لم يتم منح الإذن") {
-                        permission.launch(if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.READ_MEDIA_VIDEO) else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE))
+                        permission.launch(mediaPermissions(video = true))
                     } else {
                         LazyVerticalGrid(
                             columns = GridCells.Adaptive(if (isTelevision) 260.dp else if (isTabletLayout) 230.dp else 165.dp),
@@ -359,7 +378,7 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
                         MediaAction("شرائح", Icons.Filled.Slideshow, onClick = { if (images.isNotEmpty()) { imageIndex = 0; page = "image"; slideshow = true } })
                     }
                     if (images.isEmpty()) MediaEmpty("لا توجد صور أو لم يتم منح الإذن") {
-                        permission.launch(if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.READ_MEDIA_IMAGES) else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE))
+                        permission.launch(mediaPermissions(video = false))
                     } else {
                         LazyVerticalGrid(columns = GridCells.Adaptive(142.dp), contentPadding = PaddingValues(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
                             items(images, key = { it.id }) { item ->
