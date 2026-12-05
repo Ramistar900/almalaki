@@ -372,6 +372,11 @@ class RoyalTVMainActivity : ComponentActivity() {
                     }
 
                     RoyalTVChannelScreen(
+                        onPairingInvalid = {
+                            RoyalTVRealtime.stop()
+                            RoyalTVDeviceAuthManager.clearSession(applicationContext)
+                            deviceRegistered = false
+                        },
                         onStartSleepTimer = { minutes -> scheduleSleepTimer(minutes) },
                         onCancelSleepTimer = { cancelSleepTimer() },
                         remoteExitRequested = remoteExitRequested.value,
@@ -447,6 +452,7 @@ class RoyalTVMainActivity : ComponentActivity() {
 
 @Composable
 private fun RoyalTVChannelScreen(
+    onPairingInvalid: () -> Unit,
     onRequestHomeScreenBroadcast: () -> Unit,
     onStartSleepTimer: (Long) -> Unit,
     onCancelSleepTimer: () -> Unit,
@@ -454,6 +460,25 @@ private fun RoyalTVChannelScreen(
     onRemoteExitHandled: () -> Unit
 ) {
         val context = LocalContext.current
+    var storeSnapshot by remember { mutableStateOf<RoyalTVStoreSnapshot?>(null) }
+    var storeSyncError by remember { mutableStateOf<String?>(null) }
+    var showStoreDashboard by remember { mutableStateOf(false) }
+
+    LaunchedEffect(context) {
+        while (true) {
+            try {
+                storeSnapshot = RoyalTVStoreSync.fetchSnapshot(context)
+                storeSyncError = null
+            } catch (error: SecurityException) {
+                storeSyncError = error.message ?: "تم إلغاء ربط هذا التلفاز."
+                onPairingInvalid()
+                break
+            } catch (error: Exception) {
+                storeSyncError = error.message ?: "تعذرت مزامنة بيانات المتجر."
+            }
+            delay(60_000L)
+        }
+    }
 
     LaunchedEffect(Unit) {
         RoyalTVAppearanceSettings.initialize(context)
@@ -1053,6 +1078,23 @@ modifier = Modifier.fillMaxSize()
 
 
             }
+        }
+
+        if (!fullscreen) {
+            Button(
+                onClick = { showStoreDashboard = true },
+                modifier = Modifier.align(Alignment.TopEnd).padding(14.dp)
+            ) {
+                Text(storeSnapshot?.restaurantName ?: "بيانات المتجر")
+            }
+        }
+
+        if (showStoreDashboard) {
+            RoyalTVStoreDashboardOverlay(
+                snapshot = storeSnapshot,
+                syncError = storeSyncError,
+                onClose = { showStoreDashboard = false }
+            )
         }
 
         // زر الخيارات في واجهة القناة فقط
