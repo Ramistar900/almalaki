@@ -23,6 +23,7 @@ internal object RoyalTVStoreLicense {
     private const val CODE = "store_code"
     private const val RESTAURANT_ID = "restaurant_id"
     private const val RESTAURANT_NAME = "restaurant_name"
+    private const val STORE_SNAPSHOT = "store_snapshot"
     private const val ENDPOINT = "https://duvxxskgdmgrtaleedqu.supabase.co/functions/v1/owner-license"
     private const val KEY = "sb_publishable_L-BfALjb0TkdTlyLTWbFIg_aez3fjQd"
 
@@ -53,6 +54,31 @@ internal object RoyalTVStoreLicense {
             .apply()
         return result.optString("restaurant_name")
     }
+
+    fun syncStore(context: Context): JSONObject {
+        val code = savedCode(context)
+        if (code.isBlank()) throw Exception("لم يتم ربط هذا التلفاز بمتجر.")
+        val result = request(
+            JSONObject()
+                .put("action", "tv_sync")
+                .put("code", code)
+                .put("device_id", RoyalTVDeviceIdentity.getDeviceId(context))
+                .put("device_label", RoyalTVDeviceIdentity.getDeviceName(context))
+        )
+        val restaurant = result.optJSONObject("restaurant")
+            ?: throw Exception("لم تصل هوية المتجر من الخادم.")
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(RESTAURANT_ID, restaurant.optString("id"))
+            .putString(RESTAURANT_NAME, restaurant.optString("name"))
+            .putString(STORE_SNAPSHOT, result.toString())
+            .apply()
+        return result
+    }
+
+    fun savedStoreSnapshot(context: Context): JSONObject? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(STORE_SNAPSHOT, null)
+            ?.let { runCatching { JSONObject(it) }.getOrNull() }
 
     fun loadOrders(context: Context): List<RoyalTVOrder> {
         val code = savedCode(context)
