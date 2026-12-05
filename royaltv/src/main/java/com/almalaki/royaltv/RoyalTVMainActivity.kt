@@ -12,7 +12,11 @@ import android.widget.ImageView
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import android.util.Log
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
@@ -23,6 +27,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -64,6 +71,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -228,6 +236,10 @@ class RoyalTVMainActivity : ComponentActivity() {
             RoyalUiSound.MEDIA_FULLSCREEN_ENTER,
             RoyalUiSound.MEDIA_FULLSCREEN_EXIT
         ))
+        val uiSoundPreferences = getSharedPreferences("royal_ui_sounds", MODE_PRIVATE)
+        if (!uiSoundPreferences.contains("volume")) {
+            RoyalUiSounds.setVolume(this, 0.18f)
+        }
         
                 RoyalTVUpdateChecker.check(this)
                 
@@ -381,20 +393,16 @@ class RoyalTVMainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
 
-        window.setFlags(
-            android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN,
-            android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN
-        )
-
-        window.decorView.systemUiVisibility =
-            (
-                android.view.View.SYSTEM_UI_FLAG_FULLSCREEN or
-                    android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                    android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-                    android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                    android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                    android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-            )
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        insetsController.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        insetsController.hide(WindowInsetsCompat.Type.systemBars())
+        if (Build.VERSION.SDK_INT >= 29) {
+            window.isNavigationBarContrastEnforced = false
+            window.isStatusBarContrastEnforced = false
+        }
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
 
         val stopOverlayIntent = Intent(
             this,
@@ -603,10 +611,10 @@ private fun RoyalTVChannelScreen(
         mutableIntStateOf(0)
     }
 
-    var fullscreen by remember {
+    var fullscreen by rememberSaveable {
         mutableStateOf(false)
     }
-    val selectedSourceState = remember {
+    val selectedSourceState = rememberSaveable {
     mutableStateOf<String?>(null)
 }
 
@@ -620,16 +628,17 @@ var showExitDialog by remember {
 
 val handleBackOrExit: () -> Unit = {
     when {
+        // Exit fullscreen first and preserve the currently selected source/app.
+        fullscreen -> {
+            fullscreen = false
+        }
+
         selectedAppState.value != null -> {
             selectedAppState.value = null
         }
 
         selectedSourceState.value != null -> {
             selectedSourceState.value = null
-        }
-
-        fullscreen -> {
-            fullscreen = false
         }
 
         else -> {
@@ -1036,9 +1045,12 @@ modifier = Modifier.fillMaxSize()
                     showExitDialog = false
                 },
                 title = {
-                    Text(
+                    RoyalTVIconLabel(
                         text = "الخروج من القناة",
-                        color = RoyalGold
+                        icon = "exit",
+                        color = RoyalGold,
+                        fontWeight = FontWeight.Bold,
+                        iconSize = 24.dp
                     )
                 },
                 text = {
@@ -1054,9 +1066,11 @@ modifier = Modifier.fillMaxSize()
                             (context as? android.app.Activity)?.finish()
                         }
                     ) {
-                        Text(
-                            text = "نعم",
-                            color = RoyalGold
+                        RoyalTVIconLabel(
+                            text = "نعم، خروج",
+                            icon = "exit",
+                            color = RoyalGold,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 },
@@ -1066,9 +1080,11 @@ modifier = Modifier.fillMaxSize()
                             showExitDialog = false
                         }
                     ) {
-                        Text(
-                            text = "لا",
-                            color = RoyalPearl
+                        RoyalTVIconLabel(
+                            text = "إلغاء",
+                            icon = "close",
+                            color = RoyalPearl,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 },
@@ -1094,7 +1110,11 @@ private fun BroadcastWindow(
     var selectedSource by selectedSourceState
     var selectedApp by selectedAppState
     val broadcastContext = LocalContext.current
-    
+    val broadcastConfiguration = LocalConfiguration.current
+    val televisionLayout = remember(broadcastContext) { broadcastContext.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) || !broadcastContext.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN) }
+    val fullscreenControlSize = when { televisionLayout -> 38.dp; broadcastConfiguration.screenWidthDp >= 600 -> 34.dp; else -> 28.dp }
+    val fullscreenControlPadding = when { televisionLayout -> 20.dp; broadcastConfiguration.screenWidthDp >= 600 -> 16.dp; else -> 12.dp }
+
     var incomingStreamActive by remember {
         mutableStateOf(false)
         }
@@ -1125,7 +1145,11 @@ private fun BroadcastWindow(
                     touchVersion++
                 }
             }
-            .clip(RoundedCornerShape(9.dp))
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown) touchVersion++
+                false
+            }
+            .clip(if (fullscreen) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(9.dp))
             .background(
                 Brush.linearGradient(
                     listOf(
@@ -1207,13 +1231,8 @@ private fun BroadcastWindow(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(8.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(RoyalBlue)
-                            .border(
-                                1.dp,
-                                RoyalGold,
-                                RoundedCornerShape(8.dp)
-                            )
+                            .clip(CircleShape)
+                            .background(Color.Transparent)
                             .clickable {
                                 incomingStreamActive = false
                                 selectedSource = null
@@ -1228,9 +1247,9 @@ private fun BroadcastWindow(
                 }
             }
             
-            // عرض صفحة YouTube داخل نافذة البث نفسها.
+            // فتح YouTube خارج التطبيق دون WebView.
             selectedSource == "يوتيوب" -> {
-                RoyalTVEmbeddedWebSource(
+                RoyalTVExternalSourceLauncher(
                     url = "https://www.youtube.com/tv",
                     modifier = Modifier.fillMaxSize()
                 )
@@ -1250,14 +1269,9 @@ private fun BroadcastWindow(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(8.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(RoyalBlue)
-                        .border(
-                            1.dp,
-                            RoyalGold,
-                            RoundedCornerShape(8.dp)
-                        )
-                        .clickable {
+                        .clip(CircleShape)
+                            .background(Color.Transparent)
+                            .clickable {
                             selectedSource = null
                             selectedApp = null
                         }
@@ -1272,7 +1286,7 @@ private fun BroadcastWindow(
 
         
             
-            // فحص طريقة عرض التطبيق داخل نافذة ROYAL TV.
+            // فتح مصادر الويب في تطبيق خارجي أو متصفح النظام.
             selectedSource == "التطبيق المختار" -> {
                 val context = LocalContext.current
                 val app = selectedApp
@@ -1294,7 +1308,7 @@ private fun BroadcastWindow(
                     Box(
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        RoyalTVEmbeddedWebSource(
+                        RoyalTVExternalSourceLauncher(
                             url = capability.embeddedUrl!!,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -1305,14 +1319,9 @@ private fun BroadcastWindow(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .padding(8.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(RoyalBlue)
-                                .border(
-                                    1.dp,
-                                    RoyalGold,
-                                    RoundedCornerShape(8.dp)
-                                )
-                                .clickable {
+                                .clip(CircleShape)
+                            .background(Color.Transparent)
+                            .clickable {
                                     selectedSource = "التطبيقات"
                                 }
                                 .padding(
@@ -1363,15 +1372,9 @@ private fun BroadcastWindow(
                 icon = "play",
                 color = RoyalPearl,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(RoyalBlue)
-                    .border(
-                        1.dp,
-                        RoyalGold,
-                        RoundedCornerShape(8.dp)
-                    )
-                    
-.clickable {
+                    .clip(CircleShape)
+                            .background(Color.Transparent)
+                            .clickable {
     // فحص اتجاه الشاشة قبل محاولة تشغيل التطبيق.
     if (
         context.resources.configuration.orientation !=
@@ -1468,14 +1471,9 @@ context.startActivity(launchIntent)
             text = "العودة إلى التطبيقات",
             icon = "back",
             modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .background(RoyalBlue)
-                .border(
-                    1.dp,
-                    RoyalGold,
-                    RoundedCornerShape(8.dp)
-                )
-                .clickable {
+                .clip(CircleShape)
+                            .background(Color.Transparent)
+                            .clickable {
                     selectedSource = "التطبيقات"
                 }
                 .padding(
@@ -1504,7 +1502,7 @@ selectedSource == "موسيقى" -> {
     )
 }
 selectedSource == "الفيديو" -> {
-    RoyalTVVideoLibrary(
+    RoyalTVPremiumMediaLibrary(
         modifier = Modifier.fillMaxSize(),
         onBack = {
             selectedSource = null
@@ -1538,13 +1536,8 @@ selectedSource == "الفيديو" -> {
                         text = "العودة إلى مصادر البث",
                         icon = "back",
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(RoyalBlue)
-                            .border(
-                                1.dp,
-                                RoyalGold,
-                                RoundedCornerShape(8.dp)
-                            )
+                            .clip(CircleShape)
+                            .background(Color.Transparent)
                             .clickable {
                                 selectedSource = null
                             }
@@ -1690,13 +1683,8 @@ selectedSource == "الفيديو" -> {
                     Text(
                         text = "مصادر البث",
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(RoyalBlue)
-                            .border(
-                                1.dp,
-                                RoyalGold,
-                                RoundedCornerShape(8.dp)
-                            )
+                            .clip(CircleShape)
+                            .background(Color.Transparent)
                             .clickable {
                                 selectedSource = null
                             }
@@ -1736,11 +1724,11 @@ selectedSource == "الفيديو" -> {
                 modifier = Modifier
                     .align(if (fullscreen) Alignment.BottomStart else Alignment.BottomEnd)
                     .padding(16.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .border(2.dp, RoyalGold, RoundedCornerShape(14.dp))
+                    .clip(CircleShape)
+                    .background(Color.Transparent)
                     .clickable { onToggleFullscreen() }
-                    .padding(20.dp)
-                    .size(32.dp)
+                    .padding(fullscreenControlPadding)
+                    .size(fullscreenControlSize)
             )
         }
 
@@ -1877,6 +1865,12 @@ private fun RoyalTVSourceTile(
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val television = remember(context) { context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) || !context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN) }
+    val tablet = configuration.screenWidthDp >= 600
+    val tileIconSize = when { television -> 58.dp; tablet -> 52.dp; else -> 42.dp }
+    val tileTitleSize = when { television -> 18.sp; tablet -> 17.sp; else -> 14.sp }
+    val tilePadding = when { television -> 16.dp; tablet -> 13.dp; else -> 9.dp }
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
@@ -1886,20 +1880,20 @@ private fun RoyalTVSourceTile(
                 RoyalUiSounds.play(context, RoyalUiSound.NAV_SELECT)
                 onClick()
             })
-            .padding(horizontal = 8.dp, vertical = 14.dp),
+            .padding(horizontal = tilePadding, vertical = tilePadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(if (television) 8.dp else 5.dp)
     ) {
         Image(
     painter = painterResource(id = iconRes),
     contentDescription = title,
-    modifier = Modifier.size(48.dp),
+    modifier = Modifier.size(tileIconSize),
     contentScale = ContentScale.Fit
 )
         Text(
             title,
             color = RoyalPearl,
-            fontSize = 16.sp,
+            fontSize = tileTitleSize,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )

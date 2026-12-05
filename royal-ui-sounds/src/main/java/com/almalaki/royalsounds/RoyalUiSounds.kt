@@ -187,6 +187,11 @@ object RoyalUiSounds {
             .edit().putBoolean(KEY_ENABLED, value).apply()
     }
 
+    fun getVolume(context: Context): Float {
+        initialize(context)
+        return volume
+    }
+
     fun setVolume(context: Context, value: Float) {
         initialize(context)
         volume = value.coerceIn(0f, 1f)

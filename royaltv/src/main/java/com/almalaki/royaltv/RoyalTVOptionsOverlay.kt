@@ -42,6 +42,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Slider
+import com.almalaki.royalsounds.RoyalUiSound
+import com.almalaki.royalsounds.RoyalUiSounds
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -126,12 +129,17 @@ title = "مؤقت النوم",
 description = "إغلاق تطبيق ROYAL TV تلقائيًا بعد مدة محددة"
 ),
 RoyalOption(
+icon = "tune",
+title = "الأصوات والإشعارات",
+description = "تخفيف أصوات الأزرار والتنبيهات أو إيقافها وضبط مستواها"
+),
+RoyalOption(
 icon = "appearance",
 title = "وضع الليل والنهار",
 description = "اختيار المظهر الليلي أو النهاري أو التبديل التلقائي"
 ),
 RoyalOption(
-    icon = "📺",
+    icon = "tv",
     title = HOME_SCREEN_BROADCAST_TITLE,
     description = "بث الشاشة مباشرة إلى شاشة ROYAL TV المتصلة عبر Wi-Fi Direct"
 ),
@@ -164,6 +172,9 @@ var showAutoConnect by remember { mutableStateOf(false) }
 var showBackupRestore by remember { mutableStateOf(false) }
 var showSleepTimer by remember { mutableStateOf(false) }
 var showAppearance by remember { mutableStateOf(false) }
+var showSoundSettings by remember { mutableStateOf(false) }
+var soundsEnabled by remember { mutableStateOf(RoyalUiSounds.isEnabled(context)) }
+var soundsVolume by remember { mutableStateOf(RoyalUiSounds.getVolume(context)) }
 
 val backupExportLauncher = rememberLauncherForActivityResult(
     ActivityResultContracts.CreateDocument("application/json")
@@ -356,6 +367,7 @@ Box(
                                     "الحفظ والاستعادة" -> showBackupRestore = true
                                     "مؤقت النوم" -> showSleepTimer = true
                                     "وضع الليل والنهار" -> showAppearance = true
+                                    "الأصوات والإشعارات" -> showSoundSettings = true
                                     "مشاركة التطبيق" -> {
                                         val downloadUrl = "https://github.com/Ramistar900/almalaki/releases/latest"
                                         val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -504,10 +516,11 @@ Box(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(
-            text = "⏻",
-            color = OptionsGold,
-            fontSize = 20.sp
+        RoyalTVIcon(
+            name = "exit",
+            tint = OptionsGold,
+            modifier = Modifier.size(22.dp),
+            contentDescription = "الخروج من القناة"
         )
         Text(
             text = "خروج",
@@ -539,13 +552,13 @@ Box(
                 }
             },
             confirmButton = {
-                Button(
+                TextButton(
                     onClick = {
                         onStartSleepTimer(minutes.toLong())
                         showSleepTimer = false
                         Toast.makeText(context, "تم ضبط مؤقت النوم لمدة $minutes دقيقة", Toast.LENGTH_LONG).show()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = OptionsGold, contentColor = OptionsButtonText)
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = OptionsGold)
                 ) { Text("بدء المؤقت") }
             },
             dismissButton = {
@@ -562,6 +575,50 @@ Box(
             }
         )
     }
+    if (showSoundSettings) {
+        AlertDialog(
+            onDismissRequest = { showSoundSettings = false },
+            containerColor = OptionsBlack,
+            title = { Text("الأصوات والإشعارات", color = OptionsGold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("أصوات التطبيق", color = OptionsGold, fontWeight = FontWeight.Bold)
+                            Text("إيقاف هذا المفتاح يكتم أصوات الأزرار والتنقل والتنبيهات داخل ROYAL TV", color = OptionsText, fontSize = 11.sp)
+                        }
+                        Switch(checked = soundsEnabled, onCheckedChange = {
+                            soundsEnabled = it
+                            RoyalUiSounds.setEnabled(context, it)
+                        })
+                    }
+                    Text("مستوى الصوت: ${(soundsVolume * 100).toInt()}%", color = OptionsText)
+                    Slider(
+                        value = soundsVolume,
+                        onValueChange = { value ->
+                            soundsVolume = value.coerceIn(0f, 1f)
+                            RoyalUiSounds.setVolume(context, soundsVolume)
+                        },
+                        valueRange = 0f..1f,
+                        enabled = soundsEnabled
+                    )
+                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Text("هادئ", color = OptionsText, fontSize = 11.sp)
+                        Text("مرتفع", color = OptionsText, fontSize = 11.sp)
+                    }
+                    Text("يمكنك اختيار 0% لكتم الصوت تماماً، أو إيقاف المفتاح لإلغاء جميع مؤثرات التطبيق.", color = OptionsText.copy(alpha = 0.78f), fontSize = 11.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSoundSettings = false }) { Text("تم", color = OptionsGold) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    if (soundsEnabled) RoyalUiSounds.play(RoyalUiSound.NAV_SELECT)
+                }) { Text("معاينة الصوت", color = OptionsText) }
+            }
+        )
+    }
     if (showAppearance) {
         AlertDialog(
             onDismissRequest = { showAppearance = false },
@@ -571,15 +628,15 @@ Box(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("اختر مظهر التطبيق:", color = OptionsText)
                     listOf("night" to "الوضع الليلي", "day" to "الوضع النهاري", "auto" to "تلقائي (نهار 06:00 - ليل 18:00)").forEach { (mode, label) ->
-                        Button(
+                        TextButton(
                             onClick = {
                                 RoyalTVAppearanceSettings.setMode(context, mode)
                                 showAppearance = false
                             },
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (RoyalTVAppearanceSettings.mode == mode) OptionsGold else OptionsCard,
-                                contentColor = if (RoyalTVAppearanceSettings.mode == mode) Color(0xFF080C12) else OptionsText
+                                containerColor = Color.Transparent,
+                                contentColor = if (RoyalTVAppearanceSettings.mode == mode) OptionsGold else OptionsText
                             )
                         ) { Text(label, fontWeight = FontWeight.Bold) }
                     }
@@ -602,10 +659,10 @@ Box(
             title = { Text("الحفظ والاستعادة", color = OptionsGold) },
             text = { Text("احفظ إعدادات الهوية والشعار ونصوص الشريط وخيارات الاتصال في ملف JSON، ثم استعدها على هذا الجهاز أو جهاز آخر.", color = OptionsText) },
             confirmButton = {
-                Button(onClick = {
+                TextButton(onClick = {
                     showBackupRestore = false
                     backupExportLauncher.launch("royal-tv-settings-backup.json")
-                }, colors = ButtonDefaults.buttonColors(containerColor = OptionsGold, contentColor = OptionsButtonText)) { Text("حفظ نسخة") }
+                }, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = OptionsGold)) { Text("حفظ نسخة") }
             },
             dismissButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -682,11 +739,11 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     color = OptionsGold,
                     modifier = Modifier.weight(1f)
                 )
-                Button(
+                TextButton(
                     onClick = { saveIdentityChanges() },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = OptionsGold,
-                        contentColor = OptionsButtonText
+                        containerColor = Color.Transparent,
+                        contentColor = OptionsGold
                     )
                 ) {
                     Text("حفظ")
@@ -718,11 +775,11 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     RoyalTVBroadcastSettings.setLogoEnabled(context, it)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
+                    TextButton(
                         onClick = { logoPicker.launch(arrayOf("image/*")) },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = OptionsGold,
-                            contentColor = OptionsButtonText
+                            containerColor = Color.Transparent,
+                            contentColor = OptionsGold
                         )
                     ) { Text(if (logoUri == null) "اختيار شعار" else "تغيير الشعار") }
                     if (logoUri != null) {
@@ -823,19 +880,19 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Button(
+                    TextButton(
                         onClick = { RoyalTVBroadcastSettings.setTickerMotionMode(context, "horizontal") },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (tickerMotionMode == "horizontal") OptionsGold else OptionsCard,
+                            containerColor = Color.Transparent,
                             contentColor = if (tickerMotionMode == "horizontal") OptionsButtonText else OptionsText
                         )
                     ) { Text("أفقي متحرك") }
-                    Button(
+                    TextButton(
                         onClick = { RoyalTVBroadcastSettings.setTickerMotionMode(context, "vertical") },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (tickerMotionMode == "vertical") OptionsGold else OptionsCard,
+                            containerColor = Color.Transparent,
                             contentColor = if (tickerMotionMode == "vertical") OptionsButtonText else OptionsText
                         )
                     ) { Text("عمودي من الأسفل للأعلى") }
@@ -859,11 +916,11 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
             }
         },
         confirmButton = {
-            Button(
+            TextButton(
                 onClick = { saveIdentityChanges() },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = OptionsGold,
-                    contentColor = OptionsButtonText
+                    containerColor = Color.Transparent,
+                    contentColor = OptionsGold
                 )
             ) { Text("حفظ التغييرات") }
         },
@@ -1009,7 +1066,7 @@ private fun RoyalTVScreenManagerDialog(onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { Button(onClick = { scan() }, colors = ButtonDefaults.buttonColors(containerColor = OptionsGold, contentColor = OptionsButtonText)) { Text("بحث عن أجهزة") } },
+        confirmButton = { TextButton(onClick = { scan() }, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = OptionsGold)) { Text("بحث عن أجهزة") } },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = { manager.requestConnectionInfo() }) { Text("حالة الاتصال", color = OptionsGold) }

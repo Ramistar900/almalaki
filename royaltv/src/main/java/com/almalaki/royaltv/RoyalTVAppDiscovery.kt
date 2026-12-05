@@ -12,7 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
@@ -26,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -36,6 +38,8 @@ internal fun RoyalTVAppDiscoveryPanel(
     onAppSelected: ((RoyalTVInstalledApp) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val screenWidth = LocalConfiguration.current.screenWidthDp
+    val controlFontSize = when { screenWidth >= 900 -> 18.sp; screenWidth >= 600 -> 16.sp; else -> 13.sp }
 
     var apps by remember {
         mutableStateOf<List<RoyalTVInstalledApp>>(emptyList())
@@ -93,11 +97,12 @@ internal fun RoyalTVAppDiscoveryPanel(
                 modifier = Modifier.weight(1f)
             )
 
-            Button(
+            TextButton(
                 onClick = { refreshApps() },
-                enabled = !loading
+                enabled = !loading,
+                colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFD4AF37))
             ) {
-                Text("تحديث")
+                Text("تحديث", fontSize = controlFontSize)
             }
         }
 
@@ -130,10 +135,11 @@ internal fun RoyalTVAppDiscoveryPanel(
                         fontSize = 12.sp
                     )
 
-                    Button(
-                        onClick = { selectedApp = null }
+                    TextButton(
+                        onClick = { selectedApp = null },
+                        colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFD4AF37))
                     ) {
-                        Text("العودة إلى القائمة")
+                        Text("العودة إلى القائمة", fontSize = controlFontSize)
                     }
                 }
             }

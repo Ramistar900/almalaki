@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -33,6 +34,8 @@ fun RoyalTVInstalledAppsPanel(
     onClose: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val screenWidth = LocalConfiguration.current.screenWidthDp
+    val controlFontSize = when { screenWidth >= 900 -> 18.sp; screenWidth >= 600 -> 16.sp; else -> 13.sp }
     val apps = remember {
         mutableStateListOf<RoyalTVInstalledApp>()
     }
@@ -83,17 +86,14 @@ fun RoyalTVInstalledAppsPanel(
                 )
             }
 
-            Button(
+            TextButton(
                 onClick = {
                 RoyalUiSounds.play(context, RoyalUiSound.SYSTEM_LOADING_TICK)
                 refreshApps()
             },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AppsCard,
-                    contentColor = AppsGold
-                )
+                colors = ButtonDefaults.textButtonColors(contentColor = AppsGold)
             ) {
-                Text("تحديث")
+                Text("تحديث", fontSize = controlFontSize)
             }
         }
 
@@ -206,15 +206,12 @@ fun RoyalTVInstalledAppsPanel(
         }
 
         if (onClose != null) {
-            Button(
+            TextButton(
                 onClick = onClose,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AppsGreen,
-                    contentColor = Color.White
-                )
+                colors = ButtonDefaults.textButtonColors(contentColor = AppsGold)
             ) {
-                Text("العودة إلى ROYAL TV")
+                Text("العودة إلى ROYAL TV", fontSize = controlFontSize)
             }
         }
     }

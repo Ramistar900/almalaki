@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,6 +33,8 @@ fun RoyalTVWiFiDirectHostPanel(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val screenWidth = LocalConfiguration.current.screenWidthDp
+    val controlFontSize = when { screenWidth >= 900 -> 18.sp; screenWidth >= 600 -> 16.sp; else -> 13.sp }
 
     var status by remember {
         mutableStateOf(
@@ -158,7 +161,7 @@ fun RoyalTVWiFiDirectHostPanel(
             .padding(top = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Button(
+        TextButton(
             onClick = {
                 val granted = ContextCompat.checkSelfPermission(
                     context,
@@ -172,13 +175,11 @@ fun RoyalTVWiFiDirectHostPanel(
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFFB99A52),
-                contentColor = Color(0xFF080C12)
-            )
+            colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFB99A52))
         ) {
             Text(
                 text = "تهيئة اتصال Wi-Fi Direct",
+                fontSize = controlFontSize,
                 fontWeight = FontWeight.Bold
             )
         }

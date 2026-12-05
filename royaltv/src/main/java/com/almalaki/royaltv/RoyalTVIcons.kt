@@ -1,6 +1,7 @@
 package com.almalaki.royaltv
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.PlayArrow
@@ -27,6 +29,10 @@ import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.pm.PackageManager
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -58,6 +64,7 @@ internal fun RoyalTVIcon(
         "share" -> Icons.Filled.Share
         "close" -> Icons.Filled.Close
         "back" -> Icons.Filled.ArrowBack
+        "exit" -> Icons.Filled.ExitToApp
         "chevron" -> Icons.Filled.ChevronLeft
         "settings" -> Icons.Filled.Settings
         "play" -> Icons.Filled.PlayArrow
@@ -81,12 +88,27 @@ internal fun RoyalTVIconLabel(
     iconSize: Dp = 18.dp,
     spacing: Dp = 6.dp
 ) {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val television = remember(context) {
+        context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+            !context.packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
+    }
+    val tablet = configuration.screenWidthDp >= 600
+    val resolvedIconSize = when { television -> maxOf(iconSize, 24.dp); tablet -> maxOf(iconSize, 21.dp); else -> iconSize }
+    val resolvedFontSize = when {
+        television -> 18.sp
+        tablet -> 16.sp
+        else -> fontSize
+    }
+    val resolvedSpacing = when { television -> maxOf(spacing, 9.dp); tablet -> maxOf(spacing, 7.dp); else -> spacing }
+    val touchPadding = when { television -> 12.dp; tablet -> 10.dp; else -> 6.dp }
     Row(
-        modifier = modifier,
+        modifier = modifier.padding(horizontal = touchPadding, vertical = touchPadding),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing)
+        horizontalArrangement = Arrangement.spacedBy(resolvedSpacing)
     ) {
-        RoyalTVIcon(icon, color, Modifier.size(iconSize), contentDescription = null)
-        Text(text = text, color = color, fontSize = fontSize, fontWeight = fontWeight)
+        RoyalTVIcon(icon, color, Modifier.size(resolvedIconSize), contentDescription = null)
+        Text(text = text, color = color, fontSize = resolvedFontSize, fontWeight = fontWeight)
     }
 }
