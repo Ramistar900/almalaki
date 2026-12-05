@@ -34,7 +34,7 @@ DECLARE
     second_code record;
 BEGIN
     SELECT * INTO first_code
-    FROM private.ensure_restaurant_license_code(
+    FROM public.ensure_restaurant_license_code(
         '11111111-1111-4111-8111-111111111131',
         '22222222-2222-4222-8222-222222222231',
         repeat('a', 64),
@@ -43,7 +43,7 @@ BEGIN
     );
 
     SELECT * INTO second_code
-    FROM private.ensure_restaurant_license_code(
+    FROM public.ensure_restaurant_license_code(
         '11111111-1111-4111-8111-111111111131',
         '22222222-2222-4222-8222-222222222231',
         repeat('b', 64),
@@ -60,12 +60,12 @@ END;
 $test_license_code$;
 
 -- Exactly two Almalaki installations are accepted for this restaurant.
-SELECT * FROM private.register_restaurant_license_device(
+SELECT * FROM public.register_restaurant_license_device(
     '11111111-1111-4111-8111-111111111131',
     '22222222-2222-4222-8222-222222222231',
     'almalaki', 'almalaki-device-0001', 'Owner phone', null
 );
-SELECT * FROM private.register_restaurant_license_device(
+SELECT * FROM public.register_restaurant_license_device(
     '11111111-1111-4111-8111-111111111131',
     '22222222-2222-4222-8222-222222222231',
     'almalaki', 'almalaki-device-0002', 'Owner tablet', null
@@ -74,7 +74,7 @@ SELECT * FROM private.register_restaurant_license_device(
 DO $test_almalaki_limit$
 BEGIN
     BEGIN
-        PERFORM * FROM private.register_restaurant_license_device(
+        PERFORM * FROM public.register_restaurant_license_device(
             '11111111-1111-4111-8111-111111111131',
             '22222222-2222-4222-8222-222222222231',
             'almalaki', 'almalaki-device-0003', 'Extra device', null
@@ -89,7 +89,7 @@ END;
 $test_almalaki_limit$;
 
 -- Royal TV has its own independent one-device allowance.
-SELECT * FROM private.register_restaurant_license_device(
+SELECT * FROM public.register_restaurant_license_device(
     null,
     '22222222-2222-4222-8222-222222222231',
     'royaltv', 'royaltv-device-0001', 'Living room TV', repeat('a', 64)
@@ -98,7 +98,7 @@ SELECT * FROM private.register_restaurant_license_device(
 DO $test_royaltv_limit$
 BEGIN
     BEGIN
-        PERFORM * FROM private.register_restaurant_license_device(
+        PERFORM * FROM public.register_restaurant_license_device(
             null,
             '22222222-2222-4222-8222-222222222231',
             'royaltv', 'royaltv-device-0002', 'Second TV', repeat('a', 64)
@@ -116,7 +116,7 @@ $test_royaltv_limit$;
 DO $test_cross_tenant$
 BEGIN
     BEGIN
-        PERFORM * FROM private.register_restaurant_license_device(
+        PERFORM * FROM public.register_restaurant_license_device(
             null,
             '22222222-2222-4222-8222-222222222232',
             'royaltv', 'royaltv-device-other', 'Other tenant TV', repeat('a', 64)
