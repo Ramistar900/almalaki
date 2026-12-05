@@ -46,7 +46,7 @@ language plpgsql security definer set search_path = ''
 as $function$
 declare v_code public.restaurant_license_codes%rowtype;
 begin
-    if coalesce(auth.role(), '') <> 'service_role' then
+    if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
         raise exception 'Service role required';
     end if;
     if p_user_id is null or p_restaurant_id is null then
@@ -89,7 +89,7 @@ language plpgsql security definer set search_path = ''
 as $function$
 declare v_limit integer; v_count integer; v_name text;
 begin
-    if coalesce(auth.role(), '') <> 'service_role' then raise exception 'Service role required'; end if;
+    if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then raise exception 'Service role required'; end if;
     if p_app_id not in ('almalaki', 'royaltv') then raise exception 'Unsupported application'; end if;
     if p_restaurant_id is null or p_device_id is null
        or char_length(p_device_id) not between 8 and 120 then
