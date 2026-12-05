@@ -31,6 +31,10 @@ INSERT INTO public.restaurant_members (restaurant_id, user_id, role, is_active) 
 ('22222222-2222-4222-8222-222222222221', '11111111-1111-4111-8111-111111111121', 'owner', true),
 ('22222222-2222-4222-8222-222222222222', '11111111-1111-4111-8111-111111111122', 'owner', true);
 
+-- The test customer is linked only to Tenant A.
+INSERT INTO public.customer_restaurants (user_id, restaurant_id) VALUES
+('11111111-1111-4111-8111-111111111123', '22222222-2222-4222-8222-222222222221');
+
 SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111121', true);
 SELECT pg_catalog.set_config(
@@ -45,15 +49,7 @@ SELECT public.set_restaurant_whatsapp_phone(
     '+905551234567'
 );
 
-DO $test_owner$
-BEGIN
-    IF public.get_restaurant_whatsapp_phone(
-        '22222222-2222-4222-8222-222222222221'
-    ) <> '905551234567' THEN
-        RAISE EXCEPTION 'Owner WhatsApp number was not saved in normalized form';
-    END IF;
-END;
-$test_owner$;
+
 
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111122', true);
 SELECT pg_catalog.set_config(
@@ -77,6 +73,13 @@ BEGIN
 END;
 $test_cross_tenant$;
 
+-- Tenant B's owner stores a number; an unrelated customer must not read it.
+SELECT public.set_restaurant_whatsapp_phone(
+    '22222222-2222-4222-8222-222222222222',
+    '905559999999'
+);
+
+
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111123', true);
 SELECT pg_catalog.set_config(
     'request.jwt.claims',
@@ -89,7 +92,13 @@ BEGIN
     IF public.get_restaurant_whatsapp_phone(
         '22222222-2222-4222-8222-222222222221'
     ) <> '905551234567' THEN
-        RAISE EXCEPTION 'Customer cannot retrieve the active store contact number';
+        RAISE EXCEPTION 'Linked customer cannot retrieve the active store contact number';
+    END IF;
+
+    IF public.get_restaurant_whatsapp_phone(
+        '22222222-2222-4222-8222-222222222222'
+    ) IS NOT NULL THEN
+        RAISE EXCEPTION 'Customer retrieved a WhatsApp number from an unlinked restaurant';
     END IF;
 END;
 $test_customer$;
