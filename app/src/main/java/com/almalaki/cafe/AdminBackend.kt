@@ -40,6 +40,7 @@ fun adminSectionTitle(section: AdminSection): String = when (section) {
     AdminSection.ROYAL_TV -> "Royal TV"
     AdminSection.ROYAL_TV_CONTROL -> "مركز تحكم ROYAL TV"
     AdminSection.ROYAL_TV_IDENTITY -> "هوية ROYAL TV"
+    AdminSection.ROYAL_TV_DEVICES -> "إدارة أجهزة ROYAL TV"
 }
 
 fun saveProduct(
