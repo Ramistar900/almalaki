@@ -13,11 +13,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,8 +51,89 @@ fun RoyalTVDeviceActivationScreen(
     val scope = rememberCoroutineScope()
     var activationCode by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("اطلب رمز ربط مؤقتًا من مالك المطعم داخل تطبيق الملكي.") }
+    var dialogOpen by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("اربط هذا التلفاز بمتجرك لعرض محتوى المتجر والتحكم به.") }
     var failed by remember { mutableStateOf(false) }
+
+    if (dialogOpen) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) dialogOpen = false },
+            title = {
+                Text("ربط التلفاز بالمتجر", color = PairingGold, fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "أدخل رمز المالك الصادر من تطبيق الملكي للمتاجر. الرمز صالح لمدة 10 دقائق ويُستخدم مرة واحدة.",
+                        color = PairingText
+                    )
+                    OutlinedTextField(
+                        value = activationCode,
+                        onValueChange = {
+                            activationCode = it.filter { ch -> ch.isLetterOrDigit() }.take(64)
+                            failed = false
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !busy,
+                        label = { Text("رمز متجر المالك") },
+                        placeholder = { Text("أدخل الرمز المكوّن من 64 خانة") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
+                    )
+                    if (failed) {
+                        Text(status, color = Color(0xFFFF7777), fontSize = 13.sp)
+                    }
+                    if (busy) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.align(Alignment.CenterHorizontally).height(24.dp),
+                            color = PairingGold,
+                            strokeWidth = 2.dp
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !busy,
+                    onClick = {
+                        val code = activationCode.trim().lowercase()
+                        if (!code.matches(Regex("^[0-9a-f]{64}$"))) {
+                            failed = true
+                            status = "الرمز غير مكتمل. أدخل رمز المالك كاملاً."
+                        } else {
+                            busy = true
+                            failed = false
+                            status = "جارٍ التحقق من الرمز وربط التلفاز..."
+                            scope.launch {
+                                try {
+                                    onActivate(code)
+                                    status = "تم ربط التلفاز بنجاح."
+                                    dialogOpen = false
+                                    onActivated()
+                                } catch (error: Exception) {
+                                    failed = true
+                                    status = error.message ?: "تعذر ربط التلفاز. حاول مجددًا."
+                                } finally {
+                                    busy = false
+                                }
+                            }
+                        }
+                    }
+                ) {
+                    Text("ربط المتجر", color = PairingGold, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !busy,
+                    onClick = { dialogOpen = false }
+                ) {
+                    Text("إلغاء", color = PairingText)
+                }
+            },
+            containerColor = PairingPanel
+        )
+    }
 
     Box(
         modifier = Modifier
@@ -81,14 +164,14 @@ fun RoyalTVDeviceActivationScreen(
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "ربط التلفاز بالمطعم",
+                text = "هذا التلفاز غير مرتبط بمتجر",
                 color = PairingText,
                 fontSize = 23.sp,
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                text = "كل تلفاز يُسجّل بهوية مستقلة ويرتبط بمطعم واحد. لا تُدخل إلا الرمز الذي أصدره مالك المطعم المقصود.",
+                text = "اطلب رمز الربط من مالك المتجر داخل تطبيق الملكي، ثم اضغط الزر لإدخاله. سيُربط هذا التلفاز بمتجر المالك صاحب الرمز فقط.",
                 color = PairingText.copy(alpha = 0.82f),
                 textAlign = TextAlign.Center,
                 fontSize = 15.sp
@@ -100,77 +183,28 @@ fun RoyalTVDeviceActivationScreen(
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center
             )
-            Spacer(Modifier.height(20.dp))
-            OutlinedTextField(
-                value = activationCode,
-                onValueChange = {
-                    activationCode = it.filter { ch -> ch.isLetterOrDigit() }.take(64)
-                    failed = false
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !busy,
-                label = { Text("رمز التفعيل") },
-                placeholder = { Text("أدخل الرمز المكوّن من 64 خانة") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
-            )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(24.dp))
             Button(
                 onClick = {
-                    if (busy) return@Button
-                    if (!activationCode.trim().matches(Regex("^[0-9a-fA-F]{64}$"))) {
-                        failed = true
-                        status = "تحقق من الرمز؛ يجب أن يتكون من 64 خانة سداسية عشرية."
-                    } else {
-                        busy = true
-                        failed = false
-                        status = "جارٍ التحقق من الرمز وربط هذا التلفاز..."
-                        scope.launch {
-                            try {
-                                onActivate(activationCode.trim())
-                                status = "تم ربط التلفاز بنجاح."
-                                onActivated()
-                            } catch (error: Exception) {
-                                failed = true
-                                status = error.message ?: "تعذر ربط التلفاز. حاول مجددًا."
-                            } finally {
-                                busy = false
-                            }
-                        }
-                    }
+                    activationCode = ""
+                    failed = false
+                    status = "أدخل رمز المالك الصادر من تطبيق الملكي."
+                    dialogOpen = true
                 },
-                enabled = !busy,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp),
+                modifier = Modifier.fillMaxWidth().height(56.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = PairingGold,
                     contentColor = PairingBlack
                 ),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                if (busy) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.height(22.dp),
-                        color = PairingBlack,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Text("تفعيل وربط التلفاز", fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                }
+                Text("يرجى الربط مع المتجر", fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(14.dp))
             Text(
                 text = status,
                 color = if (failed) Color(0xFFFF7777) else PairingText.copy(alpha = 0.9f),
                 fontSize = 14.sp,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "الرمز يُستخدم مرة واحدة وتنتهي صلاحيته بعد 10 دقائق.",
-                color = PairingGold.copy(alpha = 0.85f),
-                fontSize = 12.sp,
                 textAlign = TextAlign.Center
             )
         }
