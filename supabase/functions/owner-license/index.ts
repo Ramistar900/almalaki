@@ -12,7 +12,7 @@ function respond(status: number, body: Record<string, unknown>): Response {
 }
 
 function normalizeCode(value: string): string {
-  return value.toUpperCase().replace(/[\\s-]/g, "");
+  return value.toUpperCase().replace(/[\s-]/g, "");
 }
 
 function base32(bytes: Uint8Array): string {
@@ -159,7 +159,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     const authorization = req.headers.get("Authorization") ?? "";
-    const bearer = authorization.match(/^Bearer\\s+(.+)$/i);
+    const bearer = authorization.match(/^Bearer\s+(.+)$/i);
     if (!bearer) return respond(401, { error: "Authentication required" });
     const accessToken = bearer[1];
     const userClient = createClient(supabaseUrl, anonKey, {
