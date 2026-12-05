@@ -521,14 +521,14 @@ private fun RoyalPremiumVideoPlayer(
                     Key.DirectionRight -> {
                         if (!controlsVisible) {
                             videoView?.let { it.seekTo((it.currentPosition + 10_000).coerceAtMost(duration)) }
-                            controlsVisible = true
+                            revealControls()
                             true
                         } else false
                     }
                     Key.DirectionUp,
                     Key.DirectionDown -> {
                         if (!controlsVisible) {
-                            controlsVisible = true
+                            revealControls()
                             true
                         } else false
                     }
@@ -543,7 +543,7 @@ private fun RoyalPremiumVideoPlayer(
                         if (!controlsVisible) {
                             videoView?.let { if (it.isPlaying) it.pause() else it.start() }
                             isPlaying = videoView?.isPlaying == true
-                            controlsVisible = true
+                            revealControls()
                             true
                         } else false
                     }
