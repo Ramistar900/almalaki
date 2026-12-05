@@ -465,7 +465,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
     }
 }
 
-LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityReady, menuRefreshRevision) {
+LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityReady, isRestaurantLinked, menuRefreshRevision) {
         // Do not load a previously selected tenant until the current account
         // has been identified and its local cache has been prepared.
         if (!customerIdentityReady) {
