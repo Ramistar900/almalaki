@@ -131,7 +131,7 @@ title = "وضع الليل والنهار",
 description = "اختيار المظهر الليلي أو النهاري أو التبديل التلقائي"
 ),
 RoyalOption(
-    icon = "📺",
+    icon = "tv",
     title = HOME_SCREEN_BROADCAST_TITLE,
     description = "بث الشاشة مباشرة إلى شاشة ROYAL TV المتصلة عبر Wi-Fi Direct"
 ),
