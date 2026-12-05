@@ -46,16 +46,24 @@ internal fun RoyalTVOrdersPanel(modifier: Modifier = Modifier) {
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
 
+    var lastStoreSyncAt by remember { mutableStateOf(0L) }
+
     LaunchedEffect(active) {
         if (active) {
             while (true) {
                 try {
-                    val loaded = withContext(Dispatchers.IO) { RoyalTVStoreLicense.loadOrders(context) }
+                    val loaded = withContext(Dispatchers.IO) {
+                        RoyalTVStoreLicense.loadOrders(context)
+                    }
                     orders = loaded
                     message = ""
                     restaurantName = RoyalTVStoreLicense.restaurantName(context)
+                    if (System.currentTimeMillis() - lastStoreSyncAt >= 60_000L) {
+                        withContext(Dispatchers.IO) { RoyalTVStoreLicense.syncStore(context) }
+                        lastStoreSyncAt = System.currentTimeMillis()
+                    }
                 } catch (error: Exception) {
-                    message = error.message ?: "تعذر تحديث الطلبات."
+                    message = error.message ?: "تعذر تحديث بيانات المتجر."
                 }
                 delay(15000L)
             }
