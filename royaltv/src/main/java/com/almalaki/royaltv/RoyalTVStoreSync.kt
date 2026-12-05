@@ -53,6 +53,7 @@ data class RoyalTVStoreSnapshot(
     val newsText: String,
     val logoName: String,
     val logoPath: String?,
+    val logoUrl: String?,
     val themeId: String,
     val products: List<RoyalTVStoreProduct>,
     val sections: List<RoyalTVStoreSection>,
@@ -120,6 +121,14 @@ object RoyalTVStoreSync {
             logoName = branding.optString("active_logo_name", "الشعار الأساسي"),
             logoPath = branding.optString("active_logo_path").takeIf {
                 it.isNotBlank() && it != "null"
+            },
+            logoUrl = branding.optString("active_logo_path").takeIf {
+                it.isNotBlank() && it != "null"
+            }?.let { path ->
+                "https://duvxxskgdmgrtaleedqu.supabase.co/storage/v1/object/public/product-images/" +
+                    path.split("/").joinToString("/") {
+                        java.net.URLEncoder.encode(it, "UTF-8").replace("+", "%20")
+                    }
             },
             themeId = branding.optString("theme_id", "royal"),
             products = json.optJSONArray("products").toObjects { item ->
