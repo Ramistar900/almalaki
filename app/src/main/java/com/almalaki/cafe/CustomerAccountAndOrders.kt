@@ -15,7 +15,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -622,15 +626,27 @@ fun RoyalCustomerAccountPortal(
 
                     RoyalAccountPage.REGISTER_METHODS -> {
                         Text("اختر وسيلة إنشاء الحساب.", color = secondaryText, fontSize = 13.sp)
-                        AccountPortalButton("البريد الإلكتروني", primaryText) {
+                        AccountProviderButton(
+                            label = "البريد الإلكتروني",
+                            iconRes = R.drawable.brand_gmail,
+                            backgroundColor = Color(0xFFDB4437)
+                        ) {
                             email = ""; password = ""; statusMessage = ""
                             page = RoyalAccountPage.EMAIL_REGISTER
                         }
-                        AccountPortalButton("Facebook", primaryText) {
+                        AccountProviderButton(
+                            label = "Facebook",
+                            iconRes = R.drawable.brand_facebook,
+                            backgroundColor = Color(0xFF1877F2)
+                        ) {
                             statusMessage = ""
                             page = RoyalAccountPage.FACEBOOK
                         }
-                        AccountPortalButton("WhatsApp", primaryText) {
+                        AccountProviderButton(
+                            label = "WhatsApp",
+                            iconRes = R.drawable.brand_whatsapp,
+                            backgroundColor = Color(0xFF128C7E)
+                        ) {
                             phone = ""; otp = ""; otpSent = false; statusMessage = ""
                             page = RoyalAccountPage.WHATSAPP
                         }
@@ -933,6 +949,39 @@ private fun CustomerPrivacyNotice() {
                 lineHeight = 16.sp
             )
         }
+    }
+}
+
+@Composable
+private fun AccountProviderButton(
+    label: String,
+    iconRes: Int,
+    backgroundColor: Color,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(backgroundColor, RoundedCornerShape(14.dp))
+            .border(1.dp, backgroundColor.copy(alpha = 0.9f), RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Image(
+            painter = painterResource(iconRes),
+            contentDescription = label,
+            modifier = Modifier.height(28.dp),
+            contentScale = ContentScale.Fit
+        )
+        Spacer(Modifier.padding(horizontal = 7.dp))
+        Text(
+            text = label,
+            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp
+        )
     }
 }
 
