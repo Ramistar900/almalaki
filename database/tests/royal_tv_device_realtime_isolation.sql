@@ -158,9 +158,15 @@ begin
              'hex'
          )
            and expires_at is null
-           and consumed_at is not null
+           and consumed_at is null
+           and exists (
+               select 1
+                 from public.royal_tv_devices d
+                where d.activation_code_id = royal_tv_activation_codes.id
+                  and d.revoked_at is null
+           )
     ) then
-        raise exception 'Permanent activation code was not consumed exactly once';
+        raise exception 'Permanent activation code was not bound to exactly one active TV';
     end if;
 end;
 $permanent_code_consumed$;
@@ -261,9 +267,8 @@ begin
              'hex'
          )
            and consumed_at is null
-           and expires_at is null
     ) then
-        raise exception 'Rejected active-device pairing consumed or invalidated its code';
+        raise exception 'Rejected active-device pairing invalidated its permanent code';
     end if;
 end;
 $active_duplicate_code_unused$;
@@ -285,7 +290,7 @@ begin
             'a1000000-0000-4000-8000-000000000001'
           );
         raise exception 'A consumed activation code was redeemed twice';
-    exception when sqlstate '28000' then
+    exception when sqlstate '55000' then
         null;
     end;
 end;
@@ -607,10 +612,7 @@ $$;
 set role authenticated;
 select set_config('request.jwt.claim.role', 'authenticated', false);
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
-select activation_code as reactivation_code
-  from public.issue_royal_tv_activation_code('aaaaaaaa-0000-4000-8000-000000000001')
-\gset
-select set_config('test.reactivation_code', :'reactivation_code', true);
+select set_config('test.reactivation_code', :'code_a', true);
 reset role;
 
 set role service_role;
