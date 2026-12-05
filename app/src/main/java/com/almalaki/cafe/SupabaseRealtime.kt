@@ -52,9 +52,7 @@ fun startRoyalOrderRealtime(
 
             supabase.realtime.setAuth(accessToken)
 
-            val channel = supabase.channel("royal-orders") {
-                isPrivate = true
-            }
+            val channel = supabase.channel("royal-orders")
 
             val changeFlow =
                 channel.postgresChangeFlow<PostgresAction.Insert>(
