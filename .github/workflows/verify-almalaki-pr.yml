@@ -38,6 +38,12 @@ on:
       - '.github/workflows/**'
       - '.github/workflows/verify-almalaki-pr.yml'
 
+# Serialize push and pull-request verification for the same feature branch. The
+# local Supabase integration fixture binds fixed ports on the runner.
+concurrency:
+  group: almalaki-verification-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
