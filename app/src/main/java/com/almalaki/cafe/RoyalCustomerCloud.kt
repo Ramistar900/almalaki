@@ -148,6 +148,19 @@ object RoyalCustomerCloud {
         }
     }
 
+    fun loadRestaurantWhatsAppPhone(restaurantId: String): String {
+        if (restaurantId.isBlank()) return ""
+        val body = JSONObject().put("p_restaurant_id", restaurantId).toString()
+        val response = request(
+            "POST",
+            "/rest/v1/rpc/get_restaurant_whatsapp_phone",
+            body
+        )
+        val value = response.trim().trim('"')
+        val digits = value.filter(Char::isDigit)
+        return digits.takeIf { it.length in 8..15 && !it.startsWith("0") }.orEmpty()
+    }
+
     fun loadOrders(): List<RoyalCustomerOrderRecord> {
         val userId = RoyalSupabaseAuth.currentUserId() ?: return emptyList()
         val query = URLEncoder.encode(userId, "UTF-8")
@@ -186,9 +199,15 @@ object RoyalCustomerCloud {
     }
 
     fun loadSnapshot(): RoyalCustomerCloudSnapshot {
-        // Keep profile and restaurant sync available even if order history is temporarily unavailable.
+        // Restaurant links are authoritative for tenant selection. Do not turn a
+        // network/RLS failure into an empty list, because the caller would then
+        // clear a valid linked state on a fresh sync. Let that failure reach the
+        // caller so its existing local account state remains intact and can retry.
+        val restaurants = loadRestaurants()
+
+        // Profile and order history are independent, non-routing data; keep them
+        // best-effort so a temporary issue there does not block store restoration.
         val profile = runCatching { loadProfile() }.getOrNull()
-        val restaurants = runCatching { loadRestaurants() }.getOrDefault(emptyList())
         val orders = runCatching { loadOrders() }.getOrDefault(emptyList())
         return RoyalCustomerCloudSnapshot(profile, restaurants, orders)
     }

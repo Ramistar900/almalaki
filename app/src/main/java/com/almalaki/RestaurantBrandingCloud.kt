@@ -256,3 +256,52 @@ fun stopRoyalRestaurantBrandingRealtime() {
     royalBrandingRealtimeScope?.cancel()
     royalBrandingRealtimeScope = null
 }
+
+
+private var royalProductsRealtimeJob: Job? = null
+private var royalProductsRealtimeScope: CoroutineScope? = null
+
+fun startRoyalRestaurantProductsRealtime(restaurantId: String, onChanged: () -> Unit) {
+    stopRoyalRestaurantProductsRealtime()
+    if (!restaurantId.matches(Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"))) return
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    royalProductsRealtimeScope = scope
+    royalProductsRealtimeJob = scope.launch {
+        try {
+            val client = createSupabaseClient(
+                supabaseUrl = BRANDING_URL,
+                supabaseKey = BRANDING_KEY
+            ) { install(Realtime) }
+            val channel = client.channel("restaurant-products-$restaurantId")
+            val changes = channel.postgresChangeFlow<PostgresAction>(schema = "public") {
+                table = "products"
+            }
+            channel.subscribe(blockUntilSubscribed = true)
+            changes.collect { change ->
+                val changedRecord = when (change) {
+                    is HasRecord -> change.record
+                    is HasOldRecord -> change.oldRecord
+                    else -> null
+                }
+                val changedRestaurantId = changedRecord
+                    ?.get("restaurant_id")
+                    ?.toString()
+                    ?.trim('"')
+                if (changedRestaurantId.equals(restaurantId, ignoreCase = true)) {
+                    withContext(Dispatchers.Main) { onChanged() }
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("RoyalProducts", "Realtime product listener unavailable: ${e.message}")
+        }
+    }
+}
+
+fun stopRoyalRestaurantProductsRealtime() {
+    royalProductsRealtimeJob?.cancel()
+    royalProductsRealtimeJob = null
+    royalProductsRealtimeScope?.cancel()
+    royalProductsRealtimeScope = null
+}

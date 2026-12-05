@@ -38,6 +38,12 @@ on:
       - '.github/workflows/**'
       - '.github/workflows/verify-almalaki-pr.yml'
 
+# Serialize push and pull-request verification for the same feature branch. The
+# local Supabase integration fixture binds fixed ports on the runner.
+concurrency:
+  group: almalaki-verification-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
@@ -110,6 +116,20 @@ jobs:
 
       - name: Load schema-only runtime baseline
         run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/fixtures/live_schema_baseline.sql
+
+      - name: Apply pending WhatsApp contact migration in isolated test database
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261205090000_restaurant_whatsapp_contact.sql
+
+      - name: Verify owner and customer WhatsApp contact behavior
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/restaurant_whatsapp_contact.sql
+
+      - name: Apply permanent restaurant license and owner-managed Royal TV device migrations in isolated test database
+        run: |
+          PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261205045423_restaurant_tv_license.sql
+          PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261205051137_owner_managed_royaltv_devices.sql
+
+      - name: Verify permanent store codes and separate app device limits
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/restaurant_tv_license.sql
 
       - name: Install app Storage policies as the Storage table owner
         env:

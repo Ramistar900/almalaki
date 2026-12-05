@@ -86,6 +86,7 @@ val useWideAdminLayout = isLandscape &&
     var ownerRestaurants by remember { mutableStateOf<List<OwnerRestaurant>>(emptyList()) }
     var restaurantMenuExpanded by remember { mutableStateOf(false) }
     var isDeveloperAccount by remember { mutableStateOf<Boolean?>(null) }
+    var showRestaurantCodeDialog by remember { mutableStateOf(false) }
     var interfaceSettings by remember {
         mutableStateOf(RoyalInterfaceSettings())
     }
@@ -113,22 +114,35 @@ var editingProductId by remember { mutableStateOf<Int?>(null) }
 var message by remember { mutableStateOf("") }
 
 LaunchedEffect(accessToken) {
+    isDeveloperAccount = try {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            isRoyalDeveloperAccount(accessToken)
+        }
+    } catch (_: Exception) {
+        null
+    }
+
+    if (isDeveloperAccount == true) {
+        ownerRestaurants = emptyList()
+        ownerRestaurantId = ""
+        return@LaunchedEffect
+    }
+
     try {
         val loadedRestaurants = kotlinx.coroutines.withContext(
             kotlinx.coroutines.Dispatchers.IO
         ) {
+            registerAlmalakiLicenseDevice(context, accessToken)
             loadOwnerRestaurants(accessToken)
         }
         ownerRestaurants = loadedRestaurants
+        if (loadedRestaurants.isEmpty()) {
+            ownerRestaurantId = ""
+            message = "لا توجد متاجر مرتبطة بهذا الحساب. استخدم رمز تفعيل المالك أولاً."
+            return@LaunchedEffect
+        }
         if (ownerRestaurantId !in loadedRestaurants.map { it.id }) {
             ownerRestaurantId = loadedRestaurants.first().id
-        }
-        isDeveloperAccount = try {
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                isRoyalDeveloperAccount(accessToken)
-            }
-        } catch (_: Exception) {
-            null
         }
     } catch (error: Exception) {
         ownerRestaurants = emptyList()
@@ -470,8 +484,17 @@ fun openSection(target: AdminSection) {
         AdminSection.ROYAL_TV -> Unit
         AdminSection.ROYAL_TV_CONTROL -> Unit
         AdminSection.ROYAL_TV_IDENTITY -> Unit
+        AdminSection.ROYAL_TV_DEVICES -> Unit
     }
 }
+if (isDeveloperAccount == true) {
+    DeveloperAdminScreen(
+        accessToken = accessToken,
+        onLogout = onLogout
+    )
+    return
+}
+
 if (section == AdminSection.ROYAL_TV) {
     RoyalTVScreen(
         modifier = Modifier.fillMaxSize()
@@ -529,6 +552,21 @@ Column(
 
         RoyalShinyLogo(restaurantId = ownerRestaurantId)
     }
+    val selectedOwnerRestaurant = ownerRestaurants.firstOrNull { it.id == ownerRestaurantId }
+    if (selectedOwnerRestaurant != null) {
+        OwnerStoreLicenseCard(
+            accessToken = accessToken,
+            restaurantId = selectedOwnerRestaurant.id,
+            restaurantName = selectedOwnerRestaurant.name
+        )
+    }
+    if (showRestaurantCodeDialog && selectedOwnerRestaurant != null) {
+        OwnerRestaurantCodeDialog(
+            restaurantName = selectedOwnerRestaurant.name,
+            joinCode = selectedOwnerRestaurant.joinCode,
+            onDismiss = { showRestaurantCodeDialog = false }
+        )
+    }
     if (useWideAdminLayout) {
     Column(
     modifier = Modifier
@@ -568,7 +606,7 @@ Column(
                 onRefreshAccount = ::refreshAccount, onChangeEmail = ::changeEmail, onChangePassword = ::changePassword,
                 message = message, name = name, category = category, price = price,
                 selectedImageUri = selectedImageUri, editingProductId = editingProductId, loading = loading,
-                accessToken = accessToken, context = context, restaurantId = ownerRestaurantId, onNameChange = { name = it },
+                accessToken = accessToken, context = context, restaurantId = ownerRestaurantId, restaurantName = selectedOwnerRestaurant?.name.orEmpty(), restaurantJoinCode = selectedOwnerRestaurant?.joinCode.orEmpty(), onShowRestaurantCode = { showRestaurantCodeDialog = true }, onNameChange = { name = it },
                 onCategoryChange = { category = it }, onPriceChange = { price = it },
                 onPickImage = { imagePicker.launch("image/*") },
                 onEditProduct = {
@@ -727,7 +765,7 @@ Column(
                 onRefreshAccount = ::refreshAccount, onChangeEmail = ::changeEmail, onChangePassword = ::changePassword,
                 message = message, name = name, category = category, price = price,
                 selectedImageUri = selectedImageUri, editingProductId = editingProductId, loading = loading,
-                accessToken = accessToken, context = context, restaurantId = ownerRestaurantId, onNameChange = { name = it },
+                accessToken = accessToken, context = context, restaurantId = ownerRestaurantId, restaurantName = selectedOwnerRestaurant?.name.orEmpty(), restaurantJoinCode = selectedOwnerRestaurant?.joinCode.orEmpty(), onShowRestaurantCode = { showRestaurantCodeDialog = true }, onNameChange = { name = it },
                 onCategoryChange = { category = it }, onPriceChange = { price = it },
                 onPickImage = { imagePicker.launch("image/*") },
                 onEditProduct = {
