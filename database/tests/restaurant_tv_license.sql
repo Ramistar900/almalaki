@@ -35,7 +35,9 @@ BEGIN
         RAISE EXCEPTION 'Client roles must not read license code or device tables directly';
     END IF;
     IF has_function_privilege('anon', 'public.register_restaurant_license_device(uuid,uuid,text,text,text,text)', 'EXECUTE')
-       OR has_function_privilege('authenticated', 'public.ensure_restaurant_license_code(uuid,uuid,text,text,text)', 'EXECUTE') THEN
+       OR has_function_privilege('authenticated', 'public.ensure_restaurant_license_code(uuid,uuid,text,text,text)', 'EXECUTE')
+       OR has_function_privilege('authenticated', 'public.list_restaurant_royaltv_devices(uuid,uuid)', 'EXECUTE')
+       OR has_function_privilege('anon', 'public.revoke_restaurant_royaltv_device(uuid,uuid,text)', 'EXECUTE') THEN
         RAISE EXCEPTION 'Untrusted client roles must not execute service-only license RPCs';
     END IF;
 END;
@@ -124,6 +126,64 @@ BEGIN
     END;
 END;
 $test_royaltv_limit$;
+
+-- Owner can list and revoke only the Royal TV installation for their own tenant.
+DO $test_owner_device_management$
+DECLARE
+    v_devices integer;
+    v_revoked boolean;
+BEGIN
+    SELECT count(*) INTO v_devices
+    FROM public.list_restaurant_royaltv_devices(
+        '11111111-1111-4111-8111-111111111131',
+        '22222222-2222-4222-8222-222222222231'
+    );
+    IF v_devices <> 1 THEN RAISE EXCEPTION 'Owner device list did not return exactly one TV'; END IF;
+
+    SELECT public.revoke_restaurant_royaltv_device(
+        '11111111-1111-4111-8111-111111111131',
+        '22222222-2222-4222-8222-222222222231',
+        'royaltv-device-0001'
+    ) INTO v_revoked;
+    IF v_revoked IS NOT TRUE THEN RAISE EXCEPTION 'Owner could not revoke their own TV'; END IF;
+
+    BEGIN
+        PERFORM * FROM public.register_restaurant_license_device(
+            null, '22222222-2222-4222-8222-222222222231',
+            'royaltv', 'royaltv-device-0001', 'Old TV', repeat('a', 64)
+        );
+        RAISE EXCEPTION 'Revoked TV unexpectedly reclaimed its registration';
+    EXCEPTION
+        WHEN raise_exception THEN
+            IF SQLERRM = 'Revoked TV unexpectedly reclaimed its registration' THEN RAISE; END IF;
+            IF SQLERRM NOT LIKE 'Device registration was revoked%' THEN RAISE; END IF;
+    END;
+
+    -- A replacement TV can use the now-free active slot.
+    PERFORM * FROM public.register_restaurant_license_device(
+        null, '22222222-2222-4222-8222-222222222231',
+        'royaltv', 'royaltv-device-0002', 'Replacement TV', repeat('a', 64)
+    );
+    SELECT count(*) INTO v_devices
+    FROM public.list_restaurant_royaltv_devices(
+        '11111111-1111-4111-8111-111111111131',
+        '22222222-2222-4222-8222-222222222231'
+    );
+    IF v_devices <> 2 THEN RAISE EXCEPTION 'Revoked device history or replacement device missing'; END IF;
+
+    BEGIN
+        PERFORM * FROM public.list_restaurant_royaltv_devices(
+            '11111111-1111-4111-8111-111111111131',
+            '22222222-2222-4222-8222-222222222232'
+        );
+        RAISE EXCEPTION 'Owner read another tenant device list';
+    EXCEPTION
+        WHEN raise_exception THEN
+            IF SQLERRM = 'Owner read another tenant device list' THEN RAISE; END IF;
+            IF SQLERRM NOT LIKE 'Active restaurant owner membership required%' THEN RAISE; END IF;
+    END;
+END;
+$test_owner_device_management$;
 
 -- A valid code cannot register a device against another restaurant.
 DO $test_cross_tenant$
