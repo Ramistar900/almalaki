@@ -132,6 +132,7 @@ LaunchedEffect(accessToken) {
         val loadedRestaurants = kotlinx.coroutines.withContext(
             kotlinx.coroutines.Dispatchers.IO
         ) {
+            registerAlmalakiLicenseDevice(context, accessToken)
             loadOwnerRestaurants(accessToken)
         }
         ownerRestaurants = loadedRestaurants
