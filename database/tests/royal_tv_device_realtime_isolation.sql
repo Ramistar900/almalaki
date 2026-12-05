@@ -108,7 +108,8 @@ insert into auth.users (id, email) values
 ('20000000-0000-4000-8000-000000000002', 'owner-b@example.invalid'),
 ('a1000000-0000-4000-8000-000000000001', 'tv-a@royal-tv.invalid'),
 ('b2000000-0000-4000-8000-000000000002', 'tv-b@royal-tv.invalid'),
-('a3000000-0000-4000-8000-000000000003', 'tv-a-reactivated@royal-tv.invalid');
+('a3000000-0000-4000-8000-000000000003', 'tv-a-reactivated@royal-tv.invalid'),
+('c4000000-0000-4000-8000-000000000004', 'tv-c-permanent@royal-tv.invalid');
 
 insert into public.restaurants (id, name, status) values
 ('aaaaaaaa-0000-4000-8000-000000000001', 'Restaurant A', 'active'),
@@ -125,6 +126,44 @@ insert into public.restaurant_members (restaurant_id, user_id, role, is_active) 
 insert into realtime.messages(topic, extension, payload) values
 ('royal-orders', 'broadcast', '{"fixture":"order-update"}'),
 ('restaurant-interface-aaaaaaaa-0000-4000-8000-000000000001', 'broadcast', '{"fixture":"branding-update"}');
+
+-- A permanent code supplied by the owner system has no expiry timestamp.
+-- It remains one-use and is bound to exactly one registered TV.
+set role service_role;
+select set_config('request.jwt.claim.role', 'service_role', false);
+insert into public.royal_tv_activation_codes (
+    restaurant_id, owner_user_id, code_hash, expires_at
+) values (
+    'aaaaaaaa-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000001',
+    encode(extensions.digest(convert_to(repeat('c', 64), 'UTF8'), 'sha256'), 'hex'),
+    null
+);
+select *
+  from public.redeem_royal_tv_activation_code(
+    encode(extensions.digest(convert_to(repeat('c', 64), 'UTF8'), 'sha256'), 'hex'),
+    'cccccccc-3333-4333-8333-333333333333',
+    'ROYAL-TV-CCCCCCCCCCCC',
+    'TV C permanent',
+    'c4000000-0000-4000-8000-000000000004'
+  );
+do $permanent_code_consumed$
+begin
+    if not exists (
+        select 1
+          from public.royal_tv_activation_codes
+         where code_hash = encode(
+             extensions.digest(convert_to(repeat('c', 64), 'UTF8'), 'sha256'),
+             'hex'
+         )
+           and expires_at is null
+           and consumed_at is not null
+    ) then
+        raise exception 'Permanent activation code was not consumed exactly once';
+    end if;
+end;
+$permanent_code_consumed$;
+reset role;
 
 -- Each owner issues an independent one-use code for their own restaurant.
 set role authenticated;
