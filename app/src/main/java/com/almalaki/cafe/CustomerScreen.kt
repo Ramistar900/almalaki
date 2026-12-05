@@ -1436,8 +1436,13 @@ if (showRestaurantLinks) {
         },
         onSelect = { restaurant ->
             selectRoyalRestaurant(context, restaurant)
-            setCustomerLinkedRestaurant(context, true)
-            isRestaurantLinked = true
+            // The built-in Royal placeholder is always present in the picker;
+            // selecting it alone must not be treated as proof of a customer link.
+            val selectedStoreIsLinked =
+                restaurant.id != ROYAL_DEFAULT_RESTAURANT_ID ||
+                    hasCustomerLinkedRestaurant(context)
+            setCustomerLinkedRestaurant(context, selectedStoreIsLinked)
+            isRestaurantLinked = selectedStoreIsLinked
             selectedCategory = "الكل"
             cart = emptyMap()
             activeRestaurant = restaurant
