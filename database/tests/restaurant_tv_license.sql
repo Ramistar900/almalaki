@@ -28,6 +28,19 @@ SELECT set_config(
     true
 );
 
+DO $test_privileges$
+BEGIN
+    IF has_table_privilege('authenticated', 'public.restaurant_license_codes', 'SELECT')
+       OR has_table_privilege('authenticated', 'public.restaurant_license_devices', 'SELECT') THEN
+        RAISE EXCEPTION 'Client roles must not read license code or device tables directly';
+    END IF;
+    IF has_function_privilege('anon', 'public.register_restaurant_license_device(uuid,uuid,text,text,text,text)', 'EXECUTE')
+       OR has_function_privilege('authenticated', 'public.ensure_restaurant_license_code(uuid,uuid,text,text,text)', 'EXECUTE') THEN
+        RAISE EXCEPTION 'Untrusted client roles must not execute service-only license RPCs';
+    END IF;
+END;
+$test_privileges$;
+
 DO $test_license_code$
 DECLARE
     first_code record;
