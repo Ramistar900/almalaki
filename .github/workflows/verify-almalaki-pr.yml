@@ -126,7 +126,7 @@ jobs:
       - name: Apply permanent restaurant license and owner-managed Royal TV device migrations in isolated test database
         run: |
           PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261205045423_restaurant_tv_license.sql
-          PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261205081000_owner_managed_royaltv_devices.sql
+          PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261205051137_owner_managed_royaltv_devices.sql
 
       - name: Verify permanent store codes and separate app device limits
         run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/restaurant_tv_license.sql
