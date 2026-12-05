@@ -62,6 +62,12 @@ as $function$
       from public.restaurants r
      where r.id = p_restaurant_id
        and r.status = 'active'
+       and exists (
+           select 1
+             from public.customer_restaurants cr
+            where cr.user_id = (select auth.uid())
+              and cr.restaurant_id = r.id
+       )
      limit 1;
 $function$;
 
