@@ -120,6 +120,8 @@ fun LoginScreen(
 
                             if (developerOnly) {
                                 verifyDeveloperAccount(accessToken)
+                            } else {
+                                registerAlmalakiLicenseDevice(context, accessToken)
                             }
                             onSuccess(accessToken)
                         } catch (e: Exception) {
