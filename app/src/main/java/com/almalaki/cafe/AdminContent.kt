@@ -75,6 +75,15 @@ if (section == AdminSection.ROYAL_TV_CONTROL) {
     )
     return
 }
+if (section == AdminSection.ROYAL_TV_DEVICES) {
+    OwnerRoyalTVDevicesScreen(
+        accessToken = accessToken,
+        restaurantId = restaurantId,
+        restaurantName = restaurantName,
+        modifier = Modifier.fillMaxSize()
+    )
+    return
+}
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -368,6 +377,8 @@ AdminSection.ROYAL_TV_IDENTITY -> {
         )
     }
 }
+
+AdminSection.ROYAL_TV_DEVICES -> Unit
             
 AdminSection.SALES -> {
     item {
