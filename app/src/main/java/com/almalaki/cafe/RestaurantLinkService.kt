@@ -88,11 +88,15 @@ fun linkRoyalRestaurant(context: Context, code: String): RoyalLinkedRestaurant {
         .filterNot { it.id == restaurant.id || it.id == ROYAL_DEFAULT_RESTAURANT_ID } + restaurant
     saveRoyalLinkedRestaurants(context, all)
     saveRoyalActiveRestaurant(context, restaurant)
+    if (restaurant.id == ROYAL_DEFAULT_RESTAURANT_ID) {
+        setCustomerLinkedDefaultRestaurant(context, true)
+    }
     setCustomerLinkedRestaurant(context, true)
     return restaurant
 }
 
 private const val RESTAURANT_LINKED_PREF = "has_customer_linked_restaurant"
+private const val DEFAULT_RESTAURANT_LINKED_PREF = "has_customer_linked_default_restaurant"
 
 fun hasCustomerLinkedRestaurant(context: Context): Boolean =
     context.getSharedPreferences(RESTAURANT_LINK_PREFS, Context.MODE_PRIVATE)
@@ -101,6 +105,15 @@ fun hasCustomerLinkedRestaurant(context: Context): Boolean =
 fun setCustomerLinkedRestaurant(context: Context, linked: Boolean) {
     context.getSharedPreferences(RESTAURANT_LINK_PREFS, Context.MODE_PRIVATE)
         .edit().putBoolean(RESTAURANT_LINKED_PREF, linked).apply()
+}
+
+fun hasCustomerLinkedDefaultRestaurant(context: Context): Boolean =
+    context.getSharedPreferences(RESTAURANT_LINK_PREFS, Context.MODE_PRIVATE)
+        .getBoolean(DEFAULT_RESTAURANT_LINKED_PREF, false)
+
+fun setCustomerLinkedDefaultRestaurant(context: Context, linked: Boolean) {
+    context.getSharedPreferences(RESTAURANT_LINK_PREFS, Context.MODE_PRIVATE)
+        .edit().putBoolean(DEFAULT_RESTAURANT_LINKED_PREF, linked).apply()
 }
 
 fun selectRoyalRestaurant(context: Context, restaurant: RoyalLinkedRestaurant) {
