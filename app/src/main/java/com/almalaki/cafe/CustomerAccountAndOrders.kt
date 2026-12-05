@@ -517,7 +517,6 @@ fun RoyalCustomerAccountPortal(
     onDismiss: () -> Unit,
     onCustomerDetails: () -> Unit,
     ownerWhatsAppPhone: String = "",
-    restaurantName: String = "",
     onContactOwner: () -> Unit = {},
     onAuthChanged: () -> Unit = {}
 ) {
