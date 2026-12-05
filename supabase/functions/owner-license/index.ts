@@ -149,7 +149,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
       const { data: orders, error: ordersError } = await adminClient
         .from("orders")
-        .select("id, order_number, customer_name, customer_phone, delivery_address, fulfillment_type, total_amount, status, created_at, order_items(id, product_name, quantity, unit_price, item_total)")
+        .select("id, order_number, customer_name, customer_phone, delivery_address, fulfillment_type, total_amount, status, created_at, order_items!order_items_order_restaurant_fkey(id, product_name, quantity, unit_price, item_total)")
         .eq("restaurant_id", license.restaurant_id)
         .is("archived_at", null)
         .order("id", { ascending: false })
