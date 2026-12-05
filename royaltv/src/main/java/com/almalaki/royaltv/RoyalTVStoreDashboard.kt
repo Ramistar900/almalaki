@@ -237,7 +237,7 @@ private fun RoyalTVRemoteImage(
                     connectTimeout = 10_000
                     readTimeout = 15_000
                 }
-                connection.getInputStream().use(BitmapFactory::decodeStream)
+                connection.getInputStream().use { stream -> BitmapFactory.decodeStream(stream) }
             }.getOrNull()
         }
     }
