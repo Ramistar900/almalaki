@@ -460,6 +460,13 @@ private fun RoyalPremiumVideoPlayer(
     val audio = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
 
     LaunchedEffect(media.uri) {
+        // Reset per-video UI state before the replacement VideoView is prepared.
+        // This prevents the previous video's duration/progress/play state leaking
+        // into the next selection while its URI is loading.
+        duration = 0
+        position = 0
+        isPlaying = false
+        dragging = false
         controlsVisible = true
         if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) || !context.packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)) {
             runCatching { playerFocusRequester.requestFocus() }
@@ -557,6 +564,7 @@ private fun RoyalPremiumVideoPlayer(
                     setVideoURI(media.uri)
                     setOnPreparedListener { player ->
                         duration = player.duration.coerceAtLeast(0)
+                        position = 0
                         player.start()
                         isPlaying = true
                     }
