@@ -125,7 +125,7 @@ Deno.serve(async (req: Request) => {
       if (codeLookupError ||
           !codeRow ||
           codeRow.consumed_at !== null ||
-          Date.parse(codeRow.expires_at) <= Date.now()) {
+          (codeRow.expires_at !== null && Date.parse(codeRow.expires_at) <= Date.now())) {
         return respond(403, { error: "activation_code_invalid_or_used" });
       }
 
