@@ -10,7 +10,7 @@ Status: implementation and automated regression coverage are on draft PR #68, br
 - Encrypted local persistence of the device access/refresh tokens using Android Keystore AES-GCM. The TV refreshes its own session and does not fall back to expired credentials.
 - A private server registry mapping Auth identity, registration UUID, channel display ID, restaurant ID, owner, and revocation state.
 - Owner-side integration endpoints support code issuance, device listing, and device revocation. Each code issuance is independent; each list/revoke request revalidates active owner membership server-side. The owner-facing UI remains in the separate Almalaki app and is not changed by this PR.
-- Revocation marks the registry row and bans the device Auth user. When the TV can no longer refresh/reauthorize its session, it closes the receiver, clears its local session, and returns to the activation screen. A later pairing uses the same durable device UUID/channel ID but a fresh Auth identity; the old identity remains revoked. The database refuses to replace a still-active device with a new code.
+- Revocation marks the registry row and bans the device Auth user. When the TV can no longer refresh/reauthorize its session, it closes the receiver, clears its local session, and returns to the activation screen. A later pairing uses the same durable device UUID/channel ID but a fresh Auth identity; the old identity remains revoked. The database refuses to assign a code to a second active TV. Owner revocation releases that code for a replacement TV; the old Auth identity remains banned and cannot regain access.
 
 ## Realtime channel authorization
 
