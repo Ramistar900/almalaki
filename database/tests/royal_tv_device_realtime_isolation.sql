@@ -109,7 +109,7 @@ insert into auth.users (id, email) values
 ('a1000000-0000-4000-8000-000000000001', 'tv-a@royal-tv.invalid'),
 ('b2000000-0000-4000-8000-000000000002', 'tv-b@royal-tv.invalid'),
 ('a3000000-0000-4000-8000-000000000003', 'tv-a-reactivated@royal-tv.invalid'),
-('c4000000-0000-4000-8000-000000000004', 'tv-c-permanent@royal-tv.invalid');
+('c4000000-0000-4000-8000-000000000004', 'tv-c-permanent@royal-tv.invalid'),
 ('a5000000-0000-4000-8000-000000000005', 'tv-a-second-copy@royal-tv.invalid');
 
 insert into public.restaurants (id, name, status) values
