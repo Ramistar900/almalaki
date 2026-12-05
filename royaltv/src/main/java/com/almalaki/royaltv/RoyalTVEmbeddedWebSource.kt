@@ -2,6 +2,7 @@ package com.almalaki.royaltv
 
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -51,10 +52,36 @@ internal fun RoyalTVExternalSourceLauncher(
         )
         TextButton(
             onClick = {
-                runCatching { context.startActivity(intent) }
-                    .onFailure {
-                        Toast.makeText(context, "تعذر فتح المصدر على هذا الجهاز", Toast.LENGTH_LONG).show()
+                if (
+                    android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M &&
+                    !Settings.canDrawOverlays(context)
+                ) {
+                    val permissionIntent = Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:${context.packageName}")
+                    )
+                    runCatching { context.startActivity(permissionIntent) }
+                    Toast.makeText(
+                        context,
+                        "اسمح لـ ROYAL TV بالظهور فوق التطبيقات، ثم ارجع واضغط فتح المصدر مرة أخرى.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                } else {
+                    runCatching {
+                        val overlayIntent = Intent(
+                            context,
+                            RoyalTVBroadcastOverlayService::class.java
+                        ).setAction(RoyalTVBroadcastOverlayService.ACTION_START)
+                        context.startService(overlayIntent)
+                        context.startActivity(intent)
+                    }.onFailure {
+                        Toast.makeText(
+                            context,
+                            "تعذر فتح المصدر أو تشغيل الهوية العائمة",
+                            Toast.LENGTH_LONG
+                        ).show()
                     }
+                }
             }
         ) {
             Text("فتح المصدر", color = Color(0xFFD6B45C))
