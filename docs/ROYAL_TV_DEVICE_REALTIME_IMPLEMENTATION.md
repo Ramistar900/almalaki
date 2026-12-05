@@ -8,6 +8,8 @@ Status: implementation and automated regression coverage are on draft PR #68, br
 - Multiple independent cryptographically random 256-bit activation codes per restaurant. Codes are permanent (no expiry timestamp), stored as hashes, and each can be redeemed once by exactly one TV for one active restaurant.
 - One Supabase Auth identity per TV. The trusted Edge Function creates the identity, atomically redeems the restaurant code through a server-only RPC, and returns a session to the TV over TLS.
 - Encrypted local persistence of the device access/refresh tokens using Android Keystore AES-GCM. The TV refreshes its own session and does not fall back to expired credentials.
+- A device-JWT-only `tv_snapshot` Edge Function action verifies the active device registry row and returns only that restaurant's identity, branding, products, sections, orders, and order items.
+- ROYAL TV polls its scoped store snapshot every 60 seconds and displays the store name, logo, product catalog/categories, and latest orders in its store dashboard. A revoked device receives a denial and clears its local session.
 - A private server registry mapping Auth identity, registration UUID, channel display ID, restaurant ID, owner, and revocation state.
 - Owner-side integration endpoints support code issuance, device listing, and device revocation. Each code issuance is independent; each list/revoke request revalidates active owner membership server-side. The owner-facing UI remains in the separate Almalaki app and is not changed by this PR.
 - Revocation marks the registry row and bans the device Auth user. When the TV can no longer refresh/reauthorize its session, it closes the receiver, clears its local session, and returns to the activation screen. A later pairing uses the same durable device UUID/channel ID but a fresh Auth identity; the old identity remains revoked. The database refuses to assign a code to a second active TV. Owner revocation releases that code for a replacement TV; the old Auth identity remains banned and cannot regain access.
@@ -43,7 +45,7 @@ A successful build and disposable PostgreSQL test do not replace the staging and
 
 ## Remaining gates before production
 
-1. Run CI on the latest PR head and inspect both Android APK builds, PostgreSQL suites, and Deno type-check.
+1. Run CI on the latest PR head and inspect the standalone ROYAL TV APK build, combined build, PostgreSQL suites, and Deno type-check.
 2. Deploy the migration and Edge Function only to an isolated Supabase staging project first. Verify actual Auth session creation/refresh, invalid/reused activation codes and legacy expired-code rejection, owner A versus owner B, TV A versus TV B, device publish denial, device listing, and revoke.
 3. Test actual Realtime joins against the staging Realtime service with two restaurants and two registered TVs. Confirm row-level owner scoping for `royal-orders`, and confirm a customer can only join the matching active restaurant interface topic.
 4. Add/confirm invalid-code abuse controls, monitoring, and operational alerting before public rollout. Each activation token has 256 bits of entropy and is single-use; multiple permanent tokens may coexist for the same restaurant. This does not replace monitoring.
