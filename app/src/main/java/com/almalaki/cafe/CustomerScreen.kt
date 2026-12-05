@@ -277,10 +277,15 @@ fun syncCustomerAccount() {
             // The built-in Royal store shares its ID with the default placeholder,
             // so only a verified cloud/local link or an existing account link flag
             // can establish that the customer actually linked it.
-            val hasVerifiedActiveLink =
+            if (snapshot.restaurants.any { it.id == ROYAL_DEFAULT_RESTAURANT_ID }) {
+                setCustomerLinkedDefaultRestaurant(context, true)
+            }
+            val hasVerifiedActiveLink = if (activeRestaurant.id == ROYAL_DEFAULT_RESTAURANT_ID) {
+                hasCustomerLinkedDefaultRestaurant(context)
+            } else {
                 snapshot.restaurants.any { it.id == activeRestaurant.id } ||
-                    latestLocalLinks.any { it.id == activeRestaurant.id } ||
-                    hasCustomerLinkedRestaurant(context)
+                    latestLocalLinks.any { it.id == activeRestaurant.id }
+            }
             isRestaurantLinked = hasVerifiedActiveLink
             setCustomerLinkedRestaurant(context, hasVerifiedActiveLink)
             customerOrderHistory = snapshot.orders
@@ -1451,9 +1456,11 @@ if (showRestaurantLinks) {
             selectRoyalRestaurant(context, restaurant)
             // The built-in Royal placeholder is always present in the picker;
             // selecting it alone must not be treated as proof of a customer link.
-            val selectedStoreIsLinked =
-                restaurant.id != ROYAL_DEFAULT_RESTAURANT_ID ||
-                    hasCustomerLinkedRestaurant(context)
+            val selectedStoreIsLinked = if (restaurant.id == ROYAL_DEFAULT_RESTAURANT_ID) {
+                hasCustomerLinkedDefaultRestaurant(context)
+            } else {
+                true
+            }
             setCustomerLinkedRestaurant(context, selectedStoreIsLinked)
             isRestaurantLinked = selectedStoreIsLinked
             selectedCategory = "الكل"
