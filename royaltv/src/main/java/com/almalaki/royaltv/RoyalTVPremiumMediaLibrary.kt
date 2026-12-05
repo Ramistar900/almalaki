@@ -455,9 +455,14 @@ private fun RoyalPremiumVideoPlayer(
     var isPlaying by remember { mutableStateOf(false) }
     var controlsVisible by remember { mutableStateOf(true) }
     var dragging by remember { mutableStateOf(false) }
+    var controlsInteractionVersion by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
     val playerFocusRequester = remember { FocusRequester() }
     val audio = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    fun revealControls() {
+        controlsVisible = true
+        controlsInteractionVersion++
+    }
 
     LaunchedEffect(media.uri) {
         // Reset per-video UI state before the replacement VideoView is prepared.
@@ -467,7 +472,7 @@ private fun RoyalPremiumVideoPlayer(
         position = 0
         isPlaying = false
         dragging = false
-        controlsVisible = true
+        revealControls()
         if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) || !context.packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)) {
             runCatching { playerFocusRequester.requestFocus() }
         }
@@ -487,7 +492,7 @@ private fun RoyalPremiumVideoPlayer(
             delay(400)
         }
     }
-    LaunchedEffect(controlsVisible, isPlaying, fullscreen) {
+    LaunchedEffect(controlsVisible, isPlaying, fullscreen, controlsInteractionVersion) {
         if (controlsVisible) {
             delay(3200)
             controlsVisible = false
@@ -501,7 +506,7 @@ private fun RoyalPremiumVideoPlayer(
         modifier = modifier
             .then(if (fullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16f / 9f))
             .background(Color.Black)
-            .pointerInput(media.uri) { detectTapGestures { controlsVisible = !controlsVisible } }
+            .pointerInput(media.uri) { detectTapGestures { revealControls() } }
             .focusRequester(playerFocusRequester)
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -509,7 +514,7 @@ private fun RoyalPremiumVideoPlayer(
                     Key.DirectionLeft -> {
                         if (!controlsVisible) {
                             videoView?.let { it.seekTo((it.currentPosition - 10_000).coerceAtLeast(0)) }
-                            controlsVisible = true
+                            revealControls()
                             true
                         } else false
                     }
@@ -530,7 +535,7 @@ private fun RoyalPremiumVideoPlayer(
                     Key.MediaPlayPause -> {
                         videoView?.let { if (it.isPlaying) it.pause() else it.start() }
                         isPlaying = videoView?.isPlaying == true
-                        controlsVisible = true
+                        revealControls()
                         true
                     }
                     Key.DirectionCenter,
@@ -588,7 +593,7 @@ private fun RoyalPremiumVideoPlayer(
                 Text(media.name, color = MediaText, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
                 MediaIconButton(if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen, if (fullscreen) "تصغير" else "ملء الشاشة") {
                     onFullscreenChange(!fullscreen)
-                    controlsVisible = true
+                    revealControls()
                 }
             }
             Column(
@@ -597,7 +602,7 @@ private fun RoyalPremiumVideoPlayer(
             ) {
                 Slider(
                     value = if (duration > 0) position.toFloat().coerceIn(0f, duration.toFloat()) else 0f,
-                    onValueChange = { dragging = true; position = it.toInt() },
+                    onValueChange = { dragging = true; position = it.toInt(); revealControls() },
                     onValueChangeFinished = { videoView?.seekTo(position); dragging = false },
                     valueRange = 0f..duration.coerceAtLeast(1).toFloat(),
                     modifier = Modifier.fillMaxWidth().focusable()
@@ -613,20 +618,24 @@ private fun RoyalPremiumVideoPlayer(
                     Text(mediaTime(position), color = MediaText, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterVertically).padding(horizontal = 4.dp))
                     MediaIconButton(Icons.Filled.Replay10, "رجوع 10 ثوان") {
                         videoView?.let { it.seekTo((it.currentPosition - 10_000).coerceAtLeast(0)) }
+                        revealControls()
                     }
                     MediaIconButton(if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (isPlaying) "إيقاف مؤقت" else "تشغيل") {
                         videoView?.let { if (it.isPlaying) it.pause() else it.start() }
                         isPlaying = videoView?.isPlaying == true
-                        controlsVisible = true
+                        revealControls()
                     }
                     MediaIconButton(Icons.Filled.FastForward, "تقديم 10 ثوان") {
                         videoView?.let { it.seekTo((it.currentPosition + 10_000).coerceAtMost(duration)) }
+                        revealControls()
                     }
                     MediaIconButton(Icons.Filled.VolumeDown, "خفض الصوت") {
                         audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
+                        revealControls()
                     }
                     MediaIconButton(Icons.Filled.VolumeUp, "رفع الصوت") {
                         audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
+                        revealControls()
                     }
                     Text(mediaTime(duration), color = MediaText, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterVertically).padding(horizontal = 4.dp))
                 }
