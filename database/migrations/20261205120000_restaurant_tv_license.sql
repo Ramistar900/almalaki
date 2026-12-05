@@ -1,6 +1,8 @@
 -- Permanent restaurant license code and per-product installation limits.
 -- Pending repository migration; test only in isolated CI.
 
+grant usage on schema private to service_role;
+
 create table if not exists public.restaurant_license_codes (
     restaurant_id uuid primary key references public.restaurants(id) on delete cascade,
     code_hash text not null unique check (code_hash ~ '^[0-9a-f]{64}$'),
