@@ -43,7 +43,12 @@ private fun requestAlmalakiRemoteSettings(
     accessToken: String? = null,
     body: JSONObject? = null
 ): String {
-    val url = URL("$ADMIN_SUPABASE_URL/rest/v1/app_remote_settings?app_key=eq.almalaki&select=settings")
+    val query = if (method == "POST") {
+        "?on_conflict=app_key&select=settings"
+    } else {
+        "?app_key=eq.almalaki&select=settings"
+    }
+    val url = URL("$ADMIN_SUPABASE_URL/rest/v1/app_remote_settings$query")
     val connection = url.openConnection() as HttpURLConnection
     try {
         connection.requestMethod = method
@@ -57,7 +62,14 @@ private fun requestAlmalakiRemoteSettings(
         if (body != null) {
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json")
-            connection.setRequestProperty("Prefer", "return=representation")
+            connection.setRequestProperty(
+                "Prefer",
+                if (method == "POST") {
+                    "resolution=merge-duplicates,return=representation"
+                } else {
+                    "return=representation"
+                }
+            )
             connection.outputStream.use {
                 it.write(body.toString().toByteArray(Charsets.UTF_8))
             }
@@ -105,6 +117,7 @@ suspend fun saveDeveloperContactEmail(
     currentSettings.put(DEVELOPER_CONTACT_SETTING, normalized)
 
     val updateBody = JSONObject()
+        .put("app_key", "almalaki")
         .put("settings", currentSettings)
         .put(
             "updated_at",
@@ -113,7 +126,7 @@ suspend fun saveDeveloperContactEmail(
             }.format(Date())
         )
 
-    val response = requestAlmalakiRemoteSettings("PATCH", accessToken, updateBody)
+    val response = requestAlmalakiRemoteSettings("POST", accessToken, updateBody)
     if (response.isBlank() || response == "[]") {
         throw IllegalStateException("لم يتم حفظ البريد؛ تحقق من صلاحية حساب المطوّر.")
     }
