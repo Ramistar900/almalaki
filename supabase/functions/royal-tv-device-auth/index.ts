@@ -226,6 +226,89 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    if (action === "tv_snapshot") {
+      const authorization = req.headers.get("authorization") ?? "";
+      const match = authorization.match(/^Bearer\s+(.+)$/i);
+      if (!match) return respond(401, { error: "device_auth_required" });
+      const deviceToken = match[1].trim();
+      if (!deviceToken || deviceToken.length > 8192) {
+        return respond(401, { error: "device_auth_invalid" });
+      }
+
+      const { data: deviceUser, error: deviceAuthError } =
+        await admin.auth.getUser(deviceToken);
+      if (deviceAuthError || !deviceUser.user) {
+        return respond(401, { error: "device_auth_invalid" });
+      }
+
+      const { data: registration, error: registrationError } = await admin
+        .from("royal_tv_devices")
+        .select("device_id, restaurant_id")
+        .eq("auth_user_id", deviceUser.user.id)
+        .is("revoked_at", null)
+        .maybeSingle();
+
+      if (registrationError) return respond(503, { error: "device_registration_unavailable" });
+      if (!registration) return respond(403, { error: "device_registration_revoked" });
+
+      const restaurantId = registration.restaurant_id;
+      const [restaurantResult, brandingResult, productsResult, sectionsResult, ordersResult] =
+        await Promise.all([
+          admin.from("restaurants")
+            .select("id, name, status")
+            .eq("id", restaurantId)
+            .eq("status", "active")
+            .maybeSingle(),
+          admin.from("restaurant_interface_settings")
+            .select("news_text, active_logo_id, active_logo_name, active_logo_path, active_logo_animation, text_logo_text, text_logo_style, text_logo_font_size, theme_id, updated_at")
+            .eq("restaurant_id", restaurantId)
+            .maybeSingle(),
+          admin.from("products")
+            .select("id, name, category, price, image_url, description")
+            .eq("restaurant_id", restaurantId)
+            .order("id", { ascending: true }),
+          admin.from("customer_sections")
+            .select("section_key, title, category_names, enabled, sort_order")
+            .eq("restaurant_id", restaurantId)
+            .order("sort_order", { ascending: true }),
+          admin.from("orders")
+            .select("id, order_number, customer_name, fulfillment_type, total_amount, status, created_at, payment_method, payment_status")
+            .eq("restaurant_id", restaurantId)
+            .order("created_at", { ascending: false })
+            .limit(100),
+        ]);
+
+      if (restaurantResult.error || !restaurantResult.data) {
+        return respond(403, { error: "restaurant_unavailable" });
+      }
+      if (brandingResult.error || productsResult.error || sectionsResult.error || ordersResult.error) {
+        return respond(503, { error: "store_content_unavailable" });
+      }
+
+      const orders = ordersResult.data ?? [];
+      const orderIds = orders.map((order) => order.id);
+      let orderItems: Record<string, unknown>[] = [];
+      if (orderIds.length > 0) {
+        const { data, error } = await admin
+          .from("order_items")
+          .select("id, order_id, product_id, product_name, unit_price, quantity, item_total")
+          .eq("restaurant_id", restaurantId)
+          .in("order_id", orderIds);
+        if (error) return respond(503, { error: "store_order_items_unavailable" });
+        orderItems = data ?? [];
+      }
+
+      return respond(200, {
+        restaurant: restaurantResult.data,
+        branding: brandingResult.data ?? null,
+        products: productsResult.data ?? [],
+        sections: sectionsResult.data ?? [],
+        orders,
+        order_items: orderItems,
+        synced_at: new Date().toISOString(),
+      });
+    }
+
     const authorization = req.headers.get("authorization") ?? "";
     const match = authorization.match(/^Bearer\s+(.+)$/i);
     if (!match) return respond(401, { error: "owner_auth_required" });
