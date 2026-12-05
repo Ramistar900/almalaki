@@ -186,9 +186,15 @@ object RoyalCustomerCloud {
     }
 
     fun loadSnapshot(): RoyalCustomerCloudSnapshot {
-        // Keep profile and restaurant sync available even if order history is temporarily unavailable.
+        // Restaurant links are authoritative for tenant selection. Do not turn a
+        // network/RLS failure into an empty list, because the caller would then
+        // clear a valid linked state on a fresh sync. Let that failure reach the
+        // caller so its existing local account state remains intact and can retry.
+        val restaurants = loadRestaurants()
+
+        // Profile and order history are independent, non-routing data; keep them
+        // best-effort so a temporary issue there does not block store restoration.
         val profile = runCatching { loadProfile() }.getOrNull()
-        val restaurants = runCatching { loadRestaurants() }.getOrDefault(emptyList())
         val orders = runCatching { loadOrders() }.getOrDefault(emptyList())
         return RoyalCustomerCloudSnapshot(profile, restaurants, orders)
     }
