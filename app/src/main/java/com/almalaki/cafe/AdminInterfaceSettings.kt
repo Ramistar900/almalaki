@@ -109,7 +109,7 @@ private const val KEY_LOGO_LIBRARY = "logo_library"
 private const val KEY_ACTIVE_LOGO_ID = "active_logo_id"
 
 private const val DEFAULT_NEWS_TEXT =
-    "أهلاً بكم في Royal Coffee ☕"
+    "أهلاً بكم في المتجر"
 
 /*
  * المعرّف الثابت للشعار الأساسي.
@@ -797,7 +797,7 @@ fun AdminInterfaceSettings(
 
             Text(
                 text =
-                    "إعدادات واجهة الكافيه",
+                    "إعدادات واجهة المتجر",
                 color = AdminGold,
                 fontSize = 22.sp
             )
