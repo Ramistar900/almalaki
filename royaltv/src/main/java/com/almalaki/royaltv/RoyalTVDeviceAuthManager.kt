@@ -5,6 +5,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import org.json.JSONObject
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.KeyStore
@@ -27,6 +28,8 @@ object RoyalTVDeviceAuthManager {
     private const val SESSION_PREFS = "royal_tv_device_auth"
     private const val SESSION_KEY = "encrypted_session"
     private const val KEY_ALIAS = "royal_tv_device_session_key"
+
+    private class DeviceAuthHttpException(val statusCode: Int, message: String) : IOException(message)
 
     private data class DeviceSession(
         val accessToken: String,
@@ -104,7 +107,7 @@ object RoyalTVDeviceAuthManager {
                 val expiresIn = refreshed.optLong("expires_in", 3600L)
 
                 if (accessToken.isBlank() || refreshToken.isBlank() || expiresIn <= 0L) {
-                    return@withContext null
+                    throw IOException("استجابة تجديد جلسة التلفاز غير مكتملة.")
                 }
 
                 val updated = session.copy(
@@ -114,12 +117,26 @@ object RoyalTVDeviceAuthManager {
                 )
                 storeSession(appContext, updated)
                 accessToken
+            } catch (error: DeviceAuthHttpException) {
+                if (error.statusCode == 400 || error.statusCode == 401) {
+                    clearSession(appContext)
+                    null
+                } else if (System.currentTimeMillis() < session.expiresAtMillis) {
+                    // Keep the still-valid JWT during temporary server/network failures.
+                    session.accessToken
+                } else {
+                    throw error
+                }
             } catch (error: Exception) {
                 android.util.Log.w(
                     "RoyalTVDeviceAuth",
-                    "تعذر تحديث جلسة الجهاز: ${error.javaClass.simpleName}"
+                    "تعذر تحديث جلسة الجهاز مؤقتاً: ${error.javaClass.simpleName}"
                 )
-                null
+                if (System.currentTimeMillis() < session.expiresAtMillis) {
+                    session.accessToken
+                } else {
+                    throw error
+                }
             }
         }
 
@@ -154,7 +171,8 @@ object RoyalTVDeviceAuthManager {
 
             if (status !in 200..299) {
                 val code = response.optString("error")
-                throw IllegalStateException(
+                throw DeviceAuthHttpException(
+                    status,
                     when (code) {
                         "activation_code_invalid_or_used" ->
                             "رمز الربط غير صالح أو سبق استخدامه على جهاز آخر. تحقق من الرمز مع مالك المتجر."
