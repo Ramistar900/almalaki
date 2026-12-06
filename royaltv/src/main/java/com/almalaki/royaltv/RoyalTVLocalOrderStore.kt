@@ -20,7 +20,8 @@ internal class RoyalTVLocalOrderStore(context: Context) :
                 table_number TEXT NOT NULL,
                 details TEXT NOT NULL DEFAULT '',
                 created_at INTEGER NOT NULL,
-                broadcast INTEGER NOT NULL DEFAULT 0
+                broadcast INTEGER NOT NULL DEFAULT 0,
+                ready_notified INTEGER NOT NULL DEFAULT 0
             )
             """.trimIndent()
         )
@@ -28,7 +29,9 @@ internal class RoyalTVLocalOrderStore(context: Context) :
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Version 1 is the first durable schema. Future upgrades must be additive.
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE $TABLE_ORDERS ADD COLUMN ready_notified INTEGER NOT NULL DEFAULT 0")
+        }
     }
 
     @Synchronized
@@ -36,7 +39,7 @@ internal class RoyalTVLocalOrderStore(context: Context) :
         val result = ArrayList<RoyalTVLocalOrder>()
         readableDatabase.query(
             TABLE_ORDERS,
-            arrayOf("id", "table_number", "details", "created_at", "broadcast"),
+            arrayOf("id", "table_number", "details", "created_at", "broadcast", "ready_notified"),
             null, null, null, null, "created_at DESC"
         ).use { cursor ->
             while (cursor.moveToNext()) {
@@ -45,7 +48,8 @@ internal class RoyalTVLocalOrderStore(context: Context) :
                     tableNumber = cursor.getString(1),
                     details = cursor.getString(2),
                     createdAt = cursor.getLong(3),
-                    broadcast = cursor.getInt(4) != 0
+                    broadcast = cursor.getInt(4) != 0,
+                    readyNotified = cursor.getInt(5) != 0
                 )
             }
         }
@@ -60,6 +64,7 @@ internal class RoyalTVLocalOrderStore(context: Context) :
             put("details", order.details)
             put("created_at", order.createdAt)
             put("broadcast", if (order.broadcast) 1 else 0)
+            put("ready_notified", if (order.readyNotified) 1 else 0)
         }
         writableDatabase.insertWithOnConflict(
             TABLE_ORDERS, null, values, SQLiteDatabase.CONFLICT_REPLACE
@@ -78,6 +83,7 @@ internal class RoyalTVLocalOrderStore(context: Context) :
                     put("details", order.details)
                     put("created_at", order.createdAt)
                     put("broadcast", if (order.broadcast) 1 else 0)
+                    put("ready_notified", if (order.readyNotified) 1 else 0)
                 }
                 db.insertWithOnConflict(
                     TABLE_ORDERS, null, values, SQLiteDatabase.CONFLICT_REPLACE
@@ -100,13 +106,23 @@ internal class RoyalTVLocalOrderStore(context: Context) :
     }
 
     @Synchronized
+    fun markReadyNotified(id: String) {
+        writableDatabase.update(
+            TABLE_ORDERS,
+            ContentValues().apply { put("ready_notified", 1) },
+            "id = ?",
+            arrayOf(id)
+        )
+    }
+
+    @Synchronized
     fun delete(id: String) {
         writableDatabase.delete(TABLE_ORDERS, "id = ?", arrayOf(id))
     }
 
     private companion object {
         const val DATABASE_NAME = "royal_tv_local_orders.db"
-        const val DATABASE_VERSION = 1
+        const val DATABASE_VERSION = 2
         const val TABLE_ORDERS = "local_orders"
     }
 }
