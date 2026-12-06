@@ -60,7 +60,8 @@ internal fun RoyalTVOrdersPanel(modifier: Modifier = Modifier) {
                 } catch (error: Exception) {
                     message = error.message ?: "تعذر تحديث بيانات المتجر."
                     if (message.contains("تم إلغاء ربط", ignoreCase = true) ||
-                        message.contains("revoked", ignoreCase = true)) {
+                        message.contains("revoked", ignoreCase = true) ||
+                        message.contains("HTTP 403", ignoreCase = true)) {
                         RoyalTVStoreLicense.clear(context)
                         code = ""
                         active = false
