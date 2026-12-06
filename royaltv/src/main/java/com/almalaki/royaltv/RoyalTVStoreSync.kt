@@ -76,7 +76,7 @@ object RoyalTVStoreSync {
     suspend fun fetchSnapshot(context: Context): RoyalTVStoreSnapshot =
         withContext(Dispatchers.IO) {
             val token = RoyalTVDeviceAuthManager.validAccessToken(context)
-                ?: throw IllegalStateException("انتهت جلسة ربط التلفاز أو أُلغي الربط من المالك.")
+                ?: throw SecurityException("انتهت جلسة ربط التلفاز أو أُلغي الربط من المالك.")
             val connection = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15_000
