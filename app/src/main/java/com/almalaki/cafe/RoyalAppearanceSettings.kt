@@ -320,7 +320,10 @@ fun AdminRoyalAppearanceSettings(
                         modifier = Modifier.weight(1f)
                             .background(Color(value), RoundedCornerShape(9.dp))
                             .border(if (settings.cardColor == value) 3.dp else 1.dp, AdminGold, RoundedCornerShape(9.dp))
-                            .clickable { onChange(settings.copy(cardColor = value)) }
+                            .clickable {
+                                val readableText = if (value == 0xFFF5F0E5.toInt()) 0xFF171717.toInt() else 0xFFF5F0E5.toInt()
+                                onChange(settings.copy(cardColor = value, textColor = readableText))
+                            }
                             .padding(vertical = 7.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) { Text(label, color = if (value == 0xFFF5F0E5.toInt()) Color.Black else Color.White, fontSize = 9.sp) }
@@ -340,7 +343,10 @@ fun AdminRoyalAppearanceSettings(
                 listOf(0xFFD4AF37.toInt() to "ذهبي", 0xFF20A889.toInt() to "فيروزي", 0xFF3979C8.toInt() to "أزرق", 0xFF8B55B8.toInt() to "بنفسجي").forEach { (value, label) ->
                     Button(
                         onClick = { onChange(settings.copy(buttonColor = value, borderColor = value)) },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(value), contentColor = Color.Black)
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(value),
+                            contentColor = if (value == 0xFFD4AF37.toInt() || value == 0xFF20A889.toInt()) Color.Black else Color.White
+                        )
                     ) { Text(if (settings.buttonColor == value) "✓ $label" else label, fontSize = 10.sp) }
                 }
             }
