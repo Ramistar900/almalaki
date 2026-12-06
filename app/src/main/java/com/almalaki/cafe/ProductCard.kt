@@ -207,7 +207,7 @@ fun ProductCard(
                 if (product.imageUrl.isNotBlank()) {
                     RemoteProductImage(product.imageUrl)
                 } else {
-                    RoyalCustomerText(
+                    Text(
                         text = product.name,
                         color = darkGreen,
                         fontSize = 12.sp,
@@ -240,7 +240,7 @@ fun ProductCard(
                     verticalArrangement =
                         Arrangement.spacedBy(3.dp)
                 ) {
-                    RoyalCustomerText(
+                    Text(
                         text = product.name,
                         color = productGreen,
                         fontSize = 13.sp,
@@ -433,7 +433,7 @@ fun SmallCartButton(
             )
         }
 
-        RoyalCustomerText(
+        Text(
             text = text,
             color = goldLight,
             fontSize = 18.sp,
