@@ -109,3 +109,77 @@ revoke all on function public.redeem_royal_tv_store_code(text, uuid, text, text,
     from public, anon, authenticated;
 grant execute on function public.redeem_royal_tv_store_code(text, uuid, text, text, uuid)
     to service_role;
+
+
+-- The owner app's device-management screen revokes rows in the legacy
+-- restaurant_license_devices registry. Honor that state on every fresh Realtime
+-- channel join, while retaining compatibility for pre-bridge TV registrations.
+create or replace function private.royal_tv_can_receive_topic()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+    select exists (
+        select 1
+          from public.royal_tv_devices d
+          join public.restaurants r on r.id = d.restaurant_id
+         where d.auth_user_id = (select auth.uid())
+           and d.channel_device_id =
+               pg_catalog.substr((select realtime.topic()), 10)
+           and (select realtime.topic()) like 'royal-tv-ROYAL-TV-%'
+           and d.revoked_at is null
+           and r.status = 'active'
+           and (
+               not exists (
+                   select 1 from public.restaurant_license_devices ld
+                    where ld.restaurant_id = d.restaurant_id
+                      and ld.app_id = 'royaltv'
+                      and ld.device_id = d.device_id::text
+               )
+               or exists (
+                   select 1 from public.restaurant_license_devices ld
+                    where ld.restaurant_id = d.restaurant_id
+                      and ld.app_id = 'royaltv'
+                      and ld.device_id = d.device_id::text
+                      and ld.status = 'active'
+               )
+           )
+    );
+$$;
+
+create or replace function private.royal_tv_owner_can_send_topic()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+    select exists (
+        select 1
+          from public.royal_tv_devices d
+          join public.restaurants r on r.id = d.restaurant_id
+         where d.channel_device_id =
+               pg_catalog.substr((select realtime.topic()), 10)
+           and (select realtime.topic()) like 'royal-tv-ROYAL-TV-%'
+           and d.revoked_at is null
+           and r.status = 'active'
+           and (
+               not exists (
+                   select 1 from public.restaurant_license_devices ld
+                    where ld.restaurant_id = d.restaurant_id
+                      and ld.app_id = 'royaltv'
+                      and ld.device_id = d.device_id::text
+               )
+               or exists (
+                   select 1 from public.restaurant_license_devices ld
+                    where ld.restaurant_id = d.restaurant_id
+                      and ld.app_id = 'royaltv'
+                      and ld.device_id = d.device_id::text
+                      and ld.status = 'active'
+               )
+           )
+           and private.is_restaurant_owner(d.restaurant_id)
+    );
+$$;
