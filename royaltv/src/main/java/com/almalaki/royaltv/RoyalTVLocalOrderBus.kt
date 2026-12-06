@@ -231,12 +231,14 @@ object RoyalTVLocalOrderBus {
                             val id = json.optString("id")
                             val table = json.optString("table")
                             val createdAt = json.optLong("created_at")
+                            val message = json.optString("message")
                             if (id.length !in 1..64 || table.isBlank() || table.length > 32) continue
+                            if (message.isBlank() || message.length > 120) continue
                             if (createdAt <= 0L || createdAt > System.currentTimeMillis() + 60_000L) continue
                             _alerts.value = RoyalTVLocalOrderAlert(
                                 id = id,
                                 tableNumber = table,
-                                message = "طلبك جاهز، يرجى التوجه للاستلام",
+                                message = message,
                                 createdAt = createdAt
                             )
                         } catch (_: SocketTimeoutException) {
