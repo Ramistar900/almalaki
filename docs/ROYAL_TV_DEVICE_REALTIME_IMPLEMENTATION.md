@@ -54,15 +54,21 @@ A successful build and disposable PostgreSQL test do not replace the staging and
 5. On physical devices, test pairing, app restart, session refresh, revoke/re-pair, and preservation of the existing Wi-Fi Direct/H.264 transport (including port 39872). The SQL fixture simulates two restaurants and TVs; it does not prove two physical televisions work end to end.
 6. Only after the migration and both updated clients are deployed and verified should the Supabase Realtime setting **Allow public access to channels** be disabled. Supabase disconnects existing clients when this setting changes. Do not toggle it from this PR or before the production rollout is coordinated.
 
-## Local order storage and LAN alert boundary
+## Local order storage and paired-screen transport
 
-- Local orders are now stored in a SQLite database with a unique order ID and transactional writes. The previous JSON SharedPreferences list is migrated once, idempotently, and is no longer truncated to the previous 200-order limit.
-- Creating a local order sends an order-received notice; the separate ready notice is sent only after the operator explicitly selects the ready action. Readiness notification state is persisted per order.
-- This change improves persistence across app restarts; it does not encrypt local order details at rest. The cached online store snapshot is separately encrypted with Android Keystore AES-GCM.
-- LAN alerts still use UDP multicast on port 39873. The receiver rejects non-local source addresses and validates message fields, but these checks are not cryptographic sender authentication.
-- UDP multicast has no delivery acknowledgement, retry queue, replay protection, or per-screen routing. A sender on the same LAN may still forge a packet. Do not treat this transport as secure or guaranteed delivery.
-- Local notification toggles remain per-device. Central management of notification preferences for registered peer screens is not implemented.
-- A secure peer transport requires authenticated peer enrollment, per-peer keys, signed messages, durable outbox/inbox state, acknowledgements, retry/backoff, and explicit target-screen routing. These must be implemented and tested before claiming reliable local order delivery.
+- Local orders are stored in SQLite with a unique order ID and transactional writes. The previous JSON SharedPreferences list is migrated once, idempotently, without the old 200-order truncation.
+- Creating a local order queues an order-received event; the ready event is queued only after the operator explicitly selects the ready action. The local order and readiness state remain durable.
+- The former UDP order-broadcast path on port 39873 has been removed. UDP multicast is now used only for primary-screen discovery; order, snapshot, and status messages travel over authenticated TCP.
+- First-time enrollment uses ephemeral ECDH P-256, fresh nonces, HKDF-SHA-256, a matching six-digit HMAC-SHA-256 verification code on both screens, approval on the primary, and confirmation on the secondary. The resulting per-peer key is wrapped with Android Keystore AES-GCM.
+- Reconnection authenticates the stored peer key with challenge/response HMAC proofs. Application messages use AES-256-GCM with peer IDs, message UUID, sequence, and message type as authenticated context.
+- SQLite stores a durable per-peer outbox and inbox. Outgoing events are committed before sending; the receiver commits the UUID, sequence, and encrypted payload before returning a proof-authenticated ACK. The sender retains the outbox head until ACK and retries with bounded exponential backoff. A per-peer sequence prevents later events overtaking an unacknowledged event.
+- Outbox and inbox payloads are encrypted at rest with Android Keystore. Stable event keys prevent a replayed local-order or online-order event from being queued twice for the same peer.
+- A secondary screen can enter without a store activation code. The primary supplies the authorized store snapshot over the encrypted peer channel; the secondary keeps an encrypted local copy for display when the primary or internet is unavailable.
+- Secondary order-status actions are sent to the primary through the durable peer queue. The primary performs the tenant-scoped server update; repeating the same status command is idempotent.
+- The primary has per-screen toggles for local-order and internet-order alerts. Disabling alerts does not disable snapshot/content delivery.
+- Local orders created on a secondary are sent to the primary, then relayed to the other eligible paired screens using a stable relay event key. Events created on the primary are queued directly for eligible peers.
+- The transport currently uses the local Wi-Fi/LAN network. The existing Wi-Fi Direct manager is still separate and has not yet been integrated as a fallback for this peer protocol. Per-target selection for an individual order and a primary-side revoke/unpair control still need completion.
+- Automated APK compilation is not a physical two-screen network test. Reconnection, tamper/replay rejection, lost-ACK recovery, device revocation, Wi-Fi Direct, and actual offline operation still require dedicated tests before this transport can be accepted for rollout.
 
 ## Deployment boundary
 
@@ -98,9 +104,24 @@ A successful build and disposable PostgreSQL test do not replace the staging and
 - إلغاء اقتران peer يبطل مفاتيحه وطوابيره المعلقة، ولا يؤثر على بقية الشاشات.
 - تبقى بيانات snapshot المحلية للمتجر متاحة للعرض عند انقطاع الشاشة الأساسية، مع إظهار حالة الاتصال بوضوح.
 
-### حدود لا يجوز تجاوزها
+### حالة التنفيذ الحالية (2026-12-07)
 
-هذا القسم هو مواصفة التنفيذ المعتمدة وليس ادعاءً بأن البروتوكول أصبح مفعلاً. لا يجوز اعتبار النقل المحلي آمناً أو موثوقاً قبل تنفيذ واجهة الاقتران والطرفين، تخزين المفاتيح، TCP المشفر، outbox/inbox وACK/retry، واختبارات إعادة التشغيل والتكرار وانقطاع الشبكة. لا يُستخدم اتصال الإنتاج أو بيانات المتاجر الحقيقية لاختبار هذا المسار.
+تم تنفيذ أساس الاقتران والنقل في ROYAL TV على فرع PR #68:
+- شاشة اختيار دور أساسي/تابع، واكتشاف الشاشة الأساسية عبر multicast، وطلب اقتران TCP.
+- تحقق SAS على الشاشتين مع موافقة الأساسية وتأكيد التابعة، وحفظ مفتاح peer مغلف بمفتاح Android Keystore.
+- إعادة اتصال تلقائية للشاشة التابعة عند ظهور الشاشة الأساسية على الشبكة.
+- رسائل AES-GCM موثّقة، وتسلسل لكل peer، وSQLite outbox/inbox دائم، وتشفير محتوى الطوابير محلياً، وACK موثّق، وإعادة إرسال تمنع تجاوز الرسالة الأقدم غير المؤكدة.
+- مزامنة نسخة المتجر إلى الشاشة التابعة، وتخزينها محلياً بصورة مشفرة، وإرسال الطلبات المحلية وطلبات الإنترنت، وتوجيه تحديث حالة الطلب عبر الشاشة الأساسية.
+- إعدادات تنبيه محلية/إنترنت لكل شاشة من واجهة الأساسية.
+
+ما لم يكتمل أو لم يُثبت بعد:
+- لم يُدمج مسار البيانات مع Wi-Fi Direct؛ النقل الحالي LAN/Wi-Fi فقط.
+- لا توجد بعد واجهة أساسية لإلغاء اقتران شاشة وإبطال مفتاحها على الطرفين.
+- لا يوجد اختيار شاشة مستهدفة لكل طلب فردي؛ التوزيع يتم إلى الشاشات المقترنة التي تسمح بإشعارات النوع.
+- لم تُجرَ تجربة فعلية بين تلفازين بعد، ولا اختبارات فعلية لقطع الشبكة وفقد ACK وإعادة التشغيل والتلاعب وإعادة التشغيل الهجومي.
+- لا يملك المشروع بيئة Supabase staging؛ لذلك لم تُستخدم قاعدة الإنتاج لإجراء اختبارات تكامل خطرة، ولم تُنشر Migration أو Edge Function.
+
+لذلك يُعد هذا تنفيذًا برمجياً أولياً للبروتوكول، وليس اعتماداً نهائياً لجاهزية التشغيل أو ضماناً مثبتاً للتسليم على أجهزة فعلية. يجب نجاح بناء APK الحالي ثم اختبارات جهازين على شبكة معزولة قبل إغلاق هذه البوابات.
 
 ### الاختبارات المطلوبة قبل قبول التنفيذ
 
