@@ -126,6 +126,13 @@ var interfaceSettings by remember(activeRestaurant.id, customerIdentityReady) {
         else RoyalInterfaceSettings()
     )
 }
+var customerAppearance by remember(syncedCustomerUserId) {
+    mutableStateOf(loadRoyalCustomerAppearance(context, syncedCustomerUserId ?: "guest"))
+}
+LaunchedEffect(syncedCustomerUserId) {
+    RoyalFontManager.loadCustomerFonts(context, syncedCustomerUserId)
+    customerAppearance = loadRoyalCustomerAppearance(context, syncedCustomerUserId ?: "guest")
+}
 var linkedRestaurants by remember(context) {
     mutableStateOf(loadRoyalLinkedRestaurants(context))
 }
@@ -661,7 +668,9 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
             customerOrderHistory = loadRoyalCustomerOrders(context)
             showCustomerOrders = true
         },
-        onThemeToggle = onTheme
+        onThemeToggle = onTheme,
+        customerId = syncedCustomerUserId ?: "guest",
+        onAppearanceChanged = { customerAppearance = it }
     )
     return
        } 
@@ -671,6 +680,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
             restaurantId = if (customerIdentityReady) activeRestaurant.id else "",
             isDarkMode = darkMode,
             newsText = interfaceSettings.newsText,
+            personalAppearance = customerAppearance,
             showCartBanner = totalItems > 0,
             cartCount = totalItems,
             onCartClick = {
