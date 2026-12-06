@@ -364,6 +364,11 @@ internal object RoyalTVPeerPairing {
                 RoyalTVPeerStore(context).use {
                     it.savePeer(peerId, peerName, RoyalTVPeerSecurity.wrapKey(key))
                 }
+                // Immediately seed a newly paired display from the primary's
+                // last authorized cache, even when the internet is temporarily down.
+                RoyalTVStoreSync.loadCachedSnapshot(context)?.let { cached ->
+                    RoyalTVPeerTransport.sendStoreSnapshotToAll(context, cached)
+                }
                 writeFrame(output, JSONObject()
                     .put("type", "PAIR_ACCEPT")
                     .put("proof", RoyalTVPeerSecurity.proof(key, "server-accept", initiatorNonce)))
