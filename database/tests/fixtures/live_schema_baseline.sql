@@ -144,6 +144,9 @@ CREATE TABLE IF NOT EXISTS public.restaurant_interface_settings (
   theme_id text DEFAULT 'royal'::text NOT NULL
 );
 
+ALTER TABLE public.restaurant_interface_settings
+  ADD COLUMN IF NOT EXISTS appearance_settings jsonb DEFAULT '{}'::jsonb NOT NULL;
+
 CREATE TABLE IF NOT EXISTS public.restaurant_join_codes (
   restaurant_id uuid NOT NULL,
   join_code text NOT NULL,
