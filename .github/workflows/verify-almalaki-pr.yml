@@ -120,6 +120,12 @@ jobs:
       - name: Apply pending WhatsApp contact migration in isolated test database
         run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261205090000_restaurant_whatsapp_contact.sql
 
+      - name: Apply tenant appearance settings migration in isolated test database
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261207010000_restaurant_appearance_settings.sql
+
+      - name: Verify tenant appearance settings JSON contract
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/restaurant_appearance_settings.sql
+
       - name: Verify owner and customer WhatsApp contact behavior
         run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/restaurant_whatsapp_contact.sql
 
