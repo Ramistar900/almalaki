@@ -43,8 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.nativeKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
@@ -206,9 +206,7 @@ fun RoyalTVOrdersEntryPanel(onOpen: () -> Unit, modifier: Modifier = Modifier) {
             }
             .onPreviewKeyEvent { event ->
                 if (event.type == KeyEventType.KeyDown) {
-                    val code = event.nativeKeyEvent.keyCode
-                    if (code == android.view.KeyEvent.KEYCODE_DPAD_CENTER ||
-                        code == android.view.KeyEvent.KEYCODE_ENTER) {
+                    if (event.key == Key.DirectionCenter || event.key == Key.Enter) {
                         val now = android.os.SystemClock.uptimeMillis()
                         if (now - lastOkAt in 1..650) {
                             lastOkAt = 0L
