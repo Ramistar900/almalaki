@@ -1,5 +1,8 @@
 package com.almalaki.cafe
 
+import android.content.Intent
+import android.net.Uri
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,16 +23,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -89,6 +95,17 @@ fun RoyalCustomerSettings(
     }
 
     var expandedSection by remember { mutableStateOf<String?>(null) }
+
+    val context = LocalContext.current
+    var developerEmail by remember { mutableStateOf<String?>(null) }
+    var emailLoaded by remember { mutableStateOf(false) }
+    var showContactInfo by remember { mutableStateOf(false) }
+    var contactInfoMessage by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        developerEmail = runCatching { fetchDeveloperContactEmail() }.getOrNull()
+        emailLoaded = true
+    }
 
     /*
      * --------------------------------------------------------
@@ -375,27 +392,6 @@ fun RoyalCustomerSettings(
             }
             item {
                 RoyalSettingsCompactRow(
-                    title = "الخصوصية والأمان",
-                    glyph = "🔒",
-                    isDarkMode = isDarkMode,
-                    expanded = expandedSection == "privacy",
-                    onClick = {
-                        expandedSection = if (expandedSection == "privacy") null else "privacy"
-                    }
-                )
-            }
-            if (expandedSection == "privacy") {
-                item {
-                    RoyalSettingsInfoCard(
-                        glyph = "🔒",
-                        title = "بياناتك على جهازك",
-                        message = "يحفظ التطبيق بيانات الملف الشخصي وسجل الطلبات محليًا على هذا الجهاز. يمكنك مراجعة بيانات حسابك من قسم «حسابي».",
-                        isDarkMode = isDarkMode
-                    )
-                }
-            }
-            item {
-                RoyalSettingsCompactRow(
                     title = "معلومات التطبيق ومشاركته",
                     glyph = "ℹ️",
                     isDarkMode = isDarkMode,
@@ -419,15 +415,124 @@ fun RoyalCustomerSettings(
                 }
             }
             item {
+                RoyalSettingsActionCard(
+                    glyph = "🔒",
+                    title = "سياسة الخصوصية",
+                    subtitle = "تعرف على البيانات التي يستخدمها التطبيق وكيفية التعامل معها",
+                    isDarkMode = isDarkMode,
+                    onClick = {
+                        expandedSection = if (expandedSection == "privacy") null else "privacy"
+                    }
+                )
+            }
+            if (expandedSection == "privacy") {
+                item {
+                    RoyalSettingsInfoCard(
+                        glyph = "👤",
+                        title = "المعلومات التي قد نستخدمها",
+                        message = "قد نعالج بيانات الحساب التي تقدمها مثل الاسم ورقم الهاتف والعنوان، وبيانات المطعم الذي تختاره، ومعلومات الطلبات والفواتير اللازمة لتقديم الخدمة.",
+                        isDarkMode = isDarkMode
+                    )
+                }
+                item {
+                    RoyalSettingsInfoCard(
+                        glyph = "📋",
+                        title = "لماذا نستخدم بياناتك؟",
+                        message = "نستخدمها لإنشاء الحساب وربطه بالمطعم، واستقبال الطلبات وتنفيذها ومتابعتها، وإظهار سجل الطلبات، وتقديم المساعدة عند الحاجة.",
+                        isDarkMode = isDarkMode
+                    )
+                }
+                item {
+                    RoyalSettingsInfoCard(
+                        glyph = "🤝",
+                        title = "مشاركة المعلومات",
+                        message = "تُشارك تفاصيل الطلب مع المطعم الذي اخترته بالقدر اللازم لتنفيذه. وقد تُعالج بعض البيانات عبر مزودي الخدمات التقنية اللازمة لتشغيل التطبيق. لا نبيع بيانات المستخدمين ولا نؤجرها.",
+                        isDarkMode = isDarkMode
+                    )
+                }
+                item {
+                    RoyalSettingsInfoCard(
+                        glyph = "🛡️",
+                        title = "حماية بياناتك والتحكم بها",
+                        message = "نعمل على قصر استخدام البيانات على أغراض تشغيل التطبيق وتقديم الخدمة، ونتخذ إجراءات تقنية وتنظيمية مناسبة لحمايتها. يمكنك مراجعة معلومات حسابك وتحديث المتاح منها من داخل التطبيق. لا توجد وسيلة نقل أو تخزين إلكتروني تضمن الحماية المطلقة.",
+                        isDarkMode = isDarkMode
+                    )
+                }
+                item {
+                    RoyalSettingsInfoCard(
+                        glyph = "✉️",
+                        title = "الاستفسارات والخصوصية",
+                        message = "للاستفسار عن الخصوصية أو طلب المساعدة، استخدم خيار «تواصل مع المطوّر» أسفل هذه الصفحة.",
+                        isDarkMode = isDarkMode
+                    )
+                }
+            }
+            item {
+                RoyalSettingsActionCard(
+                    glyph = "✉️",
+                    title = "تواصل مع المطوّر",
+                    subtitle = if (developerEmail.isNullOrBlank()) {
+                        "سيظهر البريد هنا بعد إضافته من قسم المطوّر"
+                    } else {
+                        "إرسال رسالة إلى فريق تطبيق الملكي"
+                    },
+                    isDarkMode = isDarkMode,
+                    onClick = {
+                        val email = developerEmail?.trim().orEmpty()
+                        if (!emailLoaded || email.isBlank()) {
+                            contactInfoMessage = "لم يضف المطوّر عنوان Gmail بعد. يمكن إضافته أو تغييره لاحقاً من قسم المطوّر."
+                            showContactInfo = true
+                        } else {
+                            val mailIntent = Intent(Intent.ACTION_SENDTO).apply {
+                                data = Uri.parse("mailto:$email")
+                                putExtra(Intent.EXTRA_SUBJECT, "رسالة إلى مطوّر تطبيق الملكي")
+                                putExtra(
+                                    Intent.EXTRA_TEXT,
+                                    "مرحباً،\n\nأرغب بالتواصل بخصوص تطبيق الملكي.\n\n"
+                                )
+                            }
+                            runCatching {
+                                context.startActivity(
+                                    Intent.createChooser(mailIntent, "التواصل مع مطوّر الملكي")
+                                )
+                            }.onFailure {
+                                contactInfoMessage = "تعذر فتح تطبيق البريد على هذا الجهاز. تأكد من وجود تطبيق بريد مثبت."
+                                showContactInfo = true
+                            }
+                        }
+                    }
+                )
+            }
+            item {
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    text = "اضغط على أي خيار لعرض تفاصيله",
+                    text = "الملكي — تجربة تسوّق وطلب أكثر سهولة",
                     modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp),
                     color = secondaryText,
                     fontSize = 11.sp
                 )
             }
         }
+    }
+
+    if (showContactInfo) {
+        AlertDialog(
+            onDismissRequest = { showContactInfo = false },
+            title = { Text("التواصل مع المطوّر", color = gold) },
+            text = { Text(contactInfoMessage, color = primaryText) },
+            confirmButton = {
+                Button(
+                    onClick = { showContactInfo = false },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = gold,
+                        contentColor = Color.Black
+                    )
+                ) {
+                    Text("حسناً")
+                }
+            },
+            containerColor = cardColor
+        )
     }
 }
 

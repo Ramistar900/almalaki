@@ -130,6 +130,7 @@ fun RoyalCustomerInterface(
 onSearchQueryChange: (String) -> Unit = {},
     restaurantId: String = ROYAL_DEFAULT_RESTAURANT_ID,
     brandingRevision: Int = 0,
+    refreshIndicator: @Composable () -> Unit = {},
     content: @Composable () -> Unit
 ) {
 
@@ -154,6 +155,7 @@ onSearchQueryChange: (String) -> Unit = {},
 
     val scope =
         rememberCoroutineScope()
+    var developerTapCount by remember { mutableStateOf(0) }
 
     val backgroundColor =
         if (isDarkMode) {
@@ -249,6 +251,14 @@ onSearchQueryChange: (String) -> Unit = {},
                     Spacer(Modifier.height(7.dp))
                     Text(
                         text = "مركز الخيارات",
+                        modifier = Modifier.clickable {
+                            developerTapCount += 1
+                            if (developerTapCount >= 10) {
+                                developerTapCount = 0
+                                scope.launch { drawerState.close() }
+                                onDeveloperLogin()
+                            }
+                        },
                         color = Color(0xFFFFE5A0),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold
@@ -269,18 +279,6 @@ onSearchQueryChange: (String) -> Unit = {},
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )
-
-                RoyalDrawerItem(
-                    RoyalIcon.PROFILE,
-                    "المطور الملكي",
-                    isDarkMode,
-                    subtitle = "دخول حساب المطوّر"
-                ) {
-                    scope.launch {
-                        drawerState.close()
-                    }
-                    onDeveloperLogin()
-                }
 
                 RoyalDrawerItem(
                     RoyalIcon.STORE,
@@ -403,6 +401,15 @@ Box(
                     .align(Alignment.TopCenter)
             ) {
                 RoyalTitleFrame(isDarkMode)
+            }
+
+            // Draw the refresh ring after the title banner so it remains visible
+            // instead of being covered by the fixed banner layer.
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                refreshIndicator()
             }
         }
     }

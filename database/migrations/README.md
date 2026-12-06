@@ -32,6 +32,7 @@ The migration filename prefix is the Supabase migration version. Keep it identic
 
 ## Edge Functions
 
+- `supabase/functions/owner-license/index.ts` — serves the owner's permanent store code, registers the owner's app devices, and exposes owner-authorized TV device management and store snapshot access.
 - `supabase/functions/owner-activation/index.ts` — issues one-time owner activation codes, lists and pauses/revokes them for dashboard administrators, and redeems an active code only after the new owner's email is confirmed. The full code is returned once; only its SHA-256 hash is stored.
 
 ## Applied migration source recovery
@@ -63,6 +64,9 @@ The live migration list inspected during the isolation audit did not include the
 - `20261105090000_add_cash_payment_tracking.sql`
 - `20261105110000_create_tenant_scoped_restaurant_reservations.sql`
 - `20261107050000_royal_tv_device_realtime_isolation.sql` — pending ROYAL TV device authentication and private Realtime isolation.
+- `20261205090000_restaurant_whatsapp_contact.sql` — owner-managed WhatsApp contact field and authenticated RPCs; pending production application.
+- `20261205045423_restaurant_tv_license.sql` — permanent store code and per-application device license tables/functions; pending production application.
+- `20261205051137_owner_managed_royaltv_devices.sql` — owner-scoped TV listing/revocation and revoked-device tombstones; pending production application.
 - `20261206010000_royal_tv_owner_code_compatibility.sql` — bridges ROYAL TV pairing and revocation to the permanent store code and device registry managed by the owner app.
 
 The live database already contains `public.restaurant_reservations` and both reservation RPCs, introduced by the applied versions `20261105015756` and `20261105015922`. Therefore, the later `20261105110000` file overlaps an already-applied feature but is not the original applied migration source. Do not apply it or record it as a replacement version until it has been reconciled with the two original migrations, including sequence privileges and the live constraints, indexes, policies, and function grants.

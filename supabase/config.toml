@@ -30,3 +30,7 @@ enable_confirmations = false
 
 [functions.royal-tv-device-auth]
 verify_jwt = false
+
+[functions.owner-license]
+# Owner JWT validation is performed by the function itself.
+verify_jwt = false

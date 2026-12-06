@@ -14,10 +14,11 @@ private const val STORAGE_KEY =
 data class OwnerRestaurant(
     val id: String,
     val name: String,
-    val status: String
+    val status: String,
+    val joinCode: String = ""
 )
 
-/** Load every active owner restaurant visible to the authenticated account. */
+/** Load active owner restaurants and their permanent codes from the protected code table. */
 fun loadOwnerRestaurants(accessToken: String): List<OwnerRestaurant> {
     require(accessToken.isNotBlank()) { "جلسة المالك غير متوفرة." }
     val membershipUrl = URL(
@@ -34,7 +35,7 @@ fun loadOwnerRestaurants(accessToken: String): List<OwnerRestaurant> {
         val code = membershipConnection.responseCode
         val response = (if (code in 200..299) membershipConnection.inputStream else membershipConnection.errorStream)
             ?.bufferedReader()?.use { it.readText() }.orEmpty()
-        if (code !in 200..299) throw Exception("تعذر تحميل مطاعم حساب المالك (HTTP $code).")
+        if (code !in 200..299) throw Exception("تعذر تحميل مطاعم حساب المالك (HTTP $code): ${response.take(180)}")
         val rows = JSONArray(response)
         buildList {
             for (i in 0 until rows.length()) {
@@ -47,11 +48,11 @@ fun loadOwnerRestaurants(accessToken: String): List<OwnerRestaurant> {
     }
     if (restaurantIds.isEmpty()) throw Exception("لا يوجد مطعم نشط مرتبط بحساب المالك.")
 
-    val restaurantsUrl = URL(
-        "$STORAGE_URL/rest/v1/restaurants?select=id,name,status&id=in.(${restaurantIds.joinToString(",")})&order=created_at.asc"
-    )
-    val restaurantsConnection = restaurantsUrl.openConnection() as HttpURLConnection
-    try {
+    val idFilter = restaurantIds.joinToString(",")
+    val restaurantsConnection = URL(
+        "$STORAGE_URL/rest/v1/restaurants?select=id,name,status&id=in.($idFilter)&order=created_at.asc"
+    ).openConnection() as HttpURLConnection
+    val restaurants = try {
         restaurantsConnection.requestMethod = "GET"
         restaurantsConnection.connectTimeout = 15000
         restaurantsConnection.readTimeout = 15000
@@ -60,24 +61,59 @@ fun loadOwnerRestaurants(accessToken: String): List<OwnerRestaurant> {
         val code = restaurantsConnection.responseCode
         val response = (if (code in 200..299) restaurantsConnection.inputStream else restaurantsConnection.errorStream)
             ?.bufferedReader()?.use { it.readText() }.orEmpty()
-        if (code !in 200..299) throw Exception("تعذر تحميل أسماء المطاعم (HTTP $code).")
+        if (code !in 200..299) throw Exception("تعذر تحميل أسماء المطاعم (HTTP $code): ${response.take(180)}")
         val rows = JSONArray(response)
-        val byId = linkedMapOf<String, OwnerRestaurant>()
-        for (i in 0 until rows.length()) {
-            val row = rows.getJSONObject(i)
-            val id = row.optString("id").trim()
-            if (id in restaurantIds) byId[id] = OwnerRestaurant(
-                id = id,
-                name = row.optString("name", "مطعم"),
-                status = row.optString("status", "")
-            )
+        buildMap<String, OwnerRestaurant> {
+            for (i in 0 until rows.length()) {
+                val row = rows.getJSONObject(i)
+                val id = row.optString("id").trim()
+                if (id in restaurantIds) put(
+                    id,
+                    OwnerRestaurant(
+                        id = id,
+                        name = row.optString("name", "مطعم"),
+                        status = row.optString("status", ""),
+                        joinCode = ""
+                    )
+                )
+            }
         }
-        val result = restaurantIds.mapNotNull { byId[it] }
-        if (result.isEmpty()) throw Exception("تعذر العثور على المطاعم المرتبطة بحسابك.")
-        return result
     } finally {
         restaurantsConnection.disconnect()
     }
+
+    val codesConnection = URL(
+        "$STORAGE_URL/rest/v1/restaurant_join_codes?select=restaurant_id,join_code&restaurant_id=in.($idFilter)"
+    ).openConnection() as HttpURLConnection
+    val codes = try {
+        codesConnection.requestMethod = "GET"
+        codesConnection.connectTimeout = 15000
+        codesConnection.readTimeout = 15000
+        codesConnection.setRequestProperty("apikey", STORAGE_KEY)
+        codesConnection.setRequestProperty("Authorization", "Bearer $accessToken")
+        val code = codesConnection.responseCode
+        val response = (if (code in 200..299) codesConnection.inputStream else codesConnection.errorStream)
+            ?.bufferedReader()?.use { it.readText() }.orEmpty()
+        if (code !in 200..299) throw Exception("تعذر تحميل رمز المتجر (HTTP $code): ${response.take(180)}")
+        val rows = JSONArray(response)
+        buildMap<String, String> {
+            for (i in 0 until rows.length()) {
+                val row = rows.getJSONObject(i)
+                val id = row.optString("restaurant_id").trim()
+                val joinCode = row.optString("join_code").trim()
+                if (id in restaurantIds && joinCode.matches(Regex("^ROYAL-[A-F0-9]{12}$"))) put(id, joinCode)
+            }
+        }
+    } finally {
+        codesConnection.disconnect()
+    }
+
+    val result = restaurantIds.mapNotNull { id ->
+        restaurants[id]?.copy(joinCode = codes[id].orEmpty())
+    }
+    if (result.isEmpty()) throw Exception("تعذر العثور على المطاعم المرتبطة بحسابك.")
+    if (result.any { it.joinCode.isBlank() }) throw Exception("لم يتم العثور على رمز ربط دائم لأحد متاجرك.")
+    return result
 }
 
 /**
