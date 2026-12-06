@@ -103,7 +103,7 @@ Deno.serve(async (req: Request) => {
     const action = clean(body.action, 32);
 
     if (action === "redeem") {
-      const activationCode = clean(body.activation_code, 64).toUpperCase().replace(/[\\s-]/g, "");
+      const activationCode = clean(body.activation_code, 64).toUpperCase().replace(/[\s-]/g, "");
       const deviceId = clean(body.device_id, 36).toLowerCase();
       const channelDeviceId = clean(body.channel_device_id, 80).toUpperCase();
       const deviceName = clean(body.device_name, 80);
