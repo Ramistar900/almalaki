@@ -247,7 +247,7 @@ onSearchQueryChange: (String) -> Unit = {},
                         brandingRevision = brandingRevision
                     )
                     Spacer(Modifier.height(7.dp))
-                    Text(
+                    RoyalCustomerText(
                         text = "مركز الخيارات",
                         modifier = Modifier.clickable {
                             developerTapCount += 1
@@ -261,7 +261,7 @@ onSearchQueryChange: (String) -> Unit = {},
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    Text(
+                    RoyalCustomerText(
                         text = "إدارة حسابك وتفضيلات التطبيق",
                         color = Color.White.copy(alpha = 0.78f),
                         fontSize = 11.sp
@@ -270,7 +270,7 @@ onSearchQueryChange: (String) -> Unit = {},
 
                 Spacer(Modifier.height(22.dp))
 
-                Text(
+                RoyalCustomerText(
                     text = "الحساب والإدارة",
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
                     color = LocalRoyalCustomerAccent.current,
@@ -308,7 +308,7 @@ onSearchQueryChange: (String) -> Unit = {},
                     Modifier.weight(1f)
                 )
 
-                Text(
+                RoyalCustomerText(
                     text = "المتجر",
 
                     modifier =
@@ -780,7 +780,7 @@ private fun RoyalGeneric3DLogo(
 
         } else {
 
-            Text(
+            RoyalCustomerText(
                 text = "R 👑",
                 color = LocalRoyalCustomerAccent.current,
                 fontSize = 21.sp,
@@ -856,7 +856,7 @@ fun RoyalShinyLogo(
             FontStyle.Normal
     }
 
-    Text(
+    RoyalCustomerText(
         text = logoConfig.text,
         modifier = modifier,
         style = TextStyle(
@@ -1009,7 +1009,7 @@ fun RoyalTopBar(
                         contentAlignment = Alignment.CenterStart
                     ) {
                         if (searchQuery.isEmpty()) {
-                            Text(
+                            RoyalCustomerText(
                                 text = "ابحث عن منتج...",
                                 color = Color(0xFFD0D8D1),
                                 fontSize = 12.sp
@@ -1068,7 +1068,7 @@ private fun RoyalTitleFrame(
             verticalArrangement =
                 Arrangement.Center
         ) {
-            Text(
+            RoyalCustomerText(
                 text = customTitle,
                 color = RoyalGoldLight,
                 fontSize = when {
@@ -1086,7 +1086,7 @@ private fun RoyalTitleFrame(
                 Modifier.height(2.dp)
             )
 
-            Text(
+            RoyalCustomerText(
                 text = customSubtitle,
                 color = RoyalGoldLight,
                 fontSize = 11.sp,
@@ -1173,7 +1173,7 @@ private fun RoyalDrawerItem(
         Spacer(Modifier.width(12.dp))
 
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-            Text(
+            RoyalCustomerText(
                 text = title,
                 color = textColor,
                 fontSize = 15.sp,
@@ -1181,7 +1181,7 @@ private fun RoyalDrawerItem(
             )
             if (subtitle != null) {
                 Spacer(Modifier.height(3.dp))
-                Text(
+                RoyalCustomerText(
                     text = subtitle,
                     color = if (isDarkMode) Color(0xFFBDBDBD) else Color(0xFF777064),
                     fontSize = 11.sp,
@@ -1190,7 +1190,7 @@ private fun RoyalDrawerItem(
             }
         }
 
-        Text(
+        RoyalCustomerText(
             text = "‹",
             color = LocalRoyalCustomerAccent.current,
             fontSize = 23.sp,
@@ -1263,7 +1263,7 @@ fun RoyalLiveDateTime(
                 Alignment.CenterVertically
         ) {
 
-            Text(
+            RoyalCustomerText(
                 text = parts.first,
                 color = Color.White,
                 fontSize = 13.sp,
@@ -1271,7 +1271,7 @@ fun RoyalLiveDateTime(
                     FontWeight.Bold
             )
 
-            Text(
+            RoyalCustomerText(
                 text = ":",
                 color =
                     Color.White.copy(
@@ -1282,7 +1282,7 @@ fun RoyalLiveDateTime(
                     FontWeight.Bold
             )
 
-            Text(
+            RoyalCustomerText(
                 text = parts.second,
                 color = Color.White,
                 fontSize = 13.sp,
@@ -1456,7 +1456,7 @@ fun RoyalNewsTicker(
 
                 newsItems.forEachIndexed { index, text ->
 
-                    Text(
+                    RoyalCustomerText(
                         text = text.trim(),
                         color = Color(0xFFF9F295),
                         fontSize = 12.sp,
@@ -1737,7 +1737,7 @@ private fun RoyalCustomerNavigationAction(
                         .border(1.dp, Color(0xFFB78B32), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
+                    RoyalCustomerText(
                         text = if (cartCount > 99) "99+" else cartCount.toString(),
                         color = Color(0xFFFFE9A3),
                         fontSize = 8.sp,
@@ -1747,7 +1747,7 @@ private fun RoyalCustomerNavigationAction(
                 }
             }
         }
-        Text(
+        RoyalCustomerText(
             text = label,
             color = RoyalCustomerNavInk,
             fontSize = if (screenWidthDp < 360) 10.sp else if (screenWidthDp >= 600) 13.sp else 12.sp,
