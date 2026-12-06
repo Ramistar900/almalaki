@@ -482,7 +482,7 @@ private fun CheckoutFormContent(
             selected = fulfillmentType == "داخل المحل",
             icon = "☕",
             title = "داخل المحل",
-            subtitle = "استلام طلبك من الكافيه",
+            subtitle = "استلام طلبك من المتجر",
             enabled = !loading,
             onClick = { onFulfillmentTypeChange("داخل المحل") }
         )
@@ -522,7 +522,7 @@ private fun CheckoutFormContent(
             selected = paymentMethod == "cash",
             icon = "💵",
             title = "الدفع نقداً",
-            subtitle = "عند الاستلام أو داخل المطعم",
+            subtitle = "عند الاستلام أو داخل المتجر",
             enabled = !loading,
             onClick = { onPaymentMethodChange("cash") }
         )
