@@ -121,6 +121,10 @@ internal object RoyalTVPeerPairing {
         context.applicationContext.getSharedPreferences(ROLE_PREFS, Context.MODE_PRIVATE)
             .getString(ROLE_KEY, null) == "primary"
 
+    fun isSecondary(context: Context): Boolean =
+        context.applicationContext.getSharedPreferences(ROLE_PREFS, Context.MODE_PRIVATE)
+            .getString(ROLE_KEY, null) == "secondary"
+
     fun startSavedRole(context: Context) {
         when (context.applicationContext.getSharedPreferences(ROLE_PREFS, Context.MODE_PRIVATE)
             .getString(ROLE_KEY, null)) {
