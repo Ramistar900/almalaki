@@ -79,6 +79,7 @@ internal object RoyalTVPeerPairing {
     private var primaryJob: Job? = null
     private var discoveryJob: Job? = null
     private var server: ServerSocket? = null
+    private val activePeerSockets = ConcurrentHashMap.newKeySet<Socket>()
 
     fun startPrimary(context: Context) {
         RoyalTVPeerTransport.stopSecondary()
@@ -103,7 +104,14 @@ internal object RoyalTVPeerPairing {
                 while (isActive) {
                     try {
                         val socket = opened.accept()
-                        launch { handleIncoming(app, socket) }
+                        activePeerSockets.add(socket)
+                        launch {
+                            try {
+                                handleIncoming(app, socket)
+                            } finally {
+                                activePeerSockets.remove(socket)
+                            }
+                        }
                     } catch (_: SocketTimeoutException) {
                         // Allows cooperative shutdown.
                     }
@@ -148,6 +156,8 @@ internal object RoyalTVPeerPairing {
         primaryJob = null
         runCatching { server?.close() }
         server = null
+        activePeerSockets.forEach { runCatching { it.close() } }
+        activePeerSockets.clear()
         _primaryStatus.value = "تم إيقاف الشاشة الأساسية."
         incomingApprovals.values.forEach { it.complete(false) }
         incomingApprovals.clear()
