@@ -86,6 +86,9 @@ internal object RoyalTVPeerPairing {
 
     fun startPrimary(context: Context) {
         val app = context.applicationContext
+        check(RoyalTVDeviceAuthManager.pairedRestaurantId(app).isNullOrBlank().not()) {
+            "اربط الشاشة الأساسية بمتجر صالح أولاً."
+        }
         if (isSecondary(app)) {
             RoyalTVPeerTransport.stopSecondary()
             RoyalTVPeerStore(app).use { it.clearAllPeers() }
@@ -288,6 +291,8 @@ internal object RoyalTVPeerPairing {
                 val responderPublic = challenge.getString("public_key")
                 val responderNonce = challenge.getString("nonce")
                 val primaryId = challenge.getString("device_id")
+                val tenantId = challenge.getString("restaurant_id")
+                require(tenantId.isNotBlank()) { "الشاشة الأساسية غير مرتبطة بمتجر صالح" }
                 if (primary.deviceId.isNotBlank()) {
                     check(primaryId == primary.deviceId) { "هوية الشاشة الأساسية لا تطابق الجهاز المكتشف" }
                 }
@@ -330,7 +335,8 @@ internal object RoyalTVPeerPairing {
                             primary.deviceName,
                             RoyalTVPeerSecurity.wrapKey(key),
                             primary.host,
-                            primary.port
+                            primary.port,
+                            tenantId
                         )
                     }
                     RoyalTVStoreSync.clearPeerSnapshot(app)
@@ -389,6 +395,8 @@ internal object RoyalTVPeerPairing {
                 val peerName = request.getString("device_name").take(80)
                 val peerPublic = request.getString("public_key")
                 val initiatorNonce = request.getString("nonce")
+                val tenantId = RoyalTVDeviceAuthManager.pairedRestaurantId(context)
+                    ?: throw SecurityException("الشاشة الأساسية غير مرتبطة بمتجر صالح")
                 val currentRequestId = request.getString("request_id")
                 UUID.fromString(currentRequestId)
                 require(incomingApprovals.size < 1) { "هناك طلب اقتران آخر قيد المراجعة" }
@@ -410,6 +418,7 @@ internal object RoyalTVPeerPairing {
                 writeFrame(output, JSONObject()
                     .put("type", "PAIR_CHALLENGE")
                     .put("device_id", localId)
+                    .put("restaurant_id", tenantId)
                     .put("public_key", ephemeral.publicKey)
                     .put("nonce", responderNonce))
                 val deferred = CompletableDeferred<Boolean>()
@@ -438,7 +447,8 @@ internal object RoyalTVPeerPairing {
                         peerName,
                         RoyalTVPeerSecurity.wrapKey(key),
                         connection.inetAddress.hostAddress.orEmpty(),
-                        TCP_PORT
+                        TCP_PORT,
+                        tenantId
                     )
                 }
                 // Immediately seed a newly paired display from the primary's
