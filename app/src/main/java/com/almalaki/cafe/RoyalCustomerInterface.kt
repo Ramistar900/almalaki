@@ -404,6 +404,7 @@ Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                .padding(bottom = bottomBannerHeight)
         ) {
             // The title banner owns its height; product content starts below it
             // instead of being painted underneath and hidden by an overlay.
