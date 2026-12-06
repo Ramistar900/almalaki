@@ -5,6 +5,7 @@ import android.net.Uri
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,6 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -367,7 +370,8 @@ fun RoyalCustomerSettings(
                         ThemeLibrary.themes.chunked(2).forEach { themeRow ->
                             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                 themeRow.forEach { theme ->
-                                    val selected = (customerAppearanceOverride ?: appearanceSettings).paletteId == theme.palette.id
+                                    val selected = (customerAppearanceOverride ?: appearanceSettings).paletteId == theme.palette.id &&
+                                        (customerAppearanceOverride ?: appearanceSettings).backgroundLibraryId == theme.background.id
                                     Column(
                                         modifier = Modifier.weight(1f)
                                             .background(theme.palette.primary, RoundedCornerShape(10.dp))
@@ -394,6 +398,7 @@ fun RoyalCustomerSettings(
                                     val swatches = when (background) {
                                         is AppBackground.Solid -> listOf(background.color, background.color)
                                         is AppBackground.Gradient -> background.colors
+                                        is AppBackground.Image -> listOf(Color(0xFF172A25), Color(0xFF071F19))
                                     }
                                     Box(
                                         modifier = Modifier.weight(1f).height(42.dp)
@@ -406,7 +411,15 @@ fun RoyalCustomerSettings(
                                             },
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Text(background.name, color = Color.Black, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                        if (background is AppBackground.Image) {
+                                            Image(
+                                                painter = painterResource(background.resId),
+                                                contentDescription = null,
+                                                modifier = Modifier.fillMaxWidth().height(42.dp),
+                                                contentScale = ContentScale.Crop
+                                            )
+                                        }
+                                        Text(background.name, color = if (background is AppBackground.Image) Color.White else Color.Black, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -661,11 +674,7 @@ fun RoyalCustomerSettings(
                                 putExtra(Intent.EXTRA_SUBJECT, "رسالة إلى مطوّر تطبيق الملكي")
                                 putExtra(
                                     Intent.EXTRA_TEXT,
-                                    "مرحباً،
-
-أرغب بالتواصل بخصوص تطبيق الملكي.
-
-"
+                                    "مرحباً،\n\nأرغب بالتواصل بخصوص تطبيق الملكي.\n\n"
                                 )
                             }
                             runCatching {
