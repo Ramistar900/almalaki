@@ -128,7 +128,18 @@ object RoyalTVStoreSync {
             .getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
             .getString(CACHE_SNAPSHOT, null) ?: return null
         return runCatching {
-            parseSnapshot(JSONObject(RoyalTVDeviceAuthManager.decryptLocalPayload(raw)))
+            val snapshot = parseSnapshot(
+                JSONObject(RoyalTVDeviceAuthManager.decryptLocalPayload(raw))
+            )
+            val pairedRestaurantId = RoyalTVDeviceAuthManager.pairedRestaurantId(context)
+            if (pairedRestaurantId.isNullOrBlank() ||
+                snapshot.restaurantId != pairedRestaurantId
+            ) {
+                clearCachedSnapshot(context)
+                null
+            } else {
+                snapshot
+            }
         }.getOrElse {
             clearCachedSnapshot(context)
             null
