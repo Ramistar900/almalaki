@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.Delete
@@ -42,6 +44,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.nativeKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -184,5 +191,41 @@ fun RoyalTVOrdersOverlay(
             }
         }
         Spacer(Modifier.height(12.dp))
+    }
+}
+
+
+@Composable
+fun RoyalTVOrdersEntryPanel(onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    var lastOkAt by remember { mutableStateOf(0L) }
+    Column(
+        modifier = modifier
+            .background(Color(0xFF087653), RoundedCornerShape(9.dp))
+            .padding(8.dp)
+            .pointerInput(onOpen) {
+                detectTapGestures(onDoubleTap = { onOpen() })
+            }
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown) {
+                    val code = event.nativeKeyEvent.keyCode
+                    if (code == android.view.KeyEvent.KEYCODE_DPAD_CENTER ||
+                        code == android.view.KeyEvent.KEYCODE_ENTER) {
+                        val now = android.os.SystemClock.uptimeMillis()
+                        if (now - lastOkAt in 1..650) {
+                            lastOkAt = 0L
+                            onOpen()
+                        } else {
+                            lastOkAt = now
+                        }
+                        true
+                    } else false
+                } else false
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(Icons.Outlined.ShoppingBag, contentDescription = "الطلبات", tint = OrdersGold, modifier = Modifier.height(30.dp))
+        Text("الطلبات", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+        Text("انقر مرتين لفتح إدارة الطلبات", color = Color.White.copy(alpha = 0.85f), fontSize = 10.sp)
     }
 }
