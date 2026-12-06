@@ -1,6 +1,7 @@
 package com.almalaki.royaltv
 
 import android.content.Context
+import android.net.wifi.WifiManager
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -78,6 +79,8 @@ internal object RoyalTVPeerPairing {
     private var server: ServerSocket? = null
 
     fun startPrimary(context: Context) {
+        RoyalTVPeerTransport.stopSecondary()
+        stopDiscovery()
         val app = context.applicationContext
         app.getSharedPreferences(ROLE_PREFS, Context.MODE_PRIVATE).edit()
             .putString(ROLE_KEY, "primary").apply()
@@ -108,10 +111,15 @@ internal object RoyalTVPeerPairing {
     }
 
     fun startSecondary(context: Context) {
+        stopPrimary()
         context.applicationContext.getSharedPreferences(ROLE_PREFS, Context.MODE_PRIVATE).edit()
             .putString(ROLE_KEY, "secondary").apply()
         RoyalTVPeerTransport.startSecondary(context.applicationContext)
     }
+
+    fun isPrimary(context: Context): Boolean =
+        context.applicationContext.getSharedPreferences(ROLE_PREFS, Context.MODE_PRIVATE)
+            .getString(ROLE_KEY, null) == "primary"
 
     fun startSavedRole(context: Context) {
         when (context.applicationContext.getSharedPreferences(ROLE_PREFS, Context.MODE_PRIVATE)
@@ -131,10 +139,18 @@ internal object RoyalTVPeerPairing {
         _incoming.value = null
     }
 
-    fun startDiscovery() {
+    fun startDiscovery(context: Context) {
         if (discoveryJob?.isActive == true) return
+        val app = context.applicationContext
         discoveryJob = scope.launch {
             val found = linkedMapOf<String, Pair<RoyalTVPrimaryDiscovery, Long>>()
+            val wifi = app.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+            val multicastLock = runCatching {
+                wifi?.createMulticastLock("royal-tv-peer-discovery")?.apply {
+                    setReferenceCounted(false)
+                    acquire()
+                }
+            }.getOrNull()
             try {
                 MulticastSocket(DISCOVERY_PORT).use { socket ->
                     socket.soTimeout = 1_000
@@ -171,6 +187,8 @@ internal object RoyalTVPeerPairing {
                 }
             } catch (_: Exception) {
                 _discoveries.value = emptyList()
+            } finally {
+                runCatching { multicastLock?.release() }
             }
         }
     }
