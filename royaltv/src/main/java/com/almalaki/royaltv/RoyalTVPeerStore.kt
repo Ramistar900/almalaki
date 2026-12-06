@@ -356,12 +356,34 @@ internal class RoyalTVPeerStore(context: Context) :
     }
 
     @Synchronized
-    fun acknowledge(peerId: String, messageId: String, sequence: Long): Boolean =
-        writableDatabase.delete(
-            TABLE_OUTBOX,
-            "peer_id = ? AND message_id = ? AND sequence = ?",
-            arrayOf(peerId, messageId, sequence.toString())
-        ) == 1
+    fun acknowledge(peerId: String, messageId: String, sequence: Long): String? {
+        val db = writableDatabase
+        var acknowledgedType: String? = null
+        db.beginTransaction()
+        try {
+            val type = db.query(
+                TABLE_OUTBOX,
+                arrayOf("message_type"),
+                "peer_id = ? AND message_id = ? AND sequence = ?",
+                arrayOf(peerId, messageId, sequence.toString()),
+                null,
+                null,
+                null
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+            if (type != null && db.delete(
+                    TABLE_OUTBOX,
+                    "peer_id = ? AND message_id = ? AND sequence = ?",
+                    arrayOf(peerId, messageId, sequence.toString())
+                ) == 1
+            ) {
+                acknowledgedType = type
+                db.setTransactionSuccessful()
+            }
+        } finally {
+            db.endTransaction()
+        }
+        return acknowledgedType
+    }
 
     @Synchronized
     fun markAttempt(messageId: String, attempts: Int) {
