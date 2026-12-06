@@ -121,7 +121,6 @@ data class RoyalAppearanceSettings(
                 buttonColor = json.optInt("button_color", defaults.buttonColor),
                 borderColor = json.optInt("border_color", defaults.borderColor),
                 iconColor = json.optInt("icon_color", defaults.iconColor),
-                iconColor = json.optInt("icon_color", defaults.iconColor),
                 cardShape = shape,
                 cardMotion = motion,
                 menuTitle = json.optString("menu_title", defaults.menuTitle).take(40),
