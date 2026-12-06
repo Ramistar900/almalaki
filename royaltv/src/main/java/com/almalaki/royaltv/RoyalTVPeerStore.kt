@@ -415,6 +415,24 @@ internal class RoyalTVPeerStore(context: Context) :
     }
 
     @Synchronized
+    fun inboxMessage(messageId: String): RoyalTVPeerInboundMessage? =
+        readableDatabase.query(
+            TABLE_INBOX,
+            arrayOf("message_id", "peer_id", "sequence", "message_type", "payload", "received_at"),
+            "message_id = ? AND handled = 0",
+            arrayOf(messageId), null, null, null, "1"
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null else RoyalTVPeerInboundMessage(
+                id = cursor.getString(0),
+                peerId = cursor.getString(1),
+                sequence = cursor.getLong(2),
+                messageType = cursor.getString(3),
+                payload = cursor.getString(4),
+                receivedAt = cursor.getLong(5)
+            )
+        }
+
+    @Synchronized
     fun markInboxHandled(messageId: String) {
         writableDatabase.update(
             TABLE_INBOX,
