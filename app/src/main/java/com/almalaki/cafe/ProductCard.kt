@@ -188,8 +188,10 @@ fun ProductCard(
                                 Color.White
                             )
                         )
-                    } else {
+                    } else if (appearance.cardMotion == "glow") {
                         borderBrush
+                    } else {
+                        Brush.linearGradient(listOf(gold, gold))
                     },
                     shape = cardShape
                 )
@@ -385,7 +387,7 @@ fun SmallCartButton(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(Color(appearance.cardColor))
+            .background(Color(appearance.buttonColor))
             .border(
                 width = 1.5.dp,
                 brush = Brush.verticalGradient(
@@ -438,7 +440,7 @@ fun SmallCartButton(
 
         Text(
             text = text,
-            color = goldLight,
+            color = Color.Black,
             fontSize = 18.sp,
             fontWeight = FontWeight.Black,
             maxLines = 1,
