@@ -253,7 +253,7 @@ onSearchQueryChange: (String) -> Unit = {},
                     RoyalIcon.STORE,
                     "دخول المالك",
                     isDarkMode,
-                    subtitle = "إدارة المطعم والمنتجات والطلبات"
+                    subtitle = "إدارة المتجر والمنتجات والطلبات"
                 ) {
                     scope.launch {
                         drawerState.close()
