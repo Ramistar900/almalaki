@@ -124,7 +124,7 @@ fun RoyalAppearanceSettings.applyLibraryPalette(palette: AppPalette): RoyalAppea
     cardColor = palette.surface.toThemeArgb(),
     textColor = palette.onSurface.toThemeArgb(),
     buttonColor = palette.primary.toThemeArgb(),
-    borderColor = palette.accent.toThemeArgb(),
+    borderColor = palette.accent.toThemeArgb(),\n    iconColor = palette.iconTint.toThemeArgb(),
     isDarkTheme = palette.id == "night_gold",
 )
 
