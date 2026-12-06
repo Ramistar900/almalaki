@@ -103,65 +103,34 @@ Deno.serve(async (req: Request) => {
     const action = clean(body.action, 32);
 
     if (action === "redeem") {
-      const activationCode = clean(body.activation_code, 64).toLowerCase();
+      const activationCode = clean(body.activation_code, 64).toUpperCase().replace(/[\\s-]/g, "");
       const deviceId = clean(body.device_id, 36).toLowerCase();
       const channelDeviceId = clean(body.channel_device_id, 80).toUpperCase();
       const deviceName = clean(body.device_name, 80);
 
-      if (!/^[0-9a-f]{64}$/.test(activationCode) ||
+      if (!/^ROYALSTORE[A-HJ-NP-Z2-9]{32}$/.test(activationCode) ||
           !isUuid(deviceId) ||
-          !/^ROYAL-TV-(?:[0-9A-F]{12}|[0-9]{1,})$/.test(channelDeviceId) ||
+          !/^ROYAL-TV-[A-F0-9]{12}$/.test(channelDeviceId) ||
           deviceName.length < 1) {
         return respond(400, { error: "invalid_activation_request" });
       }
 
+      // This is the exact permanent code shown by OwnerStoreLicenseCard in
+      // the Almalaki app. Match its normalizeCode() before hashing.
       const codeHash = await sha256Hex(activationCode);
-      const { data: codeRow, error: codeLookupError } = await admin
-        .from("royal_tv_activation_codes")
-        .select("id, expires_at")
+      const { data: license, error: licenseError } = await admin
+        .from("restaurant_license_codes")
+        .select("restaurant_id, status")
         .eq("code_hash", codeHash)
         .maybeSingle();
 
-      if (codeLookupError ||
-          !codeRow ||
-          (codeRow.expires_at !== null && Date.parse(codeRow.expires_at) <= Date.now())) {
+      if (licenseError) {
+        return respond(503, { error: "store_code_lookup_unavailable" });
+      }
+      if (!license || license.status !== "active") {
         return respond(403, { error: "activation_code_invalid_or_used" });
       }
 
-      // Permanent codes can be reused only after the previously assigned TV
-      // is revoked. The database RPC enforces this atomically as well.
-      const { data: assignedDevice, error: assignmentError } = await admin
-        .from("royal_tv_devices")
-        .select("device_id")
-        .eq("activation_code_id", codeRow.id)
-        .is("revoked_at", null)
-        .maybeSingle();
-
-      if (assignmentError) {
-        return respond(503, { error: "device_registration_unavailable" });
-      }
-      if (assignedDevice) {
-        return respond(409, { error: "activation_code_already_assigned" });
-      }
-
-      // Do not silently replace a still-active registration. A revoked TV
-      // may pair again; it receives a fresh Auth identity and the database
-      // atomically rebinds the stable device UUID to that identity.
-      const { data: existingDevice, error: existingDeviceError } = await admin
-        .from("royal_tv_devices")
-        .select("revoked_at")
-        .eq("device_id", deviceId)
-        .maybeSingle();
-
-      if (existingDeviceError) {
-        return respond(503, { error: "device_registration_unavailable" });
-      }
-      if (existingDevice && existingDevice.revoked_at === null) {
-        return respond(409, { error: "device_already_registered" });
-      }
-
-      // A unique registration suffix avoids colliding with the banned Auth
-      // identity from a prior revoked registration of this same physical TV.
       const email = `tv-${deviceId}-${crypto.randomUUID()}@royal-tv.invalid`;
       const password = makePassword();
       const { data: created, error: createError } =
@@ -176,11 +145,11 @@ Deno.serve(async (req: Request) => {
         });
 
       if (createError || !created.user) {
-        return respond(409, { error: "device_registration_unavailable" });
+        return respond(503, { error: "device_registration_unavailable" });
       }
 
       const { data: redeemed, error: redeemError } = await admin.rpc(
-        "redeem_royal_tv_activation_code",
+        "redeem_royal_tv_store_code",
         {
           p_code_hash: codeHash,
           p_device_id: deviceId,
@@ -192,8 +161,11 @@ Deno.serve(async (req: Request) => {
 
       if (redeemError || !Array.isArray(redeemed) || redeemed.length !== 1) {
         await admin.auth.admin.deleteUser(created.user.id);
-        if (redeemError?.code === "55000") {
-          return respond(409, { error: "device_already_registered" });
+        if (redeemError?.message?.includes("Device limit reached")) {
+          return respond(409, { error: "activation_code_already_assigned" });
+        }
+        if (redeemError?.message?.includes("Device registration was revoked")) {
+          return respond(403, { error: "device_registration_revoked" });
         }
         return respond(403, { error: "activation_code_invalid_or_used" });
       }
@@ -205,10 +177,16 @@ Deno.serve(async (req: Request) => {
         await deviceAuth.auth.signInWithPassword({ email, password });
 
       if (signInError || !signedIn.session) {
+        const revokedAt = new Date().toISOString();
         await admin.from("royal_tv_devices")
-          .update({ revoked_at: new Date().toISOString() })
+          .update({ revoked_at: revokedAt })
           .eq("device_id", deviceId)
           .is("revoked_at", null);
+        await admin.from("restaurant_license_devices")
+          .update({ status: "revoked", revoked_at: revokedAt })
+          .eq("device_id", deviceId)
+          .eq("app_id", "royaltv")
+          .eq("status", "active");
         await admin.auth.admin.updateUserById(created.user.id, {
           ban_duration: "876000h",
         });
