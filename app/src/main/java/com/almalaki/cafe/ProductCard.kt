@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -94,6 +95,17 @@ fun ProductCard(
             label = "royal_shine"
         ).value
     } else 0f
+    val floatOffset = if (appearance.cardMotion == "float") {
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = -3f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 2200, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "royal_card_float"
+        ).value
+    } else 0f
 
     // ألوان البطاقة الملكية
     val gold = Color(appearance.borderColor)
@@ -132,6 +144,7 @@ fun ProductCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .graphicsLayer { translationY = floatOffset }
             .onFocusChanged {
                 isFocused = it.isFocused
             }
