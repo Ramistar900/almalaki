@@ -396,7 +396,9 @@ Box(
             Column(modifier = Modifier.fillMaxSize()) {
                 RoyalTitleFrame(
                     isDarkMode = isDarkMode,
-                    bannerHeight = titleBannerHeight
+                    bannerHeight = titleBannerHeight,
+                    customTitle = storeAppearance.customTexts["menu_title"] ?: "القائمة",
+                    customSubtitle = storeAppearance.customTexts["menu_subtitle"] ?: "طعمٌ يستحقُ التجربة"
                 )
 
                 Box(
@@ -1032,7 +1034,9 @@ fun RoyalTopBar(
 @Composable
 private fun RoyalTitleFrame(
     isDarkMode: Boolean,
-    bannerHeight: Dp
+    bannerHeight: Dp,
+    customTitle: String = "القائمة",
+    customSubtitle: String = "طعمٌ يستحقُ التجربة"
 ) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     Box(
@@ -1066,7 +1070,7 @@ private fun RoyalTitleFrame(
                 Arrangement.Center
         ) {
             Text(
-                text = "القائمة",
+                text = customTitle,
                 color = RoyalGoldLight,
                 fontSize = when {
                     screenWidthDp < 360 -> 21.sp
@@ -1084,7 +1088,7 @@ private fun RoyalTitleFrame(
             )
 
             Text(
-                text = "طعمٌ يستحقُ التجربة",
+                text = customSubtitle,
                 color = RoyalGoldLight,
                 fontSize = 11.sp,
                 textAlign = TextAlign.Center,
