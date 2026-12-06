@@ -72,7 +72,7 @@ returns table (
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
     v_existing_status text;
     v_count integer;
@@ -120,7 +120,7 @@ begin
        and d.app_id = p_app_id and d.status = 'active';
     return query select p_restaurant_id, v_name, v_count, 1;
 end;
-$;
+$$;
 
 create table realtime.messages (
     topic text not null,
