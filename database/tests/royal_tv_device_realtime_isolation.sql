@@ -33,6 +33,94 @@ create table public.restaurant_members (
     primary key (restaurant_id, user_id)
 );
 
+
+-- Minimal owner-license schema and service RPC used by the real Almalaki app.
+-- The integration fixture models the already-existing permanent store code.
+create table public.restaurant_license_codes (
+    restaurant_id uuid primary key references public.restaurants(id),
+    code_hash text not null unique,
+    code_ciphertext text not null default 'fixture',
+    code_prefix text not null default 'ROYAL-STORE',
+    status text not null default 'active'
+);
+
+create table public.restaurant_license_devices (
+    restaurant_id uuid not null references public.restaurants(id),
+    app_id text not null,
+    device_id text not null,
+    device_label text not null,
+    status text not null default 'active',
+    revoked_at timestamptz,
+    primary key (restaurant_id, app_id, device_id)
+);
+
+create or replace function public.register_restaurant_license_device(
+    p_user_id uuid,
+    p_restaurant_id uuid,
+    p_app_id text,
+    p_device_id text,
+    p_device_label text,
+    p_code_hash text default null
+)
+returns table (
+    registered_restaurant_id uuid,
+    registered_restaurant_name text,
+    registered_device_count integer,
+    registered_device_limit integer
+)
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+    v_existing_status text;
+    v_count integer;
+    v_name text;
+begin
+    if coalesce(auth.role(), '') <> 'service_role' then
+        raise exception 'Service role required';
+    end if;
+    if p_app_id <> 'royaltv' or p_user_id is not null then
+        raise exception 'Invalid fixture registration';
+    end if;
+    if not exists (
+        select 1 from public.restaurant_license_codes c
+         where c.restaurant_id = p_restaurant_id
+           and c.code_hash = p_code_hash and c.status = 'active'
+    ) then
+        raise exception 'Invalid or revoked store code';
+    end if;
+    select d.status into v_existing_status
+      from public.restaurant_license_devices d
+     where d.restaurant_id = p_restaurant_id
+       and d.app_id = p_app_id and d.device_id = p_device_id
+     for update;
+    if v_existing_status = 'revoked' then
+        raise exception 'Device registration was revoked by the store owner';
+    elsif v_existing_status is null then
+        select count(*)::integer into v_count
+          from public.restaurant_license_devices d
+         where d.restaurant_id = p_restaurant_id
+           and d.app_id = p_app_id and d.status = 'active';
+        if v_count >= 1 then raise exception 'Device limit reached'; end if;
+        insert into public.restaurant_license_devices
+            (restaurant_id, app_id, device_id, device_label, status)
+        values (p_restaurant_id, p_app_id, p_device_id, p_device_label, 'active');
+    else
+        update public.restaurant_license_devices
+           set device_label = p_device_label
+         where restaurant_id = p_restaurant_id
+           and app_id = p_app_id and device_id = p_device_id;
+    end if;
+    select r.name into v_name from public.restaurants r where r.id = p_restaurant_id;
+    select count(*)::integer into v_count
+      from public.restaurant_license_devices d
+     where d.restaurant_id = p_restaurant_id
+       and d.app_id = p_app_id and d.status = 'active';
+    return query select p_restaurant_id, v_name, v_count, 1;
+end;
+$;
+
 create table realtime.messages (
     topic text not null,
     extension text not null,
@@ -110,6 +198,7 @@ insert into auth.users (id, email) values
 ('b2000000-0000-4000-8000-000000000002', 'tv-b@royal-tv.invalid'),
 ('a3000000-0000-4000-8000-000000000003', 'tv-a-reactivated@royal-tv.invalid'),
 ('c4000000-0000-4000-8000-000000000004', 'tv-c-permanent@royal-tv.invalid'),
+('d4000000-0000-4000-8000-000000000004', 'tv-d-store-code@royal-tv.invalid'),
 ('a5000000-0000-4000-8000-000000000005', 'tv-a-second-copy@royal-tv.invalid');
 
 insert into public.restaurants (id, name, status) values
@@ -127,6 +216,50 @@ insert into public.restaurant_members (restaurant_id, user_id, role, is_active) 
 insert into realtime.messages(topic, extension, payload) values
 ('royal-orders', 'broadcast', '{"fixture":"order-update"}'),
 ('restaurant-interface-aaaaaaaa-0000-4000-8000-000000000001', 'broadcast', '{"fixture":"branding-update"}');
+
+
+insert into public.restaurant_license_codes (
+    restaurant_id, code_hash, code_ciphertext, code_prefix, status
+) values (
+    'aaaaaaaa-0000-4000-8000-000000000001',
+    encode(extensions.digest(convert_to('ROYALSTORE' || repeat('A', 32), 'UTF8'), 'sha256'), 'hex'),
+    'fixture-encrypted-code',
+    'ROYAL-STORE-AAAA',
+    'active'
+);
+
+select *
+  from public.redeem_royal_tv_store_code(
+    encode(extensions.digest(convert_to('ROYALSTORE' || repeat('A', 32), 'UTF8'), 'sha256'), 'hex'),
+    'dddddddd-4444-4444-8444-444444444444',
+    'ROYAL-TV-DDDDDDDDDDDD',
+    'TV D from owner app code',
+    'd4000000-0000-4000-8000-000000000004'
+  );
+
+do $owner_store_code_pairing$
+begin
+    if not exists (
+        select 1 from public.royal_tv_devices
+         where device_id = 'dddddddd-4444-4444-8444-444444444444'
+           and restaurant_id = 'aaaaaaaa-0000-4000-8000-000000000001'
+           and auth_user_id = 'd4000000-0000-4000-8000-000000000004'
+           and channel_device_id = 'ROYAL-TV-DDDDDDDDDDDD'
+           and revoked_at is null
+    ) then
+        raise exception 'Owner app store code did not create an authenticated ROYAL TV registration';
+    end if;
+    if not exists (
+        select 1 from public.restaurant_license_devices
+         where restaurant_id = 'aaaaaaaa-0000-4000-8000-000000000001'
+           and app_id = 'royaltv'
+           and device_id = 'dddddddd-4444-4444-8444-444444444444'
+           and status = 'active'
+    ) then
+        raise exception 'Owner app device management registry was not updated';
+    end if;
+end;
+$owner_store_code_pairing$;
 
 -- A permanent code supplied by the owner system has no expiry timestamp.
 -- It remains one-use and is bound to exactly one registered TV.
