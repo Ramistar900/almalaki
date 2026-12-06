@@ -612,6 +612,14 @@ private fun RoyalTVChannelScreen(
                         )
                     }
                 }
+                "PEER_REVOKE" -> {
+                    storeSnapshot = null
+                    withContext(Dispatchers.IO) {
+                        RoyalTVStoreSync.clearPeerSnapshot(context)
+                    }
+                    RoyalTVPeerTransport.markInboxHandled(context, message.id)
+                    pairingMessage = "طلبت الشاشة الأساسية إلغاء هذا الاقتران."
+                }
             }
         }
     }
