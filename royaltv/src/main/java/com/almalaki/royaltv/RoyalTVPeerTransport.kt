@@ -39,7 +39,9 @@ internal object RoyalTVPeerTransport {
         _inbound.value = RoyalTVPeerStore(context.applicationContext).use { store ->
             store.pendingInbox().map { message ->
                 message.copy(
-                    payload = RoyalTVDeviceAuthManager.decryptLocalPayload(message.payload)
+                    payload = RoyalTVDeviceAuthManager.decryptLocalPayload(
+                        JSONObject(message.payload).getString("encrypted")
+                    )
                 )
             }
         }
@@ -71,9 +73,9 @@ internal object RoyalTVPeerTransport {
             }
             peers.forEach { peer ->
                 val encryptedAtRest = RoyalTVDeviceAuthManager.encryptLocalPayload(payload.toString())
-                val storedPayload = JSONObject.quote(encryptedAtRest).let { JSONObject().put("encrypted", encryptedAtRest).toString() }
-                if (eventKey == null) store.enqueue(peer.peerId, messageType, JSONObject(storedPayload))
-                else store.enqueueOnce(peer.peerId, eventKey, messageType, JSONObject(storedPayload))
+                val storedPayload = JSONObject().put("encrypted", encryptedAtRest)
+                if (eventKey == null) store.enqueue(peer.peerId, messageType, storedPayload)
+                else store.enqueueOnce(peer.peerId, eventKey, messageType, storedPayload)
             }
             peers.size
         }
