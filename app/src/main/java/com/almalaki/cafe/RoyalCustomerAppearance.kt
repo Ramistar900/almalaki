@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -161,7 +162,7 @@ fun RoyalCustomerAppearanceSection(
                         Modifier
                             .background(Color(value), CircleShape)
                             .border(if (appearance.accentColor == value) 3.dp else 1.dp, if (appearance.accentColor == value) Color.White else Color.Gray, CircleShape)
-                            .height(28.dp)
+                            .size(28.dp)
                             .clickable {
                                 appearance = appearance.copy(accentColor = value)
                                 saveRoyalCustomerAppearance(context, customerId, appearance)
