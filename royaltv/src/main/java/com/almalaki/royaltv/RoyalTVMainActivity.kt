@@ -464,20 +464,32 @@ private fun RoyalTVChannelScreen(
     var storeSnapshot by remember { mutableStateOf<RoyalTVStoreSnapshot?>(null) }
     var storeSyncError by remember { mutableStateOf<String?>(null) }
     var showStoreDashboard by remember { mutableStateOf(false) }
+    var showOrdersOverlay by remember { mutableStateOf(false) }
+    var newOnlineOrderAlert by remember { mutableStateOf<RoyalTVStoreOrder?>(null) }
+    val localOrderAlert by RoyalTVLocalOrderBus.alerts.collectAsState()
 
     LaunchedEffect(context) {
+        RoyalTVLocalOrderBus.startReceiver(context)
         while (true) {
             try {
-                storeSnapshot = RoyalTVStoreSync.fetchSnapshot(context)
+                val refreshed = RoyalTVStoreSync.fetchSnapshot(context)
+                val previousIds = storeSnapshot?.orders?.map { it.id }?.toSet().orEmpty()
+                val newOrder = if (storeSnapshot == null) null else
+                    refreshed.orders.firstOrNull { it.id !in previousIds }
+                storeSnapshot = refreshed
                 storeSyncError = null
+                if (newOrder != null && RoyalTVLocalOrderBus.isInternetAlertsEnabled(context)) {
+                    newOnlineOrderAlert = newOrder
+                }
             } catch (error: SecurityException) {
                 storeSyncError = error.message ?: "تم إلغاء ربط هذا التلفاز."
+                storeSnapshot = null
                 onPairingInvalid()
                 break
             } catch (error: Exception) {
                 storeSyncError = error.message ?: "تعذرت مزامنة بيانات المتجر."
             }
-            delay(60_000L)
+            delay(15_000L)
         }
     }
 
@@ -1058,14 +1070,8 @@ modifier = Modifier.fillMaxSize()
                             .weight(1f)
                             .fillMaxWidth()
                     ) {
-                        InfoPanel(
-                            title = "الطلبات",
-                            subtitle = "حالة الطلبات",
-                            accent = RoyalEmerald,
-                            imageUri = ordersImageUri,
-                            onChooseImage = {
-                                ordersImagePicker.launch(arrayOf("image/*"))
-                            },
+                        RoyalTVOrdersEntryPanel(
+                            onOpen = { showOrdersOverlay = true },
                             modifier = Modifier.fillMaxSize()
                         )
                         
@@ -1109,6 +1115,41 @@ modifier = Modifier.fillMaxSize()
                 snapshot = storeSnapshot,
                 syncError = storeSyncError,
                 onClose = { showStoreDashboard = false }
+            )
+        }
+
+        if (showOrdersOverlay) {
+            RoyalTVOrdersOverlay(
+                snapshot = storeSnapshot,
+                syncError = storeSyncError,
+                onClose = { showOrdersOverlay = false }
+            )
+        }
+
+        newOnlineOrderAlert?.let { order ->
+            AlertDialog(
+                onDismissRequest = { newOnlineOrderAlert = null },
+                title = { RoyalTVIconLabel(text = "طلب جديد من الإنترنت", icon = "orders", color = RoyalGold, fontWeight = FontWeight.Bold) },
+                text = { Text("وصل طلب #${order.number} من ${order.customerName}. افتح مربع الطلبات لعرض التفاصيل.", color = RoyalPearl) },
+                confirmButton = {
+                    TextButton(onClick = { newOnlineOrderAlert = null; showOrdersOverlay = true }) {
+                        Text("عرض الطلب")
+                    }
+                },
+                dismissButton = { TextButton(onClick = { newOnlineOrderAlert = null }) { Text("لاحقاً") } },
+                containerColor = RoyalCharcoal
+            )
+        }
+
+        localOrderAlert?.let { alert ->
+            AlertDialog(
+                onDismissRequest = { RoyalTVLocalOrderBus.dismissAlert(alert.id) },
+                title = { RoyalTVIconLabel(text = "طلب محلي جاهز", icon = "orders", color = RoyalGold, fontWeight = FontWeight.Bold) },
+                text = { Text("الطاولة ${alert.tableNumber}: ${alert.message}", color = RoyalPearl) },
+                confirmButton = {
+                    TextButton(onClick = { RoyalTVLocalOrderBus.dismissAlert(alert.id) }) { Text("تم الاستلام") }
+                },
+                containerColor = RoyalCharcoal
             )
         }
 
