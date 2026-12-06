@@ -154,6 +154,7 @@ object RoyalTVStoreSync {
                     when (response.optString("error")) {
                         "order_not_found_or_closed" -> "الطلب غير موجود أو أُغلق مسبقاً."
                         "invalid_order_update" -> "حالة الطلب المطلوبة غير صالحة."
+                        "invalid_order_transition" -> "لا يمكن نقل الطلب إلى هذه الحالة من حالته الحالية."
                         else -> "تعذر تحديث حالة الطلب (HTTP $responseCode)."
                     }
                 )
