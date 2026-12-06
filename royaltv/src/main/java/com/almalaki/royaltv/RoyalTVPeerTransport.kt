@@ -47,7 +47,12 @@ internal object RoyalTVPeerTransport {
     fun sendStoreSnapshotToAll(context: Context, snapshot: RoyalTVStoreSnapshot): Int =
         sendToAll(context, "STORE_SNAPSHOT", RoyalTVStoreSync.serializeSnapshot(snapshot))
 
-    fun sendToAll(context: Context, messageType: String, payload: JSONObject): Int {
+    fun sendToAll(
+        context: Context,
+        messageType: String,
+        payload: JSONObject,
+        eventKey: String? = null
+    ): Int {
         require(messageType.matches(Regex("^[A-Z0-9_]{1,40}$")))
         val app = context.applicationContext
         return RoyalTVPeerStore(app).use { store ->
@@ -58,7 +63,10 @@ internal object RoyalTVPeerTransport {
                     else -> true
                 }
             }
-            peers.forEach { peer -> store.enqueue(peer.peerId, messageType, payload) }
+            peers.forEach { peer ->
+                if (eventKey == null) store.enqueue(peer.peerId, messageType, payload)
+                else store.enqueueOnce(peer.peerId, eventKey, messageType, payload)
+            }
             peers.size
         }
     }
@@ -66,6 +74,7 @@ internal object RoyalTVPeerTransport {
     fun relayToOtherPeers(
         context: Context,
         sourcePeerId: String,
+        sourceMessageId: String,
         messageType: String,
         payload: JSONObject
     ): Int {
@@ -79,7 +88,14 @@ internal object RoyalTVPeerTransport {
                     else -> true
                 }
             }
-            peers.forEach { peer -> store.enqueue(peer.peerId, messageType, payload) }
+            peers.forEach { peer ->
+                store.enqueueOnce(
+                    peer.peerId,
+                    "relay:$sourcePeerId:$sourceMessageId:$messageType",
+                    messageType,
+                    payload
+                )
+            }
             peers.size
         }
     }
@@ -266,11 +282,11 @@ internal object RoyalTVPeerTransport {
                             }
                         }.getOrDefault(false)
                         if (accepted || alreadyCommitted) {
-                            if (accepted && RoyalTVPeerPairing.isPrimary(app) &&
+                            if ((accepted || alreadyCommitted) && RoyalTVPeerPairing.isPrimary(app) &&
                                 messageType in setOf("LOCAL_ORDER_RECEIVED", "LOCAL_ORDER_READY", "INTERNET_ORDER")
                             ) {
                                 RoyalTVPeerTransport.relayToOtherPeers(
-                                    app, peerId, messageType, JSONObject(payload)
+                                    app, peerId, id, messageType, JSONObject(payload)
                                 )
                             }
                             writeFrame(output, JSONObject()
