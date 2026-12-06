@@ -33,6 +33,7 @@ internal object RoyalTVPeerTransport {
     private const val MAX_FRAME_BYTES = 2 * 1024 * 1024
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var secondaryJob: Job? = null
+    @Volatile private var secondarySocket: Socket? = null
     private val _inbound = kotlinx.coroutines.flow.MutableStateFlow<List<RoyalTVPeerInboundMessage>>(emptyList())
     val inbound: kotlinx.coroutines.flow.StateFlow<List<RoyalTVPeerInboundMessage>> = _inbound
     private val _connectionStatus = kotlinx.coroutines.flow.MutableStateFlow("لم يبدأ الاتصال بالشاشة الأساسية.")
@@ -175,7 +176,9 @@ internal object RoyalTVPeerTransport {
                     val (peer, endpoint) = primary
                     _connectionStatus.value = "جارٍ الاتصال بالشاشة الأساسية: ${peer.deviceName}"
                     try {
-                        Socket().use { socket ->
+                        val connection = Socket()
+                        secondarySocket = connection
+                        connection.use { socket ->
                             socket.connect(InetSocketAddress(endpoint.host, endpoint.port), 8_000)
                             socket.soTimeout = SOCKET_TIMEOUT_MS
                             val input = DataInputStream(socket.getInputStream())
@@ -204,6 +207,7 @@ internal object RoyalTVPeerTransport {
                             }
                         }
                         _connectionStatus.value = "انقطع الاتصال بالشاشة الأساسية؛ تتم إعادة المحاولة."
+                        if (secondarySocket === connection) secondarySocket = null
                     } catch (_: Exception) {
                         _connectionStatus.value = "الشاشة الأساسية غير متاحة؛ يتم عرض آخر نسخة محفوظة."
                         delay(1_500L)
@@ -219,6 +223,8 @@ internal object RoyalTVPeerTransport {
     fun stopSecondary() {
         secondaryJob?.cancel()
         secondaryJob = null
+        runCatching { secondarySocket?.close() }
+        secondarySocket = null
         RoyalTVPeerPairing.stopDiscovery()
         _connectionStatus.value = "توقف الاتصال بالشاشة الأساسية."
     }
