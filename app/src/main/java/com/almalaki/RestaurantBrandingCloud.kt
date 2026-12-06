@@ -28,7 +28,8 @@ data class RoyalRestaurantBranding(
     val activeLogoName: String,
     val activeLogoPath: String?,
     val activeLogoAnimation: String,
-    val textLogoConfig: RoyalTextLogoConfig
+    val textLogoConfig: RoyalTextLogoConfig,
+    val appearanceSettings: RoyalAppearanceSettings = RoyalAppearanceSettings()
 )
 
 private fun encodeBrandingPath(path: String): String =
@@ -87,7 +88,8 @@ fun publishRoyalRestaurantBranding(
     accessToken: String,
     restaurantId: String,
     newsText: String,
-    textLogoConfig: RoyalTextLogoConfig
+    textLogoConfig: RoyalTextLogoConfig,
+    appearanceSettings: RoyalAppearanceSettings = loadRoyalAppearanceSettings(context, restaurantId)
 ) {
     require(accessToken.isNotBlank()) { "جلسة المالك غير متوفرة." }
     require(restaurantId.matches(Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"))) {
@@ -116,6 +118,7 @@ fun publishRoyalRestaurantBranding(
         put("text_logo_text", textLogoConfig.text.trim().ifEmpty { "Royal Coffee" }.take(120))
         put("text_logo_style", textLogoConfig.style.name)
         put("text_logo_font_size", textLogoConfig.fontSizeSp.coerceIn(16, 56))
+        put("appearance_settings", appearanceSettings.toJson())
     }
     val url = "$BRANDING_URL/rest/v1/restaurant_interface_settings?on_conflict=restaurant_id"
     val connection = brandingConnection(url, "POST", accessToken)
@@ -203,8 +206,10 @@ fun loadAndCacheRoyalRestaurantBranding(context: Context, restaurantId: String):
         else -> ROYAL_ANIMATION_LAYERED
     }
     val news = row.optString("news_text", "").take(240)
+    val appearance = RoyalAppearanceSettings.fromJson(row.optJSONObject("appearance_settings"))
     cacheRemoteRoyalInterfaceSettings(context, restaurantId, news, activeId, activeName, activePath, animation, config)
-    return RoyalRestaurantBranding(news, activeId, activeName, activePath, animation, config)
+    cacheRemoteRoyalAppearanceSettings(context, restaurantId, appearance)
+    return RoyalRestaurantBranding(news, activeId, activeName, activePath, animation, config, appearance)
 }
 
 private var royalBrandingRealtimeJob: Job? = null
