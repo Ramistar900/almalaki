@@ -245,7 +245,7 @@ class RoyalTVMainActivity : ComponentActivity() {
                 RoyalTVUpdateChecker.check(this)
                 
         val royalTvDisplayId =
-            RoyalTVDisplayIdAllocator.getDisplayId(applicationContext)
+            RoyalTVDeviceIdentity.getDeviceId(applicationContext)
 
         RoyalTVTickerManager.initialize(applicationContext)
 
