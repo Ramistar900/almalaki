@@ -40,31 +40,39 @@ internal object RoyalTVPeerTransport {
     val connectionStatus: kotlinx.coroutines.flow.StateFlow<String> = _connectionStatus
 
     fun refreshInbox(context: Context) {
-        _inbound.value = RoyalTVPeerStore(context.applicationContext).use { store ->
-            store.pendingInbox().map { message ->
-                message.copy(
-                    payload = runCatching {
-                        RoyalTVDeviceAuthManager.decryptLocalPayload(
-                            JSONObject(message.payload).getString("encrypted")
-                        )
-                    }.getOrElse {
-                        JSONObject().put(
-                            "message",
-                            "تعذر فك تشفير رسالة محلية محفوظة. تحقق من سلامة مفاتيح هذا الجهاز."
-                        ).toString()
-                    }
-                )
+        val app = context.applicationContext
+        scope.launch {
+            _inbound.value = RoyalTVPeerStore(app).use { store ->
+                store.pendingInbox().map { message ->
+                    message.copy(
+                        payload = runCatching {
+                            RoyalTVDeviceAuthManager.decryptLocalPayload(
+                                JSONObject(message.payload).getString("encrypted")
+                            )
+                        }.getOrElse {
+                            JSONObject().put(
+                                "message",
+                                "تعذر فك تشفير رسالة محلية محفوظة. تحقق من سلامة مفاتيح هذا الجهاز."
+                            ).toString()
+                        }
+                    )
+                }
             }
         }
     }
 
     fun markInboxHandled(context: Context, messageId: String) {
-        RoyalTVPeerStore(context.applicationContext).use { it.markInboxHandled(messageId) }
-        refreshInbox(context)
+        val app = context.applicationContext
+        scope.launch {
+            RoyalTVPeerStore(app).use { it.markInboxHandled(messageId) }
+            refreshInbox(app)
+        }
     }
 
-    fun sendStoreSnapshotToAll(context: Context, snapshot: RoyalTVStoreSnapshot): Int =
-        sendToAll(context, "STORE_SNAPSHOT", RoyalTVStoreSync.serializeSnapshot(snapshot))
+    suspend fun sendStoreSnapshotToAll(context: Context, snapshot: RoyalTVStoreSnapshot): Int =
+        withContext(Dispatchers.IO) {
+            sendToAll(context, "STORE_SNAPSHOT", RoyalTVStoreSync.serializeSnapshot(snapshot))
+        }
 
     fun sendToAll(
         context: Context,
