@@ -28,7 +28,7 @@ import java.util.UUID
  * restarts and duplicate deliveries are idempotent.
  */
 internal object RoyalTVPeerTransport {
-    private const val PROTOCOL = "ROYAL_TV_PEER_V1"
+    private const val PROTOCOL = "ROYAL_TV_PEER_V2"
     private const val SOCKET_TIMEOUT_MS = 30_000
     private const val MAX_FRAME_BYTES = 2 * 1024 * 1024
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
