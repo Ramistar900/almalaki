@@ -96,7 +96,7 @@ fun RoyalTVDeviceActivationScreen(
                 TextButton(
                     enabled = !busy,
                     onClick = {
-                        val code = activationCode.trim().lowercase()
+                        val code = activationCode.trim().uppercase()
                         if (!code.matches(Regex("^ROYALSTORE[A-HJ-NP-Z2-9]{32}$"))) {
                             failed = true
                             status = "الرمز غير مكتمل. أدخل رمز المتجر الدائم الظاهر في تطبيق الملكي."
