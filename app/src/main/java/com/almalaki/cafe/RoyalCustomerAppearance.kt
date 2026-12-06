@@ -177,8 +177,8 @@ fun RoyalCustomerAppearanceSection(
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("🎨 تخصيص مظهرك الشخصي", color = Color(0xFFD4AF37), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        Text("هذه الخيارات محفوظة لحسابك وحدك ولا تغيّر مظهر المتجر أو بقية العملاء.", color = foreground.copy(alpha = 0.78f), fontSize = 12.sp)
+        RoyalCustomerText("🎨 تخصيص مظهرك الشخصي", color = Color(0xFFD4AF37), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        RoyalCustomerText("هذه الخيارات محفوظة لحسابك وحدك ولا تغيّر مظهر المتجر أو بقية العملاء.", color = foreground.copy(alpha = 0.78f), fontSize = 12.sp)
         if (previewBitmap != null) {
             Image(
                 bitmap = previewBitmap,
@@ -196,14 +196,14 @@ fun RoyalCustomerAppearanceSection(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(onClick = { picker.launch("image/*") }, modifier = Modifier.weight(1f)) {
-                Text("🖼️ اختيار صورة من المعرض")
+                RoyalCustomerText("🖼️ اختيار صورة من المعرض")
             }
             Button(onClick = {
                 draft = RoyalCustomerAppearance()
                 message = "ستعود إلى مظهر المتجر عند الضغط على تطبيق."
-            }) { Text("استعادة") }
+            }) { RoyalCustomerText("استعادة") }
         }
-        Text("مكتبة الخلفيات الجاهزة", color = foreground, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        RoyalCustomerText("مكتبة الخلفيات الجاهزة", color = foreground, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(
                 "default" to "الملكية",
@@ -212,11 +212,11 @@ fun RoyalCustomerAppearanceSection(
                 "top_banner" to "علوي"
             ).forEach { (key, label) ->
                 Button(onClick = { draft = draft.copy(backgroundPath = "", backgroundPreset = key) }, modifier = Modifier.weight(1f)) {
-                    Text(if ((draft.backgroundPreset ?: "default") == key && draft.backgroundPath.isBlank()) "✓ $label" else label, fontSize = 9.sp)
+                    RoyalCustomerText(if ((draft.backgroundPreset ?: "default") == key && draft.backgroundPath.isBlank()) "✓ $label" else label, fontSize = 9.sp)
                 }
             }
         }
-        Text("لون الواجهة", color = foreground, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        RoyalCustomerText("لون الواجهة", color = foreground, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
             palette.forEach { (value, label) ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -229,27 +229,27 @@ fun RoyalCustomerAppearanceSection(
                                 draft = draft.copy(accentColor = value)
                             }
                     )
-                    Text(label, color = foreground.copy(alpha = 0.7f), fontSize = 9.sp)
+                    RoyalCustomerText(label, color = foreground.copy(alpha = 0.7f), fontSize = 9.sp)
                 }
             }
         }
-        Text("ملاءمة الصورة", color = foreground, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        RoyalCustomerText("ملاءمة الصورة", color = foreground, fontWeight = FontWeight.Bold, fontSize = 12.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("crop" to "ملء الشاشة", "fit" to "إظهار كاملة", "fill" to "تمديد").forEach { (key, label) ->
                 Button(onClick = { draft = draft.copy(backgroundFit = key) }, modifier = Modifier.weight(1f)) {
-                    Text(if ((draft.backgroundFit ?: "crop") == key) "✓ $label" else label, fontSize = 10.sp)
+                    RoyalCustomerText(if ((draft.backgroundFit ?: "crop") == key) "✓ $label" else label, fontSize = 10.sp)
                 }
             }
         }
-        Text("موضع الصورة", color = foreground, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        RoyalCustomerText("موضع الصورة", color = foreground, fontWeight = FontWeight.Bold, fontSize = 12.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("top" to "أعلى", "center" to "وسط", "bottom" to "أسفل").forEach { (key, label) ->
                 Button(onClick = { draft = draft.copy(backgroundPosition = key) }, modifier = Modifier.weight(1f)) {
-                    Text(if ((draft.backgroundPosition ?: "center") == key) "✓ $label" else label, fontSize = 10.sp)
+                    RoyalCustomerText(if ((draft.backgroundPosition ?: "center") == key) "✓ $label" else label, fontSize = 10.sp)
                 }
             }
         }
-        Text("تعتيم الخلفية: ${((draft.overlayAlpha ?: 0.08f) * 100).toInt()}%", color = foreground, fontSize = 12.sp)
+        RoyalCustomerText("تعتيم الخلفية: ${((draft.overlayAlpha ?: 0.08f) * 100).toInt()}%", color = foreground, fontSize = 12.sp)
         Slider(
             value = draft.overlayAlpha ?: 0.08f,
             onValueChange = { draft = draft.copy(overlayAlpha = it) },
@@ -263,7 +263,7 @@ fun RoyalCustomerAppearanceSection(
                 message = "تم تطبيق المظهر على حسابك فقط ✓"
             },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("تطبيق المظهر الشخصي") }
-        if (message.isNotBlank()) Text(message, color = Color(0xFF2E9B63), fontSize = 12.sp)
+        ) { RoyalCustomerText("تطبيق المظهر الشخصي") }
+        if (message.isNotBlank()) RoyalCustomerText(message, color = Color(0xFF2E9B63), fontSize = 12.sp)
     }
 }
