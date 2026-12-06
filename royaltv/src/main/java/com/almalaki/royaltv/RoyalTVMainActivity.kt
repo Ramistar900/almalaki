@@ -419,6 +419,10 @@ class RoyalTVMainActivity : ComponentActivity() {
                         },
                         onActivated = {
                             deviceRegistered = true
+                        },
+                        onStartAsSecondary = {
+                            RoyalTVPeerPairing.startSecondary(applicationContext)
+                            deviceRegistered = true
                         }
                     )
                 }
