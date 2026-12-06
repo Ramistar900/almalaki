@@ -470,7 +470,7 @@ private fun RoyalTVChannelScreen(
     var showStoreDashboard by remember { mutableStateOf(false) }
     var showOrdersOverlay by remember { mutableStateOf(false) }
     var pendingOnlineOrderAlerts by remember {
-        mutableStateOf<List<RoyalTVStoreOrder>>(emptyList())
+        mutableStateOf(RoyalTVStoreSync.loadPendingOrderAlerts(context))
     }
     val localOrderAlert by RoyalTVLocalOrderBus.alerts.collectAsState()
 
@@ -479,15 +479,9 @@ private fun RoyalTVChannelScreen(
         while (true) {
             try {
                 val refreshed = RoyalTVStoreSync.fetchSnapshot(context)
-                val previousIds = storeSnapshot?.orders?.map { it.id }?.toSet().orEmpty()
-                val newOrders = if (storeSnapshot == null) emptyList() else
-                    refreshed.orders.filter { it.id !in previousIds }.sortedBy { it.createdAt }
                 storeSnapshot = refreshed
                 storeSyncError = null
-                if (newOrders.isNotEmpty() && RoyalTVLocalOrderBus.isInternetAlertsEnabled(context)) {
-                    pendingOnlineOrderAlerts = (pendingOnlineOrderAlerts + newOrders)
-                        .distinctBy { it.id }
-                }
+                pendingOnlineOrderAlerts = RoyalTVStoreSync.loadPendingOrderAlerts(context)
             } catch (error: SecurityException) {
                 storeSyncError = error.message ?: "تم إلغاء ربط هذا التلفاز."
                 storeSnapshot = null
@@ -1149,7 +1143,8 @@ modifier = Modifier.fillMaxSize()
         pendingOnlineOrderAlerts.firstOrNull()?.let { order ->
             AlertDialog(
                 onDismissRequest = {
-                    pendingOnlineOrderAlerts = pendingOnlineOrderAlerts.drop(1)
+                    RoyalTVStoreSync.dismissPendingOrderAlert(context, order.id)
+                    pendingOnlineOrderAlerts = RoyalTVStoreSync.loadPendingOrderAlerts(context)
                 },
                 title = { RoyalTVIconLabel(text = "طلب جديد من الإنترنت", icon = "orders", color = RoyalGold, fontWeight = FontWeight.Bold) },
                 text = {
@@ -1161,7 +1156,8 @@ modifier = Modifier.fillMaxSize()
                 },
                 confirmButton = {
                     TextButton(onClick = {
-                        pendingOnlineOrderAlerts = pendingOnlineOrderAlerts.drop(1)
+                        RoyalTVStoreSync.dismissPendingOrderAlert(context, order.id)
+                        pendingOnlineOrderAlerts = RoyalTVStoreSync.loadPendingOrderAlerts(context)
                         showOrdersOverlay = true
                     }) {
                         Text("عرض الطلب")
@@ -1169,7 +1165,8 @@ modifier = Modifier.fillMaxSize()
                 },
                 dismissButton = {
                     TextButton(onClick = {
-                        pendingOnlineOrderAlerts = pendingOnlineOrderAlerts.drop(1)
+                        RoyalTVStoreSync.dismissPendingOrderAlert(context, order.id)
+                        pendingOnlineOrderAlerts = RoyalTVStoreSync.loadPendingOrderAlerts(context)
                     }) { Text("لاحقاً") }
                 },
                 containerColor = RoyalCharcoal
