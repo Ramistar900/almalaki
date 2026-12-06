@@ -18,6 +18,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,6 +30,8 @@ import org.json.JSONObject
  * Shared appearance contract. Owner values are tenant-scoped and published;
  * customer overrides are stored separately and never modify the store identity.
  */
+val LocalRoyalAppearanceSettings = staticCompositionLocalOf { RoyalAppearanceSettings() }
+
 data class RoyalAppearanceSettings(
     val backgroundMode: String = "current_image",
     val backgroundPreset: String = "royal_black",
@@ -230,7 +233,47 @@ fun AdminRoyalAppearanceSettings(
                     ) { Text(label, fontSize = 11.sp) }
                 }
             }
-            Text("ألوان البطاقات والنصوص والأزرار والإطارات ستظهر بمعاينة مستقلة في الخطوة التالية.", color = AdminCream, fontSize = 12.sp)
+            Text("ألوان الواجهة", color = AdminGold)
+            val palettes = listOf(
+                0xFF111111.toInt() to "أسود",
+                0xFF173B67.toInt() to "أزرق",
+                0xFF12634B.toInt() to "زمردي",
+                0xFF563078.toInt() to "بنفسجي",
+                0xFFF5F0E5.toInt() to "لؤلؤي",
+                0xFF72521A.toInt() to "ذهبي"
+            )
+            Text("لون البطاقات", color = AdminCream, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                palettes.forEach { (value, label) ->
+                    Column(
+                        modifier = Modifier.weight(1f)
+                            .background(Color(value), RoundedCornerShape(9.dp))
+                            .border(if (settings.cardColor == value) 3.dp else 1.dp, AdminGold, RoundedCornerShape(9.dp))
+                            .clickable { onChange(settings.copy(cardColor = value)) }
+                            .padding(vertical = 7.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) { Text(label, color = if (value == 0xFFF5F0E5.toInt()) Color.Black else Color.White, fontSize = 9.sp) }
+                }
+            }
+            Text("لون النصوص", color = AdminCream, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(0xFFF5F0E5.toInt() to "فاتح", 0xFF171717.toInt() to "داكن", 0xFFFFE9A3.toInt() to "ذهبي").forEach { (value, label) ->
+                    Button(
+                        onClick = { onChange(settings.copy(textColor = value)) },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(value), contentColor = if (value == 0xFF171717.toInt()) Color.White else Color.Black)
+                    ) { Text(if (settings.textColor == value) "✓ $label" else label, fontSize = 10.sp) }
+                }
+            }
+            Text("لون الأزرار والإطارات", color = AdminCream, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(0xFFD4AF37.toInt() to "ذهبي", 0xFF20A889.toInt() to "فيروزي", 0xFF3979C8.toInt() to "أزرق", 0xFF8B55B8.toInt() to "بنفسجي").forEach { (value, label) ->
+                    Button(
+                        onClick = { onChange(settings.copy(buttonColor = value, borderColor = value)) },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(value), contentColor = Color.Black)
+                    ) { Text(if (settings.buttonColor == value) "✓ $label" else label, fontSize = 10.sp) }
+                }
+            }
+            Text("تظهر هذه القيم في الواجهة الرئيسية ومعاينة البطاقات.", color = AdminCream, fontSize = 12.sp)
         }
     }
 }
