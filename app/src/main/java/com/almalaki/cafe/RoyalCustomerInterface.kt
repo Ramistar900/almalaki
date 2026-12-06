@@ -128,6 +128,7 @@ fun RoyalCustomerInterface(
 onSearchQueryChange: (String) -> Unit = {},
     restaurantId: String = ROYAL_DEFAULT_RESTAURANT_ID,
     brandingRevision: Int = 0,
+    appearanceSettings: RoyalAppearanceSettings = RoyalAppearanceSettings(),
     refreshIndicator: @Composable () -> Unit = {},
     content: @Composable () -> Unit
 ) {
@@ -173,7 +174,10 @@ onSearchQueryChange: (String) -> Unit = {},
     var developerTapCount by remember { mutableStateOf(0) }
 
 
-    CompositionLocalProvider(LocalRoyalRestaurantId provides restaurantId) {
+    CompositionLocalProvider(
+        LocalRoyalRestaurantId provides restaurantId,
+        LocalRoyalAppearanceSettings provides appearanceSettings
+    ) {
     ModalNavigationDrawer(
 
         drawerState = drawerState,
@@ -304,22 +308,33 @@ onSearchQueryChange: (String) -> Unit = {},
         Box(
     modifier = Modifier.fillMaxSize()
 ) {
-    Image(
-        painter = painterResource(
-            id = R.drawable.royal_customer_background
-        ),
-        contentDescription = null,
-        modifier = Modifier.fillMaxSize(),
-        contentScale = ContentScale.Crop
-    )
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Color.Black.copy(alpha = 0.08f)
+    if (appearanceSettings.backgroundMode == "current_image") {
+        Image(
+            painter = painterResource(id = R.drawable.royal_customer_background),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+    } else {
+        val colors = if (appearanceSettings.backgroundMode == "preset") {
+            royalBackgroundPresetColors(appearanceSettings.backgroundPreset)
+        } else {
+            Color(appearanceSettings.backgroundStart) to Color(appearanceSettings.backgroundEnd)
+        }
+        Box(
+            modifier = Modifier.fillMaxSize().background(
+                Brush.linearGradient(listOf(colors.first, colors.second))
             )
-    )
+        )
+    }
+
+    if (appearanceSettings.backgroundMode == "current_image" || appearanceSettings.backgroundMode == "gradient") {
+        Box(
+            modifier = Modifier.fillMaxSize().background(
+                Color.Black.copy(alpha = appearanceSettings.overlayAlpha.coerceIn(0f, 0.55f))
+            )
+        )
+    }
 
     
 
