@@ -109,8 +109,9 @@ private const val GENERIC_LOGO_FRONT_PAUSE_MS = 5_000
 private const val GENERIC_LOGO_TURN_MS = 2_400
 
 val LocalRoyalRestaurantId = staticCompositionLocalOf { ROYAL_DEFAULT_RESTAURANT_ID }
-private val LocalRoyalCustomerAccent = staticCompositionLocalOf { Color(0xFFD4AF37) }
-private val LocalRoyalStoreCardRadius = staticCompositionLocalOf { 22.dp }
+val LocalRoyalCustomerAccent = staticCompositionLocalOf { Color(0xFFD4AF37) }
+val LocalRoyalStoreCardRadius = staticCompositionLocalOf { 10.dp }
+val LocalRoyalStoreCardAnimation = staticCompositionLocalOf { "fade" }
 
   @Composable
 fun RoyalCustomerInterface(
@@ -195,24 +196,11 @@ onSearchQueryChange: (String) -> Unit = {},
     var developerTapCount by remember { mutableStateOf(0) }
 
 
-    var cardsVisible by remember(restaurantId, brandingRevision) { mutableStateOf(false) }
-    LaunchedEffect(restaurantId, brandingRevision, storeAppearance.cardAnimation) {
-        cardsVisible = false
-        if (storeAppearance.cardAnimation == "none") cardsVisible = true
-        else {
-            delay(40)
-            cardsVisible = true
-        }
-    }
-    val cardEntrance by animateFloatAsState(
-        targetValue = if (cardsVisible) 1f else 0f,
-        animationSpec = tween(420),
-        label = "store-card-entrance"
-    )
     CompositionLocalProvider(
         LocalRoyalRestaurantId provides restaurantId,
         LocalRoyalCustomerAccent provides Color(personalAppearance.accentColor ?: storeAppearance.buttonColor),
-        LocalRoyalStoreCardRadius provides storeAppearance.cardRadiusDp.dp
+        LocalRoyalStoreCardRadius provides storeAppearance.cardRadiusDp.dp,
+        LocalRoyalStoreCardAnimation provides storeAppearance.cardAnimation
     ) {
     ModalNavigationDrawer(
 
@@ -239,7 +227,7 @@ onSearchQueryChange: (String) -> Unit = {},
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp)
-                        .clip(RoundedCornerShape(LocalRoyalStoreCardRadius.current))
+                        .clip(RoundedCornerShape(22.dp))
                         .background(
                             androidx.compose.ui.graphics.Brush.verticalGradient(
                                 listOf(Color(0xFF0A4935), Color(0xFF071F19))
@@ -420,12 +408,7 @@ Box(
                         .weight(1f)
                         .fillMaxWidth()
                 ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize().graphicsLayer {
-                            alpha = if (storeAppearance.cardAnimation == "none") 1f else cardEntrance
-                            translationY = if (storeAppearance.cardAnimation == "lift") (1f - cardEntrance) * 18f else 0f
-                        }
-                    ) {
+                    Box(modifier = Modifier.fillMaxSize()) {
                         content()
                     }
 
