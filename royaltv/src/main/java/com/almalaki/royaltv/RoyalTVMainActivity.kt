@@ -611,6 +611,8 @@ private fun RoyalTVChannelScreen(
     var linkedStoreName by remember {
         mutableStateOf(RoyalTVStoreLicense.restaurantName(context))
     }
+    var linkedStoreLogo by remember { mutableStateOf("") }
+    var linkedStoreNews by remember { mutableStateOf("") }
     var storeSyncMessage by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
@@ -621,6 +623,13 @@ private fun RoyalTVChannelScreen(
                 }
                 linkedStoreName = snapshot.optJSONObject("restaurant")?.optString("name").orEmpty()
                 storeProducts = RoyalTVStoreLicense.storeProducts(context)
+                val settings = snapshot.optJSONObject("interface_settings")
+                val logoPath = settings?.optString("active_logo_path").orEmpty()
+                linkedStoreLogo = if (logoPath.isNotBlank() && logoPath != "null") {
+                    "https://duvxxskgdmgrtaleedqu.supabase.co/storage/v1/object/public/product-images/" +
+                        android.net.Uri.encode(logoPath, "/")
+                } else ""
+                linkedStoreNews = settings?.optString("news_text").orEmpty()
                 storeSyncMessage = ""
             } catch (error: Exception) {
                 storeSyncMessage = error.message ?: "تعذر تحديث بيانات المتجر"
@@ -629,6 +638,8 @@ private fun RoyalTVChannelScreen(
                     RoyalTVStoreLicense.clear(context)
                     storeProducts = emptyList()
                     linkedStoreName = ""
+                    linkedStoreLogo = ""
+                    linkedStoreNews = ""
                 }
             }
             delay(60_000L)
@@ -908,7 +919,7 @@ BroadcastWindow(
     selectedSourceState = selectedSourceState,
     selectedAppState = selectedAppState,
     displayState = displayState,
-    tickerText = tickerText,
+    tickerText = linkedStoreNews.ifBlank { tickerText },
     currentTime = currentTime,
     currentDate = currentDate,
     onToggleFullscreen = {
@@ -993,6 +1004,7 @@ modifier = Modifier.fillMaxSize()
                             productIndex = productIndex,
                             products = storeProducts,
                             restaurantName = linkedStoreName,
+                            logoUrl = linkedStoreLogo,
                             imageUri = productImageUris.getOrNull(productImageIndex),
                             onChooseImage = {
                                 productImagePicker.launch(arrayOf("image/*"))
@@ -1977,6 +1989,7 @@ private fun NewProductsPanel(
     productIndex: Int,
     products: List<RoyalTVStoreProduct>,
     restaurantName: String,
+    logoUrl: String,
     imageUri: android.net.Uri?,
     onChooseImage: () -> Unit,
     modifier: Modifier = Modifier
@@ -1996,19 +2009,29 @@ private fun NewProductsPanel(
     ) {
         
 
-        Text(
-            text = if (restaurantName.isBlank()) "جديدنا" else "جديدنا • $restaurantName",
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(5.dp))
-                .background(RoyalGold)
-                .padding(vertical = 5.dp),
-            color = RoyalBlue,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.ExtraBold,
-            textAlign = TextAlign.Center,
-            maxLines = 1
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp))
+                .background(RoyalGold).padding(horizontal = 5.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            if (logoUrl.isNotBlank()) {
+                RemoteProductImage(
+                    url = logoUrl,
+                    modifier = Modifier.size(30.dp).clip(CircleShape)
+                )
+                Spacer(Modifier.size(5.dp))
+            }
+            Text(
+                text = if (restaurantName.isBlank()) "جديدنا" else restaurantName,
+                color = RoyalBlue,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
 
         Spacer(
             modifier = Modifier.height(5.dp)
@@ -2081,7 +2104,12 @@ private fun NewProductsPanel(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (imageUri != null) {
+                    if (product.imageUrl.isNotBlank()) {
+                        RemoteProductImage(
+                            url = product.imageUrl,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else if (imageUri != null) {
                         AndroidView(
                             factory = { viewContext ->
                                 ImageView(viewContext).apply {
@@ -2090,11 +2118,6 @@ private fun NewProductsPanel(
                             },
                             update = { imageView -> imageView.setImageURI(imageUri) },
                             modifier = Modifier.fillMaxSize().clickable { onChooseImage() }
-                        )
-                    } else if (product.imageUrl.isNotBlank()) {
-                        RemoteProductImage(
-                            url = product.imageUrl,
-                            modifier = Modifier.fillMaxSize()
                         )
                     } else {
                         Text(
