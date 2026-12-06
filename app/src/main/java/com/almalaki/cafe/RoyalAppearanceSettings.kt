@@ -234,6 +234,76 @@ fun AdminRoyalAppearanceSettings(
         ) {
             Text("نظام مظهر المتجر", fontSize = 19.sp, color = AdminGold)
             Text("هذه الإعدادات تخص هذا المتجر وتتم مزامنتها للزبائن.", color = AdminCream, fontSize = 12.sp)
+            Text("الثيمات الجاهزة المعتمدة", color = AdminGold)
+            ThemeLibrary.themes.chunked(2).forEach { themePair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    themePair.forEach { theme ->
+                        val selected = settings.paletteId == theme.palette.id &&
+                            settings.backgroundLibraryId == theme.background.id
+                        Column(
+                            modifier = Modifier.weight(1f)
+                                .background(theme.palette.primary, RoundedCornerShape(10.dp))
+                                .border(if (selected) 3.dp else 1.dp, if (selected) AdminGold else Color.Gray, RoundedCornerShape(10.dp))
+                                .clickable { onChange(settings.applyLibraryTheme(theme)) }
+                                .padding(9.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(theme.palette.name, color = theme.palette.onPrimary, fontSize = 11.sp)
+                            Text(if (theme.isDark) "ليلي" else "نهاري", color = theme.palette.onPrimary.copy(alpha = .8f), fontSize = 9.sp)
+                        }
+                    }
+                }
+            }
+            Text("لوحات الألوان المعتمدة", color = AdminGold)
+            ThemeLibrary.palettes.chunked(4).forEach { paletteRow ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    paletteRow.forEach { palette ->
+                        Column(
+                            modifier = Modifier.weight(1f)
+                                .background(palette.primary, RoundedCornerShape(9.dp))
+                                .border(if (settings.paletteId == palette.id) 3.dp else 1.dp, if (settings.paletteId == palette.id) AdminGold else Color.Gray, RoundedCornerShape(9.dp))
+                                .clickable { onChange(settings.applyLibraryPalette(palette)) }
+                                .padding(vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(palette.name, color = palette.onPrimary, fontSize = 8.sp, maxLines = 2)
+                        }
+                    }
+                    repeat(4 - paletteRow.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            Text("خلفيات المكتبة", color = AdminGold)
+            ThemeLibrary.backgrounds.chunked(3).forEach { backgroundRow ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    backgroundRow.forEach { background ->
+                        val swatches = when (background) {
+                            is AppBackground.Solid -> listOf(background.color, background.color)
+                            is AppBackground.Gradient -> background.colors
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f)
+                                .background(androidx.compose.ui.graphics.Brush.linearGradient(swatches), RoundedCornerShape(9.dp))
+                                .border(if (settings.backgroundLibraryId == background.id) 3.dp else 1.dp, if (settings.backgroundLibraryId == background.id) AdminGold else Color.Gray, RoundedCornerShape(9.dp))
+                                .clickable { onChange(settings.applyLibraryBackground(background)) }
+                                .padding(vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) { Text(background.name, color = Color.White, fontSize = 10.sp) }
+                    }
+                    repeat(3 - backgroundRow.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                listOf(false to "الوضع الفاتح", true to "الوضع الداكن").forEach { (dark, label) ->
+                    Button(
+                        onClick = { onChange(settings.copy(isDarkTheme = dark)) },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (settings.isDarkTheme == dark) AdminGold else Color.DarkGray,
+                            contentColor = if (settings.isDarkTheme == dark) Color.Black else Color.White
+                        )
+                    ) { Text(label, fontSize = 11.sp) }
+                }
+            }
             Text("الخلفية الرئيسية", color = AdminGold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("current_image" to "الصورة الحالية", "preset" to "لون ثابت", "gradient" to "تدرج", "custom_image" to "صورة مخصصة").forEach { (mode, label) ->
@@ -391,7 +461,7 @@ fun AdminRoyalAppearanceSettings(
                 )
             }
             Text("معاينة فورية", color = AdminGold)
-            val previewColors = if (settings.backgroundMode == "preset" || settings.backgroundMode == "gradient") {
+            val previewColors = if (settings.backgroundMode == "library_solid" || settings.backgroundMode == "library_gradient") {\n                Color(settings.backgroundStart) to Color(settings.backgroundEnd)\n            } else if (settings.backgroundMode == "preset" || settings.backgroundMode == "gradient") {
                 royalBackgroundPresetColors(settings.backgroundPreset)
             } else if (settings.backgroundMode == "gradient") {
                 Color(settings.backgroundStart) to Color(settings.backgroundEnd)
