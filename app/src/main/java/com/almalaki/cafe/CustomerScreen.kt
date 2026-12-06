@@ -84,6 +84,20 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import androidx.compose.material.icons.filled.ShoppingCart
 
+@Composable
+fun CustomerScreen(
+    darkMode: Boolean,
+    onTheme: () -> Unit,
+    onOwner: () -> Unit,
+    onDeveloper: () -> Unit
+) {
+    val language by RoyalCustomerLocalization.language.collectAsState()
+    val direction = if (language == RoyalCustomerLanguage.ARABIC) LayoutDirection.Rtl else LayoutDirection.Ltr
+    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+        CustomerScreenContent(darkMode, onTheme, onOwner, onDeveloper)
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CustomerScreenContent(
