@@ -16,6 +16,7 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.util.UUID
 import java.net.SocketTimeoutException
 import java.security.MessageDigest
 import java.util.UUID
@@ -121,12 +122,15 @@ internal object RoyalTVPeerTransport {
             val peer = store.peer(peerId) ?: return@use false
             if (peer.tenantId != tenantId) return@use false
             val encrypted = RoyalTVDeviceAuthManager.encryptLocalPayload(payload.toString())
-            store.enqueueOnce(
-                peerId,
-                eventKey,
-                messageType,
-                JSONObject().put("encrypted", encrypted)
-            )
+            val storedPayload = JSONObject().put("encrypted", encrypted)
+            val inserted = store.enqueueOnce(peerId, eventKey, messageType, storedPayload)
+            inserted || store.hasPendingMessageType(peerId, messageType) ||
+                store.enqueueOnce(
+                    peerId,
+                    "$eventKey:retry:${UUID.randomUUID()}",
+                    messageType,
+                    storedPayload
+                )
         }
     }
 
