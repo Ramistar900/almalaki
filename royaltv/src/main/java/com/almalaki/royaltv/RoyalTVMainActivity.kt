@@ -380,6 +380,10 @@ class RoyalTVMainActivity : ComponentActivity() {
                     }
 
                     RoyalTVChannelScreen(
+                        onRequestOwnerActivation = {
+                            RoyalTVPeerPairing.clearRole(applicationContext)
+                            deviceRegistered = false
+                        },
                         onPairingInvalid = {
                             RoyalTVRealtime.stop()
                             RoyalTVPeerPairing.stopPrimary()
@@ -471,6 +475,7 @@ class RoyalTVMainActivity : ComponentActivity() {
 @Composable
 private fun RoyalTVChannelScreen(
     onPairingInvalid: () -> Unit,
+    onRequestOwnerActivation: () -> Unit,
     onRequestHomeScreenBroadcast: () -> Unit,
     onStartSleepTimer: (Long) -> Unit,
     onCancelSleepTimer: () -> Unit,
@@ -1301,6 +1306,11 @@ modifier = Modifier.fillMaxSize()
                         ) { Text("اجعل هذه الشاشة أساسية") }
                         if (!RoyalTVDeviceAuthManager.hasSession(context)) {
                             Text("تحتاج الشاشة الأساسية إلى ربط المتجر أولاً. الشاشة التابعة لا تحتاج رمز متجر.", color = RoyalPearl)
+                        }
+                        if (!RoyalTVDeviceAuthManager.hasSession(context)) {
+                            TextButton(onClick = onRequestOwnerActivation) {
+                                Text("العودة إلى إدخال رمز المتجر", color = RoyalGold)
+                            }
                         }
                         Text(primaryPeerStatus, color = RoyalTurquoise)
                         Text("الشاشات الأساسية القريبة", color = RoyalGold, fontWeight = FontWeight.Bold)
