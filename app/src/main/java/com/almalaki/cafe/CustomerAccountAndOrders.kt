@@ -295,7 +295,7 @@ fun RoyalCustomerAccountDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "مطاعمي المرتبطة وتبديل المطعم",
+                        text = "مطاعمي المرتبطة وتبديل المتجر",
                         color = CustomerRoyalGold,
                         fontWeight = FontWeight.Bold
                     )
@@ -592,7 +592,7 @@ fun RoyalCustomerAccountPortal(
                                     onContactOwner()
                                 }
                             }
-                            AccountPortalButton("بياناتي والمطاعم المرتبطة", primaryText) {
+                            AccountPortalButton("بياناتي والمتاجر المرتبطة", primaryText) {
                                 onCustomerDetails()
                             }
                             AccountPortalButton("تسجيل الخروج", primaryText) {
