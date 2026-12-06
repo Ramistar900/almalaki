@@ -70,13 +70,13 @@ object RoyalCustomerLocalization {
             }
             trimmed.startsWith("رقم الطلب: ") -> localizedPrefix(language, "Order number: ", "Sipariş no: ", "N° de commande : ") + trimmed.substringAfter("رقم الطلب: ")
             trimmed.startsWith("التاريخ: ") -> localizedPrefix(language, "Date: ", "Tarih: ", "Date : ") + trimmed.substringAfter("التاريخ: ")
-            trimmed.startsWith("النوع: ") -> localizedPrefix(language, "Type: ", "Tür: ", "Type : ") + trimmed.substringAfter("النوع: ")
+            trimmed.startsWith("النوع: ") -> localizedPrefix(language, "Type: ", "Tür: ", "Type : ") + localizedValue(language, trimmed.substringAfter("النوع: "))
             trimmed.startsWith("الإجمالي: ") -> localizedPrefix(language, "Total: ", "Toplam: ", "Total : ") + trimmed.substringAfter("الإجمالي: ")
             trimmed.startsWith("الهاتف: ") -> localizedPrefix(language, "Phone: ", "Telefon: ", "Téléphone : ") + trimmed.substringAfter("الهاتف: ")
             trimmed.startsWith("الموعد: ") -> localizedPrefix(language, "Appointment: ", "Randevu: ", "Rendez-vous : ") + trimmed.substringAfter("الموعد: ")
             trimmed.startsWith("عدد الأشخاص: ") -> localizedPrefix(language, "Guests: ", "Kişi sayısı: ", "Personnes : ") + trimmed.substringAfter("عدد الأشخاص: ")
             trimmed.startsWith("ملاحظة العميل: ") -> localizedPrefix(language, "Customer note: ", "Müşteri notu: ", "Note du client : ") + trimmed.substringAfter("ملاحظة العميل: ")
-            trimmed.startsWith("الحالة: ") -> localizedPrefix(language, "Status: ", "Durum: ", "Statut : ") + trimmed.substringAfter("الحالة: ")
+            trimmed.startsWith("الحالة: ") -> localizedPrefix(language, "Status: ", "Durum: ", "Statut : ") + localizedValue(language, trimmed.substringAfter("الحالة: "))
             trimmed.startsWith("تعتيم الخلفية: ") -> localizedPrefix(language, "Background dimming: ", "Arka plan karartma: ", "Assombrissement : ") + trimmed.substringAfter("تعتيم الخلفية: ")
             trimmed.startsWith("تم الاتصال بـ ") -> localizedPrefix(language, "Connected to ", "Bağlandı: ", "Connecté à ") + trimmed.substringAfter("تم الاتصال بـ ")
             trimmed.startsWith("مرحباً، أتواصل معكم بخصوص متجر ") -> localizedPrefix(language, "Hello, I am contacting you about the store ", "Merhaba, mağaza hakkında sizinle iletişime geçiyorum: ", "Bonjour, je vous contacte au sujet de la boutique ") + trimmed.substringAfter("مرحباً، أتواصل معكم بخصوص متجر ")
@@ -95,6 +95,16 @@ object RoyalCustomerLocalization {
             RoyalCustomerLanguage.FRENCH -> fr
             RoyalCustomerLanguage.ARABIC -> ""
         }
+
+    private fun localizedValue(language: RoyalCustomerLanguage, value: String): String {
+        val values = when (language) {
+            RoyalCustomerLanguage.ENGLISH -> mapOf("داخل المحل" to "In-store", "داخل المتجر" to "In-store", "توصيل" to "Delivery", "بانتظار التأكيد" to "Awaiting confirmation", "مؤكد" to "Confirmed", "مرفوض" to "Declined")
+            RoyalCustomerLanguage.TURKISH -> mapOf("داخل المحل" to "Mağazada", "داخل المتجر" to "Mağazada", "توصيل" to "Teslimat", "بانتظار التأكيد" to "Onay bekliyor", "مؤكد" to "Onaylandı", "مرفوض" to "Reddedildi")
+            RoyalCustomerLanguage.FRENCH -> mapOf("داخل المحل" to "Sur place", "داخل المتجر" to "En boutique", "توصيل" to "Livraison", "بانتظار التأكيد" to "En attente de confirmation", "مؤكد" to "Confirmé", "مرفوض" to "Refusé")
+            RoyalCustomerLanguage.ARABIC -> emptyMap()
+        }
+        return values[value] ?: value
+    }
 
     private val translations: Map<RoyalCustomerLanguage, Map<String, String>> = mapOf(
         RoyalCustomerLanguage.ENGLISH to mapOf(
@@ -440,6 +450,17 @@ object RoyalCustomerLocalization {
             "بنفسجي" to "Mor",
             "أحمر" to "Kırmızı",
             "أبيض" to "Beyaz"
+            "سيظهر البريد هنا بعد إضافته من قسم المطوّر" to "Geliştirici eklediğinde e-posta adresi burada görünür.",
+            "لم يضف المطوّر عنوان Gmail بعد. يمكن إضافته أو تغييره لاحقاً من قسم المطوّر." to "Geliştirici henüz Gmail adresi eklemedi. Daha sonra geliştirici bölümünden eklenebilir veya değiştirilebilir.",
+            "رسالة إلى مطوّر تطبيق الملكي" to "Almalaki uygulama geliştiricisine mesaj",
+            "تعذر فتح تطبيق البريد على هذا الجهاز. تأكد من وجود تطبيق بريد مثبت." to "Bu cihazda e-posta uygulaması açılamadı. Bir e-posta uygulamasının yüklü olduğundan emin olun.",
+            "الملكي — تجربة تسوّق وطلب أكثر سهولة" to "Almalaki — daha kolay alışveriş ve sipariş deneyimi",
+            "قد نعالج بيانات الحساب التي تقدمها مثل الاسم ورقم الهاتف والعنوان، وبيانات المتجر الذي تختاره، ومعلومات الطلبات والفواتير اللازمة لتقديم الخدمة." to "Adınız, telefon numaranız ve adresiniz gibi sağladığınız hesap bilgilerini, seçtiğiniz mağaza bilgilerini ve hizmet için gereken sipariş ve fatura bilgilerini işleyebiliriz.",
+            "نستخدمها لإنشاء الحساب وربطه بالمتجر، واستقبال الطلبات وتنفيذها ومتابعتها، وإظهار سجل الطلبات، وتقديم المساعدة عند الحاجة." to "Bu bilgileri hesap oluşturmak ve mağazaya bağlamak, siparişleri almak, hazırlamak ve takip etmek, sipariş geçmişini göstermek ve gerektiğinde destek sağlamak için kullanırız.",
+            "تُشارك تفاصيل الطلب مع المتجر الذي اخترته بالقدر اللازم لتنفيذه. وقد تُعالج بعض البيانات عبر مزودي الخدمات التقنية اللازمة لتشغيل التطبيق. لا نبيع بيانات المستخدمين ولا نؤجرها." to "Sipariş ayrıntıları yalnızca yerine getirilmesi için gerekli olduğu ölçüde seçtiğiniz mağazayla paylaşılır. Bazı veriler uygulamayı çalıştırmak için gereken teknik hizmet sağlayıcılar tarafından işlenebilir. Kullanıcı verilerini satmayız veya kiralamayız.",
+            "نعمل على قصر استخدام البيانات على أغراض تشغيل التطبيق وتقديم الخدمة، ونتخذ إجراءات تقنية وتنظيمية مناسبة لحمايتها. يمكنك مراجعة معلومات حسابك وتحديث المتاح منها من داخل التطبيق. لا توجد وسيلة نقل أو تخزين إلكتروني تضمن الحماية المطلقة." to "Verileri uygulamayı işletmek ve hizmet sunmak amacıyla sınırlandırır, korumak için uygun teknik ve idari önlemler alırız. Hesap bilgilerinizi uygulama içinden inceleyebilir ve güncelleyebilirsiniz. Hiçbir elektronik aktarım veya depolama yöntemi mutlak güvenlik garanti etmez.",
+            "للاستفسار عن الخصوصية أو طلب المساعدة، استخدم خيار «تواصل مع المطوّر» أسفل هذه الصفحة." to "Gizlilik soruları veya yardım için sayfanın altındaki Geliştiriciyle iletişim seçeneğini kullanın.",
+            "تم الاتصال بـ " to "Bağlandı: "
         ),
         RoyalCustomerLanguage.FRENCH to mapOf(
             "حسابي" to "Mon compte", "طلباتي" to "Mes commandes", "السلة" to "Panier",
@@ -517,6 +538,19 @@ object RoyalCustomerLocalization {
             "سحر الشرق يبدأ من دمشق" to "The magic of the East begins in Damascus",
             "تعذر قراءة الصورة" to "Could not read the image",
             "تم الاتصال بـ " to "Connected to "
+            "سيظهر البريد هنا بعد إضافته من قسم المطوّر" to "The email address will appear here once added by the developer.",
+            "لم يضف المطوّر عنوان Gmail بعد. يمكن إضافته أو تغييره لاحقاً من قسم المطوّر." to "The developer has not added a Gmail address yet. It can be added or changed later in the developer section.",
+            "رسالة إلى مطوّر تطبيق الملكي" to "Message to the Almalaki app developer",
+            "مرحباً،\\n\\nأرغب بالتواصل بخصوص تطبيق الملكي.\\n\\n" to "Hello,\\n\\nI would like to contact you about the Almalaki app.\\n\\n",
+            "تعذر فتح تطبيق البريد على هذا الجهاز. تأكد من وجود تطبيق بريد مثبت." to "Could not open the mail app on this device. Make sure an email app is installed.",
+            "الملكي — تجربة تسوّق وطلب أكثر سهولة" to "Almalaki — a simpler shopping and ordering experience",
+            "قد نعالج بيانات الحساب التي تقدمها مثل الاسم ورقم الهاتف والعنوان، وبيانات المتجر الذي تختاره، ومعلومات الطلبات والفواتير اللازمة لتقديم الخدمة." to "We may process account details you provide, such as your name, phone number and address, information about your selected store, and order and invoice details needed to provide the service.",
+            "نستخدمها لإنشاء الحساب وربطه بالمتجر، واستقبال الطلبات وتنفيذها ومتابعتها، وإظهار سجل الطلبات، وتقديم المساعدة عند الحاجة." to "We use this information to create your account and link it to a store, receive and fulfil orders, show your order history, and provide assistance when needed.",
+            "تُشارك تفاصيل الطلب مع المتجر الذي اخترته بالقدر اللازم لتنفيذه. وقد تُعالج بعض البيانات عبر مزودي الخدمات التقنية اللازمة لتشغيل التطبيق. لا نبيع بيانات المستخدمين ولا نؤجرها." to "Order details are shared with the store you selected only as needed to fulfil the order. Some data may be processed by technical service providers required to operate the app. We do not sell or rent user data.",
+            "نعمل على قصر استخدام البيانات على أغراض تشغيل التطبيق وتقديم الخدمة، ونتخذ إجراءات تقنية وتنظيمية مناسبة لحمايتها. يمكنك مراجعة معلومات حسابك وتحديث المتاح منها من داخل التطبيق. لا توجد وسيلة نقل أو تخزين إلكتروني تضمن الحماية المطلقة." to "We limit data use to operating the app and providing the service, and apply appropriate technical and organisational safeguards. You can review and update available account information in the app. No electronic transfer or storage method can guarantee absolute security.",
+            "للاستفسار عن الخصوصية أو طلب المساعدة، استخدم خيار «تواصل مع المطوّر» أسفل هذه الصفحة." to "For privacy questions or help, use the Contact the developer option at the bottom of this page.",
+            "أدخل رمز الربط الذي يعطيك إياه مالك المتجر لعرض منتجاته وأسعاره." to "Enter the linking code provided by the store owner to view products and prices.",
+            "تم الاتصال بـ " to "Connected to "
         ),
         RoyalCustomerLanguage.TURKISH to mapOf(
             "أرسل طلب الحجز إلى المتجر، وسيؤكد المالك الموعد." to "Mağazaya rezervasyon isteği gönderin; saat mağaza sahibi tarafından onaylanacaktır.",
@@ -543,6 +577,17 @@ object RoyalCustomerLocalization {
             "التواصل مع مطوّر الملكي" to "Contacter le développeur d’Almalaki",
             "سحر الشرق يبدأ من دمشق" to "La magie de l’Orient commence à Damas",
             "تعذر قراءة الصورة" to "Impossible de lire l’image"
+            "سيظهر البريد هنا بعد إضافته من قسم المطوّر" to "L’adresse e-mail apparaîtra ici une fois ajoutée par le développeur.",
+            "لم يضف المطوّر عنوان Gmail بعد. يمكن إضافته أو تغييره لاحقاً من قسم المطوّر." to "Le développeur n’a pas encore ajouté d’adresse Gmail. Elle pourra être ajoutée ou modifiée ultérieurement dans la section développeur.",
+            "رسالة إلى مطوّر تطبيق الملكي" to "Message au développeur de l’application Almalaki",
+            "تعذر فتح تطبيق البريد على هذا الجهاز. تأكد من وجود تطبيق بريد مثبت." to "Impossible d’ouvrir l’application de messagerie sur cet appareil. Vérifiez qu’une application de messagerie est installée.",
+            "الملكي — تجربة تسوّق وطلب أكثر سهولة" to "Almalaki — une expérience d’achat et de commande simplifiée",
+            "قد نعالج بيانات الحساب التي تقدمها مثل الاسم ورقم الهاتف والعنوان، وبيانات المتجر الذي تختاره، ومعلومات الطلبات والفواتير اللازمة لتقديم الخدمة." to "Nous pouvons traiter les informations de compte que vous fournissez, comme votre nom, votre téléphone et votre adresse, les informations de la boutique choisie ainsi que les données de commande et de facture nécessaires au service.",
+            "نستخدمها لإنشاء الحساب وربطه بالمتجر، واستقبال الطلبات وتنفيذها ومتابعتها، وإظهار سجل الطلبات، وتقديم المساعدة عند الحاجة." to "Nous utilisons ces informations pour créer votre compte et l’associer à une boutique, recevoir et traiter les commandes, afficher leur historique et vous aider si nécessaire.",
+            "تُشارك تفاصيل الطلب مع المتجر الذي اخترته بالقدر اللازم لتنفيذه. وقد تُعالج بعض البيانات عبر مزودي الخدمات التقنية اللازمة لتشغيل التطبيق. لا نبيع بيانات المستخدمين ولا نؤجرها." to "Les détails de la commande sont partagés avec la boutique choisie uniquement dans la mesure nécessaire à son traitement. Certains éléments peuvent être traités par les prestataires techniques indispensables au fonctionnement de l’application. Nous ne vendons ni ne louons les données des utilisateurs.",
+            "نعمل على قصر استخدام البيانات على أغراض تشغيل التطبيق وتقديم الخدمة، ونتخذ إجراءات تقنية وتنظيمية مناسبة لحمايتها. يمكنك مراجعة معلومات حسابك وتحديث المتاح منها من داخل التطبيق. لا توجد وسيلة نقل أو تخزين إلكتروني تضمن الحماية المطلقة." to "Nous limitons l’utilisation des données au fonctionnement de l’application et à la fourniture du service, et prenons des mesures techniques et organisationnelles adaptées. Vous pouvez consulter et mettre à jour les informations disponibles dans l’application. Aucun moyen de transfert ou de stockage électronique ne garantit une sécurité absolue.",
+            "للاستفسار عن الخصوصية أو طلب المساعدة، استخدم خيار «تواصل مع المطوّر» أسفل هذه الصفحة." to "Pour toute question sur la confidentialité ou pour obtenir de l’aide, utilisez l’option Contacter le développeur en bas de cette page.",
+            "تم الاتصال بـ " to "Connecté à "
         )
     )
 
