@@ -544,7 +544,6 @@ private fun RoyalTVChannelScreen(
                 storeSnapshot = withContext(Dispatchers.IO) {
                     RoyalTVStoreSync.loadPeerSnapshot(context)
                 }
-                RoyalTVPeerTransport.refreshInbox(context)
             }
         } else {
             while (true) {
