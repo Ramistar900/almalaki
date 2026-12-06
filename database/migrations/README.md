@@ -67,6 +67,7 @@ The live migration list inspected during the isolation audit did not include the
 - `20261205090000_restaurant_whatsapp_contact.sql` — new owner-managed WhatsApp contact field and authenticated RPCs; not applied to production.
 - `20261205045423_restaurant_tv_license.sql` — applied permanent store-code and per-application device-license tables/functions.
 - `20261205051137_owner_managed_royaltv_devices.sql` — adds owner-scoped TV device listing/revocation and a tombstone preventing a revoked TV from reclaiming its slot; pending production application.
+- `20261206050000_store_interface_appearance.sql` — adds tenant-scoped owner appearance JSON and folder-scoped Storage policies for customer interface backgrounds; not applied to production.
 
 The live database already contains `public.restaurant_reservations` and both reservation RPCs, introduced by the applied versions `20261105015756` and `20261105015922`. Therefore, the later `20261105110000` file overlaps an already-applied feature but is not the original applied migration source. Do not apply it or record it as a replacement version until it has been reconciled with the two original migrations, including sequence privileges and the live constraints, indexes, policies, and function grants.
 
