@@ -263,8 +263,15 @@ internal object RoyalTVPeerTransport {
                         }
                         _connectionStatus.value = "انقطع الاتصال بالشاشة الأساسية؛ تتم إعادة المحاولة."
                         if (secondarySocket === connection) secondarySocket = null
-                    } catch (_: Exception) {
-                        _connectionStatus.value = "الشاشة الأساسية غير متاحة؛ يتم عرض آخر نسخة محفوظة."
+                    } catch (error: Exception) {
+                        val rejection = error.message.orEmpty()
+                        if (rejection.contains("غير مقترنة") || rejection.contains("أعد اقتران")) {
+                            RoyalTVPeerStore(app).use { it.revokePeer(peer.peerId) }
+                            RoyalTVStoreSync.clearPeerSnapshot(app)
+                            _connectionStatus.value = "ألغت الشاشة الأساسية هذا الاقتران؛ يمكنك اختيار شاشة أساسية جديدة."
+                        } else {
+                            _connectionStatus.value = "الشاشة الأساسية غير متاحة؛ يتم عرض آخر نسخة محفوظة."
+                        }
                         delay(1_500L)
                     }
                 } else {
