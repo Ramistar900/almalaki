@@ -5,6 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlinx.coroutines.flow.MutableStateFlow
 
 internal data class RoyalTVStoreProduct(
     val id: Long,
@@ -34,6 +35,8 @@ internal class RoyalTVLicenseException(
 ) : Exception(message)
 
 internal object RoyalTVStoreLicense {
+    val tenantChanges = MutableStateFlow(0L)
+
     private const val PREFS = "royal_tv_store_license"
     private const val CODE = "store_code"
     private const val RESTAURANT_ID = "restaurant_id"
@@ -50,12 +53,14 @@ internal object RoyalTVStoreLicense {
 
     fun clear(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        tenantChanges.value = tenantChanges.value + 1L
     }
 
     fun clearIfCodeMatches(context: Context, expectedCode: String) {
         val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (preferences.getString(CODE, "").orEmpty() == expectedCode) {
             preferences.edit().clear().apply()
+            tenantChanges.value = tenantChanges.value + 1L
         }
     }
 
@@ -92,6 +97,9 @@ internal object RoyalTVStoreLicense {
             .putString(RESTAURANT_ID, result.optString("restaurant_id"))
             .putString(RESTAURANT_NAME, result.optString("restaurant_name"))
             .apply()
+        if (previousCode != clean) {
+            tenantChanges.value = tenantChanges.value + 1L
+        }
         return result.optString("restaurant_name")
     }
 
