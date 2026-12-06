@@ -478,30 +478,18 @@ private fun RoyalTVChannelScreen(
     onRemoteExitHandled: () -> Unit
 ) {
         val context = LocalContext.current
-    var storeSnapshot by remember {
-        mutableStateOf(
-            if (RoyalTVPeerPairing.isSecondary(context)) {
-                RoyalTVStoreSync.loadPeerSnapshot(context)
-            } else {
-                RoyalTVStoreSync.loadCachedSnapshot(context)
-            }
-        )
-    }
+    var storeSnapshot by remember { mutableStateOf<RoyalTVStoreSnapshot?>(null) }
     var lastPushedSnapshot by remember { mutableStateOf<RoyalTVStoreSnapshot?>(null) }
     var lastPushedPeerIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var storeSyncError by remember { mutableStateOf<String?>(null) }
     var showStoreDashboard by remember { mutableStateOf(false) }
     var showOrdersOverlay by remember { mutableStateOf(false) }
-    var pendingOnlineOrderAlerts by remember {
-        mutableStateOf(RoyalTVStoreSync.loadPendingOrderAlerts(context))
-    }
+    var pendingOnlineOrderAlerts by remember { mutableStateOf<List<RoyalTVStoreOrder>>(emptyList()) }
     val peerMessages by RoyalTVPeerTransport.inbound.collectAsState()
     val peerConnectionStatus by RoyalTVPeerTransport.connectionStatus.collectAsState()
     var showPeerSetup by remember { mutableStateOf(false) }
     var showPeerWifiDirect by remember { mutableStateOf(false) }
-    var pairedPeers by remember {
-        mutableStateOf(runCatching { RoyalTVPeerStore(context).use { it.peers() } }.getOrDefault(emptyList()))
-    }
+    var pairedPeers by remember { mutableStateOf<List<RoyalTVPairedPeer>>(emptyList()) }
     var pairingMessage by remember { mutableStateOf<String?>(null) }
     val pairingScope = rememberCoroutineScope()
     val discoveredPrimaries by RoyalTVPeerPairing.discoveries.collectAsState()
@@ -510,7 +498,9 @@ private fun RoyalTVChannelScreen(
     val primaryPeerStatus by RoyalTVPeerPairing.primaryStatus.collectAsState()
     LaunchedEffect(showPeerSetup) {
         if (showPeerSetup) {
-            pairedPeers = RoyalTVPeerStore(context).use { it.peers() }
+            pairedPeers = withContext(Dispatchers.IO) {
+                RoyalTVPeerStore(context).use { it.peers() }
+            }
             RoyalTVPeerPairing.startDiscovery(context)
         } else if (!RoyalTVPeerPairing.isSecondary(context)) {
             RoyalTVPeerPairing.stopDiscovery()
@@ -518,18 +508,34 @@ private fun RoyalTVChannelScreen(
     }
     LaunchedEffect(incomingPairRequest) {
         if (incomingPairRequest == null) {
-            pairedPeers = RoyalTVPeerStore(context).use { it.peers() }
+            pairedPeers = withContext(Dispatchers.IO) {
+                RoyalTVPeerStore(context).use { it.peers() }
+            }
         }
     }
 
     LaunchedEffect(context) {
         RoyalTVPeerPairing.startSavedRole(context)
+        pairedPeers = withContext(Dispatchers.IO) {
+            RoyalTVPeerStore(context).use { it.peers() }
+        }
+        storeSnapshot = withContext(Dispatchers.IO) {
+            if (RoyalTVPeerPairing.isSecondary(context)) {
+                RoyalTVStoreSync.loadPeerSnapshot(context)
+            } else {
+                RoyalTVStoreSync.loadCachedSnapshot(context)
+            }
+        }
+        pendingOnlineOrderAlerts = withContext(Dispatchers.IO) {
+            RoyalTVStoreSync.loadPendingOrderAlerts(context)
+        }
         RoyalTVPeerTransport.refreshInbox(context)
         if (RoyalTVPeerPairing.isSecondary(context)) {
-            storeSnapshot = RoyalTVStoreSync.loadPeerSnapshot(context)
             while (true) {
                 delay(5_000L)
-                storeSnapshot = RoyalTVStoreSync.loadPeerSnapshot(context)
+                storeSnapshot = withContext(Dispatchers.IO) {
+                    RoyalTVStoreSync.loadPeerSnapshot(context)
+                }
                 RoyalTVPeerTransport.refreshInbox(context)
             }
         } else {
@@ -538,7 +544,9 @@ private fun RoyalTVChannelScreen(
                     val refreshed = RoyalTVStoreSync.fetchSnapshot(context)
                     storeSnapshot = refreshed
                     storeSyncError = null
-                    pendingOnlineOrderAlerts = RoyalTVStoreSync.loadPendingOrderAlerts(context)
+                    pendingOnlineOrderAlerts = withContext(Dispatchers.IO) {
+                        RoyalTVStoreSync.loadPendingOrderAlerts(context)
+                    }
                     if (RoyalTVPeerPairing.isPrimary(context)) {
                         val peerIds = withContext(Dispatchers.IO) {
                         RoyalTVPeerStore(context).use { it.peers().map { peer -> peer.peerId }.toSet() }
@@ -571,9 +579,12 @@ private fun RoyalTVChannelScreen(
             when (message.messageType) {
                 "STORE_SNAPSHOT" -> if (RoyalTVPeerPairing.isSecondary(context)) {
                     runCatching {
-                        val json = org.json.JSONObject(message.payload)
-                        val snapshot = RoyalTVStoreSync.parsePeerSnapshot(json)
-                        RoyalTVStoreSync.savePeerSnapshot(context, message.peerId, json)
+                        val (json, snapshot) = withContext(Dispatchers.IO) {
+                            val decoded = org.json.JSONObject(message.payload)
+                            val parsed = RoyalTVStoreSync.parsePeerSnapshot(decoded)
+                            RoyalTVStoreSync.savePeerSnapshot(context, message.peerId, decoded)
+                            decoded to parsed
+                        }
                         storeSnapshot = snapshot
                         storeSyncError = null
                         RoyalTVPeerTransport.markInboxHandled(context, message.id)
@@ -582,15 +593,17 @@ private fun RoyalTVChannelScreen(
                     }
                 }
                 "LOCAL_ORDER_RECEIVED", "LOCAL_ORDER_READY" -> runCatching {
-                    val payload = org.json.JSONObject(message.payload)
-                    RoyalTVLocalOrderBus.importPeerOrder(
-                        context,
-                        payload.optString("order_id", message.id),
-                        payload.optString("table"),
-                        payload.optString("details"),
-                        payload.optLong("created_at", message.receivedAt),
-                        message.messageType == "LOCAL_ORDER_READY"
-                    )
+                    withContext(Dispatchers.IO) {
+                        val payload = org.json.JSONObject(message.payload)
+                        RoyalTVLocalOrderBus.importPeerOrder(
+                            context,
+                            payload.optString("order_id", message.id),
+                            payload.optString("table"),
+                            payload.optString("details"),
+                            payload.optLong("created_at", message.receivedAt),
+                            message.messageType == "LOCAL_ORDER_READY"
+                        )
+                    }
                 }
             }
         }
