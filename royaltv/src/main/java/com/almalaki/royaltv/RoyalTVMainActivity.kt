@@ -1349,9 +1349,21 @@ modifier = Modifier.fillMaxSize()
                 onClose = { showOrdersOverlay = false },
                 onUpdateOrderStatus = { orderId, status ->
                     try {
-                        RoyalTVStoreSync.updateOrderStatus(context, orderId, status)
-                        storeSnapshot = RoyalTVStoreSync.fetchSnapshot(context)
-                        storeSyncError = null
+                        if (RoyalTVPeerPairing.isSecondary(context)) {
+                            val queued = RoyalTVPeerTransport.sendToAll(
+                                context,
+                                "UPDATE_ORDER_STATUS",
+                                org.json.JSONObject()
+                                    .put("order_id", orderId)
+                                    .put("status", status),
+                                eventKey = "order-status:$orderId:$status"
+                            )
+                            check(queued > 0) { "لا توجد شاشة أساسية متصلة لتنفيذ تحديث الطلب." }
+                        } else {
+                            RoyalTVStoreSync.updateOrderStatus(context, orderId, status)
+                            storeSnapshot = RoyalTVStoreSync.fetchSnapshot(context)
+                            storeSyncError = null
+                        }
                     } catch (error: SecurityException) {
                         storeSnapshot = null
                         onPairingInvalid()
