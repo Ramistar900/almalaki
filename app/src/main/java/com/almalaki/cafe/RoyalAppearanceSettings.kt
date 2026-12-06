@@ -1,0 +1,236 @@
+package com.almalaki.cafe
+
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.json.JSONObject
+
+/**
+ * Shared appearance contract. Owner values are tenant-scoped and published;
+ * customer overrides are stored separately and never modify the store identity.
+ */
+data class RoyalAppearanceSettings(
+    val backgroundMode: String = "current_image",
+    val backgroundPreset: String = "royal_black",
+    val backgroundStart: Int = 0xFF08070B.toInt(),
+    val backgroundEnd: Int = 0xFF172A25.toInt(),
+    val overlayAlpha: Float = 0.08f,
+    val cardColor: Int = 0xFF111111.toInt(),
+    val textColor: Int = 0xFFF5F0E5.toInt(),
+    val buttonColor: Int = 0xFFD4AF37.toInt(),
+    val borderColor: Int = 0xFFD4AF37.toInt(),
+    val cardShape: String = "rounded",
+    val cardMotion: String = "none"
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("background_mode", backgroundMode)
+        put("background_preset", backgroundPreset)
+        put("background_start", backgroundStart)
+        put("background_end", backgroundEnd)
+        put("overlay_alpha", overlayAlpha.coerceIn(0f, 0.55f).toDouble())
+        put("card_color", cardColor)
+        put("text_color", textColor)
+        put("button_color", buttonColor)
+        put("border_color", borderColor)
+        put("card_shape", cardShape)
+        put("card_motion", cardMotion)
+    }
+
+    companion object {
+        fun fromJson(json: JSONObject?): RoyalAppearanceSettings {
+            if (json == null) return RoyalAppearanceSettings()
+            val defaults = RoyalAppearanceSettings()
+            val mode = json.optString("background_mode", defaults.backgroundMode)
+                .takeIf { it in setOf("current_image", "preset", "gradient") } ?: defaults.backgroundMode
+            val preset = json.optString("background_preset", defaults.backgroundPreset)
+                .takeIf { it in ROYAL_BACKGROUND_PRESETS } ?: defaults.backgroundPreset
+            val shape = json.optString("card_shape", defaults.cardShape)
+                .takeIf { it in setOf("rounded", "soft", "square", "pill") } ?: defaults.cardShape
+            val motion = json.optString("card_motion", defaults.cardMotion)
+                .takeIf { it in setOf("none", "glow", "float") } ?: defaults.cardMotion
+            return RoyalAppearanceSettings(
+                backgroundMode = mode,
+                backgroundPreset = preset,
+                backgroundStart = json.optInt("background_start", defaults.backgroundStart),
+                backgroundEnd = json.optInt("background_end", defaults.backgroundEnd),
+                overlayAlpha = json.optDouble("overlay_alpha", defaults.overlayAlpha.toDouble())
+                    .toFloat().coerceIn(0f, 0.55f),
+                cardColor = json.optInt("card_color", defaults.cardColor),
+                textColor = json.optInt("text_color", defaults.textColor),
+                buttonColor = json.optInt("button_color", defaults.buttonColor),
+                borderColor = json.optInt("border_color", defaults.borderColor),
+                cardShape = shape,
+                cardMotion = motion
+            )
+        }
+    }
+}
+
+val ROYAL_BACKGROUND_PRESETS = setOf(
+    "royal_black", "gold", "navy", "emerald", "purple", "pearl"
+)
+
+fun royalBackgroundPresetColors(preset: String): Pair<Color, Color> = when (preset) {
+    "gold" -> Color(0xFF241A08) to Color(0xFF72521A)
+    "navy" -> Color(0xFF071426) to Color(0xFF173B67)
+    "emerald" -> Color(0xFF061E18) to Color(0xFF12634B)
+    "purple" -> Color(0xFF170D25) to Color(0xFF563078)
+    "pearl" -> Color(0xFFF5F0E5) to Color(0xFFD8CDB8)
+    else -> Color(0xFF050505) to Color(0xFF151515)
+}
+
+private const val ROYAL_APPEARANCE_PREFS = "royal_appearance_settings"
+private fun appearancePrefs(context: Context, restaurantId: String) =
+    context.getSharedPreferences("${ROYAL_APPEARANCE_PREFS}_${restaurantId}", Context.MODE_PRIVATE)
+
+fun loadRoyalAppearanceSettings(context: Context, restaurantId: String): RoyalAppearanceSettings {
+    val raw = appearancePrefs(context, restaurantId).getString("owner_appearance_json", null)
+    return runCatching { RoyalAppearanceSettings.fromJson(raw?.let(::JSONObject)) }
+        .getOrDefault(RoyalAppearanceSettings())
+}
+
+fun saveRoyalAppearanceSettings(
+    context: Context,
+    restaurantId: String,
+    settings: RoyalAppearanceSettings
+) {
+    require(restaurantId.matches(Regex("^[0-9a-fA-F-]{36}$")))
+    appearancePrefs(context, restaurantId).edit()
+        .putString("owner_appearance_json", settings.toJson().toString())
+        .apply()
+}
+
+fun cacheRemoteRoyalAppearanceSettings(
+    context: Context,
+    restaurantId: String,
+    settings: RoyalAppearanceSettings
+) = saveRoyalAppearanceSettings(context, restaurantId, settings)
+
+private fun customerAppearancePrefs(context: Context, customerKey: String) =
+    context.getSharedPreferences("royal_customer_appearance_${customerKey}", Context.MODE_PRIVATE)
+
+fun loadRoyalCustomerAppearanceOverride(context: Context, customerKey: String): RoyalAppearanceSettings? {
+    if (customerKey.isBlank()) return null
+    val raw = customerAppearancePrefs(context, customerKey).getString("override_json", null) ?: return null
+    return runCatching { RoyalAppearanceSettings.fromJson(JSONObject(raw)) }.getOrNull()
+}
+
+fun saveRoyalCustomerAppearanceOverride(
+    context: Context,
+    customerKey: String,
+    settings: RoyalAppearanceSettings?
+) {
+    if (customerKey.isBlank()) return
+    val editor = customerAppearancePrefs(context, customerKey).edit()
+    if (settings == null) editor.remove("override_json")
+    else editor.putString("override_json", settings.toJson().toString())
+    editor.apply()
+}
+
+@Composable
+fun AdminRoyalAppearanceSettings(
+    settings: RoyalAppearanceSettings,
+    onChange: (RoyalAppearanceSettings) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val presets = listOf(
+        "royal_black" to "أسود ملكي",
+        "gold" to "ذهبي متدرج",
+        "navy" to "كحلي وأزرق",
+        "emerald" to "أخضر زمردي",
+        "purple" to "بنفسجي ملكي",
+        "pearl" to "أبيض لؤلؤي"
+    )
+    Card(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Text("نظام مظهر المتجر", fontSize = 19.sp, color = AdminGold)
+            Text("هذه الإعدادات تخص هذا المتجر وتتم مزامنتها للزبائن.", color = AdminCream, fontSize = 12.sp)
+            Text("الخلفية الرئيسية", color = AdminGold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("current_image" to "الصورة الحالية", "preset" to "لون ثابت", "gradient" to "تدرج").forEach { (mode, label) ->
+                    Button(
+                        onClick = { onChange(settings.copy(backgroundMode = mode)) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (settings.backgroundMode == mode) AdminGold else Color.DarkGray,
+                            contentColor = if (settings.backgroundMode == mode) Color.Black else Color.White
+                        )
+                    ) { Text(label, fontSize = 11.sp) }
+                }
+            }
+            if (settings.backgroundMode == "preset") {
+                presets.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        pair.forEach { (key, label) ->
+                            val colors = royalBackgroundPresetColors(key)
+                            Column(
+                                modifier = Modifier.weight(1f)
+                                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(colors.first, colors.second)), RoundedCornerShape(12.dp))
+                                    .border(if (settings.backgroundPreset == key) 2.dp else 1.dp, AdminGold, RoundedCornerShape(12.dp))
+                                    .clickable { onChange(settings.copy(backgroundPreset = key)) }
+                                    .padding(10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) { Text(label, color = Color.White, fontSize = 12.sp) }
+                        }
+                    }
+                }
+            }
+            if (settings.backgroundMode == "gradient") {
+                Text("شفافية طبقة التعتيم: ${(settings.overlayAlpha * 100).toInt()}%", color = AdminCream)
+                Slider(
+                    value = settings.overlayAlpha,
+                    onValueChange = { onChange(settings.copy(overlayAlpha = it)) },
+                    valueRange = 0f..0.55f
+                )
+            }
+            Spacer(Modifier.height(3.dp))
+            Text("شكل البطاقات", color = AdminGold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("rounded" to "ناعم", "soft" to "مستدير", "square" to "مربع", "pill" to "كبسولة").forEach { (key, label) ->
+                    Button(
+                        onClick = { onChange(settings.copy(cardShape = key)) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (settings.cardShape == key) AdminGold else Color.DarkGray,
+                            contentColor = if (settings.cardShape == key) Color.Black else Color.White
+                        )
+                    ) { Text(label, fontSize = 10.sp) }
+                }
+            }
+            Text("حركة البطاقات", color = AdminGold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("none" to "ثابتة", "glow" to "توهج", "float" to "طفو").forEach { (key, label) ->
+                    Button(
+                        onClick = { onChange(settings.copy(cardMotion = key)) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (settings.cardMotion == key) AdminGold else Color.DarkGray,
+                            contentColor = if (settings.cardMotion == key) Color.Black else Color.White
+                        )
+                    ) { Text(label, fontSize = 11.sp) }
+                }
+            }
+            Text("ألوان البطاقات والنصوص والأزرار والإطارات ستظهر بمعاينة مستقلة في الخطوة التالية.", color = AdminCream, fontSize = 12.sp)
+        }
+    }
+}
