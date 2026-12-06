@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -230,6 +231,28 @@ fun RoyalStoreAppearanceEditor(
             saveRoyalStoreAppearance(context, restaurantId, appearance)
             onChanged(appearance)
         }, valueRange = 0f..0.75f)
+        OutlinedTextField(
+            value = appearance.customTexts["menu_title"] ?: "القائمة",
+            onValueChange = { value ->
+                appearance = appearance.copy(customTexts = appearance.customTexts + ("menu_title" to value.take(40)))
+                saveRoyalStoreAppearance(context, restaurantId, appearance)
+                onChanged(appearance)
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("عنوان قائمة المنتجات") },
+            singleLine = true
+        )
+        OutlinedTextField(
+            value = appearance.customTexts["menu_subtitle"] ?: "طعمٌ يستحقُ التجربة",
+            onValueChange = { value ->
+                appearance = appearance.copy(customTexts = appearance.customTexts + ("menu_subtitle" to value.take(80)))
+                saveRoyalStoreAppearance(context, restaurantId, appearance)
+                onChanged(appearance)
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("النص أسفل العنوان") },
+            singleLine = true
+        )
         Text("استدارة البطاقات: ${appearance.cardRadiusDp}", color = Color.White, fontSize = 12.sp)
         Slider(value = appearance.cardRadiusDp.toFloat(), onValueChange = {
             appearance = appearance.copy(cardRadiusDp = it.toInt().coerceIn(8, 32))
