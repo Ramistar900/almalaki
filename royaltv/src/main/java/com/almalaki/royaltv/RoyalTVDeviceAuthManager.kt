@@ -42,9 +42,9 @@ object RoyalTVDeviceAuthManager {
         context: Context,
         activationCode: String
     ) = withContext(Dispatchers.IO) {
-        val code = activationCode.trim().lowercase()
-        require(code.matches(Regex("^[0-9a-f]{64}$"))) {
-            "رمز التفعيل غير صحيح. أدخل الرمز الكامل المكوّن من 64 خانة."
+        val code = activationCode.trim().uppercase().replace(Regex("[\\s-]"), "")
+        require(code.matches(Regex("^ROYALSTORE[A-HJ-NP-Z2-9]{32}$"))) {
+            "رمز المتجر غير صحيح. أدخل الرمز الدائم الظاهر في تطبيق الملكي."
         }
 
         val appContext = context.applicationContext
