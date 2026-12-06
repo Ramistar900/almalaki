@@ -318,7 +318,8 @@ internal object RoyalTVPeerPairing {
                 val peerName = request.getString("device_name").take(80)
                 val peerPublic = request.getString("public_key")
                 val initiatorNonce = request.getString("nonce")
-                requestId = request.getString("request_id")
+                val currentRequestId = request.getString("request_id")
+                requestId = currentRequestId
                 require(peerId.isNotBlank() && peerId != RoyalTVDeviceIdentity.getDeviceId(context))
                 require(peerName.isNotBlank() && initiatorNonce.length in 32..128)
                 val ephemeral = RoyalTVPeerSecurity.newEphemeralKey()
@@ -339,8 +340,8 @@ internal object RoyalTVPeerPairing {
                     .put("public_key", ephemeral.publicKey)
                     .put("nonce", responderNonce))
                 val deferred = CompletableDeferred<Boolean>()
-                incomingApprovals[requestId] = deferred
-                _incoming.value = RoyalTVIncomingPairRequest(requestId, peerId, peerName, sas)
+                incomingApprovals[currentRequestId] = deferred
+                _incoming.value = RoyalTVIncomingPairRequest(currentRequestId, peerId, peerName, sas)
                 val clientConfirmation = readFrame(input)
                 if (clientConfirmation.optString("type") != "PAIR_CONFIRM" ||
                     !RoyalTVPeerSecurity.verifyProof(
