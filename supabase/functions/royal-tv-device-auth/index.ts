@@ -326,6 +326,25 @@ Deno.serve(async (req: Request) => {
         return respond(200, { order_id: updatedOrder.id, status: updatedOrder.status });
       }
 
+      const productsPromise = (async () => {
+        const allProducts: Array<{
+          id: number; name: string; category: string; price: number;
+          image_url: string | null; description: string | null;
+        }> = [];
+        for (let from = 0; ; from += 500) {
+          const page = await admin.from("products")
+            .select("id, name, category, price, image_url, description")
+            .eq("restaurant_id", restaurantId)
+            .order("id", { ascending: true })
+            .range(from, from + 499);
+          if (page.error) return { data: null, error: page.error };
+          allProducts.push(...(page.data ?? []));
+          if (!page.data || page.data.length < 500) {
+            return { data: allProducts, error: null };
+          }
+        }
+      })();
+
       const [restaurantResult, brandingResult, productsResult, sectionsResult, ordersResult] =
         await Promise.all([
           admin.from("restaurants")
@@ -337,10 +356,7 @@ Deno.serve(async (req: Request) => {
             .select("news_text, active_logo_id, active_logo_name, active_logo_path, active_logo_animation, text_logo_text, text_logo_style, text_logo_font_size, theme_id, updated_at")
             .eq("restaurant_id", restaurantId)
             .maybeSingle(),
-          admin.from("products")
-            .select("id, name, category, price, image_url, description")
-            .eq("restaurant_id", restaurantId)
-            .order("id", { ascending: true }),
+          productsPromise,
           admin.from("customer_sections")
             .select("section_key, title, category_names, enabled, sort_order")
             .eq("restaurant_id", restaurantId)
@@ -349,7 +365,7 @@ Deno.serve(async (req: Request) => {
             .select("id, order_number, customer_name, fulfillment_type, total_amount, status, created_at, payment_method, payment_status")
             .eq("restaurant_id", restaurantId)
             .order("created_at", { ascending: false })
-            .limit(100),
+            .limit(500),
         ]);
 
       if (restaurantResult.error || !restaurantResult.data) {
