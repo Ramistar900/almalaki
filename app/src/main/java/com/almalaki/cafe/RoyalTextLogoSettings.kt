@@ -12,7 +12,7 @@ enum class RoyalTextLogoStyle {
 }
 
 data class RoyalTextLogoConfig(
-    val text: String = "Royal Coffee",
+    val text: String = "المتجر",
     val style: RoyalTextLogoStyle =
         RoyalTextLogoStyle.MODERN_SIGNATURE,
     val fontSizeSp: Int = 27
@@ -48,7 +48,7 @@ object RoyalTextLogoSettings {
         ) return
 
         val editor = scoped.edit()
-        if (legacy.contains(KEY_TEXT)) editor.putString(KEY_TEXT, legacy.getString(KEY_TEXT, "Royal Coffee"))
+        if (legacy.contains(KEY_TEXT)) editor.putString(KEY_TEXT, legacy.getString(KEY_TEXT, "المتجر"))
         if (legacy.contains(KEY_STYLE)) editor.putString(KEY_STYLE, legacy.getString(KEY_STYLE, RoyalTextLogoStyle.MODERN_SIGNATURE.name))
         if (legacy.contains(KEY_FONT_SIZE)) editor.putInt(KEY_FONT_SIZE, legacy.getInt(KEY_FONT_SIZE, 27))
         editor.apply()
@@ -93,9 +93,9 @@ object RoyalTextLogoSettings {
         return RoyalTextLogoConfig(
             text = prefs.getString(
                 KEY_TEXT,
-                "Royal Coffee"
+                "المتجر"
             )?.takeIf { it.isNotBlank() }
-                ?: "Royal Coffee",
+                ?: "المتجر",
             style = savedStyle,
             fontSizeSp = prefs.getInt(
                 KEY_FONT_SIZE,
@@ -124,7 +124,7 @@ object RoyalTextLogoSettings {
             .putString(
                 KEY_TEXT,
                 config.text.trim()
-                    .ifEmpty { "Royal Coffee" }
+                    .ifEmpty { "المتجر" }
             )
             .putString(
                 KEY_STYLE,
