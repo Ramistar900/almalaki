@@ -522,7 +522,7 @@ private fun RoyalTVChannelScreen(
             storeSnapshot = RoyalTVStoreSync.loadPeerSnapshot(context)
             while (true) {
                 delay(5_000L)
-                storeSnapshot = RoyalTVStoreSync.loadPeerSnapshot(context) ?: storeSnapshot
+                storeSnapshot = RoyalTVStoreSync.loadPeerSnapshot(context)
                 RoyalTVPeerTransport.refreshInbox(context)
             }
         } else {
