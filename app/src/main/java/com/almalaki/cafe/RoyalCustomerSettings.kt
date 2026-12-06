@@ -60,7 +60,9 @@ fun RoyalCustomerSettings(
     onBack: () -> Unit,
     onAccountClick: () -> Unit = {},
     onOrdersClick: () -> Unit = {},
-    onThemeToggle: () -> Unit = {}
+    onThemeToggle: () -> Unit = {},
+    customerId: String = "guest",
+    onAppearanceChanged: (RoyalCustomerAppearance) -> Unit = {}
 ) {
 
     /*
@@ -354,8 +356,7 @@ fun RoyalCustomerSettings(
                 item {
                     Button(
                         onClick = {
-                            RoyalFontManager.setArabicFont(selectedArabicFont)
-                            RoyalFontManager.setEnglishFont(selectedEnglishFont)
+                            RoyalFontManager.saveCustomerFonts(context, customerId, selectedArabicFont, selectedEnglishFont)
                             expandedSection = null
                         },
                         modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -368,6 +369,13 @@ fun RoyalCustomerSettings(
                         Text("💾  حفظ الخطوط", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
                 }
+            }
+            item {
+                RoyalCustomerAppearanceSection(
+                    customerId = customerId,
+                    isDarkMode = isDarkMode,
+                    onAppearanceChanged = onAppearanceChanged
+                )
             }
             item {
                 RoyalSettingsCompactRow(
