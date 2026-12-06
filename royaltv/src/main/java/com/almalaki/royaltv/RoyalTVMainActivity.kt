@@ -354,24 +354,27 @@ class RoyalTVMainActivity : ComponentActivity() {
         setContent {
             var deviceRegistered by remember {
                 mutableStateOf(
-                    RoyalTVDeviceAuthManager.hasSession(applicationContext)
+                    RoyalTVDeviceAuthManager.hasSession(applicationContext) ||
+                        RoyalTVPeerPairing.isSecondary(applicationContext)
                 )
             }
 
             MaterialTheme {
                 if (deviceRegistered) {
                     LaunchedEffect(deviceRegistered) {
-                        RoyalTVRealtime.start(
-                            context = applicationContext,
-                            deviceId = royalTvDisplayId,
-                            onCommand = onRoyalTVCommand,
-                            onAuthenticationInvalid = {
-                                runOnUiThread {
-                                    RoyalTVRealtime.stop()
-                                    deviceRegistered = false
+                        if (RoyalTVDeviceAuthManager.hasSession(applicationContext)) {
+                            RoyalTVRealtime.start(
+                                context = applicationContext,
+                                deviceId = royalTvDisplayId,
+                                onCommand = onRoyalTVCommand,
+                                onAuthenticationInvalid = {
+                                    runOnUiThread {
+                                        RoyalTVRealtime.stop()
+                                        deviceRegistered = false
+                                    }
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
 
                     RoyalTVChannelScreen(
@@ -467,8 +470,16 @@ private fun RoyalTVChannelScreen(
 ) {
         val context = LocalContext.current
     var storeSnapshot by remember {
-        mutableStateOf(RoyalTVStoreSync.loadCachedSnapshot(context))
+        mutableStateOf(
+            if (RoyalTVPeerPairing.isSecondary(context)) {
+                RoyalTVStoreSync.loadPeerSnapshot(context)
+            } else {
+                RoyalTVStoreSync.loadCachedSnapshot(context)
+            }
+        )
     }
+    var lastPushedSnapshot by remember { mutableStateOf<RoyalTVStoreSnapshot?>(null) }
+    var lastPushedPeerIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var storeSyncError by remember { mutableStateOf<String?>(null) }
     var showStoreDashboard by remember { mutableStateOf(false) }
     var showOrdersOverlay by remember { mutableStateOf(false) }
@@ -500,23 +511,59 @@ private fun RoyalTVChannelScreen(
     LaunchedEffect(context) {
         RoyalTVPeerPairing.startSavedRole(context)
         RoyalTVPeerTransport.refreshInbox(context)
-        while (true) {
-            try {
-                val refreshed = RoyalTVStoreSync.fetchSnapshot(context)
-                storeSnapshot = refreshed
-                storeSyncError = null
-                pendingOnlineOrderAlerts = RoyalTVStoreSync.loadPendingOrderAlerts(context)
-            } catch (error: SecurityException) {
-                storeSyncError = error.message ?: "تم إلغاء ربط هذا التلفاز."
-                storeSnapshot = null
-                pendingOnlineOrderAlerts = emptyList()
-                RoyalTVStoreSync.clearCachedSnapshot(context)
-                onPairingInvalid()
-                break
-            } catch (error: Exception) {
-                storeSyncError = error.message ?: "تعذرت مزامنة بيانات المتجر."
+        if (RoyalTVPeerPairing.isSecondary(context)) {
+            storeSnapshot = RoyalTVStoreSync.loadPeerSnapshot(context)
+            while (true) {
+                delay(5_000L)
+                storeSnapshot = RoyalTVStoreSync.loadPeerSnapshot(context) ?: storeSnapshot
+                RoyalTVPeerTransport.refreshInbox(context)
             }
-            delay(15_000L)
+        } else {
+            while (true) {
+                try {
+                    val refreshed = RoyalTVStoreSync.fetchSnapshot(context)
+                    storeSnapshot = refreshed
+                    storeSyncError = null
+                    pendingOnlineOrderAlerts = RoyalTVStoreSync.loadPendingOrderAlerts(context)
+                    if (RoyalTVPeerPairing.isPrimary(context)) {
+                        val peerIds = RoyalTVPeerStore(context).use { it.peers().map { peer -> peer.peerId }.toSet() }
+                        if (lastPushedSnapshot?.copy(syncedAt = "") != refreshed.copy(syncedAt = "") ||
+                            peerIds != lastPushedPeerIds
+                        ) {
+                            RoyalTVPeerTransport.sendStoreSnapshotToAll(context, refreshed)
+                            lastPushedSnapshot = refreshed
+                            lastPushedPeerIds = peerIds
+                        }
+                    }
+                } catch (error: SecurityException) {
+                    storeSyncError = error.message ?: "تم إلغاء ربط هذا التلفاز."
+                    storeSnapshot = null
+                    pendingOnlineOrderAlerts = emptyList()
+                    RoyalTVStoreSync.clearCachedSnapshot(context)
+                    onPairingInvalid()
+                    break
+                } catch (error: Exception) {
+                    storeSyncError = error.message ?: "تعذرت مزامنة بيانات المتجر."
+                }
+                delay(15_000L)
+            }
+        }
+    }
+
+    LaunchedEffect(peerMessages) {
+        peerMessages.filter { it.messageType == "STORE_SNAPSHOT" }.forEach { message ->
+            if (RoyalTVPeerPairing.isSecondary(context)) {
+                runCatching {
+                    val json = org.json.JSONObject(message.payload)
+                    val snapshot = RoyalTVStoreSync.parsePeerSnapshot(json)
+                    RoyalTVStoreSync.savePeerSnapshot(context, message.peerId, json)
+                    storeSnapshot = snapshot
+                    storeSyncError = null
+                    RoyalTVPeerTransport.markInboxHandled(context, message.id)
+                }.onFailure {
+                    storeSyncError = it.message ?: "تعذر تحميل نسخة المتجر من الشاشة الأساسية."
+                }
+            }
         }
     }
 
@@ -1343,7 +1390,7 @@ modifier = Modifier.fillMaxSize()
             )
         }
 
-        peerMessages.firstOrNull()?.let { peerMessage ->
+        peerMessages.firstOrNull { it.messageType != "STORE_SNAPSHOT" }?.let { peerMessage ->
             val payload = runCatching { org.json.JSONObject(peerMessage.payload) }.getOrDefault(org.json.JSONObject())
             val table = payload.optString("table", "—")
             val message = payload.optString("message", "وصل طلب محلي من شاشة مقترنة.")
