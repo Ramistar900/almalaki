@@ -105,6 +105,31 @@ internal object RoyalTVPeerTransport {
         }
     }
 
+    fun sendToPeer(
+        context: Context,
+        peerId: String,
+        messageType: String,
+        payload: JSONObject,
+        eventKey: String
+    ): Boolean {
+        require(messageType.matches(Regex("^[A-Z0-9_]{1,40}$")))
+        val app = context.applicationContext
+        if (!RoyalTVPeerPairing.isPrimary(app)) return false
+        val tenantId = RoyalTVDeviceAuthManager.pairedRestaurantId(app)
+            ?: return false
+        return RoyalTVPeerStore(app).use { store ->
+            val peer = store.peer(peerId) ?: return@use false
+            if (peer.tenantId != tenantId) return@use false
+            val encrypted = RoyalTVDeviceAuthManager.encryptLocalPayload(payload.toString())
+            store.enqueueOnce(
+                peerId,
+                eventKey,
+                messageType,
+                JSONObject().put("encrypted", encrypted)
+            )
+        }
+    }
+
     fun relayToOtherPeers(
         context: Context,
         sourcePeerId: String,
@@ -327,7 +352,14 @@ internal object RoyalTVPeerTransport {
                                 key, "ack", "$id:$sequence", frame.optString("proof")
                             )
                         ) {
-                            RoyalTVPeerStore(app).use { it.acknowledge(peerId, id, sequence) }
+                            val acknowledgedType = RoyalTVPeerStore(app).use {
+                                it.acknowledge(peerId, id, sequence)
+                            }
+                            if (acknowledgedType == "PEER_REVOKE" && RoyalTVPeerPairing.isPrimary(app)) {
+                                RoyalTVPeerStore(app).use { it.revokePeer(peerId) }
+                                runCatching { socket.close() }
+                                break
+                            }
                         }
                     }
                     "MESSAGE" -> {
@@ -347,10 +379,13 @@ internal object RoyalTVPeerTransport {
                         }
                         require(sequence > 0L && messageType in setOf(
                             "LOCAL_ORDER_RECEIVED", "LOCAL_ORDER_READY",
-                            "INTERNET_ORDER", "STORE_SNAPSHOT", "UPDATE_ORDER_STATUS"
+                            "INTERNET_ORDER", "STORE_SNAPSHOT", "UPDATE_ORDER_STATUS", "PEER_REVOKE"
                         ))
                         if (messageType == "UPDATE_ORDER_STATUS" && !RoyalTVPeerPairing.isPrimary(app)) {
                             throw SecurityException("لا تملك هذه الشاشة صلاحية تنفيذ تحديث حالة الطلب")
+                        }
+                        if (messageType == "PEER_REVOKE" && !RoyalTVPeerPairing.isSecondary(app)) {
+                            throw SecurityException("لا يسمح للشاشة التابعة بإلغاء اقتران الشاشة الأساسية")
                         }
                         if (messageType == "STORE_SNAPSHOT" && !RoyalTVPeerPairing.isSecondary(app)) {
                             throw SecurityException("نسخة المتجر مخصصة للشاشات التابعة")
