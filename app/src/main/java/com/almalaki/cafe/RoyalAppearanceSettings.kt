@@ -1,9 +1,11 @@
 package com.almalaki.cafe
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,10 +26,13 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -378,6 +383,12 @@ fun AdminRoyalAppearanceSettings(
             } else {
                 Color(0xFF101010) to Color(0xFF252525)
             }
+            val previewBitmap = remember(settings.backgroundImagePath) {
+                runCatching {
+                    if (settings.backgroundImagePath.isBlank()) null
+                    else BitmapFactory.decodeFile(settings.backgroundImagePath)?.asImageBitmap()
+                }.getOrNull()
+            }
             val previewShape = when (settings.cardShape) {
                 "soft" -> RoundedCornerShape(18.dp)
                 "square" -> RoundedCornerShape(3.dp)
@@ -390,6 +401,18 @@ fun AdminRoyalAppearanceSettings(
                     .padding(12.dp),
                 contentAlignment = Alignment.Center
             ) {
+                if (settings.backgroundMode == "custom_image" && previewBitmap != null) {
+                    Image(
+                        bitmap = previewBitmap,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = when (settings.backgroundFit) {
+                            "fit" -> ContentScale.Fit
+                            "fill" -> ContentScale.FillBounds
+                            else -> ContentScale.Crop
+                        }
+                    )
+                }
                 Column(
                     modifier = Modifier.fillMaxWidth(0.82f)
                         .background(Color(settings.cardColor), previewShape)
