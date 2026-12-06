@@ -110,14 +110,14 @@ fun CustomerAppSharing(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
+            RoyalCustomerText(
                 text = "مشاركة تطبيق الملكي",
                 color = gold,
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold
             )
 
-            Text(
+            RoyalCustomerText(
                 text = "امسح رمز QR للوصول إلى صفحة أحدث إصدار من التطبيق",
                 color = secondaryColor,
                 fontSize = 13.sp
@@ -135,13 +135,13 @@ fun CustomerAppSharing(
                     contentScale = ContentScale.Fit
                 )
             } else {
-                Text(
+                RoyalCustomerText(
                     text = "تعذر إنشاء رمز QR",
                     color = secondaryColor
                 )
             }
 
-            Text(
+            RoyalCustomerText(
                 text = ALMALAKI_RELEASE_URL,
                 color = secondaryColor,
                 fontSize = 11.sp
@@ -177,7 +177,7 @@ fun CustomerAppSharing(
                     contentColor = Color.Black
                 )
             ) {
-                Text(
+                RoyalCustomerText(
                     text = "مشاركة التطبيق",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
