@@ -328,6 +328,19 @@ internal class RoyalTVPeerStore(context: Context) :
     }
 
     @Synchronized
+    fun hasPendingMessageType(peerId: String, messageType: String): Boolean =
+        readableDatabase.query(
+            TABLE_OUTBOX,
+            arrayOf("message_id"),
+            "peer_id = ? AND message_type = ?",
+            arrayOf(peerId, messageType),
+            null,
+            null,
+            null,
+            "1"
+        ).use { it.moveToFirst() }
+
+    @Synchronized
     fun pending(peerId: String, limit: Int = 100): List<RoyalTVOutboxMessage> {
         // Send only the head of each peer's sequence. Later messages must not
         // overtake an earlier message whose ACK is delayed or being retried.
