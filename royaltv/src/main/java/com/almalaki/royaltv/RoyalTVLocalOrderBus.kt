@@ -115,6 +115,31 @@ object RoyalTVLocalOrderBus {
         database.delete(id)
     }
 
+    /** Idempotently materialize a peer order in this screen's local order list. */
+    fun importPeerOrder(
+        context: Context,
+        id: String,
+        table: String,
+        details: String,
+        createdAt: Long,
+        readyNotified: Boolean
+    ) {
+        val app = context.applicationContext
+        val database = store(app)
+        migrateLegacyOrders(app, database)
+        require(id.isNotBlank() && table.isNotBlank())
+        database.insert(
+            RoyalTVLocalOrder(
+                id = id,
+                tableNumber = table,
+                details = details,
+                createdAt = createdAt,
+                broadcast = true,
+                readyNotified = readyNotified
+            )
+        )
+    }
+
     fun isLocalAlertsEnabled(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getBoolean(ALERTS_ENABLED_KEY, true)
