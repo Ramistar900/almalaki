@@ -425,7 +425,8 @@ class RoyalTVMainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        RoyalTVLocalOrderBus.stopReceiver()
+        RoyalTVPeerPairing.stopPrimary()
+        RoyalTVPeerTransport.stopSecondary()
         RoyalUiSounds.release()
         super.onDestroy()
     }
@@ -474,7 +475,7 @@ private fun RoyalTVChannelScreen(
     var pendingOnlineOrderAlerts by remember {
         mutableStateOf(RoyalTVStoreSync.loadPendingOrderAlerts(context))
     }
-    val localOrderAlert by RoyalTVLocalOrderBus.alerts.collectAsState()
+    val peerMessages by RoyalTVPeerTransport.inbound.collectAsState()
     var showPeerSetup by remember { mutableStateOf(false) }
     var pairedPeers by remember {
         mutableStateOf(runCatching { RoyalTVPeerStore(context).use { it.peers() } }.getOrDefault(emptyList()))
@@ -486,11 +487,11 @@ private fun RoyalTVChannelScreen(
     val outgoingPairConfirmation by RoyalTVPeerPairing.outgoing.collectAsState()
     LaunchedEffect(showPeerSetup) {
         if (showPeerSetup) RoyalTVPeerPairing.startDiscovery()
-        else RoyalTVPeerPairing.stopDiscovery()
     }
 
     LaunchedEffect(context) {
-        RoyalTVLocalOrderBus.startReceiver(context)
+        RoyalTVPeerPairing.startSavedRole(context)
+        RoyalTVPeerTransport.refreshInbox(context)
         while (true) {
             try {
                 val refreshed = RoyalTVStoreSync.fetchSnapshot(context)
@@ -1300,13 +1301,25 @@ modifier = Modifier.fillMaxSize()
             )
         }
 
-        localOrderAlert?.let { alert ->
+        peerMessages.firstOrNull()?.let { peerMessage ->
+            val payload = runCatching { org.json.JSONObject(peerMessage.payload) }.getOrDefault(org.json.JSONObject())
+            val table = payload.optString("table", "—")
+            val message = payload.optString("message", "وصل طلب محلي من شاشة مقترنة.")
+            val title = if (peerMessage.messageType == "LOCAL_ORDER_READY") "طلب جاهز" else "طلب محلي جديد"
             AlertDialog(
-                onDismissRequest = { RoyalTVLocalOrderBus.dismissAlert(alert.id) },
-                title = { RoyalTVIconLabel(text = "طلب محلي جاهز", icon = "orders", color = RoyalGold, fontWeight = FontWeight.Bold) },
-                text = { Text("الطاولة ${alert.tableNumber}: ${alert.message}", color = RoyalPearl) },
+                onDismissRequest = { RoyalTVPeerTransport.markInboxHandled(context, peerMessage.id) },
+                title = { RoyalTVIconLabel(text = title, icon = "orders", color = RoyalGold, fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("الطاولة: $table", color = RoyalPearl)
+                        Text(message, color = RoyalPearl)
+                        Text("المصدر: شاشة مقترنة", color = RoyalTurquoise)
+                    }
+                },
                 confirmButton = {
-                    TextButton(onClick = { RoyalTVLocalOrderBus.dismissAlert(alert.id) }) { Text("تم الاستلام") }
+                    TextButton(onClick = { RoyalTVPeerTransport.markInboxHandled(context, peerMessage.id) }) {
+                        Text("تم الاستلام")
+                    }
                 },
                 containerColor = RoyalCharcoal
             )
