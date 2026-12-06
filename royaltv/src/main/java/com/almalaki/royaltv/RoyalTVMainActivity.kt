@@ -1124,7 +1124,18 @@ modifier = Modifier.fillMaxSize()
             RoyalTVOrdersOverlay(
                 snapshot = storeSnapshot,
                 syncError = storeSyncError,
-                onClose = { showOrdersOverlay = false }
+                onClose = { showOrdersOverlay = false },
+                onUpdateOrderStatus = { orderId, status ->
+                    try {
+                        RoyalTVStoreSync.updateOrderStatus(context, orderId, status)
+                        storeSnapshot = RoyalTVStoreSync.fetchSnapshot(context)
+                        storeSyncError = null
+                    } catch (error: SecurityException) {
+                        storeSnapshot = null
+                        onPairingInvalid()
+                        throw error
+                    }
+                }
             )
         }
 
