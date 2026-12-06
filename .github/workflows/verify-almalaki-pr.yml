@@ -9,6 +9,8 @@ on:
     paths:
       - 'app/**'
       - 'royaltv/**'
+      - 'royal-ui-sounds/**'
+      - 'royal-adaptive-ui/**'
       - 'database/**'
       - 'supabase/**'
       - 'gradle/**'
@@ -17,6 +19,7 @@ on:
       - 'gradle.properties'
       - 'gradlew'
       - 'gradle/libs.versions.toml'
+      - '.github/workflows/**'
       - '.github/workflows/verify-almalaki-pr.yml'
   pull_request:
     branches:
@@ -24,6 +27,8 @@ on:
     paths:
       - 'app/**'
       - 'royaltv/**'
+      - 'royal-ui-sounds/**'
+      - 'royal-adaptive-ui/**'
       - 'database/**'
       - 'supabase/**'
       - 'gradle/**'
@@ -32,12 +37,28 @@ on:
       - 'gradle.properties'
       - 'gradlew'
       - 'gradle/libs.versions.toml'
+      - '.github/workflows/**'
       - '.github/workflows/verify-almalaki-pr.yml'
+
+# Serialize push and pull-request verification for the same feature branch. The
+# local Supabase integration fixture binds fixed ports on the runner.
+concurrency:
+  group: almalaki-verification-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
+  migration-ledger-integrity:
+    name: Verify applied migration files against ledger
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Verify exact migration source hashes
+        run: python3 database/tests/verify_migration_ledger_sources.py
+
   tenant-scope-sql:
     name: Test strict owner restaurant scope migration
     runs-on: ubuntu-latest
@@ -82,6 +103,75 @@ jobs:
       - name: Type-check ROYAL TV device auth Edge Function
         run: deno check supabase/functions/royal-tv-device-auth/index.ts
 
+  supabase-runtime-integration:
+    name: Test tenant isolation on local Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+
+      - name: Start isolated local Supabase
+        run: supabase start
+
+      - name: Export local Supabase credentials
+        run: supabase status -o env >> "$GITHUB_ENV"
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Load schema-only runtime baseline
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/fixtures/live_schema_baseline.sql
+
+      - name: Apply pending WhatsApp contact migration in isolated test database
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261205090000_restaurant_whatsapp_contact.sql
+
+      - name: Verify owner and customer WhatsApp contact behavior
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/restaurant_whatsapp_contact.sql
+
+      - name: Apply permanent restaurant license and owner-managed Royal TV device migrations in isolated test database
+        run: |
+          PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261205045423_restaurant_tv_license.sql
+          PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261205051137_owner_managed_royaltv_devices.sql
+
+      - name: Verify permanent store codes and separate app device limits
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/restaurant_tv_license.sql
+
+      - name: Install app Storage policies as the Storage table owner
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 55432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: postgres
+        run: psql -v ON_ERROR_STOP=1 -f database/tests/fixtures/storage_policies.sql
+
+      - name: Run tenant, customer, reservation and checkout regression fixture
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/tenant_isolation_and_checkout.sql
+
+      - name: Run tenant-scoped Storage API tests
+        run: bash database/tests/storage_tenant_isolation_api.sh
+
+      - name: Stop isolated Supabase
+        if: always()
+        run: supabase stop --no-backup
+
+  fixture-safety:
+    name: Guard tenant integration fixture safety
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate rollback and tenant coverage guards
+        run: python3 database/tests/validate_tenant_isolation_fixture.py
+
   debug-build:
     name: Compile Almalaki and ROYAL TV Debug APKs
     runs-on: ubuntu-latest
@@ -111,7 +201,7 @@ jobs:
       - name: Assemble Debug
         run: gradle :app:assembleDebug :royaltv:assembleDebug --no-daemon
 
-      - name: Upload Debug APK
+      - name: Upload Almalaki and ROYAL TV Debug APKs
         uses: actions/upload-artifact@v4
         with:
           name: Almalaki-PR-Debug-APK
