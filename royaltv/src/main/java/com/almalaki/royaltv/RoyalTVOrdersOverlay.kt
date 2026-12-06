@@ -173,7 +173,10 @@ fun RoyalTVOrdersOverlay(
                             details = ""
                             scope.launch {
                                 runCatching { RoyalTVLocalOrderBus.broadcastOrderReceived(context, created) }
-                                    .onSuccess { actionMessage = "تم إرسال إشعار استلام طلب الطاولة ${created.tableNumber} عبر الشبكة المحلية." }
+                                    .onSuccess {
+                                        localOrders = RoyalTVLocalOrderBus.getOrders(context)
+                                        actionMessage = "تم إرسال إشعار استلام طلب الطاولة ${created.tableNumber} عبر الشبكة المحلية."
+                                    }
                                     .onFailure { actionMessage = "حُفظ الطلب محلياً، لكن تعذر بثه: ${it.message}" }
                             }
                         } else actionMessage = "أدخل رقم الطاولة أولاً."
