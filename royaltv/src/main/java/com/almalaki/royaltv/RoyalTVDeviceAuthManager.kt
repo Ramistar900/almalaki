@@ -140,6 +140,32 @@ object RoyalTVDeviceAuthManager {
             }
         }
 
+    fun encryptLocalPayload(plainText: String): String {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+        val encrypted = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
+        val combined = byteArrayOf(cipher.iv.size.toByte()) + cipher.iv + encrypted
+        return Base64.encodeToString(combined, Base64.NO_WRAP)
+    }
+
+    fun decryptLocalPayload(encoded: String): String {
+        val combined = Base64.decode(encoded, Base64.NO_WRAP)
+        val ivLength = combined.firstOrNull()?.toInt()?.and(0xff)
+            ?: throw IOException("بيانات التخزين المحلي غير صالحة")
+        if (ivLength !in 12..16 || combined.size <= ivLength + 1) {
+            throw IOException("بيانات التخزين المحلي غير مكتملة")
+        }
+        val iv = combined.copyOfRange(1, 1 + ivLength)
+        val encrypted = combined.copyOfRange(1 + ivLength, combined.size)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(
+            Cipher.DECRYPT_MODE,
+            getOrCreateKey(),
+            javax.crypto.spec.GCMParameterSpec(128, iv)
+        )
+        return String(cipher.doFinal(encrypted), Charsets.UTF_8)
+    }
+
     fun clearSession(context: Context) {
         context.applicationContext
             .getSharedPreferences(SESSION_PREFS, Context.MODE_PRIVATE)
