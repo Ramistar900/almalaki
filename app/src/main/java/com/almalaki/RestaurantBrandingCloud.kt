@@ -54,7 +54,7 @@ fun uploadRestaurantBrandingLogo(
     mimeType: String
 ): String {
     require(restaurantId.matches(Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"))) {
-        "معرّف المطعم غير صالح."
+        "معرّف المتجر غير صالح."
     }
     val extension = when (mimeType.lowercase()) {
         "image/png" -> "png"
@@ -75,7 +75,7 @@ fun uploadRestaurantBrandingLogo(
         val code = connection.responseCode
         val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
             ?.bufferedReader()?.use { it.readText() }.orEmpty()
-        if (code !in 200..299) throw Exception("تعذر رفع شعار المطعم (HTTP $code): ${response.take(180)}")
+        if (code !in 200..299) throw Exception("تعذر رفع شعار المتجر (HTTP $code): ${response.take(180)}")
     } finally {
         connection.disconnect()
     }
@@ -91,7 +91,7 @@ fun publishRoyalRestaurantBranding(
 ) {
     require(accessToken.isNotBlank()) { "جلسة المالك غير متوفرة." }
     require(restaurantId.matches(Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"))) {
-        "معرّف المطعم غير صالح."
+        "معرّف المتجر غير صالح."
     }
     val activeLogo = loadActiveRoyalLogo(context, restaurantId)
     var remoteLogoPath: String? = null
@@ -127,7 +127,7 @@ fun publishRoyalRestaurantBranding(
         val code = connection.responseCode
         val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
             ?.bufferedReader()?.use { it.readText() }.orEmpty()
-        if (code !in 200..299) throw Exception("تعذر مزامنة هوية المطعم (HTTP $code): ${response.take(220)}")
+        if (code !in 200..299) throw Exception("تعذر مزامنة هوية المتجر (HTTP $code): ${response.take(220)}")
     } finally {
         connection.disconnect()
     }
@@ -142,7 +142,7 @@ fun loadAndCacheRoyalRestaurantBranding(context: Context, restaurantId: String):
         val code = connection.responseCode
         body = (if (code in 200..299) connection.inputStream else connection.errorStream)
             ?.bufferedReader()?.use { it.readText() }.orEmpty()
-        if (code !in 200..299) throw Exception("تعذر تحميل هوية المطعم (HTTP $code).")
+        if (code !in 200..299) throw Exception("تعذر تحميل هوية المتجر (HTTP $code).")
     } finally { connection.disconnect() }
     val rows = JSONArray(body)
     if (rows.length() == 0) return null
@@ -192,7 +192,7 @@ fun loadAndCacheRoyalRestaurantBranding(context: Context, restaurantId: String):
         else -> ROYAL_DEFAULT_LOGO_ID
     }
     val activeName = when {
-        localPath != null -> row.optString("active_logo_name").ifBlank { "شعار المطعم" }
+        localPath != null -> row.optString("active_logo_name").ifBlank { "شعار المتجر" }
         keepPreviousLogo -> previouslyActiveLogo.name
         else -> "الشعار الأساسي"
     }
