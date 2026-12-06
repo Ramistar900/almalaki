@@ -97,6 +97,11 @@ internal object RoyalTVPeerPairing {
             RoyalTVPeerTransport.stopSecondary()
         }
         stopDiscovery()
+        val activeTenantId = RoyalTVDeviceAuthManager.pairedRestaurantId(app).orEmpty()
+        RoyalTVPeerStore(app).use { store ->
+            store.peers().filter { it.tenantId != activeTenantId }
+                .forEach { stalePeer -> store.revokePeer(stalePeer.peerId) }
+        }
         app.getSharedPreferences(ROLE_PREFS, Context.MODE_PRIVATE).edit()
             .putString(ROLE_KEY, "primary").apply()
         if (primaryJob?.isActive == true) return
