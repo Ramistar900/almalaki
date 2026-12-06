@@ -132,7 +132,7 @@ onSearchQueryChange: (String) -> Unit = {},
     appearanceSettings: RoyalAppearanceSettings = RoyalAppearanceSettings(),
     refreshIndicator: @Composable () -> Unit = {},
     content: @Composable () -> Unit
-) {
+) {\n    val activeDarkMode = appearanceSettings.isDarkTheme
 
     val adaptiveProfile = LocalRoyalAdaptiveProfile.current
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
@@ -192,7 +192,7 @@ onSearchQueryChange: (String) -> Unit = {},
                     Modifier.width(drawerWidth),
 
                 drawerContainerColor =
-                    if (isDarkMode) {
+                    if (activeDarkMode) {
                         RoyalCard
                     } else {
                         Color.White
@@ -258,7 +258,7 @@ onSearchQueryChange: (String) -> Unit = {},
                 RoyalDrawerItem(
                     RoyalIcon.STORE,
                     "دخول المالك",
-                    isDarkMode,
+                    activeDarkMode,
                     subtitle = "إدارة المطعم والمنتجات والطلبات"
                 ) {
                     scope.launch {
@@ -270,7 +270,7 @@ onSearchQueryChange: (String) -> Unit = {},
                 RoyalDrawerItem(
                     RoyalIcon.SETTINGS,
                     "الإعدادات",
-                    isDarkMode,
+                    activeDarkMode,
                     subtitle = "الخطوط ومشاركة التطبيق"
                 ) {
 
@@ -384,7 +384,7 @@ Box(
         modifier = Modifier.fillMaxSize()
     ) {
         RoyalTopBar(
-            isDarkMode = isDarkMode,
+            activeDarkMode = activeDarkMode,
             searchQuery = searchQuery,
             onSearchQueryChange = onSearchQueryChange,
             brandingRevision = brandingRevision,
@@ -406,7 +406,7 @@ Box(
             // instead of being painted underneath and hidden by an overlay.
             Column(modifier = Modifier.fillMaxSize()) {
                 RoyalTitleFrame(
-                    isDarkMode = isDarkMode,
+                    activeDarkMode = activeDarkMode,
                     bannerHeight = titleBannerHeight
                 )
 
