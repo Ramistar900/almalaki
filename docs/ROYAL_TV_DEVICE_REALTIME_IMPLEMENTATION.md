@@ -68,7 +68,7 @@ A successful build and disposable PostgreSQL test do not replace the staging and
 - Secondary order-status actions are sent to the primary through the durable peer queue. The primary performs the tenant-scoped server update; repeating the same status command is idempotent.
 - The primary has per-screen toggles for local-order and internet-order alerts. Disabling alerts does not disable snapshot/content delivery.
 - Local orders created on a secondary are sent to the primary, then relayed to the other eligible paired screens using a stable relay event key. Events created on the primary are queued directly for eligible peers.
-- The transport currently uses the local Wi-Fi/LAN network. The existing Wi-Fi Direct manager is still separate and has not yet been integrated as a fallback for this peer protocol. Per-target selection for an individual order and a primary-side revoke/unpair control still need completion.
+- The transport supports local Wi-Fi/LAN discovery and an optional Wi-Fi Direct first-pairing path. For Wi-Fi Direct, the primary creates the group, the secondary discovers/connects to it, and the group-owner address is stored for reconnect attempts. Re-creating a lost Wi-Fi Direct group automatically after device restart has not been verified. Per-target selection for an individual order and a primary-side revoke/unpair control still need completion.
 - Automated APK compilation is not a physical two-screen network test. Reconnection, tamper/replay rejection, lost-ACK recovery, device revocation, Wi-Fi Direct, and actual offline operation still require dedicated tests before this transport can be accepted for rollout.
 
 ## Deployment boundary
@@ -116,7 +116,7 @@ A successful build and disposable PostgreSQL test do not replace the staging and
 - إعدادات تنبيه محلية/إنترنت لكل شاشة من واجهة الأساسية.
 
 ما لم يكتمل أو لم يُثبت بعد:
-- لم يُدمج مسار البيانات مع Wi-Fi Direct؛ النقل الحالي LAN/Wi-Fi فقط.
+- أُضيف مسار اقتران أولي عبر Wi-Fi Direct، مع حفظ عنوان مالك المجموعة لمحاولات إعادة الاتصال؛ لكن إعادة إنشاء مجموعة P2P تلقائياً بعد إعادة تشغيل الجهاز لم تُختبر بعد.
 - لا توجد بعد واجهة أساسية لإلغاء اقتران شاشة وإبطال مفتاحها على الطرفين.
 - لا يوجد اختيار شاشة مستهدفة لكل طلب فردي؛ التوزيع يتم إلى الشاشات المقترنة التي تسمح بإشعارات النوع.
 - لم تُجرَ تجربة فعلية بين تلفازين بعد، ولا اختبارات فعلية لقطع الشبكة وفقد ACK وإعادة التشغيل والتلاعب وإعادة التشغيل الهجومي.
