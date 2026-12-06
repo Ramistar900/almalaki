@@ -51,8 +51,8 @@ object RoyalTVDeviceAuthManager {
         }
 
         val appContext = context.applicationContext
-        // The receiver listens with this legacy display ID. Keep it separate from
-        // the UUID registration ID sent as device_id above.
+        // Use the stable random installation identity for the Realtime topic;
+        // the sequential display counter is not globally unique across TVs.
         val response = postJson(
             "$PROJECT_URL/functions/v1/royal-tv-device-auth",
             JSONObject()
@@ -175,7 +175,11 @@ object RoyalTVDeviceAuthManager {
                     status,
                     when (code) {
                         "activation_code_invalid_or_used" ->
-                            "رمز الربط غير صالح أو سبق استخدامه على جهاز آخر. تحقق من الرمز مع مالك المتجر."
+                            "رمز الربط غير صالح أو غير نشط. تحقق من الرمز مع مالك المتجر."
+                        "activation_code_already_assigned" ->
+                            "هذا الرمز مرتبط بتلفاز آخر. ألغِ ربط التلفاز السابق من تطبيق الملكي أولاً."
+                        "device_registration_revoked" ->
+                            "ألغى المالك ربط هذا التلفاز. استخدم تلفازاً آخر أو راجع المالك."
                         "device_already_registered" ->
                             "هذا التلفاز مرتبط بالفعل. اطلب من المالك إلغاء ربطه أولًا قبل نقله إلى مطعم آخر."
                         "device_registration_unavailable" ->
