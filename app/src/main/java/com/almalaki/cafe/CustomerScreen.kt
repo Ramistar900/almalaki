@@ -664,7 +664,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
     }
        if (showCustomerSettings && customerIdentityReady) {
     RoyalCustomerSettings(
-        isDarkMode = darkMode,
+        isDarkMode = (customerAppearanceOverride ?: appearanceSettings).isDarkTheme,
         onBack = {
             showCustomerSettings = false
         },
@@ -676,7 +676,12 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
             customerOrderHistory = loadRoyalCustomerOrders(context)
             showCustomerOrders = true
         },
-        onThemeToggle = onTheme,
+        onThemeToggle = {
+            val currentAppearance = customerAppearanceOverride ?: appearanceSettings
+            val updatedAppearance = currentAppearance.copy(isDarkTheme = !currentAppearance.isDarkTheme)
+            customerAppearanceOverride = updatedAppearance
+            saveRoyalCustomerAppearanceOverride(context, customerAppearanceKey, updatedAppearance)
+        },
         appearanceSettings = appearanceSettings,
         customerAppearanceOverride = customerAppearanceOverride,
         onAppearanceOverrideChange = { selected ->
