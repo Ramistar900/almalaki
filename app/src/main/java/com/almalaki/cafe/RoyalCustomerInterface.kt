@@ -109,6 +109,7 @@ private const val GENERIC_LOGO_FRONT_PAUSE_MS = 5_000
 private const val GENERIC_LOGO_TURN_MS = 2_400
 
 val LocalRoyalRestaurantId = staticCompositionLocalOf { ROYAL_DEFAULT_RESTAURANT_ID }
+private val LocalRoyalCustomerAccent = staticCompositionLocalOf { Color(0xFFD4AF37) }
 
   @Composable
 fun RoyalCustomerInterface(
@@ -128,11 +129,16 @@ fun RoyalCustomerInterface(
 onSearchQueryChange: (String) -> Unit = {},
     restaurantId: String = ROYAL_DEFAULT_RESTAURANT_ID,
     brandingRevision: Int = 0,
+    personalAppearance: RoyalCustomerAppearance = RoyalCustomerAppearance(),
     refreshIndicator: @Composable () -> Unit = {},
     content: @Composable () -> Unit
 ) {
 
     val adaptiveProfile = LocalRoyalAdaptiveProfile.current
+    val customBackgroundBitmap = remember(personalAppearance.backgroundPath) {
+        personalAppearance.backgroundPath.takeIf { it.isNotBlank() }
+            ?.let { path -> runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull() }
+    }
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     // Reserve independent space for the navigation row and the information ticker.
     // Landscape and portrait use the same visual elements with different safe heights.
@@ -173,7 +179,10 @@ onSearchQueryChange: (String) -> Unit = {},
     var developerTapCount by remember { mutableStateOf(0) }
 
 
-    CompositionLocalProvider(LocalRoyalRestaurantId provides restaurantId) {
+    CompositionLocalProvider(
+        LocalRoyalRestaurantId provides restaurantId,
+        LocalRoyalCustomerAccent provides Color(personalAppearance.accentColor)
+    ) {
     ModalNavigationDrawer(
 
         drawerState = drawerState,
@@ -207,7 +216,7 @@ onSearchQueryChange: (String) -> Unit = {},
                         )
                         .border(
                             1.dp,
-                            RoyalGold.copy(alpha = 0.75f),
+                            LocalRoyalCustomerAccent.current.copy(alpha = 0.75f),
                             RoundedCornerShape(22.dp)
                         )
                         .padding(horizontal = 12.dp, vertical = 18.dp),
@@ -244,7 +253,7 @@ onSearchQueryChange: (String) -> Unit = {},
                 Text(
                     text = "الحساب والإدارة",
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-                    color = RoyalGold,
+                    color = LocalRoyalCustomerAccent.current,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -304,21 +313,26 @@ onSearchQueryChange: (String) -> Unit = {},
         Box(
     modifier = Modifier.fillMaxSize()
 ) {
-    Image(
-        painter = painterResource(
-            id = R.drawable.royal_customer_background
-        ),
-        contentDescription = null,
-        modifier = Modifier.fillMaxSize(),
-        contentScale = ContentScale.Crop
-    )
+    if (customBackgroundBitmap != null) {
+        Image(
+            bitmap = customBackgroundBitmap,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+    } else {
+        Image(
+            painter = painterResource(id = R.drawable.royal_customer_background),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+    }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Color.Black.copy(alpha = 0.08f)
-            )
+            .background(Color.Black.copy(alpha = personalAppearance.overlayAlpha))
     )
 
     
@@ -678,7 +692,7 @@ private fun RoyalGeneric3DLogo(
                             colors =
                                 listOf(
                                     Color.Transparent,
-                                    RoyalGold.copy(
+                                    LocalRoyalCustomerAccent.current.copy(
                                         alpha = 0.10f
                                     ),
                                     RoyalGoldLight.copy(
@@ -690,7 +704,7 @@ private fun RoyalGeneric3DLogo(
                                     RoyalGoldLight.copy(
                                         alpha = 0.30f
                                     ),
-                                    RoyalGold.copy(
+                                    LocalRoyalCustomerAccent.current.copy(
                                         alpha = 0.10f
                                     ),
                                     Color.Transparent
@@ -743,7 +757,7 @@ private fun RoyalGeneric3DLogo(
 
             Text(
                 text = "R 👑",
-                color = RoyalGold,
+                color = LocalRoyalCustomerAccent.current,
                 fontSize = 21.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -790,11 +804,11 @@ fun RoyalShinyLogo(
     val brush = Brush.linearGradient(
         colors = listOf(
             RoyalGoldDark,
-            RoyalGold,
+            LocalRoyalCustomerAccent.current,
             RoyalGoldLight,
             Color.White,
             RoyalGoldLight,
-            RoyalGold,
+            LocalRoyalCustomerAccent.current,
             RoyalGoldDark
         ),
         start = Offset(shinePosition * 500f, 0f),
@@ -906,7 +920,7 @@ fun RoyalTopBar(
                         if (isFocused) {
                             Modifier.border(
                                 2.dp,
-                                RoyalGold,
+                                LocalRoyalCustomerAccent.current,
                                 RoundedCornerShape(12.dp)
                             )
                         } else {
@@ -920,7 +934,7 @@ fun RoyalTopBar(
                     size = 27.dp,
                     onClick = {},
                     interactive = false,
-                    tint = if (isFocused) RoyalGoldLight else RoyalGold
+                    tint = if (isFocused) RoyalGoldLight else LocalRoyalCustomerAccent.current
                 )
             }
 
@@ -949,7 +963,7 @@ fun RoyalTopBar(
                 .background(Color.Black.copy(alpha = 0.06f))
                 .border(
                     1.dp,
-                    RoyalGold.copy(alpha = 0.90f),
+                    LocalRoyalCustomerAccent.current.copy(alpha = 0.90f),
                     RoundedCornerShape(11.dp)
                 )
                 .padding(horizontal = 10.dp, vertical = 5.dp),
@@ -964,7 +978,7 @@ fun RoyalTopBar(
                     color = searchTextColor,
                     fontSize = 12.sp
                 ),
-                cursorBrush = androidx.compose.ui.graphics.SolidColor(RoyalGold),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(LocalRoyalCustomerAccent.current),
                 decorationBox = { innerTextField ->
                     Box(
                         contentAlignment = Alignment.CenterStart
@@ -1151,7 +1165,7 @@ private fun RoyalDrawerItem(
 
         Text(
             text = "‹",
-            color = RoyalGold,
+            color = LocalRoyalCustomerAccent.current,
             fontSize = 23.sp,
             fontWeight = FontWeight.Bold
         )
@@ -1552,7 +1566,7 @@ fun RoyalShinyInfoBox(
                 )
                 .border(
                     1.dp,
-                    RoyalGold,
+                    LocalRoyalCustomerAccent.current,
                     RoundedCornerShape(7.dp)
                 )
                 .then(
