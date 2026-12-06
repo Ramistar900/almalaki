@@ -44,8 +44,8 @@ import java.security.MessageDigest
  */
 data class RoyalCustomerAppearance(
     val backgroundPath: String = "",
-    val accentColor: Long = 0xFFD4AF37,
-    val overlayAlpha: Float = 0.08f
+    val accentColor: Long? = null,
+    val overlayAlpha: Float? = null
 )
 
 private fun customerAppearanceKey(customerId: String): String {
@@ -60,11 +60,11 @@ fun loadRoyalCustomerAppearance(context: Context, customerId: String): RoyalCust
     val key = customerAppearanceKey(customerId)
     val prefs = context.getSharedPreferences("royal_customer_appearance_$key", Context.MODE_PRIVATE)
     val path = prefs.getString("background_path", "").orEmpty()
-    val safePath = path.takeIf { it.isNotBlank() && File(it).isFile && File(it).canonicalPath.startsWith(context.filesDir.canonicalPath) }.orEmpty()
+    val safePath = path.takeIf { it.isNotBlank() && File(it).isFile && File(it).canonicalPath.startsWith(context.filesDir.canonicalPath + File.separator) }.orEmpty()
     return RoyalCustomerAppearance(
         backgroundPath = safePath,
-        accentColor = prefs.getLong("accent_color", 0xFFD4AF37),
-        overlayAlpha = prefs.getFloat("overlay_alpha", 0.08f).coerceIn(0f, 0.75f)
+        accentColor = prefs.getLong("accent_color", 0L).takeIf { it != 0L },
+        overlayAlpha = prefs.getFloat("overlay_alpha", -1f).takeIf { it >= 0f }?.coerceIn(0f, 0.75f)
     )
 }
 
@@ -73,8 +73,12 @@ fun saveRoyalCustomerAppearance(context: Context, customerId: String, appearance
     context.getSharedPreferences("royal_customer_appearance_$key", Context.MODE_PRIVATE)
         .edit()
         .putString("background_path", appearance.backgroundPath)
-        .putLong("accent_color", appearance.accentColor)
-        .putFloat("overlay_alpha", appearance.overlayAlpha.coerceIn(0f, 0.75f))
+        .apply {
+            if (appearance.accentColor == null) remove("accent_color")
+            else putLong("accent_color", appearance.accentColor)
+            if (appearance.overlayAlpha == null) remove("overlay_alpha")
+            else putFloat("overlay_alpha", appearance.overlayAlpha.coerceIn(0f, 0.75f))
+        }
         .apply()
 }
 
@@ -148,7 +152,7 @@ fun RoyalCustomerAppearanceSection(
                 Text("🖼️ اختيار صورة من المعرض")
             }
             Button(onClick = {
-                appearance = appearance.copy(backgroundPath = "")
+                appearance = appearance.copy(backgroundPath = "", accentColor = null, overlayAlpha = null)
                 saveRoyalCustomerAppearance(context, customerId, appearance)
                 onAppearanceChanged(appearance)
                 message = "تمت استعادة خلفية المتجر الافتراضية."
@@ -173,9 +177,9 @@ fun RoyalCustomerAppearanceSection(
                 }
             }
         }
-        Text("تعتيم الخلفية: ${(appearance.overlayAlpha * 100).toInt()}%", color = foreground, fontSize = 12.sp)
+        Text("تعتيم الخلفية: ${((appearance.overlayAlpha ?: 0.08f) * 100).toInt()}%", color = foreground, fontSize = 12.sp)
         Slider(
-            value = appearance.overlayAlpha,
+            value = appearance.overlayAlpha ?: 0.08f,
             onValueChange = { appearance = appearance.copy(overlayAlpha = it) },
             onValueChangeFinished = {
                 saveRoyalCustomerAppearance(context, customerId, appearance)
