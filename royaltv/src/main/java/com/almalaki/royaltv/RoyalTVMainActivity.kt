@@ -617,6 +617,10 @@ private fun RoyalTVChannelScreen(
 
     LaunchedEffect(Unit) {
         while (true) {
+            if (RoyalTVStoreLicense.savedCode(context).isBlank()) {
+                delay(5_000L)
+                continue
+            }
             try {
                 val snapshot = withContext(Dispatchers.IO) {
                     RoyalTVStoreLicense.syncStore(context)
