@@ -51,6 +51,7 @@ import org.json.JSONObject
  */
 data class RoyalStoreAppearance(
     val backgroundPath: String = "",
+    val backgroundPreset: String = "default",
     val backgroundStoragePath: String = "",
     val backgroundFit: String = "crop",
     val backgroundPosition: String = "center",
@@ -62,6 +63,7 @@ data class RoyalStoreAppearance(
 ) {
     fun toJson(remoteBackgroundPath: String = backgroundStoragePath): JSONObject = JSONObject().apply {
         put("background_path", remoteBackgroundPath.ifBlank { JSONObject.NULL })
+        put("background_preset", backgroundPreset.takeIf { it in setOf("default", "texture", "banner", "top_banner") } ?: "default")
         put("background_fit", backgroundFit.takeIf { it in setOf("crop", "fit", "fill") } ?: "crop")
         put("background_position", backgroundPosition.takeIf { it in setOf("top", "center", "bottom") } ?: "center")
         put("overlay_alpha", overlayAlpha.coerceIn(0f, 0.75f).toDouble())
@@ -86,6 +88,7 @@ data class RoyalStoreAppearance(
                 obj.keys().forEach { key -> texts[key] = obj.optString(key).take(240) }
             }
             return RoyalStoreAppearance(
+                backgroundPreset = json.optString("background_preset", "default").takeIf { it in setOf("default", "texture", "banner", "top_banner") } ?: "default",
                 backgroundStoragePath = json.optString("background_path").takeIf { it.isNotBlank() && it != "null" }.orEmpty(),
                 backgroundFit = json.optString("background_fit", "crop").takeIf { it in setOf("crop", "fit", "fill") } ?: "crop",
                 backgroundPosition = json.optString("background_position", "center").takeIf { it in setOf("top", "center", "bottom") } ?: "center",
@@ -119,6 +122,7 @@ fun loadRoyalStoreAppearance(context: Context, restaurantId: String): RoyalStore
     }.getOrDefault(emptyMap())
     return RoyalStoreAppearance(
         backgroundPath = safePath,
+        backgroundPreset = prefs.getString("background_preset", "default").orEmpty().takeIf { it in setOf("default", "texture", "banner", "top_banner") } ?: "default",
         backgroundStoragePath = prefs.getString("background_storage_path", "").orEmpty(),
         backgroundFit = prefs.getString("background_fit", "crop").orEmpty().takeIf { it in setOf("crop", "fit", "fill") } ?: "crop",
         backgroundPosition = prefs.getString("background_position", "center").orEmpty().takeIf { it in setOf("top", "center", "bottom") } ?: "center",
@@ -135,6 +139,7 @@ fun saveRoyalStoreAppearance(context: Context, restaurantId: String, appearance:
     val texts = JSONObject().apply { appearance.customTexts.forEach { (key, value) -> put(key.take(50), value.take(240)) } }
     prefs.edit()
         .putString("background_path", appearance.backgroundPath)
+        .putString("background_preset", appearance.backgroundPreset)
         .putString("background_storage_path", appearance.backgroundStoragePath)
         .putString("background_fit", appearance.backgroundFit)
         .putString("background_position", appearance.backgroundPosition)
@@ -180,7 +185,7 @@ fun RoyalStoreAppearanceEditor(
         if (uri != null) {
             val path = copyRoyalStoreBackground(context, restaurantId, uri)
             if (path != null) {
-                appearance = appearance.copy(backgroundPath = path, backgroundStoragePath = "")
+                appearance = appearance.copy(backgroundPath = path, backgroundPreset = "default", backgroundStoragePath = "")
                 saveRoyalStoreAppearance(context, restaurantId, appearance)
                 onChanged(appearance)
                 message = "تم اختيار خلفية المتجر؛ ستُنشر مع حفظ الإعدادات."
@@ -205,8 +210,8 @@ fun RoyalStoreAppearanceEditor(
             )
         } else {
             Image(
-                painter = painterResource(id = R.drawable.royal_customer_background),
-                contentDescription = "معاينة الخلفية الافتراضية",
+                painter = painterResource(id = royalCustomerBackgroundResource(appearance.backgroundPreset)),
+                contentDescription = "معاينة الخلفية الجاهزة",
                 modifier = Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(12.dp)),
                 contentScale = ContentScale.Crop
             )
@@ -214,11 +219,23 @@ fun RoyalStoreAppearanceEditor(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { picker.launch("image/*") }, modifier = Modifier.weight(1f)) { Text("🖼️ اختيار خلفية") }
             Button(onClick = {
-                appearance = appearance.copy(backgroundPath = "", backgroundStoragePath = "")
+                appearance = appearance.copy(backgroundPath = "", backgroundPreset = "default", backgroundStoragePath = "")
                 saveRoyalStoreAppearance(context, restaurantId, appearance)
                 onChanged(appearance)
                 message = "سيعود العملاء إلى الخلفية الافتراضية."
             }) { Text("الافتراضية") }
+        }
+        Text("مكتبة الخلفيات الجاهزة", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("default" to "الملكية", "texture" to "ملمس فاخر", "banner" to "بنر ملكي", "top_banner" to "علوي").forEach { (key, label) ->
+                Button(onClick = {
+                    appearance = appearance.copy(backgroundPath = "", backgroundStoragePath = "", backgroundPreset = key)
+                    saveRoyalStoreAppearance(context, restaurantId, appearance)
+                    onChanged(appearance)
+                }, modifier = Modifier.weight(1f)) {
+                    Text(if (appearance.backgroundPreset == key && appearance.backgroundPath.isBlank()) "✓ $label" else label, fontSize = 9.sp)
+                }
+            }
         }
         Text("لون الأزرار والهوية", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
