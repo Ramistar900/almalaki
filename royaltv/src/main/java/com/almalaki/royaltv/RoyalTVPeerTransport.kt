@@ -30,6 +30,7 @@ import java.util.UUID
 internal object RoyalTVPeerTransport {
     private const val PROTOCOL = "ROYAL_TV_PEER_V1"
     private const val SOCKET_TIMEOUT_MS = 30_000
+    private const val MAX_FRAME_BYTES = 2 * 1024 * 1024
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var secondaryJob: Job? = null
     private val _inbound = kotlinx.coroutines.flow.MutableStateFlow<List<RoyalTVPeerInboundMessage>>(emptyList())
@@ -338,7 +339,7 @@ internal object RoyalTVPeerTransport {
 
     private fun writeFrame(output: DataOutputStream, json: JSONObject) {
         val bytes = json.toString().toByteArray(Charsets.UTF_8)
-        require(bytes.size in 2..65_536)
+        require(bytes.size in 2..MAX_FRAME_BYTES)
         synchronized(output) {
             output.writeInt(bytes.size)
             output.write(bytes)
@@ -348,7 +349,7 @@ internal object RoyalTVPeerTransport {
 
     private fun readFrame(input: DataInputStream): JSONObject {
         val length = input.readInt()
-        require(length in 2..65_536)
+        require(length in 2..MAX_FRAME_BYTES)
         val bytes = ByteArray(length)
         input.readFully(bytes)
         return JSONObject(String(bytes, Charsets.UTF_8))
