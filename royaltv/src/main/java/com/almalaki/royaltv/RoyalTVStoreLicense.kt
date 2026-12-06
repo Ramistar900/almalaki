@@ -60,8 +60,13 @@ internal object RoyalTVStoreLicense {
     }
 
     fun isDeviceRevoked(error: Throwable): Boolean {
-        val code = (error as? RoyalTVLicenseException)?.errorCode
-        return code == "device_revoked" || code == "device_not_registered"
+        val typed = error as? RoyalTVLicenseException
+        val code = typed?.errorCode
+        // Backward compatibility with the already-deployed v2 Edge Function.
+        // Its revoke response predates error_code, so match only its explicit revoke sentence.
+        val legacyRevokeMessage = error.message.orEmpty()
+            .contains("تم إلغاء ربط هذا التلفاز من المالك", ignoreCase = true)
+        return code == "device_revoked" || code == "device_not_registered" || legacyRevokeMessage
     }
 
     fun activate(context: Context, code: String): String {
