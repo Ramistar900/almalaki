@@ -167,7 +167,7 @@ object RoyalTVStoreSync {
         val raw = context.applicationContext.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
             .getString(PENDING_ALERTS, null) ?: return emptyList()
         return runCatching {
-            JSONArray(raw).toObjects { item ->
+            JSONArray(RoyalTVDeviceAuthManager.decryptLocalPayload(raw)).toObjects { item ->
                 RoyalTVStoreOrder(
                     id = item.optLong("id"),
                     number = item.optString("number"),
@@ -220,7 +220,9 @@ object RoyalTVStoreSync {
             )
         }
         context.applicationContext.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
-            .edit().putString(PENDING_ALERTS, array.toString()).apply()
+            .edit()
+            .putString(PENDING_ALERTS, RoyalTVDeviceAuthManager.encryptLocalPayload(array.toString()))
+            .apply()
     }
 
     suspend fun updateOrderStatus(
