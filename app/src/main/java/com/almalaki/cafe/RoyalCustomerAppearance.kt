@@ -82,19 +82,25 @@ fun loadRoyalCustomerAppearance(context: Context, customerId: String): RoyalCust
 
 fun saveRoyalCustomerAppearance(context: Context, customerId: String, appearance: RoyalCustomerAppearance) {
     val key = customerAppearanceKey(customerId)
-    context.getSharedPreferences("royal_customer_appearance_$key", Context.MODE_PRIVATE)
-        .edit()
+    val prefs = context.getSharedPreferences("royal_customer_appearance_$key", Context.MODE_PRIVATE)
+    val previousPath = prefs.getString("background_path", "").orEmpty()
+    prefs.edit()
         .putString("background_path", appearance.backgroundPath)
         .apply {
             if (appearance.backgroundPreset == null) remove("background_preset") else putString("background_preset", appearance.backgroundPreset)
-            if (appearance.accentColor == null) remove("accent_color")
-            else putLong("accent_color", appearance.accentColor)
-            if (appearance.overlayAlpha == null) remove("overlay_alpha")
-            else putFloat("overlay_alpha", appearance.overlayAlpha.coerceIn(0f, 0.75f))
+            if (appearance.accentColor == null) remove("accent_color") else putLong("accent_color", appearance.accentColor)
+            if (appearance.overlayAlpha == null) remove("overlay_alpha") else putFloat("overlay_alpha", appearance.overlayAlpha.coerceIn(0f, 0.75f))
             if (appearance.backgroundFit == null) remove("background_fit") else putString("background_fit", appearance.backgroundFit)
             if (appearance.backgroundPosition == null) remove("background_position") else putString("background_position", appearance.backgroundPosition)
         }
         .apply()
+    if (previousPath.isNotBlank() && previousPath != appearance.backgroundPath) {
+        runCatching {
+            val accountDir = File(context.filesDir, "customer_appearance/$key").canonicalPath + File.separator
+            val oldFile = File(previousPath)
+            if (oldFile.canonicalPath.startsWith(accountDir)) oldFile.delete()
+        }
+    }
 }
 
 /** Copy a selected gallery image into private app storage and downscale it. */
