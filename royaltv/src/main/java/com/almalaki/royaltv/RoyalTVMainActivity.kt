@@ -89,6 +89,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -538,7 +540,9 @@ private fun RoyalTVChannelScreen(
                     storeSyncError = null
                     pendingOnlineOrderAlerts = RoyalTVStoreSync.loadPendingOrderAlerts(context)
                     if (RoyalTVPeerPairing.isPrimary(context)) {
-                        val peerIds = RoyalTVPeerStore(context).use { it.peers().map { peer -> peer.peerId }.toSet() }
+                        val peerIds = withContext(Dispatchers.IO) {
+                        RoyalTVPeerStore(context).use { it.peers().map { peer -> peer.peerId }.toSet() }
+                    }
                         if (lastPushedSnapshot?.copy(syncedAt = "") != refreshed.copy(syncedAt = "") ||
                             peerIds != lastPushedPeerIds
                         ) {
@@ -1420,14 +1424,16 @@ modifier = Modifier.fillMaxSize()
                 onUpdateOrderStatus = { orderId, status ->
                     try {
                         if (RoyalTVPeerPairing.isSecondary(context)) {
-                            val queued = RoyalTVPeerTransport.sendToAll(
-                                context,
-                                "UPDATE_ORDER_STATUS",
-                                org.json.JSONObject()
-                                    .put("order_id", orderId)
-                                    .put("status", status),
-                                eventKey = "order-status:$orderId:$status"
-                            )
+                            val queued = withContext(Dispatchers.IO) {
+                                RoyalTVPeerTransport.sendToAll(
+                                    context,
+                                    "UPDATE_ORDER_STATUS",
+                                    org.json.JSONObject()
+                                        .put("order_id", orderId)
+                                        .put("status", status),
+                                    eventKey = "order-status:$orderId:$status"
+                                )
+                            }
                             check(queued > 0) { "لا توجد شاشة أساسية متصلة لتنفيذ تحديث الطلب." }
                         } else {
                             RoyalTVStoreSync.updateOrderStatus(context, orderId, status)
