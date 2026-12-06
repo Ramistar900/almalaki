@@ -9,6 +9,7 @@ import android.view.KeyEvent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -34,6 +35,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -66,6 +69,16 @@ fun ProductCard(
     onRemove: () -> Unit
 ) {
     val context = LocalContext.current
+    val storeRadius = LocalRoyalStoreCardRadius.current
+    val storeAccent = LocalRoyalCustomerAccent.current
+    val storeAnimation = LocalRoyalStoreCardAnimation.current
+    var cardVisible by remember(product.id) { mutableStateOf(false) }
+    LaunchedEffect(product.id) { cardVisible = true }
+    val entrance by animateFloatAsState(
+        targetValue = if (storeAnimation == "none" || cardVisible) 1f else 0f,
+        animationSpec = tween(360),
+        label = "product-card-entrance"
+    )
     val adaptiveProfile = LocalRoyalAdaptiveProfile.current
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val productImageHeight = when {
@@ -96,7 +109,7 @@ fun ProductCard(
     )
 
     // ألوان البطاقة الملكية
-    val gold = Color(0xFFD4AF37)
+    val gold = storeAccent
     val goldLight = Color(0xFFFFE9A3)
     val cream = Color(0xFFF7F0DF)
     val darkGreen = Color(0xFF063D24)
@@ -126,6 +139,10 @@ fun ProductCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .graphicsLayer {
+                alpha = entrance
+                translationY = if (storeAnimation == "lift") (1f - entrance) * 14f else 0f
+            }
             .onFocusChanged {
                 isFocused = it.isFocused
             }
@@ -147,7 +164,7 @@ fun ProductCard(
                 }
             }
             .focusable(),
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(storeRadius),
         colors = CardDefaults.cardColors(
             containerColor = cream
         )
@@ -172,7 +189,7 @@ fun ProductCard(
                     } else {
                         borderBrush
                     },
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(storeRadius)
                 )
                 .padding(5.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -183,7 +200,7 @@ fun ProductCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(productImageHeight)
-                    .clip(RoundedCornerShape(7.dp))
+                    .clip(RoundedCornerShape((storeRadius.value * 0.7f).dp))
                     .background(Color(0xFFE9DFC8)),
                 contentAlignment = Alignment.Center
             ) {
@@ -358,7 +375,7 @@ fun SmallCartButton(
         label = "cart_button_glint_position"
     )
 
-    val gold = Color(0xFFD4AF37)
+    val gold = LocalRoyalCustomerAccent.current
     val goldLight = Color(0xFFFFE9A3)
 
     Box(
