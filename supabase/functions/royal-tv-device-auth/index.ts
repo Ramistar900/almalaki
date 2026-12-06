@@ -229,6 +229,31 @@ Deno.serve(async (req: Request) => {
       if (registrationError) return respond(503, { error: "device_registration_unavailable" });
       if (!registration) return respond(403, { error: "device_registration_revoked" });
 
+      // The Almalaki owner app revokes devices in restaurant_license_devices.
+      // Check that canonical owner-managed registry before returning any data.
+      const { data: ownerDevice, error: ownerDeviceError } = await admin
+        .from("restaurant_license_devices")
+        .select("status")
+        .eq("restaurant_id", registration.restaurant_id)
+        .eq("app_id", "royaltv")
+        .eq("device_id", registration.device_id)
+        .maybeSingle();
+
+      if (ownerDeviceError) {
+        return respond(503, { error: "owner_device_status_unavailable" });
+      }
+      if (ownerDevice && ownerDevice.status !== "active") {
+        const revokedAt = new Date().toISOString();
+        await admin.from("royal_tv_devices")
+          .update({ revoked_at: revokedAt })
+          .eq("device_id", registration.device_id)
+          .is("revoked_at", null);
+        await admin.auth.admin.updateUserById(deviceUser.user.id, {
+          ban_duration: "876000h",
+        });
+        return respond(403, { error: "device_registration_revoked" });
+      }
+
       const restaurantId = registration.restaurant_id;
       const [restaurantResult, brandingResult, productsResult, sectionsResult, ordersResult] =
         await Promise.all([
