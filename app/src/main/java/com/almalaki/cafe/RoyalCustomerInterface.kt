@@ -315,6 +315,29 @@ onSearchQueryChange: (String) -> Unit = {},
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
         )
+    } else if (appearanceSettings.backgroundMode == "custom_image") {
+        val customBitmap = remember(appearanceSettings.backgroundImagePath) {
+            runCatching {
+                if (appearanceSettings.backgroundImagePath.isBlank()) null
+                else BitmapFactory.decodeFile(appearanceSettings.backgroundImagePath)?.asImageBitmap()
+            }.getOrNull()
+        }
+        if (customBitmap != null) {
+            val imageScale = when (appearanceSettings.backgroundFit) {
+                "fit" -> ContentScale.Fit
+                "fill" -> ContentScale.FillBounds
+                else -> ContentScale.Crop
+            }
+            Image(
+                bitmap = customBitmap,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = imageScale
+            )
+        } else {
+            val fallback = royalBackgroundPresetColors("royal_black")
+            Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(fallback.first, fallback.second))))
+        }
     } else {
         val colors = if (appearanceSettings.backgroundMode == "preset") {
             royalBackgroundPresetColors(appearanceSettings.backgroundPreset)
@@ -328,7 +351,7 @@ onSearchQueryChange: (String) -> Unit = {},
         )
     }
 
-    if (appearanceSettings.backgroundMode == "current_image" || appearanceSettings.backgroundMode == "gradient") {
+    if (appearanceSettings.backgroundMode == "current_image" || appearanceSettings.backgroundMode == "gradient" || appearanceSettings.backgroundMode == "custom_image") {
         Box(
             modifier = Modifier.fillMaxSize().background(
                 Color.Black.copy(alpha = appearanceSettings.overlayAlpha.coerceIn(0f, 0.55f))
