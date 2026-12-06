@@ -673,6 +673,9 @@ fun AdminInterfaceSettings(
         RoyalTextLogoSettings.load(context, restaurantId)
     )
     }
+    var appearanceSettings by remember(restaurantId) {
+        mutableStateOf(loadRoyalAppearanceSettings(context, restaurantId))
+    }
 
     var logoLibrary by remember(restaurantId) {
         mutableStateOf(
@@ -977,6 +980,13 @@ fun AdminInterfaceSettings(
                     )
                 }
             }
+            Spacer(Modifier.height(12.dp))
+
+            AdminRoyalAppearanceSettings(
+                settings = appearanceSettings,
+                onChange = { appearanceSettings = it }
+            )
+
             Spacer(Modifier.height(8.dp))
 
 Text(
@@ -1087,6 +1097,11 @@ Slider(
                         restaurantId = restaurantId,
                         config = textLogoConfig
                     )
+                    saveRoyalAppearanceSettings(
+                        context = context,
+                        restaurantId = restaurantId,
+                        settings = appearanceSettings
+                    )
                     logoLibrary = loadRoyalLogoLibrary(context, restaurantId)
                     activeLogoId = loadActiveRoyalLogoId(context, restaurantId)
                     saving = true
@@ -1099,7 +1114,8 @@ Slider(
                                     accessToken = accessToken,
                                     restaurantId = restaurantId,
                                     newsText = newsText,
-                                    textLogoConfig = textLogoConfig
+                                    textLogoConfig = textLogoConfig,
+                                    appearanceSettings = appearanceSettings
                                 )
                             }
                             message = "تم الحفظ ومزامنة هوية المطعم مع الزبائن ✓"
