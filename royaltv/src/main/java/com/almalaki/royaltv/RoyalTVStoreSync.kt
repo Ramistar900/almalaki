@@ -72,6 +72,8 @@ object RoyalTVStoreSync {
         "https://duvxxskgdmgrtaleedqu.supabase.co/functions/v1/royal-tv-device-auth"
     private const val API_KEY =
         "sb_publishable_L-BfALjb0TkdTlyLTWbFIg_aez3fjQd"
+    private const val CACHE_PREFS = "royal_tv_store_snapshot"
+    private const val CACHE_SNAPSHOT = "last_authorized_snapshot"
 
     suspend fun fetchSnapshot(context: Context): RoyalTVStoreSnapshot =
         withContext(Dispatchers.IO) {
@@ -105,11 +107,32 @@ object RoyalTVStoreSync {
                     }
                     throw IllegalStateException("تعذرت مزامنة بيانات المتجر (HTTP $status).")
                 }
-                parseSnapshot(json)
+                val snapshot = parseSnapshot(json)
+                context.applicationContext.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
+                    .edit()
+                    .putString(CACHE_SNAPSHOT, json.toString())
+                    .apply()
+                snapshot
             } finally {
                 connection.disconnect()
             }
         }
+
+    /**
+     * Returns the last complete, server-authorized snapshot when the network is
+     * unavailable. It is cleared whenever the device session is revoked.
+     */
+    fun loadCachedSnapshot(context: Context): RoyalTVStoreSnapshot? {
+        val raw = context.applicationContext
+            .getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
+            .getString(CACHE_SNAPSHOT, null) ?: return null
+        return runCatching { parseSnapshot(JSONObject(raw)) }.getOrNull()
+    }
+
+    fun clearCachedSnapshot(context: Context) {
+        context.applicationContext.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
+            .edit().remove(CACHE_SNAPSHOT).apply()
+    }
 
     suspend fun updateOrderStatus(
         context: Context,
