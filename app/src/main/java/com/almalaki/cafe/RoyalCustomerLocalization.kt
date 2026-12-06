@@ -56,7 +56,7 @@ object RoyalCustomerLocalization {
     fun translate(source: String, language: RoyalCustomerLanguage): String {
         if (language == RoyalCustomerLanguage.ARABIC || source.isBlank()) return source
         val trimmed = source.trim()
-        val translated = translations[language]?.get(trimmed)
+        val translated = translations[language]?.get(trimmed) ?: additionalTranslations[language]?.get(trimmed)
         if (translated != null) return source.replace(trimmed, translated)
         val dynamic = when {
             Regex("^\\d+ منتجات$").matches(trimmed) -> {
@@ -501,6 +501,51 @@ object RoyalCustomerLocalization {
             "المتاجر المرتبطة" to "Boutiques associées"
         )
     )
+ 
+    private val additionalTranslations: Map<RoyalCustomerLanguage, Map<String, String>> = mapOf(
+        RoyalCustomerLanguage.ENGLISH to mapOf(
+            "أرسل طلب الحجز إلى المتجر، وسيؤكد المالك الموعد." to "Send a reservation request to the store; the owner will confirm the time.",
+            "تعذر حفظ محاولة الطلب بأمان. أعد المحاولة." to "Could not securely save the order attempt. Please try again.",
+            "تم تسجيل الطلب على الخادم، لكن تعذر حفظ نسخة محلية آمنة. أعد المحاولة من النافذة نفسها؛ لن يُنشأ طلب مكرر." to "The order was recorded on the server, but a secure local copy could not be saved. Retry from this same window; a duplicate order will not be created.",
+            "حدث خطأ أثناء إرسال الطلب." to "An error occurred while sending the order.",
+            "اكتب اسمك." to "Enter your name.", "اكتب عنوان التوصيل." to "Enter the delivery address.",
+            "خطأ غير معروف" to "Unknown error", "معرّف المتجر غير صالح." to "Invalid store ID.",
+            "جلسة المالك غير متوفرة." to "The owner session is unavailable.",
+            "داخل المحل" to "In-store", "✓ داخل المحل" to "✓ In-store",
+            "الدخول إلى حسابي" to "Sign in to my account", "العودة" to "Back",
+            "التواصل مع مطوّر الملكي" to "Contact the Almalaki developer",
+            "سحر الشرق يبدأ من دمشق" to "The magic of the East begins in Damascus",
+            "تعذر قراءة الصورة" to "Could not read the image",
+            "تم الاتصال بـ " to "Connected to "
+        ),
+        RoyalCustomerLanguage.TURKISH to mapOf(
+            "أرسل طلب الحجز إلى المتجر، وسيؤكد المالك الموعد." to "Mağazaya rezervasyon isteği gönderin; saat mağaza sahibi tarafından onaylanacaktır.",
+            "تم تسجيل الطلب على الخادم، لكن تعذر حفظ نسخة محلية آمنة. أعد المحاولة من النافذة نفسها؛ لن يُنشأ طلب مكرر." to "Sipariş sunucuya kaydedildi ancak güvenli yerel kopya oluşturulamadı. Aynı pencereden tekrar deneyin; yinelenen sipariş oluşturulmaz.",
+            "حدث خطأ أثناء إرسال الطلب." to "Sipariş gönderilirken bir hata oluştu.",
+            "اكتب اسمك." to "Adınızı yazın.", "اكتب عنوان التوصيل." to "Teslimat adresini yazın.",
+            "خطأ غير معروف" to "Bilinmeyen hata", "معرّف المتجر غير صالح." to "Mağaza kimliği geçersiz.",
+            "جلسة المالك غير متوفرة." to "Mağaza sahibinin oturumu kullanılamıyor.",
+            "داخل المحل" to "Mağazada", "✓ داخل المحل" to "✓ Mağazada",
+            "الدخول إلى حسابي" to "Hesabıma giriş yap", "العودة" to "Geri",
+            "التواصل مع مطوّر الملكي" to "Almalaki geliştiricisiyle iletişim",
+            "سحر الشرق يبدأ من دمشق" to "Doğu'nun büyüsü Şam'da başlar",
+            "تعذر قراءة الصورة" to "Görsel okunamadı"
+        ),
+        RoyalCustomerLanguage.FRENCH to mapOf(
+            "أرسل طلب الحجز إلى المتجر، وسيؤكد المالك الموعد." to "Envoyez une demande de réservation à la boutique ; le propriétaire confirmera l’horaire.",
+            "تم تسجيل الطلب على الخادم، لكن تعذر حفظ نسخة محلية آمنة. أعد المحاولة من النافذة نفسها؛ لن يُنشأ طلب مكرر." to "La commande a été enregistrée sur le serveur, mais sa copie locale sécurisée n’a pas pu être sauvegardée. Réessayez dans cette même fenêtre ; aucune commande en double ne sera créée.",
+            "حدث خطأ أثناء إرسال الطلب." to "Une erreur s’est produite lors de l’envoi de la commande.",
+            "اكتب اسمك." to "Saisissez votre nom.", "اكتب عنوان التوصيل." to "Saisissez l’adresse de livraison.",
+            "خطأ غير معروف" to "Erreur inconnue", "معرّف المتجر غير صالح." to "Identifiant de boutique invalide.",
+            "جلسة المالك غير متوفرة." to "La session du propriétaire est indisponible.",
+            "داخل المحل" to "Sur place", "✓ داخل المحل" to "✓ Sur place",
+            "الدخول إلى حسابي" to "Se connecter à mon compte", "العودة" to "Retour",
+            "التواصل مع مطوّر الملكي" to "Contacter le développeur d’Almalaki",
+            "سحر الشرق يبدأ من دمشق" to "La magie de l’Orient commence à Damas",
+            "تعذر قراءة الصورة" to "Impossible de lire l’image"
+        )
+    )
+
 }
 
 /** Drop-in customer-only Text wrapper. Unmapped user/store content is deliberately preserved. */
