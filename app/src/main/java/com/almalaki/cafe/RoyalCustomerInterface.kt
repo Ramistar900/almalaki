@@ -651,6 +651,7 @@ private fun RoyalGeneric3DLogo(
             label = "royal_generic_logo_shine_progress"
         )
 
+    val customerAccent = LocalRoyalCustomerAccent.current
     val bitmap =
         remember(filePath) {
             if (filePath.isNotBlank()) {
@@ -715,7 +716,7 @@ private fun RoyalGeneric3DLogo(
                             colors =
                                 listOf(
                                     Color.Transparent,
-                                    LocalRoyalCustomerAccent.current.copy(
+                                    customerAccent.copy(
                                         alpha = 0.10f
                                     ),
                                     RoyalGoldLight.copy(
@@ -727,7 +728,7 @@ private fun RoyalGeneric3DLogo(
                                     RoyalGoldLight.copy(
                                         alpha = 0.30f
                                     ),
-                                    LocalRoyalCustomerAccent.current.copy(
+                                    customerAccent.copy(
                                         alpha = 0.10f
                                     ),
                                     Color.Transparent
@@ -986,7 +987,7 @@ fun RoyalTopBar(
                 .background(Color.Black.copy(alpha = 0.06f))
                 .border(
                     1.dp,
-                    LocalRoyalCustomerAccent.current.copy(alpha = 0.90f),
+                    customerAccent.copy(alpha = 0.90f),
                     RoundedCornerShape(11.dp)
                 )
                 .padding(horizontal = 10.dp, vertical = 5.dp),
