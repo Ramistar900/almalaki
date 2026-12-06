@@ -67,13 +67,18 @@ internal object RoyalTVStoreLicense {
     fun syncStore(context: Context): JSONObject {
         val code = savedCode(context)
         if (code.isBlank()) throw Exception("لم يتم ربط هذا التلفاز بمتجر.")
-        val result = request(
-            JSONObject()
-                .put("action", "tv_sync")
-                .put("code", code)
-                .put("device_id", RoyalTVDeviceIdentity.getDeviceId(context))
-                .put("device_label", RoyalTVDeviceIdentity.getDeviceName(context))
-        )
+        val result = try {
+            request(
+                JSONObject()
+                    .put("action", "tv_sync")
+                    .put("code", code)
+                    .put("device_id", RoyalTVDeviceIdentity.getDeviceId(context))
+                    .put("device_label", RoyalTVDeviceIdentity.getDeviceName(context))
+            )
+        } catch (error: Exception) {
+            if (error.message.orEmpty().contains("HTTP 403")) clear(context)
+            throw error
+        }
         val restaurant = result.optJSONObject("restaurant")
             ?: throw Exception("لم تصل هوية المتجر من الخادم.")
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
@@ -109,13 +114,18 @@ internal object RoyalTVStoreLicense {
     fun loadOrders(context: Context): List<RoyalTVOrder> {
         val code = savedCode(context)
         if (code.isBlank()) throw Exception("أدخل رمز المتجر لتفعيل قسم الطلبات.")
-        val result = request(
-            JSONObject()
-                .put("action", "tv_orders")
-                .put("code", code)
-                .put("device_id", RoyalTVDeviceIdentity.getDeviceId(context))
-                .put("device_label", RoyalTVDeviceIdentity.getDeviceName(context))
-        )
+        val result = try {
+            request(
+                JSONObject()
+                    .put("action", "tv_orders")
+                    .put("code", code)
+                    .put("device_id", RoyalTVDeviceIdentity.getDeviceId(context))
+                    .put("device_label", RoyalTVDeviceIdentity.getDeviceName(context))
+            )
+        } catch (error: Exception) {
+            if (error.message.orEmpty().contains("HTTP 403")) clear(context)
+            throw error
+        }
         val rows = result.optJSONArray("orders") ?: JSONArray()
         return (0 until rows.length()).map { index ->
             val row = rows.getJSONObject(index)
@@ -156,7 +166,9 @@ internal object RoyalTVStoreLicense {
                 throw Exception("تعذر قراءة رد خدمة الطلبات (HTTP $status).")
             }
             if (status !in 200..299 || !json.optBoolean("ok")) {
-                throw Exception(json.optString("error").ifBlank { "تعذر الاتصال بخدمة الطلبات (HTTP $status)." })
+                throw Exception(
+                    json.optString("error").ifBlank { "تعذر الاتصال بخدمة المتجر." } + " (HTTP $status)"
+                )
             }
             return json
         } finally {
