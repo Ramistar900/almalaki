@@ -563,17 +563,30 @@ private fun RoyalTVChannelScreen(
     }
 
     LaunchedEffect(peerMessages) {
-        peerMessages.filter { it.messageType == "STORE_SNAPSHOT" }.forEach { message ->
-            if (RoyalTVPeerPairing.isSecondary(context)) {
-                runCatching {
-                    val json = org.json.JSONObject(message.payload)
-                    val snapshot = RoyalTVStoreSync.parsePeerSnapshot(json)
-                    RoyalTVStoreSync.savePeerSnapshot(context, message.peerId, json)
-                    storeSnapshot = snapshot
-                    storeSyncError = null
-                    RoyalTVPeerTransport.markInboxHandled(context, message.id)
-                }.onFailure {
-                    storeSyncError = it.message ?: "تعذر تحميل نسخة المتجر من الشاشة الأساسية."
+        peerMessages.forEach { message ->
+            when (message.messageType) {
+                "STORE_SNAPSHOT" -> if (RoyalTVPeerPairing.isSecondary(context)) {
+                    runCatching {
+                        val json = org.json.JSONObject(message.payload)
+                        val snapshot = RoyalTVStoreSync.parsePeerSnapshot(json)
+                        RoyalTVStoreSync.savePeerSnapshot(context, message.peerId, json)
+                        storeSnapshot = snapshot
+                        storeSyncError = null
+                        RoyalTVPeerTransport.markInboxHandled(context, message.id)
+                    }.onFailure {
+                        storeSyncError = it.message ?: "تعذر تحميل نسخة المتجر من الشاشة الأساسية."
+                    }
+                }
+                "LOCAL_ORDER_RECEIVED", "LOCAL_ORDER_READY" -> runCatching {
+                    val payload = org.json.JSONObject(message.payload)
+                    RoyalTVLocalOrderBus.importPeerOrder(
+                        context,
+                        payload.optString("order_id", message.id),
+                        payload.optString("table"),
+                        payload.optString("details"),
+                        payload.optLong("created_at", message.receivedAt),
+                        message.messageType == "LOCAL_ORDER_READY"
+                    )
                 }
             }
         }
