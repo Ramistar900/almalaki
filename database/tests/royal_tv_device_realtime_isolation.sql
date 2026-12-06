@@ -53,6 +53,7 @@ create table public.restaurant_license_devices (
     revoked_at timestamptz,
     primary key (restaurant_id, app_id, device_id)
 );
+grant all on public.restaurant_license_codes, public.restaurant_license_devices to service_role;
 
 create or replace function public.register_restaurant_license_device(
     p_user_id uuid,
@@ -217,6 +218,9 @@ insert into realtime.messages(topic, extension, payload) values
 ('royal-orders', 'broadcast', '{"fixture":"order-update"}'),
 ('restaurant-interface-aaaaaaaa-0000-4000-8000-000000000001', 'broadcast', '{"fixture":"branding-update"}');
 
+
+set role service_role;
+select set_config('request.jwt.claim.role', 'service_role', false);
 
 insert into public.restaurant_license_codes (
     restaurant_id, code_hash, code_ciphertext, code_prefix, status
