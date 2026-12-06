@@ -75,7 +75,7 @@ fun createOrder(
         }
     }
     if (restaurantCode.isBlank() || restaurantCode.length > 128) {
-        throw Exception("رمز المطعم غير متوفر. أعد اختيار المطعم.")
+        throw Exception("رمز المتجر غير متوفر. أعد اختيار المتجر.")
     }
     if (cart.values.any { it < 0 || it > MAX_ITEM_QUANTITY }) {
         throw Exception("كمية أحد المنتجات غير صحيحة.")
