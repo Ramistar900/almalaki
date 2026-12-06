@@ -72,6 +72,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -88,6 +89,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -473,6 +475,19 @@ private fun RoyalTVChannelScreen(
         mutableStateOf(RoyalTVStoreSync.loadPendingOrderAlerts(context))
     }
     val localOrderAlert by RoyalTVLocalOrderBus.alerts.collectAsState()
+    var showPeerSetup by remember { mutableStateOf(false) }
+    var pairedPeers by remember {
+        mutableStateOf(runCatching { RoyalTVPeerStore(context).use { it.peers() } }.getOrDefault(emptyList()))
+    }
+    var pairingMessage by remember { mutableStateOf<String?>(null) }
+    val pairingScope = rememberCoroutineScope()
+    val discoveredPrimaries by RoyalTVPeerPairing.discoveries.collectAsState()
+    val incomingPairRequest by RoyalTVPeerPairing.incoming.collectAsState()
+    val outgoingPairConfirmation by RoyalTVPeerPairing.outgoing.collectAsState()
+    LaunchedEffect(showPeerSetup) {
+        if (showPeerSetup) RoyalTVPeerPairing.startDiscovery()
+        else RoyalTVPeerPairing.stopDiscovery()
+    }
 
     LaunchedEffect(context) {
         RoyalTVLocalOrderBus.startReceiver(context)
@@ -1099,6 +1114,15 @@ modifier = Modifier.fillMaxSize()
             }
         }
 
+        if (!fullscreen) {
+            Button(
+                onClick = { showPeerSetup = true },
+                modifier = Modifier.align(Alignment.TopStart).padding(14.dp)
+            ) {
+                Text("ربط الشاشات")
+            }
+        }
+
         // زر الخيارات في واجهة القناة فقط
         if (!fullscreen) {
             RoyalTVOptionsOverlay(
@@ -1110,6 +1134,109 @@ modifier = Modifier.fillMaxSize()
                 onRequestExit = {
                     showExitDialog = true
                 },
+            )
+        }
+
+
+        if (showPeerSetup) {
+            AlertDialog(
+                onDismissRequest = { showPeerSetup = false },
+                title = { Text("ربط شاشات ROYAL TV", color = RoyalGold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("اختر دور هذه الشاشة. الشاشة الأساسية توافق على كل شاشة تابعة بعد مطابقة رمز الأمان.", color = RoyalPearl)
+                        Button(onClick = {
+                            try {
+                                RoyalTVPeerPairing.startPrimary(context)
+                                pairingMessage = "هذه الشاشة أصبحت أساسية وتستقبل طلبات الاقتران."
+                            } catch (error: Exception) {
+                                pairingMessage = error.message ?: "تعذر تشغيل الشاشة الأساسية."
+                            }
+                        }) { Text("اجعل هذه الشاشة أساسية") }
+                        Text("الشاشات الأساسية القريبة", color = RoyalGold, fontWeight = FontWeight.Bold)
+                        if (discoveredPrimaries.isEmpty()) {
+                            Text("لا توجد شاشة أساسية مكتشفة حالياً. تأكد من اتصال الشاشتين بالشبكة المحلية.", color = RoyalPearl)
+                        } else {
+                            discoveredPrimaries.forEach { primary ->
+                                TextButton(onClick = {
+                                    pairingScope.launch {
+                                        pairingMessage = "جارٍ الاتصال بـ ${primary.deviceName}..."
+                                        try {
+                                            RoyalTVPeerPairing.requestPairing(context, primary)
+                                            pairedPeers = RoyalTVPeerStore(context).use { it.peers() }
+                                            pairingMessage = "تم اقتران الشاشة الأساسية بنجاح."
+                                        } catch (error: Exception) {
+                                            pairingMessage = error.message ?: "تعذر إكمال الاقتران."
+                                        }
+                                    }
+                                }) {
+                                    Text("${primary.deviceName}  •  ${primary.host}", color = RoyalPearl)
+                                }
+                            }
+                        }
+                        if (pairedPeers.isNotEmpty()) {
+                            Text("الشاشات المقترنة", color = RoyalGold, fontWeight = FontWeight.Bold)
+                            pairedPeers.forEach { peer ->
+                                Text("• ${peer.deviceName}", color = RoyalPearl)
+                            }
+                        }
+                        pairingMessage?.let { Text(it, color = RoyalTurquoise) }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showPeerSetup = false }) { Text("إغلاق") }
+                },
+                containerColor = RoyalCharcoal
+            )
+        }
+
+        incomingPairRequest?.let { request ->
+            AlertDialog(
+                onDismissRequest = { RoyalTVPeerPairing.approveIncoming(request.requestId, false) },
+                title = { Text("طلب اقتران شاشة جديدة", color = RoyalGold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("اسم الشاشة: ${request.peerName}", color = RoyalPearl)
+                        Text("رمز التحقق: ${request.verificationCode}", color = RoyalTurquoise, fontWeight = FontWeight.Bold)
+                        Text("تأكد أن الرمز الظاهر على الشاشة التابعة مطابق تماماً قبل الموافقة.", color = RoyalPearl)
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { RoyalTVPeerPairing.approveIncoming(request.requestId, true) }) {
+                        Text("الرمز مطابق، موافقة")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { RoyalTVPeerPairing.approveIncoming(request.requestId, false) }) {
+                        Text("رفض")
+                    }
+                },
+                containerColor = RoyalCharcoal
+            )
+        }
+
+        outgoingPairConfirmation?.let { confirmation ->
+            AlertDialog(
+                onDismissRequest = { RoyalTVPeerPairing.confirmOutgoing(confirmation.requestId, false) },
+                title = { Text("تأكيد أمان الشاشة الأساسية", color = RoyalGold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("الشاشة الأساسية: ${confirmation.primaryName}", color = RoyalPearl)
+                        Text("رمز التحقق: ${confirmation.verificationCode}", color = RoyalTurquoise, fontWeight = FontWeight.Bold)
+                        Text("لا توافق إلا إذا كان الرمز مطابقاً لما يظهر على الشاشة الأساسية.", color = RoyalPearl)
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { RoyalTVPeerPairing.confirmOutgoing(confirmation.requestId, true) }) {
+                        Text("الرمز مطابق، تأكيد")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { RoyalTVPeerPairing.confirmOutgoing(confirmation.requestId, false) }) {
+                        Text("إلغاء")
+                    }
+                },
+                containerColor = RoyalCharcoal
             )
         }
 
