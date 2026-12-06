@@ -486,7 +486,15 @@ private fun RoyalTVChannelScreen(
     val incomingPairRequest by RoyalTVPeerPairing.incoming.collectAsState()
     val outgoingPairConfirmation by RoyalTVPeerPairing.outgoing.collectAsState()
     LaunchedEffect(showPeerSetup) {
-        if (showPeerSetup) RoyalTVPeerPairing.startDiscovery(context)
+        if (showPeerSetup) {
+            pairedPeers = RoyalTVPeerStore(context).use { it.peers() }
+            RoyalTVPeerPairing.startDiscovery(context)
+        }
+    }
+    LaunchedEffect(incomingPairRequest) {
+        if (incomingPairRequest == null) {
+            pairedPeers = RoyalTVPeerStore(context).use { it.peers() }
+        }
     }
 
     LaunchedEffect(context) {
@@ -1178,7 +1186,41 @@ modifier = Modifier.fillMaxSize()
                         if (pairedPeers.isNotEmpty()) {
                             Text("الشاشات المقترنة", color = RoyalGold, fontWeight = FontWeight.Bold)
                             pairedPeers.forEach { peer ->
-                                Text("• ${peer.deviceName}", color = RoyalPearl)
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text("• ${peer.deviceName}", color = RoyalPearl)
+                                    if (RoyalTVPeerPairing.isPrimary(context)) {
+                                        TextButton(onClick = {
+                                            RoyalTVPeerStore(context).use {
+                                                it.setNotificationPreferences(
+                                                    peer.peerId,
+                                                    !peer.localAlertsEnabled,
+                                                    peer.internetAlertsEnabled
+                                                )
+                                            }
+                                            pairedPeers = RoyalTVPeerStore(context).use { it.peers() }
+                                        }) {
+                                            Text(
+                                                "تنبيهات الطلبات المحلية: ${if (peer.localAlertsEnabled) "مفعلة" else "متوقفة"}",
+                                                color = RoyalTurquoise
+                                            )
+                                        }
+                                        TextButton(onClick = {
+                                            RoyalTVPeerStore(context).use {
+                                                it.setNotificationPreferences(
+                                                    peer.peerId,
+                                                    peer.localAlertsEnabled,
+                                                    !peer.internetAlertsEnabled
+                                                )
+                                            }
+                                            pairedPeers = RoyalTVPeerStore(context).use { it.peers() }
+                                        }) {
+                                            Text(
+                                                "تنبيهات طلبات الإنترنت: ${if (peer.internetAlertsEnabled) "مفعلة" else "متوقفة"}",
+                                                color = RoyalTurquoise
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                         pairingMessage?.let { Text(it, color = RoyalTurquoise) }
