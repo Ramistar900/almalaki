@@ -291,9 +291,13 @@ internal object RoyalTVPeerPairing {
                             key, "server-accept", initiatorNonce, accepted.optString("proof")
                         )
                     ) { "لم تعتمد الشاشة الأساسية الاقتران" }
-                    RoyalTVPeerStore(app).use {
-                        it.savePeer(primaryId, primary.deviceName, RoyalTVPeerSecurity.wrapKey(key))
+                    RoyalTVPeerStore(app).use { store ->
+                        // A secondary is bound to one primary only. Replacing
+                        // it clears old peer queues so data cannot cross stores.
+                        store.peers().forEach { oldPeer -> store.revokePeer(oldPeer.peerId) }
+                        store.savePeer(primaryId, primary.deviceName, RoyalTVPeerSecurity.wrapKey(key))
                     }
+                    RoyalTVStoreSync.clearPeerSnapshot(app)
                     startSecondary(app)
                 } finally {
                     key.fill(0)
