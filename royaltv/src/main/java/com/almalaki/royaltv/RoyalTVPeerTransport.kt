@@ -324,7 +324,7 @@ internal object RoyalTVPeerTransport {
                                 messageType == "UPDATE_ORDER_STATUS"
                             ) {
                                 val unhandled = RoyalTVPeerStore(app).use { store ->
-                                    store.pendingInbox(500).firstOrNull { it.id == id }
+                                    store.inboxMessage(id)
                                 }
                                 if (unhandled != null) {
                                     val command = JSONObject(
