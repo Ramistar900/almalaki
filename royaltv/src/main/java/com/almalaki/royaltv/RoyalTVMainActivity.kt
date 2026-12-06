@@ -1396,15 +1396,20 @@ modifier = Modifier.fillMaxSize()
 
         peerMessages.firstOrNull { it.messageType != "STORE_SNAPSHOT" }?.let { peerMessage ->
             val payload = runCatching { org.json.JSONObject(peerMessage.payload) }.getOrDefault(org.json.JSONObject())
-            val table = payload.optString("table", "—")
-            val message = payload.optString("message", "وصل طلب محلي من شاشة مقترنة.")
-            val title = if (peerMessage.messageType == "LOCAL_ORDER_READY") "طلب جاهز" else "طلب محلي جديد"
+            val table = payload.optString("table", payload.optString("number", "—"))
+            val message = payload.optString("message", "وصل طلب من شاشة مقترنة.")
+            val title = when (peerMessage.messageType) {
+                "LOCAL_ORDER_READY" -> "طلب محلي جاهز"
+                "INTERNET_ORDER" -> "طلب جديد من الإنترنت"
+                else -> "طلب محلي جديد"
+            }
+            val tableLabel = if (peerMessage.messageType == "INTERNET_ORDER") "رقم الطلب" else "الطاولة"
             AlertDialog(
                 onDismissRequest = { RoyalTVPeerTransport.markInboxHandled(context, peerMessage.id) },
                 title = { RoyalTVIconLabel(text = title, icon = "orders", color = RoyalGold, fontWeight = FontWeight.Bold) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("الطاولة: $table", color = RoyalPearl)
+                        Text("$tableLabel: $table", color = RoyalPearl)
                         Text(message, color = RoyalPearl)
                         Text("المصدر: شاشة مقترنة", color = RoyalTurquoise)
                     }
