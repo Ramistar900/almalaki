@@ -159,6 +159,16 @@ internal object RoyalTVPeerPairing {
         context.applicationContext.getSharedPreferences(ROLE_PREFS, Context.MODE_PRIVATE)
             .getString(ROLE_KEY, null) == "secondary"
 
+    fun clearRole(context: Context) {
+        val app = context.applicationContext
+        stopPrimary()
+        RoyalTVPeerTransport.stopSecondary()
+        app.getSharedPreferences(ROLE_PREFS, Context.MODE_PRIVATE).edit()
+            .remove(ROLE_KEY).apply()
+        RoyalTVPeerStore(app).use { it.clearAllPeers() }
+        RoyalTVStoreSync.clearPeerSnapshot(app)
+    }
+
     fun startSavedRole(context: Context) {
         when (context.applicationContext.getSharedPreferences(ROLE_PREFS, Context.MODE_PRIVATE)
             .getString(ROLE_KEY, null)) {
