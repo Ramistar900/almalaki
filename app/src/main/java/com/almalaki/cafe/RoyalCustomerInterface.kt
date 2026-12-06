@@ -132,7 +132,8 @@ onSearchQueryChange: (String) -> Unit = {},
     appearanceSettings: RoyalAppearanceSettings = RoyalAppearanceSettings(),
     refreshIndicator: @Composable () -> Unit = {},
     content: @Composable () -> Unit
-) {\n    val activeDarkMode = appearanceSettings.isDarkTheme
+) {
+    val activeDarkMode = appearanceSettings.isDarkTheme
 
     val adaptiveProfile = LocalRoyalAdaptiveProfile.current
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
