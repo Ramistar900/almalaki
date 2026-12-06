@@ -33,19 +33,21 @@ internal class RoyalTVLocalOrderStore(context: Context) :
             db.execSQL("ALTER TABLE $TABLE_ORDERS ADD COLUMN ready_notified INTEGER NOT NULL DEFAULT 0")
         }
         if (oldVersion < 3) {
+            val legacyDetails = mutableListOf<Pair<String, String>>()
             db.query(TABLE_ORDERS, arrayOf("id", "details"), null, null, null, null, null).use { cursor ->
                 while (cursor.moveToNext()) {
-                    val id = cursor.getString(0)
-                    val stored = cursor.getString(1).orEmpty()
-                    if (!stored.startsWith(ENCRYPTED_PREFIX)) {
-                        runCatching { encryptDetails(stored) }.getOrNull()?.let { encrypted ->
-                            db.update(
-                                TABLE_ORDERS,
-                                ContentValues().apply { put("details", encrypted) },
-                                "id = ?",
-                                arrayOf(id)
-                            )
-                        }
+                    legacyDetails += cursor.getString(0) to cursor.getString(1).orEmpty()
+                }
+            }
+            legacyDetails.forEach { (id, stored) ->
+                if (!stored.startsWith(ENCRYPTED_PREFIX)) {
+                    runCatching { encryptDetails(stored) }.getOrNull()?.let { encrypted ->
+                        db.update(
+                            TABLE_ORDERS,
+                            ContentValues().apply { put("details", encrypted) },
+                            "id = ?",
+                            arrayOf(id)
+                        )
                     }
                 }
             }
