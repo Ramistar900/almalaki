@@ -149,8 +149,16 @@ object RoyalTVRealtime {
                 authRefreshJob = launch {
                     while (isActive) {
                         delay(5 * 60 * 1000L)
-                        val renewedToken =
+                        val renewedToken = try {
                             RoyalTVDeviceAuthManager.validAccessToken(context)
+                        } catch (error: Exception) {
+                            Log.w(
+                                "RoyalTVRealtime",
+                                "تعذر تجديد الجلسة مؤقتاً؛ ستتم إعادة المحاولة دون تسجيل الخروج.",
+                                error
+                            )
+                            continue
+                        }
 
                         if (renewedToken.isNullOrBlank()) {
                             Log.e(
