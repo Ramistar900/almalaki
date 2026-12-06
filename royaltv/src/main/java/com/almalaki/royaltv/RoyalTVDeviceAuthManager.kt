@@ -41,6 +41,9 @@ object RoyalTVDeviceAuthManager {
     fun hasSession(context: Context): Boolean =
         readSession(context.applicationContext) != null
 
+    fun pairedRestaurantId(context: Context): String? =
+        readSession(context.applicationContext)?.restaurantId
+
     suspend fun redeemActivationCode(
         context: Context,
         activationCode: String
