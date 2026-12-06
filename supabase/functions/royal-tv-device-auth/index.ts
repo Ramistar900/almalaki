@@ -303,6 +303,12 @@ Deno.serve(async (req: Request) => {
         if (currentOrderError) return respond(503, { error: "order_status_update_unavailable" });
         if (!currentOrder) return respond(404, { error: "order_not_found_or_closed" });
 
+        // A repeated authenticated peer command is idempotent after the
+        // database update succeeds but before its LAN ACK reaches the sender.
+        if (currentOrder.status === nextStatus) {
+          return respond(200, { order_id: currentOrder.id, status: currentOrder.status });
+        }
+
         const transitions: Record<string, string[]> = {
           new: ["preparing", "cancelled"],
           preparing: ["ready", "cancelled"],
