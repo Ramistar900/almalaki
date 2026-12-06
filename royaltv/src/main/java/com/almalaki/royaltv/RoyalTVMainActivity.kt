@@ -1267,14 +1267,20 @@ modifier = Modifier.fillMaxSize()
                                 }
                             }
                         }
-                        Button(onClick = {
-                            try {
-                                RoyalTVPeerPairing.startPrimary(context)
-                                pairingMessage = "هذه الشاشة أصبحت أساسية وتستقبل طلبات الاقتران."
-                            } catch (error: Exception) {
-                                pairingMessage = error.message ?: "تعذر تشغيل الشاشة الأساسية."
-                            }
-                        }) { Text("اجعل هذه الشاشة أساسية") }
+                        Button(
+                            onClick = {
+                                try {
+                                    RoyalTVPeerPairing.startPrimary(context)
+                                    pairingMessage = "هذه الشاشة أصبحت أساسية وتستقبل طلبات الاقتران."
+                                } catch (error: Exception) {
+                                    pairingMessage = error.message ?: "تعذر تشغيل الشاشة الأساسية."
+                                }
+                            },
+                            enabled = RoyalTVDeviceAuthManager.hasSession(context)
+                        ) { Text("اجعل هذه الشاشة أساسية") }
+                        if (!RoyalTVDeviceAuthManager.hasSession(context)) {
+                            Text("تحتاج الشاشة الأساسية إلى ربط المتجر أولاً. الشاشة التابعة لا تحتاج رمز متجر.", color = RoyalPearl)
+                        }
                         Text(primaryPeerStatus, color = RoyalTurquoise)
                         Text("الشاشات الأساسية القريبة", color = RoyalGold, fontWeight = FontWeight.Bold)
                         if (discoveredPrimaries.isEmpty()) {
