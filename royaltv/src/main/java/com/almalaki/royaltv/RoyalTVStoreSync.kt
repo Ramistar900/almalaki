@@ -319,7 +319,7 @@ object RoyalTVStoreSync {
         val sections = JSONArray()
         snapshot.sections.forEach { item ->
             val categories = JSONArray()
-            item.categories.forEach(categories::put)
+            item.categories.forEach { category -> categories.put(category) }
             sections.put(JSONObject()
                 .put("section_key", item.key)
                 .put("title", item.title)
