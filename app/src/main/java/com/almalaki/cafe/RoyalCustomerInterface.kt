@@ -138,6 +138,18 @@ onSearchQueryChange: (String) -> Unit = {},
 
     val adaptiveProfile = LocalRoyalAdaptiveProfile.current
     val effectiveBackgroundPath = personalAppearance.backgroundPath.ifBlank { storeAppearance.backgroundPath }
+    val effectiveBackgroundFit = personalAppearance.backgroundFit ?: storeAppearance.backgroundFit
+    val effectiveBackgroundPosition = personalAppearance.backgroundPosition ?: storeAppearance.backgroundPosition
+    val backgroundContentScale = when (effectiveBackgroundFit) {
+        "fit" -> ContentScale.Fit
+        "fill" -> ContentScale.FillBounds
+        else -> ContentScale.Crop
+    }
+    val backgroundAlignment = when (effectiveBackgroundPosition) {
+        "top" -> Alignment.TopCenter
+        "bottom" -> Alignment.BottomCenter
+        else -> Alignment.Center
+    }
     val effectiveOverlayAlpha = (personalAppearance.overlayAlpha ?: storeAppearance.overlayAlpha).coerceIn(0f, 0.75f)
     val customBackgroundBitmap = remember(effectiveBackgroundPath) {
         effectiveBackgroundPath.takeIf { it.isNotBlank() }
@@ -337,14 +349,16 @@ onSearchQueryChange: (String) -> Unit = {},
             bitmap = customBackgroundBitmap,
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
+            contentScale = backgroundContentScale,
+            alignment = backgroundAlignment
         )
     } else {
         Image(
             painter = painterResource(id = R.drawable.royal_customer_background),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
+            contentScale = backgroundContentScale,
+            alignment = backgroundAlignment
         )
     }
 
