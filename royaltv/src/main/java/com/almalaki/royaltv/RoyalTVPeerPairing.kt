@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -281,7 +282,9 @@ internal object RoyalTVPeerPairing {
                     requestId, primary.deviceName, sas
                 )
                 try {
-                    val confirmed = approval.await()
+                    val confirmed = withTimeoutOrNull(SOCKET_TIMEOUT_MS.toLong()) {
+                        approval.await()
+                    } ?: false
                     if (!confirmed) {
                         writeFrame(output, JSONObject().put("type", "PAIR_REJECT"))
                         error("تم إلغاء الاقتران من الشاشة التابعة")
@@ -399,7 +402,9 @@ internal object RoyalTVPeerPairing {
                     writeFrame(output, JSONObject().put("type", "PAIR_REJECT"))
                     return
                 }
-                val approved = deferred.await()
+                val approved = withTimeoutOrNull(SOCKET_TIMEOUT_MS.toLong()) {
+                    deferred.await()
+                } ?: false
                 if (!approved) {
                     writeFrame(output, JSONObject().put("type", "PAIR_REJECT"))
                     return
