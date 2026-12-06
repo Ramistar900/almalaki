@@ -339,7 +339,7 @@ onSearchQueryChange: (String) -> Unit = {},
             Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(fallback.first, fallback.second))))
         }
     } else {
-        val colors = if (appearanceSettings.backgroundMode == "preset") {
+        val colors = if (appearanceSettings.backgroundMode == "preset" || appearanceSettings.backgroundMode == "gradient") {
             royalBackgroundPresetColors(appearanceSettings.backgroundPreset)
         } else {
             Color(appearanceSettings.backgroundStart) to Color(appearanceSettings.backgroundEnd)
