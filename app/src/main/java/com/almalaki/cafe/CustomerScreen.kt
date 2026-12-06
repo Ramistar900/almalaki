@@ -50,9 +50,13 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -79,9 +83,23 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import androidx.compose.material.icons.filled.ShoppingCart
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomerScreen(
+    darkMode: Boolean,
+    onTheme: () -> Unit,
+    onOwner: () -> Unit,
+    onDeveloper: () -> Unit
+) {
+    val language by RoyalCustomerLocalization.language.collectAsState()
+    val direction = if (language == RoyalCustomerLanguage.ARABIC) LayoutDirection.Rtl else LayoutDirection.Ltr
+    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+        CustomerScreenContent(darkMode, onTheme, onOwner, onDeveloper)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CustomerScreenContent(
     darkMode: Boolean,
     onTheme: () -> Unit,
     onOwner: () -> Unit,
@@ -125,6 +143,17 @@ var interfaceSettings by remember(activeRestaurant.id, customerIdentityReady) {
         if (customerIdentityReady) loadRoyalInterfaceSettings(context, activeRestaurant.id)
         else RoyalInterfaceSettings()
     )
+}
+var customerAppearance by remember(syncedCustomerUserId) {
+    mutableStateOf(loadRoyalCustomerAppearance(context, syncedCustomerUserId ?: "guest"))
+}
+var storeAppearance by remember(activeRestaurant.id) {
+    mutableStateOf(loadRoyalStoreAppearance(context, activeRestaurant.id))
+}
+LaunchedEffect(syncedCustomerUserId) {
+    RoyalCustomerLocalization.load(context, syncedCustomerUserId)
+    RoyalFontManager.loadCustomerFonts(context, syncedCustomerUserId)
+    customerAppearance = loadRoyalCustomerAppearance(context, syncedCustomerUserId ?: "guest")
 }
 var linkedRestaurants by remember(context) {
     mutableStateOf(loadRoyalLinkedRestaurants(context))
@@ -176,7 +205,7 @@ fun linkRestaurantFromHome() {
             restaurantLinkCode = ""
             showRestaurantLinkSuccess = true
         } catch (error: Exception) {
-            restaurantLinkMessage = error.message ?: "تعذر ربط المطعم."
+            restaurantLinkMessage = error.message ?: "تعذر ربط المتجر."
         } finally {
             restaurantLinkLoading = false
         }
@@ -331,6 +360,7 @@ LaunchedEffect(activeRestaurant.id, customerIdentityReady) {
             }
             if (remoteBranding != null && remoteBranding != lastRemoteBranding) {
                 lastRemoteBranding = remoteBranding
+                storeAppearance = remoteBranding.appearanceSettings
                 brandingRevision += 1
             }
             interfaceSettings = loadRoyalInterfaceSettings(context, activeRestaurant.id)
@@ -355,6 +385,7 @@ DisposableEffect(activeRestaurant.id, customerIdentityReady) {
                     }
                     if (remoteBranding != null && remoteBranding != lastRemoteBranding) {
                         lastRemoteBranding = remoteBranding
+                        storeAppearance = remoteBranding.appearanceSettings
                         brandingRevision += 1
                     }
                     interfaceSettings = loadRoyalInterfaceSettings(context, activeRestaurant.id)
@@ -547,7 +578,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
         } catch (e: Exception) {
             products = emptyList()
             customerSections = emptyList()
-            message = e.message ?: "تعذر تحميل منتجات المطعم."
+            message = e.message ?: "تعذر تحميل منتجات المتجر."
         } finally {
             loading = false
         }
@@ -611,7 +642,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
      */
     val categories =
         remember(visibleProducts, customerSections) {
-            // اعرض التصنيفات المفعّلة من إعدادات المطعم حتى لو لم توجد منتجات بعد.
+            // اعرض التصنيفات المفعّلة من إعدادات المتجر حتى لو لم توجد منتجات بعد.
             val configuredCategories = customerSections
                 .filter { it.enabled }
                 .flatMap { it.categoryNames }
@@ -661,7 +692,9 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
             customerOrderHistory = loadRoyalCustomerOrders(context)
             showCustomerOrders = true
         },
-        onThemeToggle = onTheme
+        onThemeToggle = onTheme,
+        customerId = syncedCustomerUserId ?: "guest",
+        onAppearanceChanged = { customerAppearance = it }
     )
     return
        } 
@@ -671,6 +704,8 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
             restaurantId = if (customerIdentityReady) activeRestaurant.id else "",
             isDarkMode = darkMode,
             newsText = interfaceSettings.newsText,
+            personalAppearance = customerAppearance,
+            storeAppearance = storeAppearance,
             showCartBanner = totalItems > 0,
             cartCount = totalItems,
             onCartClick = {
@@ -788,8 +823,8 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 enabled = !restaurantLinkLoading,
-                                label = { Text("رمز المطعم") },
-                                placeholder = { Text("ROYAL-…") }
+                                label = { RoyalCustomerText("رمز المتجر") },
+                                placeholder = { RoyalCustomerText("ROYAL-…") }
                             )
                             Spacer(Modifier.height(8.dp))
                             Button(
@@ -808,12 +843,12 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                         strokeWidth = 2.dp
                                     )
                                 } else {
-                                    Text("ربط المطعم", fontWeight = FontWeight.Bold)
+                                    RoyalCustomerText("ربط المتجر", fontWeight = FontWeight.Bold)
                                 }
                             }
                             if (restaurantLinkMessage.isNotBlank()) {
                                 Spacer(Modifier.height(6.dp))
-                                Text(
+                                RoyalCustomerText(
                                     text = restaurantLinkMessage,
                                     color = Color(0xFFFF7777),
                                     fontSize = 12.sp,
@@ -821,7 +856,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                 )
                             }
                             Spacer(Modifier.height(12.dp))
-                            Text(
+                            RoyalCustomerText(
                                 text = "يرجى الربط",
                                 color = Gold,
                                 fontSize = 24.sp,
@@ -829,8 +864,8 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                 textAlign = TextAlign.Center
                             )
                             Spacer(Modifier.height(10.dp))
-                            Text(
-                                text = "أدخل رمز الربط الذي يعطيك إياه مالك المطعم لعرض منتجاته وأسعاره.",
+                            RoyalCustomerText(
+                                text = "أدخل رمز الربط الذي يعطيك إياه مالك المتجر لعرض منتجاته وأسعاره.",
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 8.dp),
@@ -876,7 +911,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                             modifier = Modifier.size(adaptiveProfile.iconSize(34.dp))
                                         )
                                         Spacer(Modifier.width(8.dp))
-                                        Text(
+                                        RoyalCustomerText(
                                             text = category.ifBlank { "منتجات أخرى" },
                                             color = Gold,
                                             fontSize = 18.sp,
@@ -1030,7 +1065,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                 modifier = Modifier.width(8.dp)
                             )
 
-                            Text(
+                            RoyalCustomerText(
                                 text = "$totalItems منتجات",
                                 color = Color.White,
                                 fontSize = 16.sp,
@@ -1049,7 +1084,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
 
-                                Text(
+                                RoyalCustomerText(
                                     text = "المبلغ المطلوب",
                                     color = GoldLight,
                                     fontSize = 11.sp,
@@ -1070,7 +1105,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                         ),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(
+                                    RoyalCustomerText(
                                         text = formatPrice(totalAmount),
                                         color = Color.White,
                                         fontSize = 14.sp,
@@ -1096,7 +1131,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                 shape = androidx.compose.foundation.shape
                                     .RoundedCornerShape(8.dp)
                             ) {
-                                Text(
+                                RoyalCustomerText(
                                     text = " عرض المشتريات ",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -1419,8 +1454,8 @@ if (showRestaurantLinkSuccess) {
         onDismissRequest = { showRestaurantLinkSuccess = false },
         containerColor = if (darkMode) Color(0xFF111111) else Color.White,
         title = {
-            Text(
-                "تم ربط المطعم بنجاح",
+            RoyalCustomerText(
+                "تم ربط المتجر بنجاح",
                 color = Gold,
                 fontWeight = FontWeight.Bold
             )
@@ -1432,13 +1467,13 @@ if (showRestaurantLinkSuccess) {
             ) {
                 Image(
                     painter = painterResource(R.drawable.royal_purchase_started),
-                    contentDescription = "أيقونة نجاح ربط المطعم",
+                    contentDescription = "أيقونة نجاح ربط المتجر",
                     modifier = Modifier
                         .size(96.dp)
                         .graphicsLayer(scaleX = linkPulse, scaleY = linkPulse)
                 )
                 Spacer(Modifier.height(8.dp))
-                Text(
+                RoyalCustomerText(
                     "تم الاتصال بـ ${activeRestaurant.name}، وستظهر منتجاته في الواجهة.",
                     color = textColor,
                     textAlign = TextAlign.Center
@@ -1447,7 +1482,7 @@ if (showRestaurantLinkSuccess) {
         },
         confirmButton = {
             TextButton(onClick = { showRestaurantLinkSuccess = false }) {
-                Text("متابعة", color = Gold)
+                RoyalCustomerText("متابعة", color = Gold)
             }
         }
     )
@@ -1477,7 +1512,7 @@ if (showRestaurantLinks) {
                         restaurantLinkMessage = ""
                         showRestaurantLinks = false
                     } catch (e: Exception) {
-                        restaurantLinkMessage = e.message ?: "تعذر ربط المطعم."
+                        restaurantLinkMessage = e.message ?: "تعذر ربط المتجر."
                     } finally {
                         restaurantLinkLoading = false
                     }
@@ -1514,7 +1549,7 @@ if (showCustomerReservation) {
         onDismiss = { showCustomerReservation = false },
         onSubmitted = {
             showCustomerReservation = false
-            orderMessage = "تم إرسال طلب الحجز، بانتظار تأكيد المطعم."
+            orderMessage = "تم إرسال طلب الحجز، بانتظار تأكيد المتجر."
         }
     )
 }
@@ -1591,7 +1626,7 @@ private fun RoyalCategoryPill(
                 .padding(horizontal = if (compact) 2.dp else 8.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(
+            RoyalCustomerText(
                 text = category,
                 color = Color(0xFFFFE6A0),
                 fontWeight = FontWeight.Bold,

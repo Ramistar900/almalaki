@@ -141,7 +141,8 @@ CREATE TABLE IF NOT EXISTS public.restaurant_interface_settings (
   text_logo_font_size integer DEFAULT 27 NOT NULL,
   updated_at timestamp with time zone DEFAULT now() NOT NULL,
   updated_by uuid,
-  theme_id text DEFAULT 'royal'::text NOT NULL
+  theme_id text DEFAULT 'royal'::text NOT NULL,
+  appearance_settings jsonb DEFAULT '{}'::jsonb NOT NULL CHECK (jsonb_typeof(appearance_settings) = 'object')
 );
 
 CREATE TABLE IF NOT EXISTS public.restaurant_join_codes (

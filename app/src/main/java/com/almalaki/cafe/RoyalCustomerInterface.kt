@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -95,7 +94,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 private val RoyalGold = Color(0xFFD4AF37)
 private val RoyalGoldLight = Color(0xFFFFE9A3)
 private val RoyalGoldDark = Color(0xFF8C6B16)
-private val RoyalBlack = Color(0xFF050505)
 private val RoyalCard = Color(0xFF111111)
 private val RoyalCream = Color(0xFFF5F0E5)
 private val RoyalDarkText = Color(0xFF171717)
@@ -111,11 +109,14 @@ private const val GENERIC_LOGO_FRONT_PAUSE_MS = 5_000
 private const val GENERIC_LOGO_TURN_MS = 2_400
 
 val LocalRoyalRestaurantId = staticCompositionLocalOf { ROYAL_DEFAULT_RESTAURANT_ID }
+val LocalRoyalCustomerAccent = staticCompositionLocalOf { Color(0xFFD4AF37) }
+val LocalRoyalStoreCardRadius = staticCompositionLocalOf { 10.dp }
+val LocalRoyalStoreCardAnimation = staticCompositionLocalOf { "fade" }
 
   @Composable
 fun RoyalCustomerInterface(
     isDarkMode: Boolean = true,
-    newsText: String = "أهلاً بكم في Royal Coffee — طعمٌ يستحق التجربة",
+    newsText: String = "أهلاً بكم في المتجر",
   showCartBanner: Boolean = false,
     cartCount: Int = 0,
     onCartClick: () -> Unit = {},
@@ -130,11 +131,32 @@ fun RoyalCustomerInterface(
 onSearchQueryChange: (String) -> Unit = {},
     restaurantId: String = ROYAL_DEFAULT_RESTAURANT_ID,
     brandingRevision: Int = 0,
+    personalAppearance: RoyalCustomerAppearance = RoyalCustomerAppearance(),
+    storeAppearance: RoyalStoreAppearance = RoyalStoreAppearance(),
     refreshIndicator: @Composable () -> Unit = {},
     content: @Composable () -> Unit
 ) {
 
     val adaptiveProfile = LocalRoyalAdaptiveProfile.current
+    val effectiveBackgroundPath = personalAppearance.backgroundPath.ifBlank { storeAppearance.backgroundPath }
+    val effectiveBackgroundPreset = personalAppearance.backgroundPreset ?: storeAppearance.backgroundPreset
+    val effectiveBackgroundFit = personalAppearance.backgroundFit ?: storeAppearance.backgroundFit
+    val effectiveBackgroundPosition = personalAppearance.backgroundPosition ?: storeAppearance.backgroundPosition
+    val backgroundContentScale = when (effectiveBackgroundFit) {
+        "fit" -> ContentScale.Fit
+        "fill" -> ContentScale.FillBounds
+        else -> ContentScale.Crop
+    }
+    val backgroundAlignment = when (effectiveBackgroundPosition) {
+        "top" -> Alignment.TopCenter
+        "bottom" -> Alignment.BottomCenter
+        else -> Alignment.Center
+    }
+    val effectiveOverlayAlpha = (personalAppearance.overlayAlpha ?: storeAppearance.overlayAlpha).coerceIn(0f, 0.75f)
+    val customBackgroundBitmap = remember(effectiveBackgroundPath) {
+        effectiveBackgroundPath.takeIf { it.isNotBlank() }
+            ?.let { path -> runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull() }
+    }
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     // Reserve independent space for the navigation row and the information ticker.
     // Landscape and portrait use the same visual elements with different safe heights.
@@ -174,54 +196,13 @@ onSearchQueryChange: (String) -> Unit = {},
         rememberCoroutineScope()
     var developerTapCount by remember { mutableStateOf(0) }
 
-    val backgroundColor =
-        if (isDarkMode) {
-            RoyalBlack
-        } else {
-            RoyalCream
-        }
-        
-    val spectrumTransition =
-        rememberInfiniteTransition(
-            label = "royal_customer_rgb"
-        )
 
-    val spectrumShift by
-        spectrumTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec =
-                infiniteRepeatable(
-                    animation = tween(
-                        durationMillis = 14000,
-                        easing = LinearEasing
-                    ),
-                    repeatMode = RepeatMode.Reverse
-                ),
-            label = "royal_customer_rgb_shift"
-        )
-
-    val animatedBackground =
-        Brush.linearGradient(
-            colors = listOf(
-                Color(0xFF08070B),
-                Color(0xFF512568),
-                Color(0xFF007F76),
-                Color(0xFFD4AF37),
-                Color(0xFF08070B)
-            ),
-            start = Offset(
-                spectrumShift * 900f,
-                0f
-            ),
-            end = Offset(
-                900f - spectrumShift * 600f,
-                1200f
-            )
-        )
-        
-
-    CompositionLocalProvider(LocalRoyalRestaurantId provides restaurantId) {
+    CompositionLocalProvider(
+        LocalRoyalRestaurantId provides restaurantId,
+        LocalRoyalCustomerAccent provides Color(personalAppearance.accentColor ?: storeAppearance.buttonColor),
+        LocalRoyalStoreCardRadius provides storeAppearance.cardRadiusDp.dp,
+        LocalRoyalStoreCardAnimation provides storeAppearance.cardAnimation
+    ) {
     ModalNavigationDrawer(
 
         drawerState = drawerState,
@@ -255,8 +236,8 @@ onSearchQueryChange: (String) -> Unit = {},
                         )
                         .border(
                             1.dp,
-                            RoyalGold.copy(alpha = 0.75f),
-                            RoundedCornerShape(22.dp)
+                            LocalRoyalCustomerAccent.current.copy(alpha = 0.75f),
+                            RoundedCornerShape(LocalRoyalStoreCardRadius.current)
                         )
                         .padding(horizontal = 12.dp, vertical = 18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -266,7 +247,7 @@ onSearchQueryChange: (String) -> Unit = {},
                         brandingRevision = brandingRevision
                     )
                     Spacer(Modifier.height(7.dp))
-                    Text(
+                    RoyalCustomerText(
                         text = "مركز الخيارات",
                         modifier = Modifier.clickable {
                             developerTapCount += 1
@@ -280,7 +261,7 @@ onSearchQueryChange: (String) -> Unit = {},
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    Text(
+                    RoyalCustomerText(
                         text = "إدارة حسابك وتفضيلات التطبيق",
                         color = Color.White.copy(alpha = 0.78f),
                         fontSize = 11.sp
@@ -289,10 +270,10 @@ onSearchQueryChange: (String) -> Unit = {},
 
                 Spacer(Modifier.height(22.dp))
 
-                Text(
+                RoyalCustomerText(
                     text = "الحساب والإدارة",
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-                    color = RoyalGold,
+                    color = LocalRoyalCustomerAccent.current,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -301,7 +282,7 @@ onSearchQueryChange: (String) -> Unit = {},
                     RoyalIcon.STORE,
                     "دخول المالك",
                     isDarkMode,
-                    subtitle = "إدارة المطعم والمنتجات والطلبات"
+                    subtitle = "إدارة المتجر والمنتجات والطلبات"
                 ) {
                     scope.launch {
                         drawerState.close()
@@ -327,8 +308,8 @@ onSearchQueryChange: (String) -> Unit = {},
                     Modifier.weight(1f)
                 )
 
-                Text(
-                    text = "Royal Coffee",
+                RoyalCustomerText(
+                    text = "المتجر",
 
                     modifier =
                         Modifier
@@ -352,21 +333,28 @@ onSearchQueryChange: (String) -> Unit = {},
         Box(
     modifier = Modifier.fillMaxSize()
 ) {
-    Image(
-        painter = painterResource(
-            id = R.drawable.royal_customer_background
-        ),
-        contentDescription = null,
-        modifier = Modifier.fillMaxSize(),
-        contentScale = ContentScale.Crop
-    )
+    if (customBackgroundBitmap != null) {
+        Image(
+            bitmap = customBackgroundBitmap,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = backgroundContentScale,
+            alignment = backgroundAlignment
+        )
+    } else {
+        Image(
+            painter = painterResource(id = royalCustomerBackgroundResource(effectiveBackgroundPreset)),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = backgroundContentScale,
+            alignment = backgroundAlignment
+        )
+    }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Color.Black.copy(alpha = 0.08f)
-            )
+            .background(Color.Black.copy(alpha = effectiveOverlayAlpha))
     )
 
     
@@ -411,7 +399,9 @@ Box(
             Column(modifier = Modifier.fillMaxSize()) {
                 RoyalTitleFrame(
                     isDarkMode = isDarkMode,
-                    bannerHeight = titleBannerHeight
+                    bannerHeight = titleBannerHeight,
+                    customTitle = storeAppearance.customTexts["menu_title"] ?: "القائمة",
+                    customSubtitle = storeAppearance.customTexts["menu_subtitle"] ?: "طعمٌ يستحقُ التجربة"
                 )
 
                 Box(
@@ -662,6 +652,7 @@ private fun RoyalGeneric3DLogo(
             label = "royal_generic_logo_shine_progress"
         )
 
+    val customerAccent = LocalRoyalCustomerAccent.current
     val bitmap =
         remember(filePath) {
             if (filePath.isNotBlank()) {
@@ -726,7 +717,7 @@ private fun RoyalGeneric3DLogo(
                             colors =
                                 listOf(
                                     Color.Transparent,
-                                    RoyalGold.copy(
+                                    customerAccent.copy(
                                         alpha = 0.10f
                                     ),
                                     RoyalGoldLight.copy(
@@ -738,7 +729,7 @@ private fun RoyalGeneric3DLogo(
                                     RoyalGoldLight.copy(
                                         alpha = 0.30f
                                     ),
-                                    RoyalGold.copy(
+                                    customerAccent.copy(
                                         alpha = 0.10f
                                     ),
                                     Color.Transparent
@@ -789,9 +780,9 @@ private fun RoyalGeneric3DLogo(
 
         } else {
 
-            Text(
+            RoyalCustomerText(
                 text = "R 👑",
-                color = RoyalGold,
+                color = LocalRoyalCustomerAccent.current,
                 fontSize = 21.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -838,11 +829,11 @@ fun RoyalShinyLogo(
     val brush = Brush.linearGradient(
         colors = listOf(
             RoyalGoldDark,
-            RoyalGold,
+            LocalRoyalCustomerAccent.current,
             RoyalGoldLight,
             Color.White,
             RoyalGoldLight,
-            RoyalGold,
+            LocalRoyalCustomerAccent.current,
             RoyalGoldDark
         ),
         start = Offset(shinePosition * 500f, 0f),
@@ -954,7 +945,7 @@ fun RoyalTopBar(
                         if (isFocused) {
                             Modifier.border(
                                 2.dp,
-                                RoyalGold,
+                                LocalRoyalCustomerAccent.current,
                                 RoundedCornerShape(12.dp)
                             )
                         } else {
@@ -968,7 +959,7 @@ fun RoyalTopBar(
                     size = 27.dp,
                     onClick = {},
                     interactive = false,
-                    tint = if (isFocused) RoyalGoldLight else RoyalGold
+                    tint = if (isFocused) RoyalGoldLight else LocalRoyalCustomerAccent.current
                 )
             }
 
@@ -997,7 +988,7 @@ fun RoyalTopBar(
                 .background(Color.Black.copy(alpha = 0.06f))
                 .border(
                     1.dp,
-                    RoyalGold.copy(alpha = 0.90f),
+                    LocalRoyalCustomerAccent.current.copy(alpha = 0.90f),
                     RoundedCornerShape(11.dp)
                 )
                 .padding(horizontal = 10.dp, vertical = 5.dp),
@@ -1012,13 +1003,13 @@ fun RoyalTopBar(
                     color = searchTextColor,
                     fontSize = 12.sp
                 ),
-                cursorBrush = androidx.compose.ui.graphics.SolidColor(RoyalGold),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(LocalRoyalCustomerAccent.current),
                 decorationBox = { innerTextField ->
                     Box(
                         contentAlignment = Alignment.CenterStart
                     ) {
                         if (searchQuery.isEmpty()) {
-                            Text(
+                            RoyalCustomerText(
                                 text = "ابحث عن منتج...",
                                 color = Color(0xFFD0D8D1),
                                 fontSize = 12.sp
@@ -1042,7 +1033,9 @@ fun RoyalTopBar(
 @Composable
 private fun RoyalTitleFrame(
     isDarkMode: Boolean,
-    bannerHeight: Dp
+    bannerHeight: Dp,
+    customTitle: String = "القائمة",
+    customSubtitle: String = "طعمٌ يستحقُ التجربة"
 ) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     Box(
@@ -1076,7 +1069,7 @@ private fun RoyalTitleFrame(
                 Arrangement.Center
         ) {
             Text(
-                text = "القائمة",
+                text = customTitle,
                 color = RoyalGoldLight,
                 fontSize = when {
                     screenWidthDp < 360 -> 21.sp
@@ -1094,7 +1087,7 @@ private fun RoyalTitleFrame(
             )
 
             Text(
-                text = "طعمٌ يستحقُ التجربة",
+                text = customSubtitle,
                 color = RoyalGoldLight,
                 fontSize = 11.sp,
                 textAlign = TextAlign.Center,
@@ -1180,7 +1173,7 @@ private fun RoyalDrawerItem(
         Spacer(Modifier.width(12.dp))
 
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-            Text(
+            RoyalCustomerText(
                 text = title,
                 color = textColor,
                 fontSize = 15.sp,
@@ -1188,7 +1181,7 @@ private fun RoyalDrawerItem(
             )
             if (subtitle != null) {
                 Spacer(Modifier.height(3.dp))
-                Text(
+                RoyalCustomerText(
                     text = subtitle,
                     color = if (isDarkMode) Color(0xFFBDBDBD) else Color(0xFF777064),
                     fontSize = 11.sp,
@@ -1197,9 +1190,9 @@ private fun RoyalDrawerItem(
             }
         }
 
-        Text(
+        RoyalCustomerText(
             text = "‹",
-            color = RoyalGold,
+            color = LocalRoyalCustomerAccent.current,
             fontSize = 23.sp,
             fontWeight = FontWeight.Bold
         )
@@ -1270,7 +1263,7 @@ fun RoyalLiveDateTime(
                 Alignment.CenterVertically
         ) {
 
-            Text(
+            RoyalCustomerText(
                 text = parts.first,
                 color = Color.White,
                 fontSize = 13.sp,
@@ -1278,7 +1271,7 @@ fun RoyalLiveDateTime(
                     FontWeight.Bold
             )
 
-            Text(
+            RoyalCustomerText(
                 text = ":",
                 color =
                     Color.White.copy(
@@ -1289,7 +1282,7 @@ fun RoyalLiveDateTime(
                     FontWeight.Bold
             )
 
-            Text(
+            RoyalCustomerText(
                 text = parts.second,
                 color = Color.White,
                 fontSize = 13.sp,
@@ -1600,7 +1593,7 @@ fun RoyalShinyInfoBox(
                 )
                 .border(
                     1.dp,
-                    RoyalGold,
+                    LocalRoyalCustomerAccent.current,
                     RoundedCornerShape(7.dp)
                 )
                 .then(
@@ -1744,7 +1737,7 @@ private fun RoyalCustomerNavigationAction(
                         .border(1.dp, Color(0xFFB78B32), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
+                    RoyalCustomerText(
                         text = if (cartCount > 99) "99+" else cartCount.toString(),
                         color = Color(0xFFFFE9A3),
                         fontSize = 8.sp,
@@ -1754,7 +1747,7 @@ private fun RoyalCustomerNavigationAction(
                 }
             }
         }
-        Text(
+        RoyalCustomerText(
             text = label,
             color = RoyalCustomerNavInk,
             fontSize = if (screenWidthDp < 360) 10.sp else if (screenWidthDp >= 600) 13.sp else 12.sp,

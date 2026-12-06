@@ -97,7 +97,7 @@ private fun requireValidSectionRestaurantId(restaurantId: String) {
         restaurantId.matches(
             Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
         )
-    ) { "معرّف المطعم غير صالح." }
+    ) { "معرّف المتجر غير صالح." }
 }
 
 /**
@@ -158,7 +158,7 @@ fun loadCustomerSections(
     return result
 }
 
-/** إضافة قسم أو تحديث إعداداته ضمن المطعم المحدد من شاشة المالك. */
+/** إضافة قسم أو تحديث إعداداته ضمن المتجر المحدد من شاشة المالك. */
 fun saveCustomerSection(
     accessToken: String,
     section: CustomerSection,

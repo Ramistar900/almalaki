@@ -269,7 +269,7 @@ fun RoyalCustomerAccountDialog(
         onDismissRequest = onDismiss,
         containerColor = panelColor,
         title = {
-            Text(
+            RoyalCustomerText(
                 text = "حسابي",
                 color = CustomerRoyalGold,
                 fontSize = 22.sp,
@@ -284,7 +284,7 @@ fun RoyalCustomerAccountDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
+                RoyalCustomerText(
                     text = "احفظ بياناتك لتسهيل تجهيز طلباتك القادمة.",
                     color = secondaryText,
                     fontSize = 13.sp
@@ -294,8 +294,8 @@ fun RoyalCustomerAccountDialog(
                     onClick = onManageRestaurants,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = "مطاعمي المرتبطة وتبديل المطعم",
+                    RoyalCustomerText(
+                        text = "مطاعمي المرتبطة وتبديل المتجر",
                         color = CustomerRoyalGold,
                         fontWeight = FontWeight.Bold
                     )
@@ -306,7 +306,7 @@ fun RoyalCustomerAccountDialog(
                     onValueChange = { name = it; validationMessage = "" },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("اسم العميل") }
+                    label = { RoyalCustomerText("اسم العميل") }
                 )
 
                 OutlinedTextField(
@@ -314,17 +314,17 @@ fun RoyalCustomerAccountDialog(
                     onValueChange = { phone = it; validationMessage = "" },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("رقم الهاتف") }
+                    label = { RoyalCustomerText("رقم الهاتف") }
                 )
 
                 OutlinedTextField(
                     value = address,
                     onValueChange = { address = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("عنوان التوصيل (اختياري)") }
+                    label = { RoyalCustomerText("عنوان التوصيل (اختياري)") }
                 )
 
-                Text(
+                RoyalCustomerText(
                     text = "طريقة الطلب الافتراضية",
                     color = primaryText,
                     fontWeight = FontWeight.Medium,
@@ -340,7 +340,7 @@ fun RoyalCustomerAccountDialog(
                         onClick = { fulfillmentType = "داخل المحل" },
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text(
+                        RoyalCustomerText(
                             text = if (fulfillmentType == "داخل المحل") "✓ داخل المحل" else "داخل المحل",
                             color = if (fulfillmentType == "داخل المحل") CustomerRoyalGold else primaryText
                         )
@@ -350,7 +350,7 @@ fun RoyalCustomerAccountDialog(
                         onClick = { fulfillmentType = "توصيل إلى المنزل" },
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text(
+                        RoyalCustomerText(
                             text = if (fulfillmentType == "توصيل إلى المنزل") "✓ توصيل" else "توصيل",
                             color = if (fulfillmentType == "توصيل إلى المنزل") CustomerRoyalGold else primaryText
                         )
@@ -358,7 +358,7 @@ fun RoyalCustomerAccountDialog(
                 }
 
                 if (validationMessage.isNotBlank()) {
-                    Text(
+                    RoyalCustomerText(
                         text = validationMessage,
                         color = Color(0xFFD32F2F),
                         fontSize = 12.sp
@@ -367,7 +367,7 @@ fun RoyalCustomerAccountDialog(
 
                 Spacer(Modifier.height(2.dp))
 
-                Text(
+                RoyalCustomerText(
                     text = "تُحفظ بيانات الحساب وسجل الطلبات على هذا الجهاز.",
                     color = secondaryText,
                     fontSize = 11.sp
@@ -393,12 +393,12 @@ fun RoyalCustomerAccountDialog(
                     }
                 }
             ) {
-                Text("حفظ البيانات", color = CustomerRoyalGold, fontWeight = FontWeight.Bold)
+                RoyalCustomerText("حفظ البيانات", color = CustomerRoyalGold, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("إغلاق", color = secondaryText)
+                RoyalCustomerText("إغلاق", color = secondaryText)
             }
         }
     )
@@ -418,7 +418,7 @@ fun RoyalCustomerOrdersDialog(
         onDismissRequest = onDismiss,
         containerColor = panelColor,
         title = {
-            Text(
+            RoyalCustomerText(
                 text = "طلباتي",
                 color = CustomerRoyalGold,
                 fontSize = 22.sp,
@@ -427,7 +427,7 @@ fun RoyalCustomerOrdersDialog(
         },
         text = {
             if (orders.isEmpty()) {
-                Text(
+                RoyalCustomerText(
                     text = "لا توجد طلبات محفوظة بعد. ستظهر هنا الطلبات التي ترسلها من هذا الجهاز.",
                     color = secondaryText,
                     fontSize = 14.sp
@@ -456,26 +456,26 @@ fun RoyalCustomerOrdersDialog(
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text(
+                            RoyalCustomerText(
                                 text = "رقم الطلب: ${order.orderNumber}",
                                 color = CustomerRoyalGold,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp
                             )
 
-                            Text(
+                            RoyalCustomerText(
                                 text = "التاريخ: ${SimpleDateFormat("yyyy/MM/dd  HH:mm", Locale.getDefault()).format(Date(order.createdAt))}",
                                 color = secondaryText,
                                 fontSize = 12.sp
                             )
 
-                            Text(
+                            RoyalCustomerText(
                                 text = "النوع: ${order.fulfillmentType}",
                                 color = primaryText,
                                 fontSize = 12.sp
                             )
 
-                            Text(
+                            RoyalCustomerText(
                                 text = "الإجمالي: ${String.format(Locale.US, "%.2f", order.totalAmount)}",
                                 color = primaryText,
                                 fontWeight = FontWeight.SemiBold,
@@ -483,7 +483,7 @@ fun RoyalCustomerOrdersDialog(
                             )
 
                             order.items.forEach { item ->
-                                Text(
+                                RoyalCustomerText(
                                     text = "• ${item.name} × ${item.quantity}",
                                     color = secondaryText,
                                     fontSize = 12.sp
@@ -496,7 +496,7 @@ fun RoyalCustomerOrdersDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("إغلاق", color = CustomerRoyalGold)
+                RoyalCustomerText("إغلاق", color = CustomerRoyalGold)
             }
         }
     )
@@ -560,7 +560,7 @@ fun RoyalCustomerAccountPortal(
         onDismissRequest = onDismiss,
         containerColor = panelColor,
         title = {
-            Text(
+            RoyalCustomerText(
                 text = when (page) {
                     RoyalAccountPage.HOME -> "حسابي"
                     RoyalAccountPage.REGISTER_METHODS -> "إنشاء حساب"
@@ -584,15 +584,15 @@ fun RoyalCustomerAccountPortal(
                 when (page) {
                     RoyalAccountPage.HOME -> {
                         if (isAuthenticated) {
-                            Text("أنت مسجّل الدخول إلى حساب العميل.", color = secondaryText, fontSize = 13.sp)
-                            Text(signedInLabel, color = CustomerRoyalGold, fontWeight = FontWeight.SemiBold)
+                            RoyalCustomerText("أنت مسجّل الدخول إلى حساب العميل.", color = secondaryText, fontSize = 13.sp)
+                            RoyalCustomerText(signedInLabel, color = CustomerRoyalGold, fontWeight = FontWeight.SemiBold)
                             CustomerPrivacyNotice()
                             if (ownerWhatsAppPhone.isNotBlank()) {
                                 AccountPortalButton("تواصل مع مالك المتجر عبر WhatsApp", primaryText) {
                                     onContactOwner()
                                 }
                             }
-                            AccountPortalButton("بياناتي والمطاعم المرتبطة", primaryText) {
+                            AccountPortalButton("بياناتي والمتاجر المرتبطة", primaryText) {
                                 onCustomerDetails()
                             }
                             AccountPortalButton("تسجيل الخروج", primaryText) {
@@ -614,7 +614,7 @@ fun RoyalCustomerAccountPortal(
                                 }
                             }
                         } else {
-                            Text(
+                            RoyalCustomerText(
                                 "أنشئ حسابك أو ادخل إلى حسابك لحفظ بياناتك ومطاعمك وطلباتك على أجهزتك.",
                                 color = secondaryText,
                                 fontSize = 13.sp
@@ -631,7 +631,7 @@ fun RoyalCustomerAccountPortal(
                     }
 
                     RoyalAccountPage.REGISTER_METHODS -> {
-                        Text("اختر وسيلة إنشاء الحساب.", color = secondaryText, fontSize = 13.sp)
+                        RoyalCustomerText("اختر وسيلة إنشاء الحساب.", color = secondaryText, fontSize = 13.sp)
                         AccountProviderButton(
                             label = "البريد الإلكتروني",
                             iconRes = R.drawable.brand_gmail,
@@ -653,7 +653,7 @@ fun RoyalCustomerAccountPortal(
                     RoyalAccountPage.SIGN_IN,
                     RoyalAccountPage.EMAIL_REGISTER -> {
                         val registering = page == RoyalAccountPage.EMAIL_REGISTER
-                        Text(
+                        RoyalCustomerText(
                             if (registering) "استخدم بريدًا إلكترونيًا صالحًا وكلمة مرور لا تقل عن 8 أحرف."
                             else "أدخل بيانات حسابك المسجّل.",
                             color = secondaryText,
@@ -664,14 +664,14 @@ fun RoyalCustomerAccountPortal(
                             onValueChange = { email = it; statusMessage = "" },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            label = { Text("البريد الإلكتروني") }
+                            label = { RoyalCustomerText("البريد الإلكتروني") }
                         )
                         OutlinedTextField(
                             value = password,
                             onValueChange = { password = it; statusMessage = "" },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            label = { Text("كلمة المرور") },
+                            label = { RoyalCustomerText("كلمة المرور") },
                             visualTransformation = PasswordVisualTransformation()
                         )
                         TextButton(
@@ -709,7 +709,7 @@ fun RoyalCustomerAccountPortal(
                                 }
                             }
                         ) {
-                            Text(
+                            RoyalCustomerText(
                                 when {
                                     isBusy && registering -> "جارٍ إنشاء الحساب..."
                                     isBusy -> "جارٍ تسجيل الدخول..."
@@ -740,12 +740,12 @@ fun RoyalCustomerAccountPortal(
                                         }
                                     }
                                 }
-                            ) { Text("نسيت كلمة المرور؟", color = CustomerRoyalGold) }
+                            ) { RoyalCustomerText("نسيت كلمة المرور؟", color = CustomerRoyalGold) }
                         }
                     }
 
                     RoyalAccountPage.WHATSAPP -> {
-                        Text(
+                        RoyalCustomerText(
                             "أدخل رقم WhatsApp بصيغته الدولية، وسنرسل رمز تحقق لمرة واحدة.",
                             color = secondaryText,
                             fontSize = 13.sp
@@ -755,7 +755,7 @@ fun RoyalCustomerAccountPortal(
                             onValueChange = { phone = it; statusMessage = "" },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            label = { Text("رقم الهاتف الدولي، مثال +905XXXXXXXXX") }
+                            label = { RoyalCustomerText("رقم الهاتف الدولي، مثال +905XXXXXXXXX") }
                         )
                         if (otpSent) {
                             OutlinedTextField(
@@ -763,7 +763,7 @@ fun RoyalCustomerAccountPortal(
                                 onValueChange = { otp = it.filter(Char::isDigit).take(6); statusMessage = "" },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
-                                label = { Text("رمز التحقق المكوّن من 6 أرقام") }
+                                label = { RoyalCustomerText("رمز التحقق المكوّن من 6 أرقام") }
                             )
                         }
                         TextButton(
@@ -804,7 +804,7 @@ fun RoyalCustomerAccountPortal(
                                 }
                             }
                         ) {
-                            Text(
+                            RoyalCustomerText(
                                 when {
                                     isBusy && !otpSent -> "جارٍ إرسال الرمز..."
                                     isBusy -> "جارٍ التحقق..."
@@ -822,13 +822,13 @@ fun RoyalCustomerAccountPortal(
                                     otpSent = false
                                     statusMessage = ""
                                 }
-                            ) { Text("تغيير رقم الهاتف", color = secondaryText) }
+                            ) { RoyalCustomerText("تغيير رقم الهاتف", color = secondaryText) }
                         }
                     }
                 }
 
                 if (statusMessage.isNotBlank()) {
-                    Text(statusMessage, color = secondaryText, fontSize = 12.sp)
+                    RoyalCustomerText(statusMessage, color = secondaryText, fontSize = 12.sp)
                 }
             }
         },
@@ -843,7 +843,7 @@ fun RoyalCustomerAccountPortal(
                 }
                 statusMessage = ""
             }) {
-                Text(
+                RoyalCustomerText(
                     if (page == RoyalAccountPage.HOME) "إغلاق" else "رجوع",
                     color = CustomerRoyalGold,
                     fontWeight = FontWeight.Bold
@@ -853,7 +853,7 @@ fun RoyalCustomerAccountPortal(
         dismissButton = {
             if (page != RoyalAccountPage.HOME) {
                 TextButton(onClick = onDismiss) {
-                    Text("إغلاق", color = secondaryText)
+                    RoyalCustomerText("إغلاق", color = secondaryText)
                 }
             }
         }
@@ -901,13 +901,13 @@ private fun CustomerPrivacyNotice() {
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            Text(
+            RoyalCustomerText(
                 text = "خصوصيتك وأمانك مهمّان لنا",
                 color = Color(0xFF1B5E20),
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp
             )
-            Text(
+            RoyalCustomerText(
                 text = "نحترم خصوصيتك؛ لا نصل إلى صورك أو ملفاتك أو جهات اتصالك. وتُستخدم معلومات حسابك لتقديم خدمات الملكي فقط.",
                 color = Color(0xFF285B35),
                 fontSize = 11.sp,
@@ -941,7 +941,7 @@ private fun AccountProviderButton(
             contentScale = ContentScale.Fit
         )
         Spacer(Modifier.padding(horizontal = 7.dp))
-        Text(
+        RoyalCustomerText(
             text = label,
             color = Color.White,
             fontWeight = FontWeight.Bold,
@@ -967,7 +967,7 @@ private fun AccountPortalButton(
             )
             .padding(vertical = 3.dp)
     ) {
-        Text(
+        RoyalCustomerText(
             text = label,
             color = textColor,
             fontWeight = FontWeight.SemiBold,

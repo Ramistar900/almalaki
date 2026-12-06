@@ -35,7 +35,7 @@ restaurant_a="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 restaurant_b="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
 
 cleanup() {
-  local paths='["'"${restaurant_a}"'/owner-a.png","'"${restaurant_b}"'/owner-b.png","'"${restaurant_b}"'/cross-tenant.png","legacy-root.png"]'
+  local paths='["'"${restaurant_a}"'/owner-a.png","'"${restaurant_b}"'/owner-b.png","'"${restaurant_b}"'/cross-tenant.png","${restaurant_a}/backgrounds/owner-a-background.png","${restaurant_a}/backgrounds/cross-tenant.png","${restaurant_b}/backgrounds/owner-b-background.png","legacy-root.png"]'
   curl -sS -X DELETE "$API_URL/storage/v1/object/product-images" \
     -H "apikey: $SERVICE_ROLE_KEY" \
     -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
@@ -148,6 +148,17 @@ assert_success "owner A uploads own image" \
 
 assert_success "owner B uploads own image" \
   -X POST "$API_URL/storage/v1/object/product-images/$restaurant_b/owner-b.png" \
+  -H "apikey: $ANON_KEY" -H "Authorization: Bearer $owner_b_token" \
+  -H "Content-Type: image/png" -H "x-upsert: false" --data-binary "@$png_file"
+
+# Owner-managed customer backgrounds use a dedicated tenant-scoped subfolder.
+assert_success "owner A uploads own interface background" \
+  -X POST "$API_URL/storage/v1/object/product-images/$restaurant_a/backgrounds/owner-a-background.png" \
+  -H "apikey: $ANON_KEY" -H "Authorization: Bearer $owner_a_token" \
+  -H "Content-Type: image/png" -H "x-upsert: false" --data-binary "@$png_file"
+
+assert_denied "owner B cannot upload background into owner A folder" \
+  -X POST "$API_URL/storage/v1/object/product-images/$restaurant_a/backgrounds/cross-tenant.png" \
   -H "apikey: $ANON_KEY" -H "Authorization: Bearer $owner_b_token" \
   -H "Content-Type: image/png" -H "x-upsert: false" --data-binary "@$png_file"
 

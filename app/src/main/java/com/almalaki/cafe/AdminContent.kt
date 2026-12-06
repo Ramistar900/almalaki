@@ -257,7 +257,7 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
                             Text(
                                 text = when (isDeveloperAccount) {
                                     true -> "المطور الملكي 🔐"
-                                    false -> "حساب مالك مطعم 👑"
+                                    false -> "حساب مالك متجر 👑"
                                     null -> "جارٍ التحقق من نوع الحساب..."
                                 },
                                 color = AdminGold,
@@ -267,7 +267,7 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
                                 text = if (isDeveloperAccount == true) {
                                     "تم التحقق من صلاحية المطوّر مباشرةً من الخادم."
                                 } else if (isDeveloperAccount == false) {
-                                    "هذا الحساب يملك صلاحيات إدارة مطعمه فقط."
+                                    "هذا الحساب يملك صلاحيات إدارة متجره فقط."
                                 } else {
                                     "لا يتم تحديد الصلاحيات من بيانات محفوظة داخل التطبيق."
                                 },
@@ -320,7 +320,7 @@ AdminSection.INTERFACE_SETTINGS -> {
                         Text("عرض رمز QR والرمز النصي")
                     }
                     if (restaurantJoinCode.isBlank()) {
-                        Text("رمز الربط غير متاح حالياً؛ حدّث بيانات المطعم.", color = AdminGold, fontSize = 12.sp)
+                        Text("رمز الربط غير متاح حالياً؛ حدّث بيانات المتجر.", color = AdminGold, fontSize = 12.sp)
                     }
                 }
             }
@@ -334,7 +334,7 @@ AdminSection.INTERFACE_SETTINGS -> {
                 )
             } else {
                 Text(
-                    text = "تعذر تحميل هوية المطعم؛ لم يتم فتح إعدادات الهوية لتجنب حفظها في نطاق خاطئ.",
+                    text = "تعذر تحميل هوية المتجر؛ لم يتم فتح إعدادات الهوية لتجنب حفظها في نطاق خاطئ.",
                     color = AdminGold
                 )
             }
@@ -436,7 +436,7 @@ fun DashboardHeader(
                 fontSize = 25.sp
             )
             Text(
-                text = "ملخص نشاط الكافيه",
+                text = "ملخص نشاط المتجر",
                 color = AdminCream,
                 fontSize = 14.sp
             )
