@@ -110,13 +110,21 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (action === "activate_royaltv" || action === "tv_orders" || action === "tv_validate" || action === "tv_sync") {
       const code = typeof body.code === "string" ? body.code.trim() : "";
       const fields = deviceFields(body);
-      if (code.length < 20 || code.length > 100) return respond(400, { error: "أدخل رمز متجر صحيحاً." });
+      if (code.length < 20 || code.length > 100) {
+        return respond(400, { error_code: "invalid_store_code", error: "أدخل رمز متجر صحيحاً." });
+      }
       const codeHash = await sha256Hex(code);
       const { data: license, error: licenseError } = await adminClient
         .from("restaurant_license_codes").select("restaurant_id, status")
         .eq("code_hash", codeHash).maybeSingle();
-      if (licenseError || !license || license.status !== "active") {
-        return respond(403, { error: "رمز المتجر غير صحيح أو موقوف." });
+      if (licenseError) {
+        return respond(500, { error_code: "license_lookup_failed", error: "تعذر التحقق من رمز المتجر حالياً." });
+      }
+      if (!license) {
+        return respond(403, { error_code: "invalid_store_code", error: "رمز المتجر غير صحيح." });
+      }
+      if (license.status !== "active") {
+        return respond(403, { error_code: "store_code_inactive", error: "رمز المتجر موقوف." });
       }
 
       const { data: registration, error: registrationError } = await adminClient.rpc(
@@ -131,12 +139,22 @@ Deno.serve(async (req: Request): Promise<Response> => {
         },
       );
       if (registrationError) {
-        const message = registrationError.message.includes("Device registration was revoked")
-          ? "تم إلغاء ربط هذا التلفاز من المالك. أدخل الرمز على تلفاز بديل بعد إلغاء الجهاز القديم."
-          : registrationError.message.includes("Device limit reached")
-            ? "تم استخدام جهاز ROYAL TV المسموح لهذا المتجر. ألغِ ربط الجهاز القديم أولاً لربط تلفاز بديل."
-            : "تعذر تفعيل ROYAL TV بهذا الرمز.";
-        return respond(403, { error: message });
+        if (registrationError.message.includes("Device registration was revoked")) {
+          return respond(403, {
+            error_code: "device_revoked",
+            error: "تم إلغاء ربط هذا التلفاز من المالك. أدخل الرمز على تلفاز بديل بعد إلغاء الجهاز القديم.",
+          });
+        }
+        if (registrationError.message.includes("Device limit reached")) {
+          return respond(403, {
+            error_code: "device_limit_reached",
+            error: "تم استخدام جهاز ROYAL TV المسموح لهذا المتجر. ألغِ ربط الجهاز القديم أولاً لربط تلفاز بديل.",
+          });
+        }
+        return respond(500, {
+          error_code: "device_registration_failed",
+          error: "تعذر تسجيل جهاز ROYAL TV. حاول مرة أخرى.",
+        });
       }
       const registrationRow = Array.isArray(registration) ? registration[0] : registration;
       if (action === "tv_sync") {
