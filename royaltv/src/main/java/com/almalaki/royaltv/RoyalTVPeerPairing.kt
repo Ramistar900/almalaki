@@ -248,7 +248,7 @@ internal object RoyalTVPeerPairing {
             .toString().toByteArray(Charsets.UTF_8)
         while (scope.isActive && primaryJob?.isActive == true) {
             runCatching {
-                DatagramSocket().use { socket ->
+                MulticastSocket().use { socket ->
                     socket.timeToLive = 1
                     val packet = DatagramPacket(
                         payload, payload.size, InetAddress.getByName(DISCOVERY_GROUP), DISCOVERY_PORT
