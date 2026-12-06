@@ -6,6 +6,15 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
+internal data class RoyalTVStoreProduct(
+    val id: Long,
+    val name: String,
+    val category: String,
+    val description: String,
+    val price: String,
+    val imageUrl: String
+)
+
 internal data class RoyalTVOrder(
     val id: Long,
     val number: String,
@@ -73,6 +82,23 @@ internal object RoyalTVStoreLicense {
             .putString(STORE_SNAPSHOT, result.toString())
             .apply()
         return result
+    }
+
+    fun storeProducts(context: Context): List<RoyalTVStoreProduct> {
+        val products = savedStoreSnapshot(context)?.optJSONArray("products") ?: JSONArray()
+        return (0 until products.length()).mapNotNull { index ->
+            val row = products.optJSONObject(index) ?: return@mapNotNull null
+            val name = row.optString("name").trim()
+            if (name.isBlank()) return@mapNotNull null
+            RoyalTVStoreProduct(
+                id = row.optLong("id", index.toLong()),
+                name = name,
+                category = row.optString("category"),
+                description = row.optString("description").ifBlank { row.optString("category") },
+                price = row.optString("price"),
+                imageUrl = row.optString("image_url")
+            )
+        }
     }
 
     fun savedStoreSnapshot(context: Context): JSONObject? =
