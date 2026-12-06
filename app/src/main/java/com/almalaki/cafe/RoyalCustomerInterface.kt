@@ -139,6 +139,7 @@ onSearchQueryChange: (String) -> Unit = {},
 
     val adaptiveProfile = LocalRoyalAdaptiveProfile.current
     val effectiveBackgroundPath = personalAppearance.backgroundPath.ifBlank { storeAppearance.backgroundPath }
+    val effectiveBackgroundPreset = personalAppearance.backgroundPreset ?: storeAppearance.backgroundPreset
     val effectiveBackgroundFit = personalAppearance.backgroundFit ?: storeAppearance.backgroundFit
     val effectiveBackgroundPosition = personalAppearance.backgroundPosition ?: storeAppearance.backgroundPosition
     val backgroundContentScale = when (effectiveBackgroundFit) {
@@ -342,7 +343,7 @@ onSearchQueryChange: (String) -> Unit = {},
         )
     } else {
         Image(
-            painter = painterResource(id = R.drawable.royal_customer_background),
+            painter = painterResource(id = royalCustomerBackgroundResource(effectiveBackgroundPreset)),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = backgroundContentScale,
