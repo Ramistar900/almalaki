@@ -80,6 +80,7 @@ data class RoyalAppearanceSettings(
         put("text_color", textColor)
         put("button_color", buttonColor)
         put("border_color", borderColor)
+        put("icon_color", iconColor)
         put("card_shape", cardShape)
         put("card_motion", cardMotion)
         put("menu_title", menuTitle.take(40))
@@ -119,6 +120,7 @@ data class RoyalAppearanceSettings(
                 textColor = json.optInt("text_color", defaults.textColor),
                 buttonColor = json.optInt("button_color", defaults.buttonColor),
                 borderColor = json.optInt("border_color", defaults.borderColor),
+                iconColor = json.optInt("icon_color", defaults.iconColor),
                 iconColor = json.optInt("icon_color", defaults.iconColor),
                 cardShape = shape,
                 cardMotion = motion,
