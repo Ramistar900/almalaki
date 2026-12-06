@@ -1,0 +1,187 @@
+package com.almalaki.cafe
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.io.File
+import java.security.MessageDigest
+
+/**
+ * Customer-only appearance preferences. These are deliberately stored outside
+ * restaurant_interface_settings so a customer's choices can never overwrite
+ * the store owner's shared branding.
+ */
+data class RoyalCustomerAppearance(
+    val backgroundPath: String = "",
+    val accentColor: Long = 0xFFD4AF37,
+    val overlayAlpha: Float = 0.08f
+)
+
+private fun customerAppearanceKey(customerId: String): String {
+    val source = customerId.ifBlank { "guest" }
+    val digest = MessageDigest.getInstance("SHA-256")
+        .digest(source.toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it) }
+    return digest.take(32)
+}
+
+fun loadRoyalCustomerAppearance(context: Context, customerId: String): RoyalCustomerAppearance {
+    val key = customerAppearanceKey(customerId)
+    val prefs = context.getSharedPreferences("royal_customer_appearance_$key", Context.MODE_PRIVATE)
+    val path = prefs.getString("background_path", "").orEmpty()
+    val safePath = path.takeIf { it.isNotBlank() && File(it).isFile && File(it).canonicalPath.startsWith(context.filesDir.canonicalPath) }.orEmpty()
+    return RoyalCustomerAppearance(
+        backgroundPath = safePath,
+        accentColor = prefs.getLong("accent_color", 0xFFD4AF37),
+        overlayAlpha = prefs.getFloat("overlay_alpha", 0.08f).coerceIn(0f, 0.75f)
+    )
+}
+
+fun saveRoyalCustomerAppearance(context: Context, customerId: String, appearance: RoyalCustomerAppearance) {
+    val key = customerAppearanceKey(customerId)
+    context.getSharedPreferences("royal_customer_appearance_$key", Context.MODE_PRIVATE)
+        .edit()
+        .putString("background_path", appearance.backgroundPath)
+        .putLong("accent_color", appearance.accentColor)
+        .putFloat("overlay_alpha", appearance.overlayAlpha.coerceIn(0f, 0.75f))
+        .apply()
+}
+
+/** Copy a selected gallery image into private app storage and downscale it. */
+fun copyRoyalCustomerBackground(context: Context, customerId: String, uri: Uri): String? = runCatching {
+    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+    require(options.outWidth > 0 && options.outHeight > 0)
+    var sample = 1
+    while (options.outWidth / sample > 1920 || options.outHeight / sample > 1920) sample *= 2
+    val bitmap = BitmapFactory.Options().run {
+        inSampleSize = sample
+        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, this) }
+    } ?: error("تعذر قراءة الصورة")
+    val key = customerAppearanceKey(customerId)
+    val directory = File(context.filesDir, "customer_appearance/$key").apply { mkdirs() }
+    val destination = File(directory, "background.jpg")
+    destination.outputStream().use { output ->
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 86, output)
+    }
+    bitmap.recycle()
+    destination.absolutePath
+}.getOrNull()
+
+@Composable
+fun RoyalCustomerAppearanceSection(
+    customerId: String,
+    isDarkMode: Boolean,
+    onAppearanceChanged: (RoyalCustomerAppearance) -> Unit
+) {
+    val context = LocalContext.current
+    var appearance by remember(customerId) {
+        mutableStateOf(loadRoyalCustomerAppearance(context, customerId))
+    }
+    var message by remember { mutableStateOf("") }
+    val palette = listOf(
+        0xFFD4AF37L to "ذهبي",
+        0xFF20B8A8L to "فيروزي",
+        0xFF2E9B63L to "أخضر",
+        0xFF3985D6L to "أزرق",
+        0xFF8B62C9L to "بنفسجي",
+        0xFFB94A55L to "أحمر",
+        0xFFF1F1F1L to "أبيض"
+    )
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            val path = copyRoyalCustomerBackground(context, customerId, uri)
+            if (path != null) {
+                appearance = appearance.copy(backgroundPath = path)
+                saveRoyalCustomerAppearance(context, customerId, appearance)
+                onAppearanceChanged(appearance)
+                message = "تم حفظ الخلفية على حسابك فقط ✓"
+            } else {
+                message = "تعذر حفظ الصورة المختارة."
+            }
+        }
+    }
+    val card = if (isDarkMode) Color(0xFF171717) else Color.White
+    val foreground = if (isDarkMode) Color.White else Color(0xFF222222)
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .background(card, RoundedCornerShape(18.dp))
+            .border(1.dp, Color(0xFFD4AF37).copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("🎨 تخصيص مظهرك الشخصي", color = Color(0xFFD4AF37), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text("هذه الخيارات محفوظة لحسابك وحدك ولا تغيّر مظهر المتجر أو بقية العملاء.", color = foreground.copy(alpha = 0.78f), fontSize = 12.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = { picker.launch("image/*") }, modifier = Modifier.weight(1f)) {
+                Text("🖼️ اختيار صورة من المعرض")
+            }
+            Button(onClick = {
+                appearance = appearance.copy(backgroundPath = "")
+                saveRoyalCustomerAppearance(context, customerId, appearance)
+                onAppearanceChanged(appearance)
+                message = "تمت استعادة خلفية المتجر الافتراضية."
+            }) { Text("استعادة") }
+        }
+        Text("لون الواجهة", color = foreground, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+            palette.forEach { (value, label) ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Spacer(
+                        Modifier
+                            .background(Color(value), CircleShape)
+                            .border(if (appearance.accentColor == value) 3.dp else 1.dp, if (appearance.accentColor == value) Color.White else Color.Gray, CircleShape)
+                            .height(28.dp)
+                            .clickable {
+                                appearance = appearance.copy(accentColor = value)
+                                saveRoyalCustomerAppearance(context, customerId, appearance)
+                                onAppearanceChanged(appearance)
+                            }
+                    )
+                    Text(label, color = foreground.copy(alpha = 0.7f), fontSize = 9.sp)
+                }
+            }
+        }
+        Text("تعتيم الخلفية: ${(appearance.overlayAlpha * 100).toInt()}%", color = foreground, fontSize = 12.sp)
+        Slider(
+            value = appearance.overlayAlpha,
+            onValueChange = { appearance = appearance.copy(overlayAlpha = it) },
+            onValueChangeFinished = {
+                saveRoyalCustomerAppearance(context, customerId, appearance)
+                onAppearanceChanged(appearance)
+            },
+            valueRange = 0f..0.75f
+        )
+        if (message.isNotBlank()) Text(message, color = Color(0xFF2E9B63), fontSize = 12.sp)
+    }
+}
