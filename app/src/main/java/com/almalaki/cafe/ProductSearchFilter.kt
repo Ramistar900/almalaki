@@ -52,7 +52,7 @@ fun ProductSearchBox(
         singleLine = true,
 
         label = {
-            Text(
+            RoyalCustomerText(
                 text = "بحث عن منتج",
                 color =
                     if (isFocused) {
@@ -64,7 +64,7 @@ fun ProductSearchBox(
         },
 
         placeholder = {
-            Text(
+            RoyalCustomerText(
                 text = "اكتب اسم المنتج...",
                 color = SearchGoldLight.copy(
                     alpha = 0.55f
@@ -127,7 +127,7 @@ fun ProductCategoryRow(
                     else -> 0.45f
                 }
 
-            Text(
+            RoyalCustomerText(
                 text = category,
 
                 color = textColor,
