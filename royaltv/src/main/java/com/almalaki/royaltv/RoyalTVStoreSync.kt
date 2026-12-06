@@ -111,6 +111,58 @@ object RoyalTVStoreSync {
             }
         }
 
+    suspend fun updateOrderStatus(
+        context: Context,
+        orderId: Long,
+        status: String
+    ) = withContext(Dispatchers.IO) {
+        require(orderId > 0L)
+        require(status in setOf("preparing", "ready", "completed", "cancelled"))
+        val token = RoyalTVDeviceAuthManager.validAccessToken(context)
+            ?: throw SecurityException("ألغى المالك ربط هذا التلفاز أو انتهت جلسته.")
+        val connection = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 15_000
+            readTimeout = 20_000
+            doOutput = true
+            setRequestProperty("apikey", API_KEY)
+            setRequestProperty("Authorization", "Bearer $token")
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Accept", "application/json")
+        }
+        try {
+            connection.outputStream.use {
+                it.write(
+                    JSONObject()
+                        .put("action", "tv_update_order_status")
+                        .put("order_id", orderId)
+                        .put("status", status)
+                        .toString()
+                        .toByteArray(Charsets.UTF_8)
+                )
+            }
+            val responseCode = connection.responseCode
+            val body = (if (responseCode in 200..299) connection.inputStream else connection.errorStream)
+                ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val response = runCatching { JSONObject(body) }.getOrElse { JSONObject() }
+            if (responseCode == 401 || responseCode == 403) {
+                RoyalTVDeviceAuthManager.clearSession(context.applicationContext)
+                throw SecurityException("لم يعد هذا التلفاز مخولاً لإدارة طلبات المتجر.")
+            }
+            if (responseCode !in 200..299) {
+                throw IllegalStateException(
+                    when (response.optString("error")) {
+                        "order_not_found_or_closed" -> "الطلب غير موجود أو أُغلق مسبقاً."
+                        "invalid_order_update" -> "حالة الطلب المطلوبة غير صالحة."
+                        else -> "تعذر تحديث حالة الطلب (HTTP $responseCode)."
+                    }
+                )
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     private fun parseSnapshot(json: JSONObject): RoyalTVStoreSnapshot {
         val restaurant = json.optJSONObject("restaurant") ?: JSONObject()
         val branding = json.optJSONObject("branding") ?: JSONObject()
