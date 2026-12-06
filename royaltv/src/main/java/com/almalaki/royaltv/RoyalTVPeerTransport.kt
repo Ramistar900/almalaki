@@ -44,6 +44,9 @@ internal object RoyalTVPeerTransport {
         refreshInbox(context)
     }
 
+    fun sendStoreSnapshotToAll(context: Context, snapshot: RoyalTVStoreSnapshot): Int =
+        sendToAll(context, "STORE_SNAPSHOT", RoyalTVStoreSync.serializeSnapshot(snapshot))
+
     fun sendToAll(context: Context, messageType: String, payload: JSONObject): Int {
         require(messageType.matches(Regex("^[A-Z0-9_]{1,40}$")))
         val app = context.applicationContext
