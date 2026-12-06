@@ -109,6 +109,7 @@ fun RoyalTVOrdersOverlay(
                 if (syncError != null) Text(syncError, color = Color(0xFFFF8A80))
                 val orders = snapshot?.orders.orEmpty()
                 if (orders.isEmpty()) Text("لا توجد طلبات إلكترونية حالياً.", color = OrdersText)
+                actionMessage?.let { Text(it, color = OrdersGold, fontSize = 12.sp) }
                 orders.forEach { order ->
                     val items = snapshot?.orderItems.orEmpty().filter { it.orderId == order.id }
                     Card(colors = CardDefaults.cardColors(containerColor = OrdersPanel), modifier = Modifier.fillMaxWidth()) {
@@ -155,7 +156,6 @@ fun RoyalTVOrdersOverlay(
                                     )
                                 }
                             }
-                            actionMessage?.let { Text(it, color = OrdersGold, fontSize = 12.sp) }
                         }
                     }
                 }
