@@ -49,6 +49,7 @@ import java.security.MessageDigest
  */
 data class RoyalCustomerAppearance(
     val backgroundPath: String = "",
+    val backgroundPreset: String? = null,
     val accentColor: Long? = null,
     val overlayAlpha: Float? = null,
     val backgroundFit: String? = null,
@@ -70,6 +71,7 @@ fun loadRoyalCustomerAppearance(context: Context, customerId: String): RoyalCust
     val safePath = path.takeIf { it.isNotBlank() && File(it).isFile && File(it).canonicalPath.startsWith(context.filesDir.canonicalPath + File.separator) }.orEmpty()
     return RoyalCustomerAppearance(
         backgroundPath = safePath,
+        backgroundPreset = prefs.getString("background_preset", null)?.takeIf { it in setOf("default", "texture", "banner", "top_banner") },
         accentColor = prefs.getLong("accent_color", 0L).takeIf { it != 0L },
         overlayAlpha = prefs.getFloat("overlay_alpha", -1f).takeIf { it >= 0f }?.coerceIn(0f, 0.75f),
         backgroundFit = prefs.getString("background_fit", null)?.takeIf { it in setOf("crop", "fit", "fill") },
@@ -83,6 +85,7 @@ fun saveRoyalCustomerAppearance(context: Context, customerId: String, appearance
         .edit()
         .putString("background_path", appearance.backgroundPath)
         .apply {
+            if (appearance.backgroundPreset == null) remove("background_preset") else putString("background_preset", appearance.backgroundPreset)
             if (appearance.accentColor == null) remove("accent_color")
             else putLong("accent_color", appearance.accentColor)
             if (appearance.overlayAlpha == null) remove("overlay_alpha")
@@ -113,6 +116,14 @@ fun copyRoyalCustomerBackground(context: Context, customerId: String, uri: Uri):
     bitmap.recycle()
     destination.absolutePath
 }.getOrNull()
+
+
+fun royalCustomerBackgroundResource(preset: String?): Int = when (preset) {
+    "texture" -> R.drawable.royal_product_card_bg
+    "banner" -> R.drawable.royal_customer_banner
+    "top_banner" -> R.drawable.royal_customer_top_banner
+    else -> R.drawable.royal_customer_background
+}
 
 @Composable
 fun RoyalCustomerAppearanceSection(
@@ -170,8 +181,8 @@ fun RoyalCustomerAppearanceSection(
             )
         } else {
             Image(
-                painter = painterResource(id = R.drawable.royal_customer_background),
-                contentDescription = "الخلفية الافتراضية",
+                painter = painterResource(id = royalCustomerBackgroundResource(draft.backgroundPreset)),
+                contentDescription = "الخلفية الجاهزة المختارة",
                 modifier = Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(12.dp)),
                 contentScale = ContentScale.Crop
             )
@@ -184,6 +195,19 @@ fun RoyalCustomerAppearanceSection(
                 draft = RoyalCustomerAppearance()
                 message = "ستعود إلى مظهر المتجر عند الضغط على تطبيق."
             }) { Text("استعادة") }
+        }
+        Text("مكتبة الخلفيات الجاهزة", color = foreground, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(
+                "default" to "الملكية",
+                "texture" to "ملمس فاخر",
+                "banner" to "بنر ملكي",
+                "top_banner" to "علوي"
+            ).forEach { (key, label) ->
+                Button(onClick = { draft = draft.copy(backgroundPath = "", backgroundPreset = key) }, modifier = Modifier.weight(1f)) {
+                    Text(if ((draft.backgroundPreset ?: "default") == key && draft.backgroundPath.isBlank()) "✓ $label" else label, fontSize = 9.sp)
+                }
+            }
         }
         Text("لون الواجهة", color = foreground, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
