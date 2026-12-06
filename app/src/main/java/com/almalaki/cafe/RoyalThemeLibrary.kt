@@ -1,9 +1,13 @@
 package com.almalaki.cafe
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 
 object BrandColors {
     val Gold = Color(0xFFD4AF37)
@@ -35,6 +39,7 @@ sealed class AppBackground {
     abstract val name: String
     data class Solid(override val id: String, override val name: String, val color: Color) : AppBackground()
     data class Gradient(override val id: String, override val name: String, val colors: List<Color>) : AppBackground()
+    data class Image(override val id: String, override val name: String, val resId: Int) : AppBackground()
 }
 
 data class AppTheme(val palette: AppPalette, val background: AppBackground, val isDark: Boolean = false)
@@ -61,6 +66,7 @@ object ThemeLibrary {
             AppBackground.Gradient("forest", "الغابة", listOf(Emerald, DarkGreen)),
             AppBackground.Gradient("night", "الليل", listOf(Black, DarkBlue)),
             AppBackground.Gradient("steel", "الفولاذ", listOf(Silver, Gray)),
+            AppBackground.Image("pattern1", "نقش", R.drawable.bg_pattern1),
         )
     }
     val themes: List<AppTheme> = listOf(
@@ -109,6 +115,13 @@ fun RoyalAppearanceSettings.applyLibraryTheme(theme: AppTheme): RoyalAppearanceS
             buttonColor = theme.palette.primary.toThemeArgb(), borderColor = theme.palette.accent.toThemeArgb(),
             iconColor = theme.palette.iconTint.toThemeArgb(),
         )
+        is AppBackground.Image -> copy(
+            paletteId = theme.palette.id, backgroundLibraryId = bg.id, backgroundMode = "library_image",
+            isDarkTheme = theme.isDark,
+            cardColor = theme.palette.surface.toThemeArgb(), textColor = theme.palette.onSurface.toThemeArgb(),
+            buttonColor = theme.palette.primary.toThemeArgb(), borderColor = theme.palette.accent.toThemeArgb(),
+            iconColor = theme.palette.iconTint.toThemeArgb(),
+        )
     }
 }
 
@@ -117,6 +130,7 @@ fun RoyalAppearanceSettings.toLibraryTheme(): AppTheme {
     val background = when (val saved = ThemeLibrary.backgroundById(backgroundLibraryId)) {
         is AppBackground.Solid -> saved.copy(color = Color(backgroundStart))
         is AppBackground.Gradient -> saved.copy(colors = listOf(Color(backgroundStart), Color(backgroundEnd)))
+        is AppBackground.Image -> saved
     }
     return AppTheme(palette, background, isDarkTheme)
 }
@@ -143,5 +157,25 @@ fun RoyalAppearanceSettings.applyLibraryBackground(background: AppBackground): R
         backgroundMode = "library_gradient",
         backgroundStart = background.colors.first().toThemeArgb(),
         backgroundEnd = background.colors.last().toThemeArgb(),
+    )
+    is AppBackground.Image -> copy(
+        backgroundLibraryId = background.id,
+        backgroundMode = "library_image",
+    )
+}
+
+@Composable
+fun ThemedIcon(
+    resId: Int,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    tint: Color? = null,
+) {
+    val appearance = LocalRoyalAppearanceSettings.current
+    Icon(
+        painter = painterResource(id = resId),
+        contentDescription = contentDescription,
+        modifier = modifier,
+        tint = tint ?: Color(appearance.iconColor),
     )
 }
