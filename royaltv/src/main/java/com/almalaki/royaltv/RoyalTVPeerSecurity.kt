@@ -26,7 +26,7 @@ internal object RoyalTVPeerSecurity {
     private const val CURVE = "secp256r1"
     private const val AES_GCM = "AES/GCM/NoPadding"
     private const val HMAC = "HmacSHA256"
-    private const val HKDF_INFO = "ROYAL-TV-LOCAL-PEER-V1"
+    private const val HKDF_INFO = "ROYAL-TV-LOCAL-PEER-V2"
     private val random = SecureRandom()
 
     data class EphemeralKey(val keyPair: KeyPair, val publicKey: String)
@@ -46,7 +46,8 @@ internal object RoyalTVPeerSecurity {
         initiatorNonce: String,
         responderNonce: String,
         initiatorId: String,
-        responderId: String
+        responderId: String,
+        tenantId: String
     ): ByteArray {
         val factory = KeyFactory.getInstance("EC")
         val publicKey = factory.generatePublic(
@@ -60,7 +61,7 @@ internal object RoyalTVPeerSecurity {
             val salt = MessageDigest.getInstance("SHA-256").digest(
                 (initiatorNonce + ":" + responderNonce).toByteArray(Charsets.UTF_8)
             )
-            val info = "$HKDF_INFO:$initiatorId:$responderId".toByteArray(Charsets.UTF_8)
+            val info = "$HKDF_INFO:$initiatorId:$responderId:$tenantId".toByteArray(Charsets.UTF_8)
             return hkdfSha256(sharedSecret, salt, info, 32)
         } finally {
             sharedSecret.fill(0)
@@ -74,10 +75,11 @@ internal object RoyalTVPeerSecurity {
         initiatorNonce: String,
         responderNonce: String,
         initiatorPublicKey: String,
-        responderPublicKey: String
+        responderPublicKey: String,
+        tenantId: String
     ): String {
         val transcript = listOf(
-            "ROYAL-TV-PAIR-V1", initiatorId, responderId,
+            "ROYAL-TV-PAIR-V2", initiatorId, responderId, tenantId,
             initiatorNonce, responderNonce, initiatorPublicKey, responderPublicKey
         ).joinToString("|").toByteArray(Charsets.UTF_8)
         val digest = hmac(key, transcript)
