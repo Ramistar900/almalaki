@@ -50,6 +50,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
@@ -178,6 +179,7 @@ onSearchQueryChange: (String) -> Unit = {},
         LocalRoyalRestaurantId provides restaurantId,
         LocalRoyalAppearanceSettings provides appearanceSettings
     ) {
+      MaterialTheme(colorScheme = appearanceSettings.toLibraryTheme().toColorScheme()) {
     ModalNavigationDrawer(
 
         drawerState = drawerState,
@@ -344,14 +346,18 @@ onSearchQueryChange: (String) -> Unit = {},
         } else {
             Color(appearanceSettings.backgroundStart) to Color(appearanceSettings.backgroundEnd)
         }
-        Box(
-            modifier = Modifier.fillMaxSize().background(
-                Brush.linearGradient(listOf(colors.first, colors.second))
+        if (appearanceSettings.backgroundMode == "library_solid") {
+            Box(Modifier.fillMaxSize().background(colors.first))
+        } else {
+            Box(
+                modifier = Modifier.fillMaxSize().background(
+                    Brush.linearGradient(listOf(colors.first, colors.second))
+                )
             )
-        )
+        }
     }
 
-    if (appearanceSettings.backgroundMode == "current_image" || appearanceSettings.backgroundMode == "gradient" || appearanceSettings.backgroundMode == "custom_image") {
+    if (appearanceSettings.backgroundMode == "current_image" || appearanceSettings.backgroundMode == "gradient" || appearanceSettings.backgroundMode == "custom_image" || appearanceSettings.backgroundMode == "library_gradient") {
         Box(
             modifier = Modifier.fillMaxSize().background(
                 Color.Black.copy(alpha = appearanceSettings.overlayAlpha.coerceIn(0f, 0.55f))
@@ -477,7 +483,8 @@ Box(
             }
         }  
     }
-}
+      }
+    }
 }
 }
 /*
