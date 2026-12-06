@@ -116,7 +116,7 @@ internal object RoyalTVPeerPairing {
     fun startDiscovery() {
         if (discoveryJob?.isActive == true) return
         discoveryJob = scope.launch {
-            val found = linkedMapOf<String, RoyalTVPrimaryDiscovery>()
+            val found = linkedMapOf<String, Pair<RoyalTVPrimaryDiscovery, Long>>()
             try {
                 MulticastSocket(DISCOVERY_PORT).use { socket ->
                     socket.soTimeout = 1_000
@@ -138,13 +138,13 @@ internal object RoyalTVPeerPairing {
                             if (id.isBlank() || name.isBlank() || id.length > 80 || name.length > 80) continue
                             found[id] = RoyalTVPrimaryDiscovery(
                                 id, name, packet.address.hostAddress ?: continue, TCP_PORT
-                            )
-                            _discoveries.value = found.values.toList()
+                            ) to System.currentTimeMillis()
+                            _discoveries.value = found.values.map { it.first }
                         } catch (_: SocketTimeoutException) {
                             // Expire stale announcements.
-                            if (found.isNotEmpty()) {
-                                found.entries.removeAll { System.currentTimeMillis() - it.value.hashCode().toLong() > 60_000L }
-                            }
+                            val cutoff = System.currentTimeMillis() - 12_000L
+                            found.entries.removeAll { it.value.second < cutoff }
+                            _discoveries.value = found.values.map { it.first }
                         } catch (_: Exception) {
                             // Ignore malformed discovery packets.
                         }
