@@ -191,14 +191,15 @@ fun RoyalTVOrdersOverlay(
                                 localOrders = withContext(Dispatchers.IO) {
                                     RoyalTVLocalOrderBus.getOrders(context)
                                 }
-                                runCatching { RoyalTVLocalOrderBus.broadcastOrderReceived(context, created) }
-                                    .onSuccess {
-                                        localOrders = withContext(Dispatchers.IO) {
-                                            RoyalTVLocalOrderBus.getOrders(context)
-                                        }
-                                        actionMessage = "تم إرسال إشعار استلام طلب الطاولة ${created.tableNumber} عبر الشبكة المحلية."
+                                try {
+                                    RoyalTVLocalOrderBus.broadcastOrderReceived(context, created)
+                                    localOrders = withContext(Dispatchers.IO) {
+                                        RoyalTVLocalOrderBus.getOrders(context)
                                     }
-                                    .onFailure { actionMessage = "حُفظ الطلب محلياً، لكن تعذر بثه: ${it.message}" }
+                                    actionMessage = "تم إرسال إشعار استلام طلب الطاولة ${created.tableNumber} عبر الشبكة المحلية."
+                                } catch (error: Exception) {
+                                    actionMessage = "حُفظ الطلب محلياً، لكن تعذر بثه: ${error.message}"
+                                }
                             }
                         } else actionMessage = "أدخل رقم الطاولة أولاً."
                     }
@@ -221,16 +222,15 @@ fun RoyalTVOrdersOverlay(
                                 } else {
                                     TextButton(onClick = {
                                         scope.launch {
-                                            runCatching { RoyalTVLocalOrderBus.broadcastReady(context, order) }
-                                                .onSuccess {
-                                                    localOrders = withContext(Dispatchers.IO) {
-                                                        RoyalTVLocalOrderBus.getOrders(context)
-                                                    }
-                                                    actionMessage = "تم إرسال إشعار جاهزية الطاولة ${order.tableNumber}."
+                                            try {
+                                                RoyalTVLocalOrderBus.broadcastReady(context, order)
+                                                localOrders = withContext(Dispatchers.IO) {
+                                                    RoyalTVLocalOrderBus.getOrders(context)
                                                 }
-                                                .onFailure {
-                                                    actionMessage = "تعذر إرسال إشعار الجاهزية: ${it.message}"
-                                                }
+                                                actionMessage = "تم إرسال إشعار جاهزية الطاولة ${order.tableNumber}."
+                                            } catch (error: Exception) {
+                                                actionMessage = "تعذر إرسال إشعار الجاهزية: ${error.message}"
+                                            }
                                         }
                                     }) {
                                         Text("إرسال إشعار: الطلب جاهز", color = OrdersGold)
