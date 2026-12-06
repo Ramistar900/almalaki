@@ -264,17 +264,36 @@ Deno.serve(async (req: Request) => {
           return respond(400, { error: "invalid_order_update" });
         }
 
+        const { data: currentOrder, error: currentOrderError } = await admin
+          .from("orders")
+          .select("id, status")
+          .eq("id", orderId)
+          .eq("restaurant_id", restaurantId)
+          .maybeSingle();
+
+        if (currentOrderError) return respond(503, { error: "order_status_update_unavailable" });
+        if (!currentOrder) return respond(404, { error: "order_not_found_or_closed" });
+
+        const transitions: Record<string, string[]> = {
+          new: ["preparing", "cancelled"],
+          preparing: ["ready", "cancelled"],
+          ready: ["completed", "cancelled"],
+        };
+        if (!(transitions[currentOrder.status] ?? []).includes(nextStatus)) {
+          return respond(409, { error: "invalid_order_transition" });
+        }
+
         const { data: updatedOrder, error: updateError } = await admin
           .from("orders")
           .update({ status: nextStatus })
           .eq("id", orderId)
           .eq("restaurant_id", restaurantId)
-          .not("status", "in", '("completed","cancelled","archived")')
+          .eq("status", currentOrder.status)
           .select("id, status")
           .maybeSingle();
 
         if (updateError) return respond(503, { error: "order_status_update_unavailable" });
-        if (!updatedOrder) return respond(404, { error: "order_not_found_or_closed" });
+        if (!updatedOrder) return respond(409, { error: "invalid_order_transition" });
         return respond(200, { order_id: updatedOrder.id, status: updatedOrder.status });
       }
 
