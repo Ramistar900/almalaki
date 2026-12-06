@@ -211,6 +211,7 @@ insert into public.restaurant_members (restaurant_id, user_id, role, is_active) 
 ('bbbbbbbb-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000002', 'owner', true);
 
 \ir ../migrations/20261107050000_royal_tv_device_realtime_isolation.sql
+\ir ../migrations/20261206010000_royal_tv_owner_code_compatibility.sql
 
 -- Seed unrelated application topics to verify their legacy readers are migrated
 -- to narrowly authorized private-channel rules without losing visible updates.
