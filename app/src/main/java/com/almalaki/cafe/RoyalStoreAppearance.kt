@@ -55,7 +55,7 @@ data class RoyalStoreAppearance(
     val backgroundFit: String = "crop",
     val backgroundPosition: String = "center",
     val overlayAlpha: Float = 0.08f,
-    val cardRadiusDp: Int = 22,
+    val cardRadiusDp: Int = 10,
     val cardAnimation: String = "fade",
     val buttonColor: Long = 0xFFD4AF37,
     val customTexts: Map<String, String> = emptyMap()
@@ -90,7 +90,7 @@ data class RoyalStoreAppearance(
                 backgroundFit = json.optString("background_fit", "crop").takeIf { it in setOf("crop", "fit", "fill") } ?: "crop",
                 backgroundPosition = json.optString("background_position", "center").takeIf { it in setOf("top", "center", "bottom") } ?: "center",
                 overlayAlpha = json.optDouble("overlay_alpha", 0.08).toFloat().coerceIn(0f, 0.75f),
-                cardRadiusDp = json.optInt("card_radius_dp", 22).coerceIn(8, 32),
+                cardRadiusDp = json.optInt("card_radius_dp", 10).coerceIn(8, 32),
                 cardAnimation = json.optString("card_animation", "fade").takeIf { it in setOf("none", "fade", "lift") } ?: "fade",
                 buttonColor = color,
                 customTexts = texts
@@ -123,7 +123,7 @@ fun loadRoyalStoreAppearance(context: Context, restaurantId: String): RoyalStore
         backgroundFit = prefs.getString("background_fit", "crop").orEmpty().takeIf { it in setOf("crop", "fit", "fill") } ?: "crop",
         backgroundPosition = prefs.getString("background_position", "center").orEmpty().takeIf { it in setOf("top", "center", "bottom") } ?: "center",
         overlayAlpha = prefs.getFloat("overlay_alpha", 0.08f).coerceIn(0f, 0.75f),
-        cardRadiusDp = prefs.getInt("card_radius_dp", 22).coerceIn(8, 32),
+        cardRadiusDp = prefs.getInt("card_radius_dp", 10).coerceIn(8, 32),
         cardAnimation = prefs.getString("card_animation", "fade").orEmpty().takeIf { it in setOf("none", "fade", "lift") } ?: "fade",
         buttonColor = prefs.getLong("button_color", 0xFFD4AF37),
         customTexts = texts
@@ -290,11 +290,11 @@ fun RoyalStoreAppearanceEditor(
         )
         Text("استدارة البطاقات: ${appearance.cardRadiusDp}", color = Color.White, fontSize = 12.sp)
         Slider(value = appearance.cardRadiusDp.toFloat(), onValueChange = {
-            appearance = appearance.copy(cardRadiusDp = it.toInt().coerceIn(8, 32))
+            appearance = appearance.copy(cardRadiusDp = it.toInt().coerceIn(4, 28))
         }, onValueChangeFinished = {
             saveRoyalStoreAppearance(context, restaurantId, appearance)
             onChanged(appearance)
-        }, valueRange = 8f..32f)
+        }, valueRange = 4f..28f)
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             listOf("none" to "ثابت", "fade" to "ظهور ناعم", "lift" to "ارتفاع").forEach { (key, label) ->
                 Button(onClick = {
