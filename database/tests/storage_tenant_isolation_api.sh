@@ -151,6 +151,17 @@ assert_success "owner B uploads own image" \
   -H "apikey: $ANON_KEY" -H "Authorization: Bearer $owner_b_token" \
   -H "Content-Type: image/png" -H "x-upsert: false" --data-binary "@$png_file"
 
+# Owner-managed customer backgrounds use a dedicated tenant-scoped subfolder.
+assert_success "owner A uploads own interface background" \
+  -X POST "$API_URL/storage/v1/object/product-images/$restaurant_a/backgrounds/owner-a-background.png" \
+  -H "apikey: $ANON_KEY" -H "Authorization: Bearer $owner_a_token" \
+  -H "Content-Type: image/png" -H "x-upsert: false" --data-binary "@$png_file"
+
+assert_denied "owner B cannot upload background into owner A folder" \
+  -X POST "$API_URL/storage/v1/object/product-images/$restaurant_a/backgrounds/cross-tenant.png" \
+  -H "apikey: $ANON_KEY" -H "Authorization: Bearer $owner_b_token" \
+  -H "Content-Type: image/png" -H "x-upsert: false" --data-binary "@$png_file"
+
 assert_denied "owner B cannot upload into owner A folder" \
   -X POST "$API_URL/storage/v1/object/product-images/$restaurant_a/cross-tenant.png" \
   -H "apikey: $ANON_KEY" -H "Authorization: Bearer $owner_b_token" \
