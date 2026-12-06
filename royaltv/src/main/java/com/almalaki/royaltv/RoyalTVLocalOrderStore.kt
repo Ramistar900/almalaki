@@ -1,0 +1,112 @@
+package com.almalaki.royaltv
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+
+/**
+ * Durable local order store. Writes are committed to SQLite transactions and
+ * order IDs are unique, so retries/migration cannot create duplicate rows.
+ */
+internal class RoyalTVLocalOrderStore(context: Context) :
+    SQLiteOpenHelper(context.applicationContext, DATABASE_NAME, null, DATABASE_VERSION) {
+
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE $TABLE_ORDERS (
+                id TEXT PRIMARY KEY NOT NULL,
+                table_number TEXT NOT NULL,
+                details TEXT NOT NULL DEFAULT '',
+                created_at INTEGER NOT NULL,
+                broadcast INTEGER NOT NULL DEFAULT 0
+            )
+            """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX idx_royal_local_orders_created ON $TABLE_ORDERS(created_at DESC)")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // Version 1 is the first durable schema. Future upgrades must be additive.
+    }
+
+    @Synchronized
+    fun listOrders(): List<RoyalTVLocalOrder> {
+        val result = ArrayList<RoyalTVLocalOrder>()
+        readableDatabase.query(
+            TABLE_ORDERS,
+            arrayOf("id", "table_number", "details", "created_at", "broadcast"),
+            null, null, null, null, "created_at DESC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                result += RoyalTVLocalOrder(
+                    id = cursor.getString(0),
+                    tableNumber = cursor.getString(1),
+                    details = cursor.getString(2),
+                    createdAt = cursor.getLong(3),
+                    broadcast = cursor.getInt(4) != 0
+                )
+            }
+        }
+        return result
+    }
+
+    @Synchronized
+    fun insert(order: RoyalTVLocalOrder) {
+        val values = ContentValues().apply {
+            put("id", order.id)
+            put("table_number", order.tableNumber)
+            put("details", order.details)
+            put("created_at", order.createdAt)
+            put("broadcast", if (order.broadcast) 1 else 0)
+        }
+        writableDatabase.insertWithOnConflict(
+            TABLE_ORDERS, null, values, SQLiteDatabase.CONFLICT_REPLACE
+        )
+    }
+
+    @Synchronized
+    fun insertAll(orders: List<RoyalTVLocalOrder>) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            orders.forEach { order ->
+                val values = ContentValues().apply {
+                    put("id", order.id)
+                    put("table_number", order.tableNumber)
+                    put("details", order.details)
+                    put("created_at", order.createdAt)
+                    put("broadcast", if (order.broadcast) 1 else 0)
+                }
+                db.insertWithOnConflict(
+                    TABLE_ORDERS, null, values, SQLiteDatabase.CONFLICT_REPLACE
+                )
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    @Synchronized
+    fun markBroadcast(id: String) {
+        writableDatabase.update(
+            TABLE_ORDERS,
+            ContentValues().apply { put("broadcast", 1) },
+            "id = ?",
+            arrayOf(id)
+        )
+    }
+
+    @Synchronized
+    fun delete(id: String) {
+        writableDatabase.delete(TABLE_ORDERS, "id = ?", arrayOf(id))
+    }
+
+    private companion object {
+        const val DATABASE_NAME = "royal_tv_local_orders.db"
+        const val DATABASE_VERSION = 1
+        const val TABLE_ORDERS = "local_orders"
+    }
+}
