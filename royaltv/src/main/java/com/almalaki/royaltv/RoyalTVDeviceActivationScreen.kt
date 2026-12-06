@@ -70,13 +70,13 @@ fun RoyalTVDeviceActivationScreen(
                     OutlinedTextField(
                         value = activationCode,
                         onValueChange = {
-                            activationCode = it.filter { ch -> ch.isLetterOrDigit() }.take(64)
+                            activationCode = it.filter { ch -> ch.isLetterOrDigit() }.take(64).uppercase()
                             failed = false
                         },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !busy,
                         label = { Text("رمز متجر المالك") },
-                        placeholder = { Text("أدخل الرمز المكوّن من 64 خانة") },
+                        placeholder = { Text("ROYAL-STORE-XXXX-XXXX-...") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
                     )
@@ -97,9 +97,9 @@ fun RoyalTVDeviceActivationScreen(
                     enabled = !busy,
                     onClick = {
                         val code = activationCode.trim().lowercase()
-                        if (!code.matches(Regex("^[0-9a-f]{64}$"))) {
+                        if (!code.matches(Regex("^ROYALSTORE[A-HJ-NP-Z2-9]{32}$"))) {
                             failed = true
-                            status = "الرمز غير مكتمل. أدخل رمز المالك كاملاً."
+                            status = "الرمز غير مكتمل. أدخل رمز المتجر الدائم الظاهر في تطبيق الملكي."
                         } else {
                             busy = true
                             failed = false
