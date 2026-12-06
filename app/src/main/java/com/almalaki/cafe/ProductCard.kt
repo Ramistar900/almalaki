@@ -253,7 +253,7 @@ fun ProductCard(
                         )
 
                         Text(
-                            text = "ل.س",
+                            text = appearance.currencyLabel,
                             color = productGreen,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
@@ -273,7 +273,7 @@ fun ProductCard(
 
                     // كلمة شراء حمراء لامعة
                     Text(
-                        text = "شراء",
+                        text = appearance.buyButtonText,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(27.dp),
