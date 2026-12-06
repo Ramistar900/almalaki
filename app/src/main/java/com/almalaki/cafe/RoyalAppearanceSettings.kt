@@ -61,7 +61,7 @@ data class RoyalAppearanceSettings(
     val backgroundRemotePath: String = "",
     val backgroundFit: String = "crop"
 ) {
-    fun toJson(): JSONObject = JSONObject().apply {
+    fun toJson(includeLocalPath: Boolean = false): JSONObject = JSONObject().apply {
         put("background_mode", backgroundMode)
         put("background_preset", backgroundPreset)
         put("background_start", backgroundStart)
@@ -78,6 +78,7 @@ data class RoyalAppearanceSettings(
         put("buy_button_text", buyButtonText.take(24))
         put("currency_label", currencyLabel.take(12))
         put("background_remote_path", backgroundRemotePath.take(220))
+        if (includeLocalPath && backgroundImagePath.isNotBlank()) put("background_image_path", backgroundImagePath.take(320))
         put("background_fit", backgroundFit)
     }
 
@@ -113,6 +114,7 @@ data class RoyalAppearanceSettings(
                 buyButtonText = json.optString("buy_button_text", defaults.buyButtonText).take(24),
                 currencyLabel = json.optString("currency_label", defaults.currencyLabel).take(12),
                 backgroundRemotePath = json.optString("background_remote_path", "").take(220),
+                backgroundImagePath = json.optString("background_image_path", "").take(320),
                 backgroundFit = fit
             )
         }
@@ -149,7 +151,7 @@ fun saveRoyalAppearanceSettings(
 ) {
     require(restaurantId.matches(Regex("^[0-9a-fA-F-]{36}$")))
     appearancePrefs(context, restaurantId).edit()
-        .putString("owner_appearance_json", settings.toJson().toString())
+        .putString("owner_appearance_json", settings.toJson(includeLocalPath = true).toString())
         .apply()
 }
 
@@ -176,7 +178,7 @@ fun saveRoyalCustomerAppearanceOverride(
     if (customerKey.isBlank()) return
     val editor = customerAppearancePrefs(context, customerKey).edit()
     if (settings == null) editor.remove("override_json")
-    else editor.putString("override_json", settings.toJson().toString())
+    else editor.putString("override_json", settings.toJson(includeLocalPath = true).toString())
     editor.apply()
 }
 
