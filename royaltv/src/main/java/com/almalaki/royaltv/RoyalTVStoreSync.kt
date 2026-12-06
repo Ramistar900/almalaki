@@ -58,6 +58,7 @@ data class RoyalTVStoreSnapshot(
     val products: List<RoyalTVStoreProduct>,
     val sections: List<RoyalTVStoreSection>,
     val orders: List<RoyalTVStoreOrder>,
+    val newOrders: List<RoyalTVStoreOrder>,
     val orderItems: List<RoyalTVStoreOrderItem>,
     val syncedAt: String
 )
@@ -74,6 +75,8 @@ object RoyalTVStoreSync {
         "sb_publishable_L-BfALjb0TkdTlyLTWbFIg_aez3fjQd"
     private const val CACHE_PREFS = "royal_tv_store_snapshot"
     private const val CACHE_SNAPSHOT = "last_authorized_snapshot"
+    private const val ORDER_CURSOR = "last_seen_order_id"
+    private const val PENDING_ALERTS = "pending_online_order_alerts"
 
     suspend fun fetchSnapshot(context: Context): RoyalTVStoreSnapshot =
         withContext(Dispatchers.IO) {
@@ -90,9 +93,13 @@ object RoyalTVStoreSync {
                 setRequestProperty("Accept", "application/json")
             }
             try {
+                val preferences = context.applicationContext
+                    .getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
+                val lastOrderId = preferences.getLong(ORDER_CURSOR, -1L)
+                val request = JSONObject().put("action", "tv_snapshot")
+                if (lastOrderId >= 0L) request.put("last_order_id", lastOrderId)
                 connection.outputStream.use {
-                    it.write(JSONObject().put("action", "tv_snapshot")
-                        .toString().toByteArray(Charsets.UTF_8))
+                    it.write(request.toString().toByteArray(Charsets.UTF_8))
                 }
                 val status = connection.responseCode
                 val body = (if (status in 200..299) connection.inputStream else connection.errorStream)
@@ -108,10 +115,15 @@ object RoyalTVStoreSync {
                     throw IllegalStateException("تعذرت مزامنة بيانات المتجر (HTTP $status).")
                 }
                 val snapshot = parseSnapshot(json)
-                val encryptedSnapshot = RoyalTVDeviceAuthManager.encryptLocalPayload(json.toString())
-                context.applicationContext.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
-                    .edit()
+                if (RoyalTVLocalOrderBus.isInternetAlertsEnabled(context)) {
+                    enqueuePendingOrderAlerts(context, snapshot.newOrders)
+                }
+                val cursor = json.optLong("orders_cursor_id", lastOrderId.coerceAtLeast(0L))
+                val cacheJson = JSONObject(json.toString()).put("new_orders", JSONArray())
+                val encryptedSnapshot = RoyalTVDeviceAuthManager.encryptLocalPayload(cacheJson.toString())
+                preferences.edit()
                     .putString(CACHE_SNAPSHOT, encryptedSnapshot)
+                    .putLong(ORDER_CURSOR, cursor)
                     .apply()
                 snapshot
             } finally {
@@ -148,7 +160,67 @@ object RoyalTVStoreSync {
 
     fun clearCachedSnapshot(context: Context) {
         context.applicationContext.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
-            .edit().remove(CACHE_SNAPSHOT).apply()
+            .edit().clear().apply()
+    }
+
+    fun loadPendingOrderAlerts(context: Context): List<RoyalTVStoreOrder> {
+        val raw = context.applicationContext.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
+            .getString(PENDING_ALERTS, null) ?: return emptyList()
+        return runCatching {
+            JSONArray(raw).toObjects { item ->
+                RoyalTVStoreOrder(
+                    id = item.optLong("id"),
+                    number = item.optString("number"),
+                    customerName = item.optString("customer_name"),
+                    fulfillmentType = item.optString("fulfillment_type"),
+                    total = item.optDouble("total"),
+                    status = item.optString("status"),
+                    createdAt = item.optString("created_at"),
+                    paymentMethod = item.optString("payment_method"),
+                    paymentStatus = item.optString("payment_status")
+                )
+            }
+        }.getOrElse {
+            context.applicationContext.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
+                .edit().remove(PENDING_ALERTS).apply()
+            emptyList()
+        }
+    }
+
+    fun dismissPendingOrderAlert(context: Context, orderId: Long) {
+        val remaining = loadPendingOrderAlerts(context).filterNot { it.id == orderId }
+        savePendingOrderAlerts(context, remaining)
+    }
+
+    private fun enqueuePendingOrderAlerts(
+        context: Context,
+        orders: List<RoyalTVStoreOrder>
+    ) {
+        if (orders.isEmpty()) return
+        val merged = (loadPendingOrderAlerts(context) + orders)
+            .distinctBy { it.id }
+            .sortedBy { it.id }
+        savePendingOrderAlerts(context, merged)
+    }
+
+    private fun savePendingOrderAlerts(context: Context, orders: List<RoyalTVStoreOrder>) {
+        val array = JSONArray()
+        orders.forEach { order ->
+            array.put(
+                JSONObject()
+                    .put("id", order.id)
+                    .put("number", order.number)
+                    .put("customer_name", order.customerName)
+                    .put("fulfillment_type", order.fulfillmentType)
+                    .put("total", order.total)
+                    .put("status", order.status)
+                    .put("created_at", order.createdAt)
+                    .put("payment_method", order.paymentMethod)
+                    .put("payment_status", order.paymentStatus)
+            )
+        }
+        context.applicationContext.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
+            .edit().putString(PENDING_ALERTS, array.toString()).apply()
     }
 
     suspend fun updateOrderStatus(
@@ -244,19 +316,8 @@ object RoyalTVStoreSync {
                     sortOrder = item.optInt("sort_order")
                 )
             },
-            orders = json.optJSONArray("orders").toObjects { item ->
-                RoyalTVStoreOrder(
-                    id = item.optLong("id"),
-                    number = item.optString("order_number"),
-                    customerName = item.optString("customer_name"),
-                    fulfillmentType = item.optString("fulfillment_type"),
-                    total = item.optDouble("total_amount"),
-                    status = item.optString("status"),
-                    createdAt = item.optString("created_at"),
-                    paymentMethod = item.optString("payment_method"),
-                    paymentStatus = item.optString("payment_status")
-                )
-            },
+            orders = parseOrders(json, "orders"),
+            newOrders = parseOrders(json, "new_orders"),
             orderItems = json.optJSONArray("order_items").toObjects { item ->
                 RoyalTVStoreOrderItem(
                     id = item.optLong("id"),
@@ -271,6 +332,21 @@ object RoyalTVStoreSync {
             syncedAt = json.optString("synced_at")
         )
     }
+
+    private fun parseOrders(json: JSONObject, key: String): List<RoyalTVStoreOrder> =
+        json.optJSONArray(key).toObjects { item ->
+            RoyalTVStoreOrder(
+                id = item.optLong("id"),
+                number = item.optString("order_number"),
+                customerName = item.optString("customer_name"),
+                fulfillmentType = item.optString("fulfillment_type"),
+                total = item.optDouble("total_amount"),
+                status = item.optString("status"),
+                createdAt = item.optString("created_at"),
+                paymentMethod = item.optString("payment_method"),
+                paymentStatus = item.optString("payment_status")
+            )
+        }
 
     private inline fun <T> JSONArray?.toObjects(map: (JSONObject) -> T): List<T> {
         if (this == null) return emptyList()
