@@ -59,7 +59,7 @@ fun RoyalRestaurantLinksDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    "اختر مطعمًا لعرض قائمته، أو أدخل رمزًا دائمًا لربط مطعم جديد.",
+                    "اختر متجرًا لعرض قائمته، أو أدخل رمزًا دائمًا لربط متجر جديد.",
                     color = secondaryText,
                     fontSize = 13.sp
                 )
@@ -68,7 +68,7 @@ fun RoyalRestaurantLinksDialog(
                     onValueChange = { code = it.uppercase(); },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("رمز المطعم، مثل ROYAL-…") }
+                    label = { Text("رمز المتجر، مثل ROYAL-…") }
                 )
                 TextButton(
                     enabled = !loading && code.isNotBlank(),
@@ -88,7 +88,7 @@ fun RoyalRestaurantLinksDialog(
                 if (message.isNotBlank()) {
                     Text(message, color = if (message.contains("نجاح")) Color(0xFF2E9D65) else Color(0xFFD32F2F), fontSize = 12.sp)
                 }
-                Text("اختر المطعم الحالي", color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold)
+                Text("اختر المتجر الحالي", color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold)
                 restaurants.forEach { restaurant ->
                     val selected = restaurant.id == activeRestaurant.id
                     Row(
@@ -109,7 +109,7 @@ fun RoyalRestaurantLinksDialog(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(restaurant.name, color = if (selected) Color(0xFFD4AF37) else primaryText, fontWeight = FontWeight.SemiBold)
-                            if (selected) Text("المطعم المعروض الآن", color = secondaryText, fontSize = 11.sp)
+                            if (selected) Text("المتجر المعروض الآن", color = secondaryText, fontSize = 11.sp)
                         }
                         if (selected) Text("✓", color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold)
                         else Text("عرض", color = Color(0xFFD4AF37), fontSize = 12.sp)
