@@ -63,7 +63,7 @@ internal object RoyalTVPeerPairing {
     private const val DISCOVERY_GROUP = "239.255.42.100"
     private const val DISCOVERY_PORT = 39874
     private const val TCP_PORT = 39875
-    private const val PROTOCOL = "ROYAL_TV_PEER_V1"
+    private const val PROTOCOL = "ROYAL_TV_PEER_V2"
     private const val ROLE_PREFS = "royal_tv_peer_role"
     private const val ROLE_KEY = "role"
     private const val SOCKET_TIMEOUT_MS = 120_000
@@ -303,11 +303,11 @@ internal object RoyalTVPeerPairing {
                 }
                 val key = RoyalTVPeerSecurity.deriveKey(
                     ephemeral.keyPair.private, responderPublic,
-                    initiatorNonce, responderNonce, localId, primaryId
+                    initiatorNonce, responderNonce, localId, primaryId, tenantId
                 )
                 val sas = RoyalTVPeerSecurity.verificationCode(
                     key, localId, primaryId, initiatorNonce, responderNonce,
-                    ephemeral.publicKey, responderPublic
+                    ephemeral.publicKey, responderPublic, tenantId
                 )
                 val approval = CompletableDeferred<Boolean>()
                 outgoingApprovals[requestId] = approval
@@ -324,11 +324,11 @@ internal object RoyalTVPeerPairing {
                     }
                     writeFrame(output, JSONObject()
                         .put("type", "PAIR_CONFIRM")
-                        .put("proof", RoyalTVPeerSecurity.proof(key, "client-confirm", responderNonce)))
+                        .put("proof", RoyalTVPeerSecurity.proof(key, "client-confirm", "$responderNonce:$tenantId")))
                     val accepted = readFrame(input)
                     check(accepted.optString("type") == "PAIR_ACCEPT" &&
                         RoyalTVPeerSecurity.verifyProof(
-                            key, "server-accept", initiatorNonce, accepted.optString("proof")
+                            key, "server-accept", "$initiatorNonce:$tenantId", accepted.optString("proof")
                         )
                     ) { "لم تعتمد الشاشة الأساسية الاقتران" }
                     RoyalTVPeerStore(app).use { store ->
@@ -413,12 +413,12 @@ internal object RoyalTVPeerPairing {
                 val localId = RoyalTVDeviceIdentity.getDeviceId(context)
                 val key = RoyalTVPeerSecurity.deriveKey(
                     ephemeral.keyPair.private, peerPublic,
-                    initiatorNonce, responderNonce, peerId, localId
+                    initiatorNonce, responderNonce, peerId, localId, tenantId
                 )
                 sessionKey = key
                 val sas = RoyalTVPeerSecurity.verificationCode(
                     key, peerId, localId, initiatorNonce, responderNonce,
-                    peerPublic, ephemeral.publicKey
+                    peerPublic, ephemeral.publicKey, tenantId
                 )
                 writeFrame(output, JSONObject()
                     .put("type", "PAIR_CHALLENGE")
@@ -463,7 +463,7 @@ internal object RoyalTVPeerPairing {
                 }
                 writeFrame(output, JSONObject()
                     .put("type", "PAIR_ACCEPT")
-                    .put("proof", RoyalTVPeerSecurity.proof(key, "server-accept", initiatorNonce)))
+                    .put("proof", RoyalTVPeerSecurity.proof(key, "server-accept", "$initiatorNonce:$tenantId")))
             } catch (_: Exception) {
                 // A failed or timed-out enrollment never creates a trusted peer.
                 runCatching { writeFrame(output, JSONObject().put("type", "PAIR_REJECT")) }
