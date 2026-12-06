@@ -3,6 +3,7 @@ package com.almalaki.royaltv
 import android.Manifest
 import android.content.pm.PackageManager
 import android.net.wifi.p2p.WifiP2pInfo
+import android.net.wifi.p2p.WifiP2pDevice
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +20,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -204,5 +207,131 @@ fun RoyalTVWiFiDirectHostPanel(
             color = Color(0xFFDCE5EE),
             fontSize = 12.sp
         )
+    }
+}
+
+
+@Composable
+internal fun RoyalTVPeerWiFiDirectClientPanel(
+    onConnected: (host: String, deviceName: String) -> Unit
+) {
+    val context = LocalContext.current
+    val latestOnConnected by rememberUpdatedState(onConnected)
+    var status by remember { mutableStateOf("ابحث عن الشاشة الأساسية عبر Wi-Fi Direct.") }
+    var devices by remember { mutableStateOf<List<WifiP2pDevice>>(emptyList()) }
+    var selectedDeviceName by remember { mutableStateOf("") }
+    var connectedHost by remember { mutableStateOf("") }
+    val manager = remember(context) { RoyalTVWiFiDirectManager(context) }
+
+    val listener = remember(manager) {
+        object : RoyalTVWiFiDirectManager.Listener {
+            override fun onPeersAvailable(peers: Collection<WifiP2pDevice>) {
+                devices = peers.toList()
+                status = if (devices.isEmpty()) {
+                    "لم يتم العثور على شاشة. تأكد أن الشاشة الأساسية أنشأت مجموعة Wi-Fi Direct."
+                } else {
+                    "اختر شاشة ROYAL TV الأساسية من القائمة."
+                }
+            }
+
+            override fun onConnectionInfoAvailable(info: WifiP2pInfo) {
+                if (!info.groupFormed) {
+                    status = "لم يكتمل اتصال Wi-Fi Direct بعد."
+                    return
+                }
+                if (info.isGroupOwner) {
+                    status = "هذا الجهاز أصبح مالك المجموعة. يجب أن تكون الشاشة الأساسية هي مالكة المجموعة."
+                    return
+                }
+                val host = info.groupOwnerAddress?.hostAddress.orEmpty()
+                if (host.isBlank()) {
+                    status = "اتصلت المجموعة لكن عنوان الشاشة الأساسية غير متاح."
+                    return
+                }
+                if (host != connectedHost) {
+                    connectedHost = host
+                    status = "تم الاتصال المباشر. جارٍ بدء اقتران ROYAL TV الآمن..."
+                    latestOnConnected(host, selectedDeviceName.ifBlank { "الشاشة الأساسية عبر Wi-Fi Direct" })
+                }
+            }
+
+            override fun onOperationResult(operation: String, success: Boolean, reason: String) {
+                if (!success) {
+                    status = "تعذرت عملية $operation: $reason"
+                } else if (operation == "connect") {
+                    status = "قُبل طلب الاتصال. جارٍ التحقق من المجموعة..."
+                    manager.requestConnectionInfo()
+                }
+            }
+
+            override fun onWifiDirectStateChanged(enabled: Boolean) {
+                if (!enabled) status = "فعّل Wi-Fi من إعدادات الجهاز أولاً."
+            }
+        }
+    }
+
+    val permission = if (Build.VERSION.SDK_INT >= 33) {
+        Manifest.permission.NEARBY_WIFI_DEVICES
+    } else {
+        Manifest.permission.ACCESS_FINE_LOCATION
+    }
+
+    fun discover() {
+        if (!manager.initialize(listener)) {
+            status = "تعذرت تهيئة Wi-Fi Direct. تحقق من الصلاحيات."
+            return
+        }
+        status = "جارٍ البحث عن الشاشات القريبة..."
+        manager.discoverPeers()
+        manager.requestPeers()
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) discover()
+        else status = "يجب السماح بصلاحية الأجهزة القريبة أو الموقع لاستخدام Wi-Fi Direct."
+    }
+
+    DisposableEffect(manager) {
+        onDispose { manager.release() }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Button(
+            onClick = {
+                val granted = ContextCompat.checkSelfPermission(context, permission) ==
+                    PackageManager.PERMISSION_GRANTED
+                if (granted) discover() else permissionLauncher.launch(permission)
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("البحث عن الشاشة الأساسية عبر Wi-Fi Direct")
+        }
+        devices.forEach { device ->
+            TextButton(
+                onClick = {
+                    selectedDeviceName = device.deviceName
+                    connectedHost = ""
+                    status = "جارٍ الاتصال بـ ${device.deviceName}..."
+                    if (!manager.connect(device)) {
+                        status = "تعذر بدء الاتصال بهذا الجهاز."
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    device.deviceName.ifBlank { "جهاز Wi-Fi Direct" } +
+                        "  •  " + device.deviceAddress.takeLast(5),
+                    color = Color(0xFFE6D8B7),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+        Text(status, color = Color(0xFF40D5C1), fontSize = 12.sp)
     }
 }
