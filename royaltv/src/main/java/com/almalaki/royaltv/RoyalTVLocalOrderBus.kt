@@ -128,7 +128,7 @@ object RoyalTVLocalOrderBus {
         val database = store(app)
         migrateLegacyOrders(app, database)
         require(id.isNotBlank() && table.isNotBlank())
-        database.insert(
+        database.insertIfAbsent(
             RoyalTVLocalOrder(
                 id = id,
                 tableNumber = table,
@@ -138,6 +138,7 @@ object RoyalTVLocalOrderBus {
                 readyNotified = readyNotified
             )
         )
+        if (readyNotified) database.markReadyNotified(id)
     }
 
     fun isLocalAlertsEnabled(context: Context): Boolean =
