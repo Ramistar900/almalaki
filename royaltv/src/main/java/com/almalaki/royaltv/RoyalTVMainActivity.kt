@@ -490,6 +490,7 @@ private fun RoyalTVChannelScreen(
         mutableStateOf(RoyalTVStoreSync.loadPendingOrderAlerts(context))
     }
     val peerMessages by RoyalTVPeerTransport.inbound.collectAsState()
+    val peerConnectionStatus by RoyalTVPeerTransport.connectionStatus.collectAsState()
     var showPeerSetup by remember { mutableStateOf(false) }
     var pairedPeers by remember {
         mutableStateOf(runCatching { RoyalTVPeerStore(context).use { it.peers() } }.getOrDefault(emptyList()))
@@ -1183,6 +1184,14 @@ modifier = Modifier.fillMaxSize()
             ) {
                 Text("ربط الشاشات")
             }
+        }
+
+        if (!fullscreen && RoyalTVPeerPairing.isSecondary(context)) {
+            Text(
+                peerConnectionStatus,
+                color = RoyalTurquoise,
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 66.dp, end = 14.dp)
+            )
         }
 
         // زر الخيارات في واجهة القناة فقط
