@@ -61,7 +61,8 @@ private val OrdersText = Color(0xFFF3F0E8)
 fun RoyalTVOrdersOverlay(
     snapshot: RoyalTVStoreSnapshot?,
     syncError: String?,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    onUpdateOrderStatus: suspend (Long, String) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -72,6 +73,7 @@ fun RoyalTVOrdersOverlay(
     var localAlertsEnabled by remember { mutableStateOf(RoyalTVLocalOrderBus.isLocalAlertsEnabled(context)) }
     var internetAlertsEnabled by remember { mutableStateOf(RoyalTVLocalOrderBus.isInternetAlertsEnabled(context)) }
     var actionMessage by remember { mutableStateOf<String?>(null) }
+    var updatingOrderId by remember { mutableStateOf<Long?>(null) }
 
     Column(
         modifier = Modifier.fillMaxSize().background(Color(0xF507090D)).padding(18.dp)
@@ -113,12 +115,47 @@ fun RoyalTVOrdersOverlay(
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("طلب #${order.number}", color = OrdersGold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                Text(order.status, color = OrdersText)
+                                Text(orderStatusLabel(order.status), color = OrdersText)
                             }
                             Text(listOf(order.customerName, order.fulfillmentType).filter { it.isNotBlank() }.joinToString(" • "), color = OrdersText)
                             items.forEach { item -> Text("• ${item.name} × ${item.quantity}", color = OrdersText) }
                             Text("الإجمالي: ${String.format(Locale.US, "%.2f", order.total)}", color = OrdersGold)
                             Text("الدفع: ${order.paymentStatus}", color = OrdersText, fontSize = 12.sp)
+                            Text("وقت الطلب: ${order.createdAt}", color = OrdersText, fontSize = 11.sp)
+                            val nextStatus = when (order.status.lowercase()) {
+                                "new" -> "preparing"
+                                "preparing" -> "ready"
+                                "ready" -> "completed"
+                                else -> null
+                            }
+                            if (nextStatus != null) {
+                                TextButton(
+                                    enabled = updatingOrderId != order.id,
+                                    onClick = {
+                                        scope.launch {
+                                            updatingOrderId = order.id
+                                            runCatching { onUpdateOrderStatus(order.id, nextStatus) }
+                                                .onSuccess {
+                                                    actionMessage = "تم تحديث الطلب #${order.number}."
+                                                }
+                                                .onFailure {
+                                                    actionMessage = it.message ?: "تعذر تحديث حالة الطلب."
+                                                }
+                                            updatingOrderId = null
+                                        }
+                                    }
+                                ) {
+                                    Text(
+                                        when (nextStatus) {
+                                            "preparing" -> "بدء التحضير"
+                                            "ready" -> "تحديد الطلب جاهز"
+                                            else -> "تأكيد التسليم"
+                                        },
+                                        color = OrdersGold
+                                    )
+                                }
+                            }
+                            actionMessage?.let { Text(it, color = OrdersGold, fontSize = 12.sp) }
                         }
                     }
                 }
@@ -226,4 +263,15 @@ fun RoyalTVOrdersEntryPanel(onOpen: () -> Unit, modifier: Modifier = Modifier) {
         Text("الطلبات", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
         Text("انقر مرتين لفتح إدارة الطلبات", color = Color.White.copy(alpha = 0.85f), fontSize = 10.sp)
     }
+}
+
+
+private fun orderStatusLabel(status: String): String = when (status.lowercase()) {
+    "new" -> "جديد"
+    "preparing" -> "قيد التحضير"
+    "ready" -> "جاهز للاستلام"
+    "completed" -> "مكتمل"
+    "cancelled" -> "ملغي"
+    "archived" -> "مؤرشف"
+    else -> status
 }
