@@ -136,6 +136,7 @@ fun loadRoyalStoreAppearance(context: Context, restaurantId: String): RoyalStore
 
 fun saveRoyalStoreAppearance(context: Context, restaurantId: String, appearance: RoyalStoreAppearance) {
     val prefs = context.getSharedPreferences(storeAppearancePrefsName(restaurantId), Context.MODE_PRIVATE)
+    val previousPath = prefs.getString("background_path", "").orEmpty()
     val texts = JSONObject().apply { appearance.customTexts.forEach { (key, value) -> put(key.take(50), value.take(240)) } }
     prefs.edit()
         .putString("background_path", appearance.backgroundPath)
@@ -149,6 +150,13 @@ fun saveRoyalStoreAppearance(context: Context, restaurantId: String, appearance:
         .putLong("button_color", appearance.buttonColor)
         .putString("custom_texts", texts.toString())
         .apply()
+    if (previousPath.isNotBlank() && previousPath != appearance.backgroundPath) {
+        runCatching {
+            val tenantDir = File(context.filesDir, "store_appearance/$restaurantId").canonicalPath + File.separator
+            val oldFile = File(previousPath)
+            if (oldFile.canonicalPath.startsWith(tenantDir)) oldFile.delete()
+        }
+    }
 }
 
 fun copyRoyalStoreBackground(context: Context, restaurantId: String, uri: Uri): String? = runCatching {
