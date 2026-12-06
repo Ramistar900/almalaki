@@ -504,6 +504,8 @@ private fun RoyalTVChannelScreen(
         if (showPeerSetup) {
             pairedPeers = RoyalTVPeerStore(context).use { it.peers() }
             RoyalTVPeerPairing.startDiscovery(context)
+        } else if (!RoyalTVPeerPairing.isSecondary(context)) {
+            RoyalTVPeerPairing.stopDiscovery()
         }
     }
     LaunchedEffect(incomingPairRequest) {
@@ -1407,8 +1409,15 @@ modifier = Modifier.fillMaxSize()
             )
         }
 
-        peerMessages.firstOrNull {
-            it.messageType != "STORE_SNAPSHOT" && it.messageType != "UPDATE_ORDER_STATUS"
+        peerMessages.firstOrNull { message ->
+            message.messageType != "STORE_SNAPSHOT" &&
+                message.messageType != "UPDATE_ORDER_STATUS" &&
+                when (message.messageType) {
+                    "LOCAL_ORDER_RECEIVED", "LOCAL_ORDER_READY" ->
+                        RoyalTVLocalOrderBus.isLocalAlertsEnabled(context)
+                    "INTERNET_ORDER" -> RoyalTVLocalOrderBus.isInternetAlertsEnabled(context)
+                    else -> true
+                }
         }?.let { peerMessage ->
             val payload = runCatching { org.json.JSONObject(peerMessage.payload) }.getOrDefault(org.json.JSONObject())
             val table = payload.optString("table", payload.optString("number", "—"))
