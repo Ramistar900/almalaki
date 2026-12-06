@@ -2,6 +2,7 @@ package com.almalaki.cafe
 
 import android.content.Context
 import androidx.compose.material3.Text
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -611,7 +612,7 @@ fun RoyalCustomerText(
     softWrap: Boolean = true,
     maxLines: Int = Int.MAX_VALUE,
     minLines: Int = 1,
-    style: TextStyle = TextStyle.Default
+    style: TextStyle? = null
 ) {
     val language by RoyalCustomerLocalization.language.collectAsState()
     Text(
@@ -630,7 +631,7 @@ fun RoyalCustomerText(
         softWrap = softWrap,
         maxLines = maxLines,
         minLines = minLines,
-        style = style
+        style = style ?: LocalTextStyle.current
     )
 }
 
