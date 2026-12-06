@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -71,7 +73,7 @@ fun RoyalTVOrdersOverlay(
     var selectedTab by remember { mutableStateOf("online") }
     var tableNumber by remember { mutableStateOf("") }
     var details by remember { mutableStateOf("") }
-    var localOrders by remember { mutableStateOf(RoyalTVLocalOrderBus.getOrders(context)) }
+    var localOrders by remember { mutableStateOf<List<RoyalTVLocalOrder>>(emptyList()) }
     var localAlertsEnabled by remember { mutableStateOf(RoyalTVLocalOrderBus.isLocalAlertsEnabled(context)) }
     var internetAlertsEnabled by remember { mutableStateOf(RoyalTVLocalOrderBus.isInternetAlertsEnabled(context)) }
     var actionMessage by remember { mutableStateOf<String?>(null) }
@@ -79,8 +81,10 @@ fun RoyalTVOrdersOverlay(
 
     LaunchedEffect(Unit) {
         while (true) {
+            localOrders = withContext(Dispatchers.IO) {
+                RoyalTVLocalOrderBus.getOrders(context)
+            }
             delay(2_000L)
-            localOrders = RoyalTVLocalOrderBus.getOrders(context)
         }
     }
 
@@ -176,14 +180,22 @@ fun RoyalTVOrdersOverlay(
                 Button(
                     onClick = {
                         if (tableNumber.isNotBlank()) {
-                            val created = RoyalTVLocalOrderBus.addOrder(context, tableNumber, details)
-                            localOrders = RoyalTVLocalOrderBus.getOrders(context)
+                            val table = tableNumber
+                            val orderDetails = details
                             tableNumber = ""
                             details = ""
                             scope.launch {
+                                val created = withContext(Dispatchers.IO) {
+                                    RoyalTVLocalOrderBus.addOrder(context, table, orderDetails)
+                                }
+                                localOrders = withContext(Dispatchers.IO) {
+                                    RoyalTVLocalOrderBus.getOrders(context)
+                                }
                                 runCatching { RoyalTVLocalOrderBus.broadcastOrderReceived(context, created) }
                                     .onSuccess {
-                                        localOrders = RoyalTVLocalOrderBus.getOrders(context)
+                                        localOrders = withContext(Dispatchers.IO) {
+                                            RoyalTVLocalOrderBus.getOrders(context)
+                                        }
                                         actionMessage = "تم إرسال إشعار استلام طلب الطاولة ${created.tableNumber} عبر الشبكة المحلية."
                                     }
                                     .onFailure { actionMessage = "حُفظ الطلب محلياً، لكن تعذر بثه: ${it.message}" }
@@ -211,7 +223,9 @@ fun RoyalTVOrdersOverlay(
                                         scope.launch {
                                             runCatching { RoyalTVLocalOrderBus.broadcastReady(context, order) }
                                                 .onSuccess {
-                                                    localOrders = RoyalTVLocalOrderBus.getOrders(context)
+                                                    localOrders = withContext(Dispatchers.IO) {
+                                                        RoyalTVLocalOrderBus.getOrders(context)
+                                                    }
                                                     actionMessage = "تم إرسال إشعار جاهزية الطاولة ${order.tableNumber}."
                                                 }
                                                 .onFailure {
@@ -223,7 +237,14 @@ fun RoyalTVOrdersOverlay(
                                     }
                                 }
                             }
-                            TextButton(onClick = { RoyalTVLocalOrderBus.removeOrder(context, order.id); localOrders = RoyalTVLocalOrderBus.getOrders(context) }) {
+                            TextButton(onClick = {
+                                scope.launch {
+                                    withContext(Dispatchers.IO) {
+                                        RoyalTVLocalOrderBus.removeOrder(context, order.id)
+                                        RoyalTVLocalOrderBus.getOrders(context)
+                                    }.also { localOrders = it }
+                                }
+                            }) {
                                 Icon(Icons.Outlined.Delete, contentDescription = "حذف", tint = OrdersText)
                             }
                         }
