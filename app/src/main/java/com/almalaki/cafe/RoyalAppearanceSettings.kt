@@ -92,7 +92,7 @@ data class RoyalAppearanceSettings(
             if (json == null) return RoyalAppearanceSettings()
             val defaults = RoyalAppearanceSettings()
             val mode = json.optString("background_mode", defaults.backgroundMode)
-                .takeIf { it in setOf("current_image", "preset", "gradient") } ?: defaults.backgroundMode
+                .takeIf { it in setOf("current_image", "preset", "gradient", "custom_image") } ?: defaults.backgroundMode
             val preset = json.optString("background_preset", defaults.backgroundPreset)
                 .takeIf { it in ROYAL_BACKGROUND_PRESETS } ?: defaults.backgroundPreset
             val shape = json.optString("card_shape", defaults.cardShape)
