@@ -138,10 +138,17 @@ internal object RoyalTVPeerPairing {
     }
 
     fun startSecondary(context: Context) {
-        stopPrimary()
-        context.applicationContext.getSharedPreferences(ROLE_PREFS, Context.MODE_PRIVATE).edit()
+        val app = context.applicationContext
+        if (isPrimary(app)) {
+            stopPrimary()
+            RoyalTVPeerStore(app).use { it.clearAllPeers() }
+            RoyalTVStoreSync.clearPeerSnapshot(app)
+        } else {
+            stopPrimary()
+        }
+        app.getSharedPreferences(ROLE_PREFS, Context.MODE_PRIVATE).edit()
             .putString(ROLE_KEY, "secondary").apply()
-        RoyalTVPeerTransport.startSecondary(context.applicationContext)
+        RoyalTVPeerTransport.startSecondary(app)
     }
 
     fun isPrimary(context: Context): Boolean =
