@@ -14,7 +14,9 @@ internal data class RoyalTVPairedPeer(
     val lastIncomingSequence: Long,
     val nextOutgoingSequence: Long,
     val localAlertsEnabled: Boolean,
-    val internetAlertsEnabled: Boolean
+    val internetAlertsEnabled: Boolean,
+    val remoteHost: String,
+    val remotePort: Int
 )
 
 internal data class RoyalTVPeerInboundMessage(
@@ -61,6 +63,8 @@ internal class RoyalTVPeerStore(context: Context) :
                 next_out_sequence INTEGER NOT NULL DEFAULT 1,
                 local_alerts_enabled INTEGER NOT NULL DEFAULT 1,
                 internet_alerts_enabled INTEGER NOT NULL DEFAULT 1,
+                remote_host TEXT NOT NULL DEFAULT '',
+                remote_port INTEGER NOT NULL DEFAULT 0,
                 approved_at INTEGER NOT NULL
             )
             """.trimIndent()
@@ -125,10 +129,20 @@ internal class RoyalTVPeerStore(context: Context) :
                 """.trimIndent()
             )
         }
+        if (oldVersion < 4) {
+            db.execSQL("ALTER TABLE peers ADD COLUMN remote_host TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE peers ADD COLUMN remote_port INTEGER NOT NULL DEFAULT 0")
+        }
     }
 
     @Synchronized
-    fun savePeer(peerId: String, name: String, wrappedKey: String) {
+    fun savePeer(
+        peerId: String,
+        name: String,
+        wrappedKey: String,
+        remoteHost: String = "",
+        remotePort: Int = 0
+    ) {
         require(peerId.isNotBlank() && name.isNotBlank() && wrappedKey.isNotBlank())
         writableDatabase.insertWithOnConflict(
             TABLE_PEERS,
@@ -137,6 +151,8 @@ internal class RoyalTVPeerStore(context: Context) :
                 put("peer_id", peerId)
                 put("device_name", name.take(80))
                 put("wrapped_key", wrappedKey)
+                put("remote_host", remoteHost)
+                put("remote_port", remotePort)
                 put("approved_at", System.currentTimeMillis())
             },
             SQLiteDatabase.CONFLICT_REPLACE
@@ -149,7 +165,8 @@ internal class RoyalTVPeerStore(context: Context) :
         readableDatabase.query(
             TABLE_PEERS,
             arrayOf("peer_id", "device_name", "wrapped_key", "last_in_sequence",
-                "next_out_sequence", "local_alerts_enabled", "internet_alerts_enabled"),
+                "next_out_sequence", "local_alerts_enabled", "internet_alerts_enabled",
+                "remote_host", "remote_port"),
             null, null, null, null, "device_name COLLATE NOCASE"
         ).use { cursor ->
             while (cursor.moveToNext()) result += RoyalTVPairedPeer(
@@ -159,7 +176,9 @@ internal class RoyalTVPeerStore(context: Context) :
                 lastIncomingSequence = cursor.getLong(3),
                 nextOutgoingSequence = cursor.getLong(4),
                 localAlertsEnabled = cursor.getInt(5) != 0,
-                internetAlertsEnabled = cursor.getInt(6) != 0
+                internetAlertsEnabled = cursor.getInt(6) != 0,
+                remoteHost = cursor.getString(7),
+                remotePort = cursor.getInt(8)
             )
         }
         return result
@@ -455,7 +474,7 @@ internal class RoyalTVPeerStore(context: Context) :
 
     private companion object {
         const val DATABASE_NAME = "royal_tv_peer_transport.db"
-        const val DATABASE_VERSION = 3
+        const val DATABASE_VERSION = 4
         const val TABLE_PEERS = "peers"
         const val TABLE_OUTBOX = "outbox"
         const val TABLE_INBOX = "inbox"
