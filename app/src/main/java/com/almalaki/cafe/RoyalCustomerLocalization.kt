@@ -59,7 +59,7 @@ object RoyalCustomerLocalization {
         val translated = translations[language]?.get(trimmed)
         if (translated != null) return source.replace(trimmed, translated)
         val dynamic = when {
-            Regex("^\\\\d+ منتجات$").matches(trimmed) -> {
+            Regex("^\\d+ منتجات$").matches(trimmed) -> {
                 val count = trimmed.substringBefore(' ')
                 when (language) {
                     RoyalCustomerLanguage.ENGLISH -> "$count products"
