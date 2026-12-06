@@ -281,36 +281,6 @@ as $$
            and (select realtime.topic()) like 'royal-tv-ROYAL-TV-%'
            and d.revoked_at is null
            and r.status = 'active'
-           and (
-               not exists (
-                   select 1 from public.restaurant_license_devices ld
-                    where ld.restaurant_id = d.restaurant_id
-                      and ld.app_id = 'royaltv'
-                      and ld.device_id = d.device_id::text
-               )
-               or exists (
-                   select 1 from public.restaurant_license_devices ld
-                    where ld.restaurant_id = d.restaurant_id
-                      and ld.app_id = 'royaltv'
-                      and ld.device_id = d.device_id::text
-                      and ld.status = 'active'
-               )
-           )
-           and (
-               not exists (
-                   select 1 from public.restaurant_license_devices ld
-                    where ld.restaurant_id = d.restaurant_id
-                      and ld.app_id = 'royaltv'
-                      and ld.device_id = d.device_id::text
-               )
-               or exists (
-                   select 1 from public.restaurant_license_devices ld
-                    where ld.restaurant_id = d.restaurant_id
-                      and ld.app_id = 'royaltv'
-                      and ld.device_id = d.device_id::text
-                      and ld.status = 'active'
-               )
-           )
     );
 $$;
 
