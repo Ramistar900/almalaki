@@ -911,21 +911,8 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                             modifier = Modifier.size(adaptiveProfile.iconSize(34.dp))
                                         )
                                         Spacer(Modifier.width(8.dp))
-                                        if (category.isBlank()) {
-                                            RoyalCustomerText("منتجات أخرى",
-                                                color = Gold,
-                                                fontSize = 18.sp,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        } else if (category == "الكل") {
-                                            RoyalCustomerText("الكل",
-                                                color = Gold,
-                                                fontSize = 18.sp,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        } else {
-                                            Text(
-                                                text = category,
+                                        RoyalCustomerText(
+                                            text = category.ifBlank { "منتجات أخرى" },
                                             color = Gold,
                                             fontSize = 18.sp,
                                             fontWeight = FontWeight.Bold,
@@ -1639,7 +1626,7 @@ private fun RoyalCategoryPill(
                 .padding(horizontal = if (compact) 2.dp else 8.dp),
             contentAlignment = Alignment.Center
         ) {
-            if (category == "الكل") RoyalCustomerText("الكل") else Text(
+            RoyalCustomerText(
                 text = category,
                 color = Color(0xFFFFE6A0),
                 fontWeight = FontWeight.Bold,
