@@ -60,7 +60,10 @@ fun RoyalCustomerSettings(
     onBack: () -> Unit,
     onAccountClick: () -> Unit = {},
     onOrdersClick: () -> Unit = {},
-    onThemeToggle: () -> Unit = {}
+    onThemeToggle: () -> Unit = {},
+    appearanceSettings: RoyalAppearanceSettings = RoyalAppearanceSettings(),
+    customerAppearanceOverride: RoyalAppearanceSettings? = null,
+    onAppearanceOverrideChange: (RoyalAppearanceSettings?) -> Unit = {}
 ) {
 
     /*
@@ -287,6 +290,78 @@ fun RoyalCustomerSettings(
                     expanded = false,
                     onClick = onThemeToggle
                 )
+            }
+            item {
+                RoyalSettingsCompactRow(
+                    title = "خلفية وألوان التطبيق",
+                    glyph = "🎨",
+                    isDarkMode = isDarkMode,
+                    expanded = expandedSection == "appearance",
+                    onClick = {
+                        expandedSection = if (expandedSection == "appearance") null else "appearance"
+                    }
+                )
+            }
+            if (expandedSection == "appearance") {
+                item {
+                    RoyalSettingsInfoCard(
+                        glyph = "🎨",
+                        title = "تخصيص الخلفية",
+                        message = "اختيارك شخصي على حسابك ولا يغيّر مظهر المتجر عند بقية الزبائن.",
+                        isDarkMode = isDarkMode
+                    )
+                }
+                item {
+                    Column(
+                        modifier = Modifier.fillMaxWidth()
+                            .background(cardColor, RoundedCornerShape(16.dp))
+                            .border(1.dp, gold.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = { onAppearanceOverrideChange(null) },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (customerAppearanceOverride == null) gold else Color.DarkGray,
+                                contentColor = if (customerAppearanceOverride == null) Color.Black else Color.White
+                            )
+                        ) {
+                            Text("استخدام خلفية المتجر الافتراضية")
+                        }
+                        listOf(
+                            "royal_black" to "أسود ملكي",
+                            "gold" to "ذهبي متدرج",
+                            "navy" to "كحلي وأزرق",
+                            "emerald" to "أخضر زمردي",
+                            "purple" to "بنفسجي ملكي",
+                            "pearl" to "أبيض لؤلؤي"
+                        ).forEach { (preset, label) ->
+                            val selected = customerAppearanceOverride?.backgroundPreset == preset
+                            val colors = royalBackgroundPresetColors(preset)
+                            Row(
+                                modifier = Modifier.fillMaxWidth()
+                                    .background(
+                                        androidx.compose.ui.graphics.Brush.linearGradient(listOf(colors.first, colors.second)),
+                                        RoundedCornerShape(12.dp)
+                                    )
+                                    .border(if (selected) 2.dp else 1.dp, if (selected) gold else Color.Transparent, RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        onAppearanceOverrideChange(
+                                            appearanceSettings.copy(
+                                                backgroundMode = "preset",
+                                                backgroundPreset = preset
+                                            )
+                                        )
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(if (selected) "✓  $label" else label, color = Color.White, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
             }
             item {
                 RoyalSettingsCompactRow(
