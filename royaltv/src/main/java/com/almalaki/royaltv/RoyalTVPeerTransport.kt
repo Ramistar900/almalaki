@@ -35,6 +35,8 @@ internal object RoyalTVPeerTransport {
     private var secondaryJob: Job? = null
     private val _inbound = kotlinx.coroutines.flow.MutableStateFlow<List<RoyalTVPeerInboundMessage>>(emptyList())
     val inbound: kotlinx.coroutines.flow.StateFlow<List<RoyalTVPeerInboundMessage>> = _inbound
+    private val _connectionStatus = kotlinx.coroutines.flow.MutableStateFlow("لم يبدأ الاتصال بالشاشة الأساسية.")
+    val connectionStatus: kotlinx.coroutines.flow.StateFlow<String> = _connectionStatus
 
     fun refreshInbox(context: Context) {
         _inbound.value = RoyalTVPeerStore(context.applicationContext).use { store ->
@@ -171,6 +173,7 @@ internal object RoyalTVPeerTransport {
                 }.getOrNull()
                 if (primary != null) {
                     val (peer, endpoint) = primary
+                    _connectionStatus.value = "جارٍ الاتصال بالشاشة الأساسية: ${peer.deviceName}"
                     try {
                         Socket().use { socket ->
                             socket.connect(InetSocketAddress(endpoint.host, endpoint.port), 8_000)
@@ -194,15 +197,19 @@ internal object RoyalTVPeerTransport {
                                         response.optString("proof")
                                     )
                                 ) throw SecurityException("فشل التحقق من الشاشة الأساسية")
+                                _connectionStatus.value = "متصل بالشاشة الأساسية: ${peer.deviceName}"
                                 runSession(app, socket, input, output, peer.peerId, key)
                             } finally {
                                 key.fill(0)
                             }
                         }
+                        _connectionStatus.value = "انقطع الاتصال بالشاشة الأساسية؛ تتم إعادة المحاولة."
                     } catch (_: Exception) {
+                        _connectionStatus.value = "الشاشة الأساسية غير متاحة؛ يتم عرض آخر نسخة محفوظة."
                         delay(1_500L)
                     }
                 } else {
+                    _connectionStatus.value = "بانتظار ظهور الشاشة الأساسية على الشبكة؛ يتم عرض آخر نسخة محفوظة."
                     delay(1_000L)
                 }
             }
@@ -213,6 +220,7 @@ internal object RoyalTVPeerTransport {
         secondaryJob?.cancel()
         secondaryJob = null
         RoyalTVPeerPairing.stopDiscovery()
+        _connectionStatus.value = "توقف الاتصال بالشاشة الأساسية."
     }
 
     private suspend fun runSession(
