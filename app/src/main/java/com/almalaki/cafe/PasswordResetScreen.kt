@@ -17,6 +17,11 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +35,18 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun PasswordResetScreen(
+    recoveryToken: String,
+    onFinished: () -> Unit
+) {
+    val language by RoyalCustomerLocalization.language.collectAsState()
+    val direction = if (language == RoyalCustomerLanguage.ARABIC) LayoutDirection.Rtl else LayoutDirection.Ltr
+    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+        PasswordResetScreenContent(recoveryToken, onFinished)
+    }
+}
+
+@Composable
+private fun PasswordResetScreenContent(
     recoveryToken: String,
     onFinished: () -> Unit
 ) {
@@ -58,14 +75,14 @@ fun PasswordResetScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
+                RoyalCustomerText(
                     "الملكي",
                     color = Gold,
                     fontSize = 34.sp,
                     fontWeight = FontWeight.Bold
                 )
 
-                Text(
+                RoyalCustomerText(
                     if (success)
                         "تم تغيير كلمة المرور"
                     else
@@ -76,7 +93,7 @@ fun PasswordResetScreen(
                 )
 
                 if (success) {
-                    Text(
+                    RoyalCustomerText(
                         "تم تغيير كلمة المرور بنجاح ✅",
                         color = Cream,
                         fontSize = 17.sp
@@ -89,10 +106,10 @@ fun PasswordResetScreen(
                             contentColor = Black
                         )
                     ) {
-                        Text("العودة إلى تسجيل الدخول")
+                        RoyalCustomerText("العودة إلى تسجيل الدخول")
                     }
                 } else {
-                    Text(
+                    RoyalCustomerText(
                         "أدخل كلمة المرور الجديدة ثم أكدها.",
                         color = Cream,
                         fontSize = 15.sp
@@ -106,7 +123,7 @@ fun PasswordResetScreen(
                         },
                         modifier = Modifier.fillMaxWidth(),
                         label = {
-                            Text("كلمة المرور الجديدة")
+                            RoyalCustomerText("كلمة المرور الجديدة")
                         },
                         singleLine = true,
                         enabled = !loading,
@@ -122,7 +139,7 @@ fun PasswordResetScreen(
                         },
                         modifier = Modifier.fillMaxWidth(),
                         label = {
-                            Text("تأكيد كلمة المرور")
+                            RoyalCustomerText("تأكيد كلمة المرور")
                         },
                         singleLine = true,
                         enabled = !loading,
@@ -131,7 +148,7 @@ fun PasswordResetScreen(
                     )
 
                     if (message.isNotBlank()) {
-                        Text(
+                        RoyalCustomerText(
                             message,
                             color = Color.Red,
                             fontSize = 14.sp
@@ -191,7 +208,7 @@ fun PasswordResetScreen(
                             contentColor = Black
                         )
                     ) {
-                        Text(
+                        RoyalCustomerText(
                             if (loading)
                                 "جاري تغيير كلمة المرور..."
                             else
