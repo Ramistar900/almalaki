@@ -83,11 +83,13 @@ internal object RoyalTVPeerTransport {
         require(messageType.matches(Regex("^[A-Z0-9_]{1,40}$")))
         val app = context.applicationContext
         return RoyalTVPeerStore(app).use { store ->
-            val activeTenantId = if (RoyalTVPeerPairing.isPrimary(app)) {
+            val primaryRole = RoyalTVPeerPairing.isPrimary(app)
+            val activeTenantId = if (primaryRole) {
                 RoyalTVDeviceAuthManager.pairedRestaurantId(app)
             } else null
             val peers = store.peers().filter { peer ->
-                (activeTenantId == null || peer.tenantId == activeTenantId) && when (messageType) {
+                (!primaryRole || (!activeTenantId.isNullOrBlank() && peer.tenantId == activeTenantId)) &&
+                    when (messageType) {
                     "LOCAL_ORDER_RECEIVED", "LOCAL_ORDER_READY" -> peer.localAlertsEnabled
                     "INTERNET_ORDER" -> peer.internetAlertsEnabled
                     else -> true
