@@ -346,11 +346,23 @@ internal object RoyalTVPeerTransport {
                                             JSONObject(unhandled.payload).getString("encrypted")
                                         )
                                     )
-                                    RoyalTVStoreSync.updateOrderStatus(
-                                        app,
-                                        command.optLong("order_id"),
-                                        command.optString("status")
-                                    )
+                                    try {
+                                        RoyalTVStoreSync.updateOrderStatus(
+                                            app,
+                                            command.optLong("order_id"),
+                                            command.optString("status")
+                                        )
+                                    } catch (error: SecurityException) {
+                                        throw error
+                                    } catch (error: Exception) {
+                                        val terminal = error.message in setOf(
+                                            "الطلب غير موجود أو أُغلق مسبقاً.",
+                                            "حالة الطلب المطلوبة غير صالحة.",
+                                            "لا يمكن نقل الطلب إلى هذه الحالة من حالته الحالية."
+                                        )
+                                        if (!terminal) throw error
+                                    }
+                                    // Success and terminal conflicts are both final for this command.
                                     RoyalTVPeerStore(app).use { it.markInboxHandled(id) }
                                 }
                             }
