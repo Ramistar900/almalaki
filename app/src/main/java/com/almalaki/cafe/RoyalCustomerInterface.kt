@@ -227,7 +227,7 @@ onSearchQueryChange: (String) -> Unit = {},
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp)
-                        .clip(RoundedCornerShape(22.dp))
+                        .clip(RoundedCornerShape(LocalRoyalStoreCardRadius.current))
                         .background(
                             androidx.compose.ui.graphics.Brush.verticalGradient(
                                 listOf(Color(0xFF0A4935), Color(0xFF071F19))
@@ -236,7 +236,7 @@ onSearchQueryChange: (String) -> Unit = {},
                         .border(
                             1.dp,
                             LocalRoyalCustomerAccent.current.copy(alpha = 0.75f),
-                            RoundedCornerShape(22.dp)
+                            RoundedCornerShape(LocalRoyalStoreCardRadius.current)
                         )
                         .padding(horizontal = 12.dp, vertical = 18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
