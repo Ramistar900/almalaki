@@ -614,8 +614,16 @@ private fun RoyalTVChannelScreen(
     var linkedStoreLogo by remember { mutableStateOf("") }
     var linkedStoreNews by remember { mutableStateOf("") }
     var storeSyncMessage by remember { mutableStateOf("") }
+    val storeTenantVersion by RoyalTVStoreLicense.tenantChanges.collectAsState()
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(storeTenantVersion) {
+        // Clear any in-memory UI from the previous tenant immediately.
+        storeProducts = RoyalTVStoreLicense.storeProducts(context)
+        linkedStoreName = RoyalTVStoreLicense.restaurantName(context)
+        linkedStoreLogo = ""
+        linkedStoreNews = ""
+        storeSyncMessage = ""
+
         while (true) {
             if (RoyalTVStoreLicense.savedCode(context).isBlank()) {
                 delay(5_000L)
