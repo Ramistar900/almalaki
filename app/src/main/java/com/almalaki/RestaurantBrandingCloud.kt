@@ -97,6 +97,25 @@ fun publishRoyalRestaurantBranding(
     }
     val activeLogo = loadActiveRoyalLogo(context, restaurantId)
     var remoteLogoPath: String? = null
+    var remoteBackgroundPath: String? = null
+    if (appearanceSettings.backgroundMode == "custom_image") {
+        val backgroundFile = File(appearanceSettings.backgroundImagePath)
+        if (!backgroundFile.isFile || !backgroundFile.canRead()) {
+            throw Exception("اختر صورة خلفية صالحة قبل المزامنة.")
+        }
+        if (backgroundFile.length() !in 1..(10L * 1024 * 1024)) {
+            throw Exception("حجم صورة الخلفية يجب ألا يتجاوز 10 ميغابايت.")
+        }
+        val mimeType = when (backgroundFile.extension.lowercase()) {
+            "png" -> "image/png"
+            "webp" -> "image/webp"
+            "jpg", "jpeg" -> "image/jpeg"
+            else -> throw Exception("صيغة صورة الخلفية غير مدعومة.")
+        }
+        remoteBackgroundPath = uploadRestaurantBrandingLogo(
+            accessToken, restaurantId, backgroundFile.readBytes(), mimeType
+        )
+    }
     if (activeLogo.id != ROYAL_DEFAULT_LOGO_ID) {
         val file = File(activeLogo.filePath)
         if (!file.isFile || !file.canRead()) throw Exception("ملف الشعار النشط غير موجود على هذا الجهاز.")
@@ -118,7 +137,7 @@ fun publishRoyalRestaurantBranding(
         put("text_logo_text", textLogoConfig.text.trim().ifEmpty { "Royal Coffee" }.take(120))
         put("text_logo_style", textLogoConfig.style.name)
         put("text_logo_font_size", textLogoConfig.fontSizeSp.coerceIn(16, 56))
-        put("appearance_settings", appearanceSettings.toJson())
+        put("appearance_settings", appearanceSettings.copy(backgroundRemotePath = remoteBackgroundPath ?: appearanceSettings.backgroundRemotePath).toJson())
     }
     val url = "$BRANDING_URL/rest/v1/restaurant_interface_settings?on_conflict=restaurant_id"
     val connection = brandingConnection(url, "POST", accessToken)
@@ -206,7 +225,32 @@ fun loadAndCacheRoyalRestaurantBranding(context: Context, restaurantId: String):
         else -> ROYAL_ANIMATION_LAYERED
     }
     val news = row.optString("news_text", "").take(240)
-    val appearance = RoyalAppearanceSettings.fromJson(row.optJSONObject("appearance_settings"))
+    var appearance = RoyalAppearanceSettings.fromJson(row.optJSONObject("appearance_settings"))
+    val rawBackgroundPath = appearance.backgroundRemotePath
+    if (
+        appearance.backgroundMode == "custom_image" &&
+        rawBackgroundPath.startsWith("$restaurantId/branding/") &&
+        rawBackgroundPath.matches(Regex("^[0-9a-fA-F-]{36}/branding/[A-Za-z0-9._-]{1,140}$"))
+    ) {
+        val ext = rawBackgroundPath.substringAfterLast('.', "jpg").lowercase()
+            .takeIf { it in setOf("png", "jpg", "jpeg", "webp") } ?: "jpg"
+        val cachedBackground = File(context.filesDir, "royal_remote_background_${restaurantId}_${rawBackgroundPath.hashCode()}.$ext")
+        if (cachedBackground.exists() && cachedBackground.length() !in 1..(10L * 1024 * 1024)) cachedBackground.delete()
+        if (!cachedBackground.isFile) {
+            val download = brandingConnection(
+                "$BRANDING_URL/storage/v1/object/public/$BRANDING_BUCKET/${encodeBrandingPath(rawBackgroundPath)}", "GET"
+            )
+            try {
+                if (download.responseCode in 200..299) {
+                    val bytes = download.inputStream.use { it.readBytes() }
+                    if (bytes.isNotEmpty() && bytes.size <= 10 * 1024 * 1024) cachedBackground.writeBytes(bytes)
+                }
+            } finally { download.disconnect() }
+        }
+        if (cachedBackground.isFile && cachedBackground.length() in 1..(10L * 1024 * 1024)) {
+            appearance = appearance.copy(backgroundImagePath = cachedBackground.absolutePath)
+        }
+    }
     cacheRemoteRoyalInterfaceSettings(context, restaurantId, news, activeId, activeName, activePath, animation, config)
     cacheRemoteRoyalAppearanceSettings(context, restaurantId, appearance)
     return RoyalRestaurantBranding(news, activeId, activeName, activePath, animation, config, appearance)
