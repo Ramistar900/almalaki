@@ -36,7 +36,13 @@ internal object RoyalTVPeerTransport {
     val inbound: kotlinx.coroutines.flow.StateFlow<List<RoyalTVPeerInboundMessage>> = _inbound
 
     fun refreshInbox(context: Context) {
-        _inbound.value = RoyalTVPeerStore(context.applicationContext).use { it.pendingInbox() }
+        _inbound.value = RoyalTVPeerStore(context.applicationContext).use { store ->
+            store.pendingInbox().map { message ->
+                message.copy(
+                    payload = RoyalTVDeviceAuthManager.decryptLocalPayload(message.payload)
+                )
+            }
+        }
     }
 
     fun markInboxHandled(context: Context, messageId: String) {
@@ -64,8 +70,10 @@ internal object RoyalTVPeerTransport {
                 }
             }
             peers.forEach { peer ->
-                if (eventKey == null) store.enqueue(peer.peerId, messageType, payload)
-                else store.enqueueOnce(peer.peerId, eventKey, messageType, payload)
+                val encryptedAtRest = RoyalTVDeviceAuthManager.encryptLocalPayload(payload.toString())
+                val storedPayload = JSONObject.quote(encryptedAtRest).let { JSONObject().put("encrypted", encryptedAtRest).toString() }
+                if (eventKey == null) store.enqueue(peer.peerId, messageType, JSONObject(storedPayload))
+                else store.enqueueOnce(peer.peerId, eventKey, messageType, JSONObject(storedPayload))
             }
             peers.size
         }
@@ -93,7 +101,10 @@ internal object RoyalTVPeerTransport {
                     peer.peerId,
                     "relay:$sourcePeerId:$sourceMessageId:$messageType",
                     messageType,
-                    payload
+                    JSONObject().put(
+                        "encrypted",
+                        RoyalTVDeviceAuthManager.encryptLocalPayload(payload.toString())
+                    )
                 )
             }
             peers.size
@@ -211,8 +222,10 @@ internal object RoyalTVPeerTransport {
                 val pending = RoyalTVPeerStore(app).use { it.pending(peerId, 50) }
                 for (message in pending) {
                     val aad = associatedData(localId, peerId, message.id, message.sequence, message.messageType)
+                    val stored = JSONObject(message.payload).getString("encrypted")
+                    val clearPayload = RoyalTVDeviceAuthManager.decryptLocalPayload(stored)
                     val sealed = RoyalTVPeerSecurity.encrypt(
-                        key, aad, message.payload.toByteArray(Charsets.UTF_8)
+                        key, aad, clearPayload.toByteArray(Charsets.UTF_8)
                     )
                     val frame = JSONObject()
                         .put("type", "MESSAGE")
@@ -272,7 +285,13 @@ internal object RoyalTVPeerTransport {
                         val payload = String(clear, Charsets.UTF_8)
                         clear.fill(0)
                         val accepted = RoyalTVPeerStore(app).use {
-                            it.acceptIncoming(peerId, id, sequence, messageType, payload)
+                            it.acceptIncoming(
+                                peerId, id, sequence, messageType,
+                                JSONObject().put(
+                                    "encrypted",
+                                    RoyalTVDeviceAuthManager.encryptLocalPayload(payload)
+                                ).toString()
+                            )
                         }
                         // ACK is sent only after durable inbox commit (or an already committed duplicate).
                         val alreadyCommitted = !accepted && runCatching {
