@@ -987,7 +987,7 @@ fun RoyalTopBar(
                 .background(Color.Black.copy(alpha = 0.06f))
                 .border(
                     1.dp,
-                    customerAccent.copy(alpha = 0.90f),
+                    LocalRoyalCustomerAccent.current.copy(alpha = 0.90f),
                     RoundedCornerShape(11.dp)
                 )
                 .padding(horizontal = 10.dp, vertical = 5.dp),
