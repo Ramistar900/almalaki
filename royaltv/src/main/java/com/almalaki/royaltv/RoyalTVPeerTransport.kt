@@ -83,8 +83,11 @@ internal object RoyalTVPeerTransport {
         require(messageType.matches(Regex("^[A-Z0-9_]{1,40}$")))
         val app = context.applicationContext
         return RoyalTVPeerStore(app).use { store ->
+            val activeTenantId = if (RoyalTVPeerPairing.isPrimary(app)) {
+                RoyalTVDeviceAuthManager.pairedRestaurantId(app)
+            } else null
             val peers = store.peers().filter { peer ->
-                when (messageType) {
+                (activeTenantId == null || peer.tenantId == activeTenantId) && when (messageType) {
                     "LOCAL_ORDER_RECEIVED", "LOCAL_ORDER_READY" -> peer.localAlertsEnabled
                     "INTERNET_ORDER" -> peer.internetAlertsEnabled
                     else -> true
@@ -110,8 +113,10 @@ internal object RoyalTVPeerTransport {
         if (!RoyalTVPeerPairing.isPrimary(context)) return 0
         val app = context.applicationContext
         return RoyalTVPeerStore(app).use { store ->
+            val activeTenantId = RoyalTVDeviceAuthManager.pairedRestaurantId(app)
             val peers = store.peers().filter { peer ->
-                peer.peerId != sourcePeerId && when (messageType) {
+                peer.peerId != sourcePeerId &&
+                    peer.tenantId == activeTenantId && when (messageType) {
                     "LOCAL_ORDER_RECEIVED", "LOCAL_ORDER_READY" -> peer.localAlertsEnabled
                     "INTERNET_ORDER" -> peer.internetAlertsEnabled
                     else -> true
@@ -144,6 +149,12 @@ internal object RoyalTVPeerTransport {
         val nonce = firstFrame.optString("nonce")
         val peer = RoyalTVPeerStore(app).use { it.peer(peerId) }
             ?: throw SecurityException("هذه الشاشة غير مقترنة")
+        if (RoyalTVPeerPairing.isPrimary(app)) {
+            val activeTenantId = RoyalTVDeviceAuthManager.pairedRestaurantId(app)
+            if (activeTenantId.isNullOrBlank() || peer.tenantId != activeTenantId) {
+                throw SecurityException("تم تغيير المتجر المرتبط؛ أعد اقتران هذه الشاشة")
+            }
+        }
         val key = RoyalTVPeerSecurity.unwrapKey(peer.wrappedKey)
         try {
             if (firstFrame.optString("protocol") != PROTOCOL ||
