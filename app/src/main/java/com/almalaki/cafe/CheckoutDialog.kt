@@ -308,7 +308,7 @@ private fun CheckoutSuccessContent(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
+                    RoyalCustomerText(
                         text = "✓",
                         color = CheckoutGoldLight,
                         fontSize = 48.sp,
@@ -320,20 +320,20 @@ private fun CheckoutSuccessContent(
 
         Spacer(Modifier.height(14.dp))
 
-        Text(
+        RoyalCustomerText(
             text = "♛",
             color = CheckoutGoldLight,
             fontSize = 34.sp,
             fontWeight = FontWeight.Bold
         )
-        Text(
+        RoyalCustomerText(
             text = "تم تأكيد الطلب",
             color = CheckoutGold,
             fontSize = 25.sp,
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(6.dp))
-        Text(
+        RoyalCustomerText(
             text = "تم إرسال طلبك بنجاح",
             color = CheckoutGoldLight.copy(alpha = 0.78f),
             fontSize = 14.sp
@@ -362,13 +362,13 @@ private fun CheckoutSuccessContent(
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
+                RoyalCustomerText(
                     text = "رقم الطلب",
                     color = CheckoutGoldLight.copy(alpha = 0.72f),
                     fontSize = 12.sp
                 )
                 Spacer(Modifier.height(5.dp))
-                Text(
+                RoyalCustomerText(
                     text = orderNumber,
                     color = CheckoutGoldLight,
                     fontSize = 29.sp,
@@ -388,7 +388,7 @@ private fun CheckoutSuccessContent(
                 contentColor = CheckoutBlack
             )
         ) {
-            Text(
+            RoyalCustomerText(
                 text = "إغلاق",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold
@@ -428,20 +428,20 @@ private fun CheckoutFormContent(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
+            RoyalCustomerText(
                 text = "♛",
                 color = CheckoutGoldLight,
                 fontSize = 34.sp,
                 fontWeight = FontWeight.Bold
             )
-            Text(
+            RoyalCustomerText(
                 text = "تأكيد الطلب",
                 color = CheckoutGold,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(3.dp))
-            Text(
+            RoyalCustomerText(
                 text = "أكمل بيانات طلبك الملكي",
                 color = CheckoutGoldLight.copy(alpha = 0.70f),
                 fontSize = 11.sp
@@ -470,7 +470,7 @@ private fun CheckoutFormContent(
 
         Spacer(Modifier.height(15.dp))
 
-        Text(
+        RoyalCustomerText(
             text = "طريقة استلام الطلب",
             color = CheckoutGold,
             fontSize = 15.sp,
@@ -511,7 +511,7 @@ private fun CheckoutFormContent(
         }
 
         Spacer(Modifier.height(16.dp))
-        Text(
+        RoyalCustomerText(
             text = "طريقة الدفع",
             color = CheckoutGold,
             fontSize = 15.sp,
@@ -537,7 +537,7 @@ private fun CheckoutFormContent(
         )
         if (showOnlinePaymentMessage) {
             Spacer(Modifier.height(6.dp))
-            Text(
+            RoyalCustomerText(
                 text = "الدفع الإلكتروني قريباً، يمكنك إكمال طلبك بالدفع النقدي حالياً.",
                 color = CheckoutGoldLight.copy(alpha = 0.88f),
                 fontSize = 11.sp
@@ -572,19 +572,19 @@ private fun CheckoutFormContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text(
+                    RoyalCustomerText(
                         text = "الإجمالي المطلوب",
                         color = CheckoutGoldLight.copy(alpha = 0.72f),
                         fontSize = 12.sp
                     )
                     Spacer(Modifier.height(4.dp))
-                    Text(
+                    RoyalCustomerText(
                         text = "Royal Coffee",
                         color = CheckoutGold.copy(alpha = 0.72f),
                         fontSize = 11.sp
                     )
                 }
-                Text(
+                RoyalCustomerText(
                     text = formatPrice(totalAmount),
                     color = CheckoutGoldLight,
                     fontSize = 22.sp,
@@ -609,7 +609,7 @@ private fun CheckoutFormContent(
                     )
                     .padding(10.dp)
             ) {
-                Text(
+                RoyalCustomerText(
                     text = message,
                     color = Color(0xFFFF8A8A),
                     fontSize = 12.sp
@@ -628,7 +628,7 @@ private fun CheckoutFormContent(
                 enabled = !loading,
                 modifier = Modifier.weight(1f)
             ) {
-                Text(
+                RoyalCustomerText(
                     text = "إلغاء",
                     color = CheckoutGold,
                     fontSize = 14.sp
@@ -645,7 +645,7 @@ private fun CheckoutFormContent(
                     contentColor = CheckoutBlack
                 )
             ) {
-                Text(
+                RoyalCustomerText(
                     text = if (loading) "جاري إرسال الطلب..." else "تأكيد الطلب",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
@@ -674,7 +674,7 @@ private fun CheckoutField(
             },
         enabled = enabled,
         label = {
-            Text(
+            RoyalCustomerText(
                 text = label,
                 color = CheckoutGold
             )
@@ -724,14 +724,14 @@ private fun CheckoutChoiceCard(
         )
         Spacer(Modifier.size(4.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            RoyalCustomerText(
                 text = "$icon  $title",
                 color = if (selected) CheckoutGoldLight else Color.White.copy(alpha = 0.88f),
                 fontSize = 14.sp,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
             )
             Spacer(Modifier.height(2.dp))
-            Text(
+            RoyalCustomerText(
                 text = subtitle,
                 color = if (selected) CheckoutGold.copy(alpha = 0.70f) else Color.White.copy(alpha = 0.48f),
                 fontSize = 10.sp
@@ -777,7 +777,7 @@ private fun CheckoutPaymentCard(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
+        RoyalCustomerText(
             text = icon,
             modifier = Modifier
                 .size(34.dp)
@@ -789,21 +789,21 @@ private fun CheckoutPaymentCard(
         )
         Spacer(Modifier.size(10.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            RoyalCustomerText(
                 text = title,
                 color = if (selected) CheckoutGoldLight else Color.White.copy(alpha = 0.9f),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.height(2.dp))
-            Text(
+            RoyalCustomerText(
                 text = subtitle,
                 color = if (selected) CheckoutGold.copy(alpha = 0.82f) else Color.White.copy(alpha = 0.55f),
                 fontSize = 10.sp
             )
         }
         if (selected) {
-            Text("✓", color = CheckoutGoldLight, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            RoyalCustomerText("✓", color = CheckoutGoldLight, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
