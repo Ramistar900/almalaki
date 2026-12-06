@@ -380,7 +380,6 @@ class RoyalTVMainActivity : ComponentActivity() {
                     RoyalTVChannelScreen(
                         onPairingInvalid = {
                             RoyalTVRealtime.stop()
-                            RoyalTVLocalOrderBus.stopReceiver()
                             RoyalTVDeviceAuthManager.clearSession(applicationContext)
                             deviceRegistered = false
                         },
