@@ -12,7 +12,11 @@ import android.widget.ImageView
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import android.util.Log
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
@@ -23,6 +27,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -64,7 +71,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,7 +81,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -89,10 +95,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import kotlin.math.cos
 import kotlin.math.sin
-import android.graphics.BitmapFactory
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.net.URL
 
 
 private val RoyalBlue: Color get() = if (RoyalTVAppearanceSettings.isDayMode) Color(0xFFDDEBF0) else Color(0xFF123B43)
@@ -234,6 +236,10 @@ class RoyalTVMainActivity : ComponentActivity() {
             RoyalUiSound.MEDIA_FULLSCREEN_ENTER,
             RoyalUiSound.MEDIA_FULLSCREEN_EXIT
         ))
+        val uiSoundPreferences = getSharedPreferences("royal_ui_sounds", MODE_PRIVATE)
+        if (!uiSoundPreferences.contains("volume")) {
+            RoyalUiSounds.setVolume(this, 0.18f)
+        }
         
                 RoyalTVUpdateChecker.check(this)
                 
@@ -387,20 +393,16 @@ class RoyalTVMainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
 
-        window.setFlags(
-            android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN,
-            android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN
-        )
-
-        window.decorView.systemUiVisibility =
-            (
-                android.view.View.SYSTEM_UI_FLAG_FULLSCREEN or
-                    android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                    android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-                    android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                    android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                    android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-            )
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        insetsController.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        insetsController.hide(WindowInsetsCompat.Type.systemBars())
+        if (Build.VERSION.SDK_INT >= 29) {
+            window.isNavigationBarContrastEnforced = false
+            window.isStatusBarContrastEnforced = false
+        }
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
 
         val stopOverlayIntent = Intent(
             this,
@@ -605,65 +607,14 @@ private fun RoyalTVChannelScreen(
         mutableStateOf("----/--/--")
     }
 
-    var storeProducts by remember {
-        mutableStateOf(RoyalTVStoreLicense.storeProducts(context))
-    }
-    var linkedStoreName by remember {
-        mutableStateOf(RoyalTVStoreLicense.restaurantName(context))
-    }
-    var linkedStoreLogo by remember { mutableStateOf("") }
-    var linkedStoreNews by remember { mutableStateOf("") }
-    var storeSyncMessage by remember { mutableStateOf("") }
-    val storeTenantVersion by RoyalTVStoreLicense.tenantChanges.collectAsState()
-
-    LaunchedEffect(storeTenantVersion) {
-        // Clear any in-memory UI from the previous tenant immediately.
-        storeProducts = RoyalTVStoreLicense.storeProducts(context)
-        linkedStoreName = RoyalTVStoreLicense.restaurantName(context)
-        linkedStoreLogo = ""
-        linkedStoreNews = ""
-        storeSyncMessage = ""
-
-        while (true) {
-            if (RoyalTVStoreLicense.savedCode(context).isBlank()) {
-                delay(5_000L)
-                continue
-            }
-            try {
-                val snapshot = withContext(Dispatchers.IO) {
-                    RoyalTVStoreLicense.syncStore(context)
-                }
-                linkedStoreName = snapshot.optJSONObject("restaurant")?.optString("name").orEmpty()
-                storeProducts = RoyalTVStoreLicense.storeProducts(context)
-                val settings = snapshot.optJSONObject("interface_settings")
-                val logoPath = settings?.optString("active_logo_path").orEmpty()
-                linkedStoreLogo = if (logoPath.isNotBlank() && logoPath != "null") {
-                    "https://duvxxskgdmgrtaleedqu.supabase.co/storage/v1/object/public/product-images/" +
-                        android.net.Uri.encode(logoPath, "/")
-                } else ""
-                linkedStoreNews = settings?.optString("news_text").orEmpty()
-                storeSyncMessage = ""
-            } catch (error: Exception) {
-                storeSyncMessage = error.message ?: "تعذر تحديث بيانات المتجر"
-                if (RoyalTVStoreLicense.isDeviceRevoked(error)) {
-                    storeProducts = emptyList()
-                    linkedStoreName = ""
-                    linkedStoreLogo = ""
-                    linkedStoreNews = ""
-                }
-            }
-            delay(60_000L)
-        }
-    }
-
     var productIndex by remember {
         mutableIntStateOf(0)
     }
 
-    var fullscreen by remember {
+    var fullscreen by rememberSaveable {
         mutableStateOf(false)
     }
-    val selectedSourceState = remember {
+    val selectedSourceState = rememberSaveable {
     mutableStateOf<String?>(null)
 }
 
@@ -677,16 +628,17 @@ var showExitDialog by remember {
 
 val handleBackOrExit: () -> Unit = {
     when {
+        // Exit fullscreen first and preserve the currently selected source/app.
+        fullscreen -> {
+            fullscreen = false
+        }
+
         selectedAppState.value != null -> {
             selectedAppState.value = null
         }
 
         selectedSourceState.value != null -> {
             selectedSourceState.value = null
-        }
-
-        fullscreen -> {
-            fullscreen = false
         }
 
         else -> {
@@ -743,11 +695,13 @@ BackHandler {
     /*
      * تغيير المنتج كل 20 ثانية.
      */
-    LaunchedEffect(storeProducts.size) {
-        productIndex = 0
-        while (storeProducts.size > 1) {
+    LaunchedEffect(Unit) {
+
+        while (true) {
             delay(20_000L)
-            productIndex = (productIndex + 1) % storeProducts.size
+
+            productIndex =
+                (productIndex + 1) % demoProducts.size
         }
     }
     
@@ -929,7 +883,7 @@ BroadcastWindow(
     selectedSourceState = selectedSourceState,
     selectedAppState = selectedAppState,
     displayState = displayState,
-    tickerText = linkedStoreNews.ifBlank { tickerText },
+    tickerText = tickerText,
     currentTime = currentTime,
     currentDate = currentDate,
     onToggleFullscreen = {
@@ -986,7 +940,7 @@ modifier = Modifier.fillMaxSize()
                             selectedSourceState = selectedSourceState,
                             selectedAppState = selectedAppState,
                             displayState = displayState,
-                            tickerText = linkedStoreNews.ifBlank { tickerText },
+                            tickerText = tickerText,
                             currentTime = currentTime,
                             currentDate = currentDate,
                             onToggleFullscreen = {
@@ -1012,9 +966,6 @@ modifier = Modifier.fillMaxSize()
                     ) {
                         NewProductsPanel(
                             productIndex = productIndex,
-                            products = storeProducts,
-                            restaurantName = linkedStoreName,
-                            logoUrl = linkedStoreLogo,
                             imageUri = productImageUris.getOrNull(productImageIndex),
                             onChooseImage = {
                                 productImagePicker.launch(arrayOf("image/*"))
@@ -1051,7 +1002,14 @@ modifier = Modifier.fillMaxSize()
                             .weight(1f)
                             .fillMaxWidth()
                     ) {
-                        RoyalTVOrdersPanel(
+                        InfoPanel(
+                            title = "الطلبات",
+                            subtitle = "حالة الطلبات",
+                            accent = RoyalEmerald,
+                            imageUri = ordersImageUri,
+                            onChooseImage = {
+                                ordersImagePicker.launch(arrayOf("image/*"))
+                            },
                             modifier = Modifier.fillMaxSize()
                         )
                         
@@ -1087,9 +1045,12 @@ modifier = Modifier.fillMaxSize()
                     showExitDialog = false
                 },
                 title = {
-                    Text(
+                    RoyalTVIconLabel(
                         text = "الخروج من القناة",
-                        color = RoyalGold
+                        icon = "exit",
+                        color = RoyalGold,
+                        fontWeight = FontWeight.Bold,
+                        iconSize = 24.dp
                     )
                 },
                 text = {
@@ -1105,9 +1066,11 @@ modifier = Modifier.fillMaxSize()
                             (context as? android.app.Activity)?.finish()
                         }
                     ) {
-                        Text(
-                            text = "نعم",
-                            color = RoyalGold
+                        RoyalTVIconLabel(
+                            text = "نعم، خروج",
+                            icon = "exit",
+                            color = RoyalGold,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 },
@@ -1117,9 +1080,11 @@ modifier = Modifier.fillMaxSize()
                             showExitDialog = false
                         }
                     ) {
-                        Text(
-                            text = "لا",
-                            color = RoyalPearl
+                        RoyalTVIconLabel(
+                            text = "إلغاء",
+                            icon = "close",
+                            color = RoyalPearl,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 },
@@ -1145,7 +1110,11 @@ private fun BroadcastWindow(
     var selectedSource by selectedSourceState
     var selectedApp by selectedAppState
     val broadcastContext = LocalContext.current
-    
+    val broadcastConfiguration = LocalConfiguration.current
+    val televisionLayout = remember(broadcastContext) { broadcastContext.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) || !broadcastContext.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN) }
+    val fullscreenControlSize = when { televisionLayout -> 38.dp; broadcastConfiguration.screenWidthDp >= 600 -> 34.dp; else -> 28.dp }
+    val fullscreenControlPadding = when { televisionLayout -> 20.dp; broadcastConfiguration.screenWidthDp >= 600 -> 16.dp; else -> 12.dp }
+
     var incomingStreamActive by remember {
         mutableStateOf(false)
         }
@@ -1176,7 +1145,11 @@ private fun BroadcastWindow(
                     touchVersion++
                 }
             }
-            .clip(RoundedCornerShape(9.dp))
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown) touchVersion++
+                false
+            }
+            .clip(if (fullscreen) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(9.dp))
             .background(
                 Brush.linearGradient(
                     listOf(
@@ -1258,13 +1231,8 @@ private fun BroadcastWindow(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(8.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(RoyalBlue)
-                            .border(
-                                1.dp,
-                                RoyalGold,
-                                RoundedCornerShape(8.dp)
-                            )
+                            .clip(CircleShape)
+                            .background(Color.Transparent)
                             .clickable {
                                 incomingStreamActive = false
                                 selectedSource = null
@@ -1279,9 +1247,9 @@ private fun BroadcastWindow(
                 }
             }
             
-            // عرض صفحة YouTube داخل نافذة البث نفسها.
+            // فتح YouTube خارج التطبيق دون WebView.
             selectedSource == "يوتيوب" -> {
-                RoyalTVEmbeddedWebSource(
+                RoyalTVExternalSourceLauncher(
                     url = "https://www.youtube.com/tv",
                     modifier = Modifier.fillMaxSize()
                 )
@@ -1301,14 +1269,9 @@ private fun BroadcastWindow(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(8.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(RoyalBlue)
-                        .border(
-                            1.dp,
-                            RoyalGold,
-                            RoundedCornerShape(8.dp)
-                        )
-                        .clickable {
+                        .clip(CircleShape)
+                            .background(Color.Transparent)
+                            .clickable {
                             selectedSource = null
                             selectedApp = null
                         }
@@ -1323,7 +1286,7 @@ private fun BroadcastWindow(
 
         
             
-            // فحص طريقة عرض التطبيق داخل نافذة ROYAL TV.
+            // فتح مصادر الويب في تطبيق خارجي أو متصفح النظام.
             selectedSource == "التطبيق المختار" -> {
                 val context = LocalContext.current
                 val app = selectedApp
@@ -1345,7 +1308,7 @@ private fun BroadcastWindow(
                     Box(
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        RoyalTVEmbeddedWebSource(
+                        RoyalTVExternalSourceLauncher(
                             url = capability.embeddedUrl!!,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -1356,14 +1319,9 @@ private fun BroadcastWindow(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .padding(8.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(RoyalBlue)
-                                .border(
-                                    1.dp,
-                                    RoyalGold,
-                                    RoundedCornerShape(8.dp)
-                                )
-                                .clickable {
+                                .clip(CircleShape)
+                            .background(Color.Transparent)
+                            .clickable {
                                     selectedSource = "التطبيقات"
                                 }
                                 .padding(
@@ -1414,15 +1372,9 @@ private fun BroadcastWindow(
                 icon = "play",
                 color = RoyalPearl,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(RoyalBlue)
-                    .border(
-                        1.dp,
-                        RoyalGold,
-                        RoundedCornerShape(8.dp)
-                    )
-                    
-.clickable {
+                    .clip(CircleShape)
+                            .background(Color.Transparent)
+                            .clickable {
     // فحص اتجاه الشاشة قبل محاولة تشغيل التطبيق.
     if (
         context.resources.configuration.orientation !=
@@ -1519,14 +1471,9 @@ context.startActivity(launchIntent)
             text = "العودة إلى التطبيقات",
             icon = "back",
             modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .background(RoyalBlue)
-                .border(
-                    1.dp,
-                    RoyalGold,
-                    RoundedCornerShape(8.dp)
-                )
-                .clickable {
+                .clip(CircleShape)
+                            .background(Color.Transparent)
+                            .clickable {
                     selectedSource = "التطبيقات"
                 }
                 .padding(
@@ -1555,7 +1502,7 @@ selectedSource == "موسيقى" -> {
     )
 }
 selectedSource == "الفيديو" -> {
-    RoyalTVVideoLibrary(
+    RoyalTVPremiumMediaLibrary(
         modifier = Modifier.fillMaxSize(),
         onBack = {
             selectedSource = null
@@ -1589,13 +1536,8 @@ selectedSource == "الفيديو" -> {
                         text = "العودة إلى مصادر البث",
                         icon = "back",
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(RoyalBlue)
-                            .border(
-                                1.dp,
-                                RoyalGold,
-                                RoundedCornerShape(8.dp)
-                            )
+                            .clip(CircleShape)
+                            .background(Color.Transparent)
                             .clickable {
                                 selectedSource = null
                             }
@@ -1741,13 +1683,8 @@ selectedSource == "الفيديو" -> {
                     Text(
                         text = "مصادر البث",
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(RoyalBlue)
-                            .border(
-                                1.dp,
-                                RoyalGold,
-                                RoundedCornerShape(8.dp)
-                            )
+                            .clip(CircleShape)
+                            .background(Color.Transparent)
                             .clickable {
                                 selectedSource = null
                             }
@@ -1787,11 +1724,11 @@ selectedSource == "الفيديو" -> {
                 modifier = Modifier
                     .align(if (fullscreen) Alignment.BottomStart else Alignment.BottomEnd)
                     .padding(16.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .border(2.dp, RoyalGold, RoundedCornerShape(14.dp))
+                    .clip(CircleShape)
+                    .background(Color.Transparent)
                     .clickable { onToggleFullscreen() }
-                    .padding(20.dp)
-                    .size(32.dp)
+                    .padding(fullscreenControlPadding)
+                    .size(fullscreenControlSize)
             )
         }
 
@@ -1928,6 +1865,12 @@ private fun RoyalTVSourceTile(
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val television = remember(context) { context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) || !context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN) }
+    val tablet = configuration.screenWidthDp >= 600
+    val tileIconSize = when { television -> 58.dp; tablet -> 52.dp; else -> 42.dp }
+    val tileTitleSize = when { television -> 18.sp; tablet -> 17.sp; else -> 14.sp }
+    val tilePadding = when { television -> 16.dp; tablet -> 13.dp; else -> 9.dp }
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
@@ -1937,20 +1880,20 @@ private fun RoyalTVSourceTile(
                 RoyalUiSounds.play(context, RoyalUiSound.NAV_SELECT)
                 onClick()
             })
-            .padding(horizontal = 8.dp, vertical = 14.dp),
+            .padding(horizontal = tilePadding, vertical = tilePadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(if (television) 8.dp else 5.dp)
     ) {
         Image(
     painter = painterResource(id = iconRes),
     contentDescription = title,
-    modifier = Modifier.size(48.dp),
+    modifier = Modifier.size(tileIconSize),
     contentScale = ContentScale.Fit
 )
         Text(
             title,
             color = RoyalPearl,
-            fontSize = 16.sp,
+            fontSize = tileTitleSize,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
@@ -1966,40 +1909,9 @@ private fun RoyalTVSourceTile(
 }
 
 
-
-@Composable
-private fun RemoteProductImage(url: String, modifier: Modifier = Modifier) {
-    val bitmap by produceState<android.graphics.Bitmap?>(initialValue = null, key1 = url) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                val connection = URL(url).openConnection().apply {
-                    connectTimeout = 10000
-                    readTimeout = 15000
-                }
-                connection.getInputStream().use { BitmapFactory.decodeStream(it) }
-            }.getOrNull()
-        }
-    }
-    if (bitmap != null) {
-        Image(
-            bitmap = bitmap!!.asImageBitmap(),
-            contentDescription = null,
-            modifier = modifier,
-            contentScale = ContentScale.Crop
-        )
-    } else {
-        Box(modifier = modifier, contentAlignment = Alignment.Center) {
-            Text("جارٍ تحميل صورة المنتج...", color = RoyalPearl, fontSize = 11.sp)
-        }
-    }
-}
-
 @Composable
 private fun NewProductsPanel(
     productIndex: Int,
-    products: List<RoyalTVStoreProduct>,
-    restaurantName: String,
-    logoUrl: String,
     imageUri: android.net.Uri?,
     onChooseImage: () -> Unit,
     modifier: Modifier = Modifier
@@ -2019,29 +1931,19 @@ private fun NewProductsPanel(
     ) {
         
 
-        Row(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp))
-                .background(RoyalGold).padding(horizontal = 5.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            if (logoUrl.isNotBlank()) {
-                RemoteProductImage(
-                    url = logoUrl,
-                    modifier = Modifier.size(30.dp).clip(CircleShape)
-                )
-                Spacer(Modifier.size(5.dp))
-            }
-            Text(
-                text = if (restaurantName.isBlank()) "جديدنا" else restaurantName,
-                color = RoyalBlue,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.ExtraBold,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Text(
+            text = "جديدنا",
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(5.dp))
+                .background(RoyalGold)
+                .padding(vertical = 5.dp),
+            color = RoyalBlue,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = TextAlign.Center,
+            maxLines = 1
+        )
 
         Spacer(
             modifier = Modifier.height(5.dp)
@@ -2054,23 +1956,9 @@ private fun NewProductsPanel(
         /*
          * عرض المنتج الحالي دون AnimatedContent.
          */
-        val product = products.getOrNull(productIndex.coerceIn(0, (products.size - 1).coerceAtLeast(0)))
-
-        if (product == null) {
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    if (restaurantName.isBlank()) "يرجى ربط ROYAL TV بمتجرك لعرض المنتجات"
-                    else "لا توجد منتجات منشورة في هذا المتجر حالياً",
-                    color = RoyalPearl,
-                    textAlign = TextAlign.Center,
-                    fontSize = 13.sp
-                )
-            }
-            return@Column
-        }
+        val product = demoProducts[
+            productIndex.coerceIn(0, demoProducts.lastIndex)
+        ]
 
         Box(
             modifier = Modifier
@@ -2080,7 +1968,7 @@ private fun NewProductsPanel(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            RoyalGold.copy(alpha = 0.85f),
+                            product.accent.copy(alpha = 0.85f),
                             RoyalCharcoal,
                             RoyalBlack
                         )
@@ -2109,36 +1997,43 @@ private fun NewProductsPanel(
                         )
                         .border(
                             1.dp,
-                            RoyalGold,
+                            product.accent,
                             RoundedCornerShape(6.dp)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (product.imageUrl.isNotBlank()) {
-                        RemoteProductImage(
-                            url = product.imageUrl,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else if (imageUri != null) {
+                                        if (imageUri != null) {
                         AndroidView(
                             factory = { viewContext ->
                                 ImageView(viewContext).apply {
-                                    scaleType = ImageView.ScaleType.CENTER_CROP
+                                    scaleType =
+                                        ImageView.ScaleType.CENTER_CROP
                                 }
                             },
-                            update = { imageView -> imageView.setImageURI(imageUri) },
-                            modifier = Modifier.fillMaxSize().clickable { onChooseImage() }
+                            update = { imageView ->
+                                imageView.setImageURI(imageUri)
+                            },
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clickable {
+                                    onChooseImage()
+                                }
                         )
                     } else {
                         Text(
-                            text = "لا توجد صورة لهذا المنتج",
-                            modifier = Modifier.fillMaxSize().clickable { onChooseImage() }.padding(6.dp),
+                            text = "اضغط لاختيار صورة المنتج",
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clickable {
+                                    onChooseImage()
+                                }
+                                .padding(6.dp),
                             color = RoyalPearl,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
                         )
-                    }
+                                        }
                 }
 
                 Spacer(
@@ -2156,7 +2051,7 @@ private fun NewProductsPanel(
                 )
 
                 Text(
-                    text = listOf(product.description, product.price.takeIf { it.isNotBlank() }?.let { "السعر: $it" }).filterNotNull().filter { it.isNotBlank() }.joinToString(" • "),
+                    text = product.description,
                     color = RoyalPearl,
                     fontSize = 10.sp,
                     textAlign = TextAlign.Center,
