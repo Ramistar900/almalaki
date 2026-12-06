@@ -46,8 +46,6 @@ internal fun RoyalTVOrdersPanel(modifier: Modifier = Modifier) {
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
 
-    var lastStoreSyncAt by remember { mutableStateOf(0L) }
-
     LaunchedEffect(active) {
         if (active) {
             while (true) {
@@ -58,12 +56,17 @@ internal fun RoyalTVOrdersPanel(modifier: Modifier = Modifier) {
                     orders = loaded
                     message = ""
                     restaurantName = RoyalTVStoreLicense.restaurantName(context)
-                    if (System.currentTimeMillis() - lastStoreSyncAt >= 60_000L) {
-                        withContext(Dispatchers.IO) { RoyalTVStoreLicense.syncStore(context) }
-                        lastStoreSyncAt = System.currentTimeMillis()
-                    }
+
                 } catch (error: Exception) {
                     message = error.message ?: "تعذر تحديث بيانات المتجر."
+                    if (message.contains("تم إلغاء ربط", ignoreCase = true) ||
+                        message.contains("revoked", ignoreCase = true)) {
+                        RoyalTVStoreLicense.clear(context)
+                        code = ""
+                        active = false
+                        restaurantName = ""
+                        orders = emptyList()
+                    }
                 }
                 delay(15000L)
             }
@@ -80,7 +83,7 @@ internal fun RoyalTVOrdersPanel(modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxSize().padding(12.dp),
                 verticalArrangement = Arrangement.Center
             ) {
-                Text("تفعيل طلبات المتجر", color = Color(0xFFD4AF37), fontSize = 17.sp)
+                Text("يرجى الربط مع المتجر", color = Color(0xFFD4AF37), fontSize = 17.sp)
                 Spacer(Modifier.height(6.dp))
                 Text("أدخل رمز المتجر الذي يظهر في أعلى قسم المالك داخل تطبيق الملكي.", color = Color.White, fontSize = 11.sp)
                 Spacer(Modifier.height(8.dp))
@@ -113,7 +116,7 @@ internal fun RoyalTVOrdersPanel(modifier: Modifier = Modifier) {
                     enabled = !busy && code.isNotBlank(),
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD4AF37), contentColor = Color.Black)
-                ) { Text(if (busy) "جارٍ التفعيل..." else "تفعيل قسم الطلبات") }
+                ) { Text(if (busy) "جارٍ التفعيل..." else "ربط ROYAL TV بالمتجر") }
                 if (message.isNotBlank()) Text(message, color = Color(0xFFFFC1A8), fontSize = 11.sp)
             }
         }
