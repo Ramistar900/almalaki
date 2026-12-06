@@ -66,9 +66,11 @@ internal class RoyalTVLocalOrderStore(context: Context) :
             put("broadcast", if (order.broadcast) 1 else 0)
             put("ready_notified", if (order.readyNotified) 1 else 0)
         }
-        writableDatabase.insertWithOnConflict(
-            TABLE_ORDERS, null, values, SQLiteDatabase.CONFLICT_REPLACE
-        )
+        check(
+            writableDatabase.insertWithOnConflict(
+                TABLE_ORDERS, null, values, SQLiteDatabase.CONFLICT_REPLACE
+            ) != -1L
+        ) { "تعذر حفظ الطلب المحلي في قاعدة البيانات" }
     }
 
     @Synchronized
@@ -85,9 +87,11 @@ internal class RoyalTVLocalOrderStore(context: Context) :
                     put("broadcast", if (order.broadcast) 1 else 0)
                     put("ready_notified", if (order.readyNotified) 1 else 0)
                 }
-                db.insertWithOnConflict(
-                    TABLE_ORDERS, null, values, SQLiteDatabase.CONFLICT_REPLACE
-                )
+                check(
+                    db.insertWithOnConflict(
+                        TABLE_ORDERS, null, values, SQLiteDatabase.CONFLICT_REPLACE
+                    ) != -1L
+                ) { "تعذر ترحيل الطلبات المحلية إلى قاعدة البيانات" }
             }
             db.setTransactionSuccessful()
         } finally {
