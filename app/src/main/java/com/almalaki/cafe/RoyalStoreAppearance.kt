@@ -65,7 +65,7 @@ data class RoyalStoreAppearance(
         put("background_fit", backgroundFit.takeIf { it in setOf("crop", "fit", "fill") } ?: "crop")
         put("background_position", backgroundPosition.takeIf { it in setOf("top", "center", "bottom") } ?: "center")
         put("overlay_alpha", overlayAlpha.coerceIn(0f, 0.75f).toDouble())
-        put("card_radius_dp", cardRadiusDp.coerceIn(8, 32))
+        put("card_radius_dp", cardRadiusDp.coerceIn(4, 28))
         put("card_animation", cardAnimation.takeIf { it in setOf("none", "fade", "lift") } ?: "fade")
         put("button_color", "#%08X".format(buttonColor))
         put("custom_texts", JSONObject().apply {
@@ -90,7 +90,7 @@ data class RoyalStoreAppearance(
                 backgroundFit = json.optString("background_fit", "crop").takeIf { it in setOf("crop", "fit", "fill") } ?: "crop",
                 backgroundPosition = json.optString("background_position", "center").takeIf { it in setOf("top", "center", "bottom") } ?: "center",
                 overlayAlpha = json.optDouble("overlay_alpha", 0.08).toFloat().coerceIn(0f, 0.75f),
-                cardRadiusDp = json.optInt("card_radius_dp", 10).coerceIn(8, 32),
+                cardRadiusDp = json.optInt("card_radius_dp", 10).coerceIn(4, 28),
                 cardAnimation = json.optString("card_animation", "fade").takeIf { it in setOf("none", "fade", "lift") } ?: "fade",
                 buttonColor = color,
                 customTexts = texts
@@ -123,7 +123,7 @@ fun loadRoyalStoreAppearance(context: Context, restaurantId: String): RoyalStore
         backgroundFit = prefs.getString("background_fit", "crop").orEmpty().takeIf { it in setOf("crop", "fit", "fill") } ?: "crop",
         backgroundPosition = prefs.getString("background_position", "center").orEmpty().takeIf { it in setOf("top", "center", "bottom") } ?: "center",
         overlayAlpha = prefs.getFloat("overlay_alpha", 0.08f).coerceIn(0f, 0.75f),
-        cardRadiusDp = prefs.getInt("card_radius_dp", 10).coerceIn(8, 32),
+        cardRadiusDp = prefs.getInt("card_radius_dp", 10).coerceIn(4, 28),
         cardAnimation = prefs.getString("card_animation", "fade").orEmpty().takeIf { it in setOf("none", "fade", "lift") } ?: "fade",
         buttonColor = prefs.getLong("button_color", 0xFFD4AF37),
         customTexts = texts
@@ -139,7 +139,7 @@ fun saveRoyalStoreAppearance(context: Context, restaurantId: String, appearance:
         .putString("background_fit", appearance.backgroundFit)
         .putString("background_position", appearance.backgroundPosition)
         .putFloat("overlay_alpha", appearance.overlayAlpha.coerceIn(0f, 0.75f))
-        .putInt("card_radius_dp", appearance.cardRadiusDp.coerceIn(8, 32))
+        .putInt("card_radius_dp", appearance.cardRadiusDp.coerceIn(4, 28))
         .putString("card_animation", appearance.cardAnimation)
         .putLong("button_color", appearance.buttonColor)
         .putString("custom_texts", texts.toString())
