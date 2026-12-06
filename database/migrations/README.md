@@ -65,6 +65,7 @@ The live migration list inspected during the isolation audit did not include the
 - `20261105090000_add_cash_payment_tracking.sql`
 - `20261105110000_create_tenant_scoped_restaurant_reservations.sql`
 - `20261205090000_restaurant_whatsapp_contact.sql` — new owner-managed WhatsApp contact field and authenticated RPCs; not applied to production.
+- `20261207010000_restaurant_appearance_settings.sql` — tenant-scoped JSON appearance settings for owner-managed backgrounds, colors, card shapes, and motion; not applied to production.
 - `20261205045423_restaurant_tv_license.sql` — applied permanent store-code and per-application device-license tables/functions.
 - `20261205051137_owner_managed_royaltv_devices.sql` — adds owner-scoped TV device listing/revocation and a tombstone preventing a revoked TV from reclaiming its slot; pending production application.
 
