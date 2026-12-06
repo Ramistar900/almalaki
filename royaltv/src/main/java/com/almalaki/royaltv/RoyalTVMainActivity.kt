@@ -364,7 +364,10 @@ class RoyalTVMainActivity : ComponentActivity() {
             MaterialTheme {
                 if (deviceRegistered) {
                     LaunchedEffect(deviceRegistered) {
-                        if (RoyalTVDeviceAuthManager.hasSession(applicationContext)) {
+                        if (
+                            RoyalTVDeviceAuthManager.hasSession(applicationContext) &&
+                            !RoyalTVPeerPairing.isSecondary(applicationContext)
+                        ) {
                             RoyalTVRealtime.start(
                                 context = applicationContext,
                                 deviceId = royalTvDisplayId,
