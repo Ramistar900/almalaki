@@ -510,6 +510,12 @@ private fun RoyalTVChannelScreen(
                 RoyalTVPeerStore(context).use { it.peers() }
             }
             RoyalTVPeerPairing.startDiscovery(context)
+            while (true) {
+                delay(2_000L)
+                pairedPeers = withContext(Dispatchers.IO) {
+                    RoyalTVPeerStore(context).use { it.peers() }
+                }
+            }
         } else if (!RoyalTVPeerPairing.isSecondary(context)) {
             RoyalTVPeerPairing.stopDiscovery()
         }
@@ -1392,6 +1398,26 @@ modifier = Modifier.fillMaxSize()
                                                 "تنبيهات طلبات الإنترنت: ${if (peer.internetAlertsEnabled) "مفعلة" else "متوقفة"}",
                                                 color = RoyalTurquoise
                                             )
+                                        }
+                                        TextButton(onClick = {
+                                            pairingScope.launch {
+                                                val queued = withContext(Dispatchers.IO) {
+                                                    RoyalTVPeerTransport.sendToPeer(
+                                                        context,
+                                                        peer.peerId,
+                                                        "PEER_REVOKE",
+                                                        org.json.JSONObject().put("reason", "owner_unpair"),
+                                                        "peer-revoke:${peer.peerId}"
+                                                    )
+                                                }
+                                                pairingMessage = if (queued) {
+                                                    "تم حفظ طلب إلغاء اقتران ${peer.deviceName}؛ سيُنفذ عند اتصال الشاشة."
+                                                } else {
+                                                    "تعذر إنشاء طلب الإلغاء؛ تحقق من حالة اقتران الشاشة."
+                                                }
+                                            }
+                                        }) {
+                                            Text("إلغاء اقتران هذه الشاشة", color = RoyalGold)
                                         }
                                     }
                                 }
