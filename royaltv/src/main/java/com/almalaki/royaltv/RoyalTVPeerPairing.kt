@@ -85,9 +85,15 @@ internal object RoyalTVPeerPairing {
         Collections.newSetFromMap(ConcurrentHashMap<Socket, Boolean>())
 
     fun startPrimary(context: Context) {
-        RoyalTVPeerTransport.stopSecondary()
-        stopDiscovery()
         val app = context.applicationContext
+        if (isSecondary(app)) {
+            RoyalTVPeerTransport.stopSecondary()
+            RoyalTVPeerStore(app).use { it.clearAllPeers() }
+            RoyalTVStoreSync.clearPeerSnapshot(app)
+        } else {
+            RoyalTVPeerTransport.stopSecondary()
+        }
+        stopDiscovery()
         app.getSharedPreferences(ROLE_PREFS, Context.MODE_PRIVATE).edit()
             .putString(ROLE_KEY, "primary").apply()
         if (primaryJob?.isActive == true) return
