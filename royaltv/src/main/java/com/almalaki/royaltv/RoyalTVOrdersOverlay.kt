@@ -1,0 +1,188 @@
+package com.almalaki.royaltv
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.Send
+import androidx.compose.material.icons.outlined.ShoppingBag
+import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private val OrdersGold = Color(0xFFD4AF37)
+private val OrdersPanel = Color(0xFF171B22)
+private val OrdersText = Color(0xFFF3F0E8)
+
+@Composable
+fun RoyalTVOrdersOverlay(
+    snapshot: RoyalTVStoreSnapshot?,
+    syncError: String?,
+    onClose: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var selectedTab by remember { mutableStateOf("online") }
+    var tableNumber by remember { mutableStateOf("") }
+    var details by remember { mutableStateOf("") }
+    var localOrders by remember { mutableStateOf(RoyalTVLocalOrderBus.getOrders(context)) }
+    var localAlertsEnabled by remember { mutableStateOf(RoyalTVLocalOrderBus.isLocalAlertsEnabled(context)) }
+    var internetAlertsEnabled by remember { mutableStateOf(RoyalTVLocalOrderBus.isInternetAlertsEnabled(context)) }
+    var actionMessage by remember { mutableStateOf<String?>(null) }
+
+    Column(
+        modifier = Modifier.fillMaxSize().background(Color(0xF507090D)).padding(18.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.ShoppingBag, contentDescription = null, tint = OrdersGold)
+            Spacer(Modifier.width(9.dp))
+            Text("إدارة الطلبات", color = OrdersGold, fontSize = 25.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            TextButton(onClick = onClose) { Text("إغلاق", color = OrdersText) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { selectedTab = "online" }) {
+                Icon(Icons.Outlined.ShoppingBag, contentDescription = null)
+                Spacer(Modifier.width(5.dp))
+                Text("طلبات الإنترنت")
+            }
+            Button(onClick = { selectedTab = "local" }) {
+                Icon(Icons.Outlined.Storefront, contentDescription = null)
+                Spacer(Modifier.width(5.dp))
+                Text("طلبات المحل")
+            }
+            Button(onClick = { selectedTab = "screens" }) {
+                Icon(Icons.Outlined.NotificationsActive, contentDescription = null)
+                Spacer(Modifier.width(5.dp))
+                Text("الإشعارات")
+            }
+        }
+        when (selectedTab) {
+            "online" -> {
+                Text("طلبات الشراء من تطبيق الملكي", color = OrdersText, fontWeight = FontWeight.Bold)
+                if (syncError != null) Text(syncError, color = Color(0xFFFF8A80))
+                val orders = snapshot?.orders.orEmpty()
+                if (orders.isEmpty()) Text("لا توجد طلبات إلكترونية حالياً.", color = OrdersText)
+                orders.forEach { order ->
+                    val items = snapshot?.orderItems.orEmpty().filter { it.orderId == order.id }
+                    Card(colors = CardDefaults.cardColors(containerColor = OrdersPanel), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("طلب #${order.number}", color = OrdersGold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                Text(order.status, color = OrdersText)
+                            }
+                            Text(listOf(order.customerName, order.fulfillmentType).filter { it.isNotBlank() }.joinToString(" • "), color = OrdersText)
+                            items.forEach { item -> Text("• ${item.name} × ${item.quantity}", color = OrdersText) }
+                            Text("الإجمالي: ${String.format(Locale.US, "%.2f", order.total)}", color = OrdersGold)
+                            Text("الدفع: ${order.paymentStatus}", color = OrdersText, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+            "local" -> {
+                Text("طلبات المحل والبث المحلي دون إنترنت", color = OrdersText, fontWeight = FontWeight.Bold)
+                OutlinedTextField(value = tableNumber, onValueChange = { tableNumber = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم الطاولة") }, singleLine = true)
+                OutlinedTextField(value = details, onValueChange = { details = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل الطلب (اختياري)") }, minLines = 2)
+                Button(
+                    onClick = {
+                        if (tableNumber.isNotBlank()) {
+                            val created = RoyalTVLocalOrderBus.addOrder(context, tableNumber, details)
+                            localOrders = RoyalTVLocalOrderBus.getOrders(context)
+                            tableNumber = ""
+                            details = ""
+                            scope.launch {
+                                runCatching { RoyalTVLocalOrderBus.broadcastReady(context, created) }
+                                    .onSuccess { actionMessage = "تم بث تنبيه الطاولة ${created.tableNumber} عبر الشبكة المحلية." }
+                                    .onFailure { actionMessage = "حُفظ الطلب محلياً، لكن تعذر بثه: ${it.message}" }
+                            }
+                        } else actionMessage = "أدخل رقم الطاولة أولاً."
+                    }
+                ) {
+                    Icon(Icons.Outlined.Send, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("حفظ وبث الطلب محلياً")
+                }
+                actionMessage?.let { Text(it, color = OrdersGold) }
+                localOrders.forEach { order ->
+                    Card(colors = CardDefaults.cardColors(containerColor = OrdersPanel), modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("الطاولة ${order.tableNumber}", color = OrdersGold, fontWeight = FontWeight.Bold)
+                                if (order.details.isNotBlank()) Text(order.details, color = OrdersText)
+                                Text(SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(order.createdAt)), color = OrdersText, fontSize = 11.sp)
+                                Text(if (order.broadcast) "تم البث" else "محفوظ محلياً", color = OrdersGold, fontSize = 11.sp)
+                            }
+                            TextButton(onClick = { RoyalTVLocalOrderBus.removeOrder(context, order.id); localOrders = RoyalTVLocalOrderBus.getOrders(context) }) {
+                                Icon(Icons.Outlined.Delete, contentDescription = "حذف", tint = OrdersText)
+                            }
+                        }
+                    }
+                }
+            }
+            else -> {
+                Text("إعدادات الإشعارات لهذه الشاشة", color = OrdersText, fontWeight = FontWeight.Bold)
+                Card(colors = CardDefaults.cardColors(containerColor = OrdersPanel), modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(if (internetAlertsEnabled) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsOff, contentDescription = null, tint = OrdersGold)
+                        Spacer(Modifier.width(8.dp))
+                        Text("إشعارات طلبات الإنترنت", color = OrdersText, modifier = Modifier.weight(1f))
+                        TextButton(onClick = {
+                            internetAlertsEnabled = !internetAlertsEnabled
+                            RoyalTVLocalOrderBus.setInternetAlertsEnabled(context, internetAlertsEnabled)
+                        }) { Text(if (internetAlertsEnabled) "مفعّلة" else "متوقفة") }
+                    }
+                }
+                Card(colors = CardDefaults.cardColors(containerColor = OrdersPanel), modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(if (localAlertsEnabled) Icons.Outlined.Campaign else Icons.Outlined.NotificationsOff, contentDescription = null, tint = OrdersGold)
+                        Spacer(Modifier.width(8.dp))
+                        Text("تنبيهات طلبات المحل المحلية", color = OrdersText, modifier = Modifier.weight(1f))
+                        TextButton(onClick = {
+                            localAlertsEnabled = !localAlertsEnabled
+                            RoyalTVLocalOrderBus.setLocalAlertsEnabled(context, localAlertsEnabled)
+                        }) { Text(if (localAlertsEnabled) "مفعّلة" else "متوقفة") }
+                    }
+                }
+                Text("هذه الإعدادات تخص هذه الشاشة حالياً. إدارة إعدادات الشاشات التابعة مركزياً تتطلب إكمال تسجيل وربط الشاشات المحلية.", color = OrdersText, fontSize = 12.sp)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+}
