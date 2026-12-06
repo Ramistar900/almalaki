@@ -129,6 +129,9 @@ var interfaceSettings by remember(activeRestaurant.id, customerIdentityReady) {
 var customerAppearance by remember(syncedCustomerUserId) {
     mutableStateOf(loadRoyalCustomerAppearance(context, syncedCustomerUserId ?: "guest"))
 }
+var storeAppearance by remember(activeRestaurant.id) {
+    mutableStateOf(loadRoyalStoreAppearance(context, activeRestaurant.id))
+}
 LaunchedEffect(syncedCustomerUserId) {
     RoyalFontManager.loadCustomerFonts(context, syncedCustomerUserId)
     customerAppearance = loadRoyalCustomerAppearance(context, syncedCustomerUserId ?: "guest")
@@ -338,6 +341,7 @@ LaunchedEffect(activeRestaurant.id, customerIdentityReady) {
             }
             if (remoteBranding != null && remoteBranding != lastRemoteBranding) {
                 lastRemoteBranding = remoteBranding
+                storeAppearance = remoteBranding.appearanceSettings
                 brandingRevision += 1
             }
             interfaceSettings = loadRoyalInterfaceSettings(context, activeRestaurant.id)
@@ -362,6 +366,7 @@ DisposableEffect(activeRestaurant.id, customerIdentityReady) {
                     }
                     if (remoteBranding != null && remoteBranding != lastRemoteBranding) {
                         lastRemoteBranding = remoteBranding
+                        storeAppearance = remoteBranding.appearanceSettings
                         brandingRevision += 1
                     }
                     interfaceSettings = loadRoyalInterfaceSettings(context, activeRestaurant.id)
@@ -681,6 +686,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
             isDarkMode = darkMode,
             newsText = interfaceSettings.newsText,
             personalAppearance = customerAppearance,
+            storeAppearance = storeAppearance,
             showCartBanner = totalItems > 0,
             cartCount = totalItems,
             onCartClick = {
