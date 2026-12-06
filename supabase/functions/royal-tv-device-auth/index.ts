@@ -376,6 +376,43 @@ Deno.serve(async (req: Request) => {
       }
 
       const orders = ordersResult.data ?? [];
+
+      // Capture the upper identity watermark before reading the incremental
+      // queue. Orders committed after this query receive a larger identity and
+      // are therefore picked up by the next poll rather than skipped.
+      const { data: maxOrderRow, error: maxOrderError } = await admin
+        .from("orders")
+        .select("id")
+        .eq("restaurant_id", restaurantId)
+        .order("id", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (maxOrderError) return respond(503, { error: "store_order_cursor_unavailable" });
+      const maxOrderId = Number(maxOrderRow?.id ?? 0);
+      const requestedCursor = Number(body.last_order_id);
+      const hasCursor = Number.isSafeInteger(requestedCursor) && requestedCursor >= 0;
+
+      const newOrders: Array<{
+        id: number; order_number: string; customer_name: string | null;
+        fulfillment_type: string; total_amount: number; status: string; created_at: string;
+        payment_method: string; payment_status: string;
+      }> = [];
+
+      if (hasCursor && maxOrderId > requestedCursor) {
+        for (let from = 0; ; from += 500) {
+          const page = await admin.from("orders")
+            .select("id, order_number, customer_name, fulfillment_type, total_amount, status, created_at, payment_method, payment_status")
+            .eq("restaurant_id", restaurantId)
+            .gt("id", requestedCursor)
+            .lte("id", maxOrderId)
+            .order("id", { ascending: true })
+            .range(from, from + 499);
+          if (page.error) return respond(503, { error: "store_order_events_unavailable" });
+          newOrders.push(...(page.data ?? []));
+          if (!page.data || page.data.length < 500) break;
+        }
+      }
+
       const orderIds = orders.map((order) => order.id);
       let orderItems: unknown[] = [];
       if (orderIds.length > 0) {
@@ -394,6 +431,8 @@ Deno.serve(async (req: Request) => {
         products: productsResult.data ?? [],
         sections: sectionsResult.data ?? [],
         orders,
+        new_orders: newOrders,
+        orders_cursor_id: maxOrderId,
         order_items: orderItems,
         synced_at: new Date().toISOString(),
       });
