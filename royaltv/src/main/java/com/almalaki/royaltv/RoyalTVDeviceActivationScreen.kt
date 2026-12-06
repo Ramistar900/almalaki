@@ -46,7 +46,8 @@ private val PairingText = Color(0xFFF5F0E5)
 fun RoyalTVDeviceActivationScreen(
     deviceId: String,
     onActivate: suspend (String) -> Unit,
-    onActivated: () -> Unit
+    onActivated: () -> Unit,
+    onStartAsSecondary: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     var activationCode by remember { mutableStateOf("") }
@@ -199,6 +200,19 @@ fun RoyalTVDeviceActivationScreen(
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Text("يرجى الربط مع المتجر", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            }
+
+            Spacer(Modifier.height(10.dp))
+            Button(
+                onClick = onStartAsSecondary,
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF173C43),
+                    contentColor = PairingText
+                ),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Text("هذه شاشة تابعة — الاقتران بالشاشة الأساسية", fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(14.dp))
             Text(
