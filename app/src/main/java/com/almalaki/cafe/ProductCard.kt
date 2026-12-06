@@ -207,7 +207,7 @@ fun ProductCard(
                 if (product.imageUrl.isNotBlank()) {
                     RemoteProductImage(product.imageUrl)
                 } else {
-                    Text(
+                    RoyalCustomerText(
                         text = product.name,
                         color = darkGreen,
                         fontSize = 12.sp,
@@ -240,7 +240,7 @@ fun ProductCard(
                     verticalArrangement =
                         Arrangement.spacedBy(3.dp)
                 ) {
-                    Text(
+                    RoyalCustomerText(
                         text = product.name,
                         color = productGreen,
                         fontSize = 13.sp,
@@ -255,7 +255,7 @@ fun ProductCard(
                         horizontalArrangement =
                             Arrangement.spacedBy(3.dp)
                     ) {
-                        Text(
+                        RoyalCustomerText(
                             text = "%,.0f".format(product.price),
                             color = priceText,
                             fontSize = 13.sp,
@@ -263,7 +263,7 @@ fun ProductCard(
                             maxLines = 1
                         )
 
-                        Text(
+                        RoyalCustomerText(
                             text = "ل.س",
                             color = productGreen,
                             fontSize = 10.sp,
@@ -283,7 +283,7 @@ fun ProductCard(
                 ) {
 
                     // كلمة شراء حمراء لامعة
-                    Text(
+                    RoyalCustomerText(
                         text = "شراء",
                         modifier = Modifier
                             .fillMaxWidth()
@@ -322,7 +322,7 @@ fun ProductCard(
                         )
 
                         // العدد بلون واضح على الخلفية العاجية
-                        Text(
+                        RoyalCustomerText(
                             text = quantity.toString(),
                             modifier = Modifier.weight(0.8f),
                             color = darkGreen,
@@ -433,7 +433,7 @@ fun SmallCartButton(
             )
         }
 
-        Text(
+        RoyalCustomerText(
             text = text,
             color = goldLight,
             fontSize = 18.sp,
