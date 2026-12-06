@@ -281,6 +281,11 @@ object RoyalCustomerLocalization {
             "بنر ملكي" to "Royal banner",
             "علوي" to "Top",
             "تطبيق المظهر على حسابك فقط ✓" to "Appearance applied to your account only ✓"
+            "إنشاء الحساب" to "Create account",
+            "💾  حفظ الخطوط" to "💾  Save fonts",
+            "التواصل مع المطوّر" to "Contact the developer",
+            "أيقونة نجاح ربط المتجر" to "Store linked successfully icon",
+
         ),
         RoyalCustomerLanguage.TURKISH to mapOf(
             "حسابي" to "Hesabım", "طلباتي" to "Siparişlerim", "السلة" to "Sepet",
@@ -462,6 +467,11 @@ object RoyalCustomerLocalization {
             "نعمل على قصر استخدام البيانات على أغراض تشغيل التطبيق وتقديم الخدمة، ونتخذ إجراءات تقنية وتنظيمية مناسبة لحمايتها. يمكنك مراجعة معلومات حسابك وتحديث المتاح منها من داخل التطبيق. لا توجد وسيلة نقل أو تخزين إلكتروني تضمن الحماية المطلقة." to "Verileri uygulamayı işletmek ve hizmet sunmak amacıyla sınırlandırır, korumak için uygun teknik ve idari önlemler alırız. Hesap bilgilerinizi uygulama içinden inceleyebilir ve güncelleyebilirsiniz. Hiçbir elektronik aktarım veya depolama yöntemi mutlak güvenlik garanti etmez.",
             "للاستفسار عن الخصوصية أو طلب المساعدة، استخدم خيار «تواصل مع المطوّر» أسفل هذه الصفحة." to "Gizlilik soruları veya yardım için sayfanın altındaki Geliştiriciyle iletişim seçeneğini kullanın.",
             "تم الاتصال بـ " to "Bağlandı: "
+            "إنشاء الحساب" to "Hesap oluştur",
+            "💾  حفظ الخطوط" to "💾  Yazı tiplerini kaydet",
+            "التواصل مع المطوّر" to "Geliştiriciyle iletişim",
+            "أيقونة نجاح ربط المتجر" to "Mağaza bağlantısı başarılı simgesi",
+
         ),
         RoyalCustomerLanguage.FRENCH to mapOf(
             "حسابي" to "Mon compte", "طلباتي" to "Mes commandes", "السلة" to "Panier",
@@ -521,6 +531,11 @@ object RoyalCustomerLocalization {
             "تعذر تسجيل الدخول." to "Connexion impossible.", "تعذر تسجيل الخروج." to "Déconnexion impossible.",
             "تسجيل الخروج" to "Se déconnecter", "تم تسجيل الخروج." to "Vous êtes déconnecté.",
             "المتاجر المرتبطة" to "Boutiques associées"
+            "إنشاء الحساب" to "Créer un compte",
+            "💾  حفظ الخطوط" to "💾  Enregistrer les polices",
+            "التواصل مع المطوّر" to "Contacter le développeur",
+            "أيقونة نجاح ربط المتجر" to "Icône de boutique associée avec succès",
+
         )
     )
  
