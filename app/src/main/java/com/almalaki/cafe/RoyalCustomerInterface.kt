@@ -136,13 +136,30 @@ onSearchQueryChange: (String) -> Unit = {},
 
     val adaptiveProfile = LocalRoyalAdaptiveProfile.current
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    // Reserve independent space for the navigation row and the information ticker.
+    // Landscape and portrait use the same visual elements with different safe heights.
     val bottomBannerHeight = when {
         adaptiveProfile.isTelevision -> 136.dp
-        adaptiveProfile.isLandscape -> 84.dp
-        screenWidthDp < 360 -> 92.dp
-        adaptiveProfile.windowWidthDp >= 840.dp -> 120.dp
-        screenWidthDp >= 600 -> 112.dp
-        else -> 102.dp
+        adaptiveProfile.isLandscape -> 104.dp
+        adaptiveProfile.windowWidthDp >= 840.dp -> 124.dp
+        screenWidthDp >= 600 -> 118.dp
+        screenWidthDp < 360 -> 104.dp
+        else -> 110.dp
+    }
+    val titleBannerHeight = when {
+        adaptiveProfile.isLandscape -> 108.dp
+        adaptiveProfile.isTelevision -> 150.dp
+        adaptiveProfile.windowWidthDp >= 840.dp -> 184.dp
+        screenWidthDp >= 600 -> 164.dp
+        screenWidthDp < 360 -> 116.dp
+        else -> 136.dp
+    }
+    val navigationActionsHeight = when {
+        adaptiveProfile.isLandscape -> 52.dp
+        adaptiveProfile.isTelevision -> 68.dp
+        screenWidthDp >= 600 -> 60.dp
+        screenWidthDp < 360 -> 48.dp
+        else -> 54.dp
     }
     val drawerWidth = when {
         adaptiveProfile.isTelevision -> 420.dp
@@ -389,27 +406,31 @@ Box(
                 .fillMaxWidth()
                 .padding(bottom = bottomBannerHeight)
         ) {
-            // يبقى المحتوى قابلاً للتمرير تحت بنر اسم القائمة.
-            Box(modifier = Modifier.fillMaxSize()) {
-                content()
-            }
+            // The title banner owns its height; product content starts below it
+            // instead of being painted underneath and hidden by an overlay.
+            Column(modifier = Modifier.fillMaxSize()) {
+                RoyalTitleFrame(
+                    isDarkMode = isDarkMode,
+                    bannerHeight = titleBannerHeight
+                )
 
-            // طبقة ثابتة أعلى المحتوى؛ لا تغيّر صورة البنر أو نصوصه.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.TopCenter)
-            ) {
-                RoyalTitleFrame(isDarkMode)
-            }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        content()
+                    }
 
-            // Draw the refresh ring after the title banner so it remains visible
-            // instead of being covered by the fixed banner layer.
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.TopCenter
-            ) {
-                refreshIndicator()
+                    // Keep pull-to-refresh visible without covering the title banner.
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.TopCenter
+                    ) {
+                        refreshIndicator()
+                    }
+                }
             }
         }
     }
@@ -424,6 +445,7 @@ Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(bottomBannerHeight)
+                    .clipToBounds()
                     .align(Alignment.BottomCenter)
             ) {
                 Image(
@@ -435,26 +457,32 @@ Box(
                     contentScale = ContentScale.FillBounds
                 )
 
-                RoyalCustomerNavigationActions(
-                    cartCount = cartCount,
-                    onCartClick = onCartClick,
-                    onOrdersClick = onOrdersClick,
-                    onAccountClick = onAccountClick,
-                    onReservationClick = onReservationClick,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .offset(y = if (screenWidthDp < 360) 7.dp else 11.dp)
-                )
-
-                Box(
-                    modifier = Modifier.matchParentSize(),
-                    contentAlignment = Alignment.BottomCenter
-                ) {
-                    RoyalBottomBar(
-                        newsText = newsText,
-                        restaurantId = restaurantId,
-                        brandingRevision = brandingRevision
+                // Navigation actions and the ticker/time row have separate lanes.
+                // This prevents the news ticker from colliding with cart/orders/account.
+                Column(modifier = Modifier.fillMaxSize()) {
+                    RoyalCustomerNavigationActions(
+                        cartCount = cartCount,
+                        onCartClick = onCartClick,
+                        onOrdersClick = onOrdersClick,
+                        onAccountClick = onAccountClick,
+                        onReservationClick = onReservationClick,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(navigationActionsHeight)
                     )
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentAlignment = Alignment.BottomCenter
+                    ) {
+                        RoyalBottomBar(
+                            newsText = newsText,
+                            restaurantId = restaurantId,
+                            brandingRevision = brandingRevision
+                        )
+                    }
                 }
             }
         }  
@@ -902,6 +930,7 @@ fun RoyalTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(topBannerHeight)
+                .clipToBounds()
                 .paint(
                     painter = painterResource(
                         id = R.drawable.royal_customer_top_banner
@@ -1012,21 +1041,18 @@ fun RoyalTopBar(
  
 @Composable
 private fun RoyalTitleFrame(
-    isDarkMode: Boolean
+    isDarkMode: Boolean,
+    bannerHeight: Dp
 ) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val adaptiveProfile = LocalRoyalAdaptiveProfile.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .height(bannerHeight)
+            .clipToBounds()
             .padding(
                 horizontal = if (screenWidthDp < 360) 10.dp else 16.dp,
                 vertical = 3.dp
-            )
-            // Keep the title banner compact in landscape so the product grid retains height.
-            .then(
-                if (adaptiveProfile.isLandscape) Modifier.height(116.dp)
-                else Modifier.aspectRatio(2.6f)
             ),
         contentAlignment = Alignment.Center
     ) {
@@ -1391,6 +1417,7 @@ fun RoyalNewsTicker(
         Box(
             modifier = modifier
                 .height(22.dp)
+                .clipToBounds()
                 // خلفية البنر الأصلية ظاهرة خلف النص؛ دون صندوق أو إطار منفصل.
                 .clipToBounds()
                 .onSizeChanged { size ->
@@ -1629,7 +1656,9 @@ private fun RoyalCustomerNavigationActions(
     modifier: Modifier = Modifier
 ) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val adaptiveProfile = LocalRoyalAdaptiveProfile.current
     val navigationHeight = when {
+        adaptiveProfile.isLandscape -> 52.dp
         screenWidthDp < 360 -> 52.dp
         screenWidthDp >= 600 -> 64.dp
         else -> 58.dp
@@ -1681,13 +1710,16 @@ private fun RoyalCustomerNavigationAction(
     onClick: () -> Unit
 ) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val adaptiveProfile = LocalRoyalAdaptiveProfile.current
     val navigationIconSize = when {
+        adaptiveProfile.isLandscape -> 28.dp
         screenWidthDp < 360 -> 25.dp
         screenWidthDp >= 600 -> 34.dp
         else -> 30.dp
     }
     Column(
         modifier = modifier
+            .clipToBounds()
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 3.dp),
@@ -1760,6 +1792,7 @@ fun RoyalBottomBar(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .clipToBounds()
                 .navigationBarsPadding()
                 .padding(
                     horizontal = 8.dp,
