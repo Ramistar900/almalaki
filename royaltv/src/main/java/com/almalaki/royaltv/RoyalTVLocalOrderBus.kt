@@ -160,6 +160,7 @@ object RoyalTVLocalOrderBus {
         broadcastMessage(
             context,
             order,
+            "LOCAL_ORDER_RECEIVED",
             "تم استلام طلب الطاولة ${order.tableNumber}"
         ) {
             markBroadcast(context.applicationContext, order.id)
@@ -169,6 +170,7 @@ object RoyalTVLocalOrderBus {
         broadcastMessage(
             context,
             order,
+            "LOCAL_ORDER_READY",
             "طلبك جاهز، يرجى التوجه للاستلام"
         ) {
             val app = context.applicationContext
@@ -180,6 +182,7 @@ object RoyalTVLocalOrderBus {
     private suspend fun broadcastMessage(
         context: Context,
         order: RoyalTVLocalOrder,
+        messageType: String,
         message: String,
         onSent: () -> Unit
     ) = withContext(Dispatchers.IO) {
@@ -187,80 +190,22 @@ object RoyalTVLocalOrderBus {
             "بيانات الطلب المحلي غير مكتملة"
         }
         val json = JSONObject()
-            .put("magic", MAGIC)
-            .put("id", order.id)
+            .put("order_id", order.id)
             .put("table", order.tableNumber)
+            .put("details", order.details)
             .put("message", message)
             .put("created_at", order.createdAt)
-            .toString()
-            .toByteArray(Charsets.UTF_8)
-        val group = InetAddress.getByName(GROUP)
-        MulticastSocket().use { socket ->
-            socket.timeToLive = 1
-            socket.broadcast = true
-            socket.send(DatagramPacket(json, json.size, group, PORT))
+        val recipients = RoyalTVPeerTransport.sendToAll(context, messageType, json)
+        check(recipients > 0) {
+            "لا توجد شاشة مقترنة لاستلام الطلب. اربط الشاشات أولاً عبر رمز التحقق."
         }
         onSent()
     }
 
-    fun startReceiver(context: Context) {
-        if (!running.compareAndSet(false, true)) return
-        val app = context.applicationContext
-        receiverJob = CoroutineScope(Dispatchers.IO).launch {
-            val wifi = app.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-            val lock = runCatching {
-                wifi?.createMulticastLock("royal-tv-local-orders")?.apply {
-                    setReferenceCounted(false)
-                    acquire()
-                }
-            }.getOrNull()
-            try {
-                MulticastSocket(PORT).use { socket ->
-                    socket.soTimeout = 1_000
-                    val group = InetAddress.getByName(GROUP)
-                    socket.joinGroup(group)
-                    val buffer = ByteArray(4096)
-                    while (isActive && running.get()) {
-                        try {
-                            val packet = DatagramPacket(buffer, buffer.size)
-                            socket.receive(packet)
-                            if (!packet.address.isSiteLocalAddress && !packet.address.isLinkLocalAddress) continue
-                            val json = JSONObject(String(packet.data, packet.offset, packet.length, Charsets.UTF_8))
-                            if (json.optString("magic") != MAGIC) continue
-                            if (!isLocalAlertsEnabled(app)) continue
-                            val id = json.optString("id")
-                            val table = json.optString("table")
-                            val createdAt = json.optLong("created_at")
-                            val message = json.optString("message")
-                            if (id.length !in 1..64 || table.isBlank() || table.length > 32) continue
-                            if (message.isBlank() || message.length > 120) continue
-                            if (createdAt <= 0L || createdAt > System.currentTimeMillis() + 60_000L) continue
-                            _alerts.value = RoyalTVLocalOrderAlert(
-                                id = id,
-                                tableNumber = table,
-                                message = message,
-                                createdAt = createdAt
-                            )
-                        } catch (_: SocketTimeoutException) {
-                            // Keep the receiver responsive to stop requests.
-                        } catch (_: Exception) {
-                            // Ignore malformed or unrelated local multicast packets.
-                        }
-                    }
-                    runCatching { socket.leaveGroup(group) }
-                }
-            } finally {
-                runCatching { lock?.release() }
-                running.set(false)
-            }
-        }
-    }
+    /** Legacy UDP receiver intentionally disabled; all order events use authenticated TCP peers. */
+    fun startReceiver(context: Context) = Unit
 
-    fun stopReceiver() {
-        running.set(false)
-        receiverJob?.cancel()
-        receiverJob = null
-    }
+    fun stopReceiver() = Unit
 
     fun dismissAlert(id: String) {
         if (_alerts.value?.id == id) _alerts.value = null
