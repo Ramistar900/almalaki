@@ -52,6 +52,8 @@ import org.json.JSONObject
 data class RoyalStoreAppearance(
     val backgroundPath: String = "",
     val backgroundStoragePath: String = "",
+    val backgroundFit: String = "crop",
+    val backgroundPosition: String = "center",
     val overlayAlpha: Float = 0.08f,
     val cardRadiusDp: Int = 22,
     val cardAnimation: String = "fade",
@@ -60,6 +62,8 @@ data class RoyalStoreAppearance(
 ) {
     fun toJson(remoteBackgroundPath: String = backgroundStoragePath): JSONObject = JSONObject().apply {
         put("background_path", remoteBackgroundPath.ifBlank { JSONObject.NULL })
+        put("background_fit", backgroundFit.takeIf { it in setOf("crop", "fit", "fill") } ?: "crop")
+        put("background_position", backgroundPosition.takeIf { it in setOf("top", "center", "bottom") } ?: "center")
         put("overlay_alpha", overlayAlpha.coerceIn(0f, 0.75f).toDouble())
         put("card_radius_dp", cardRadiusDp.coerceIn(8, 32))
         put("card_animation", cardAnimation.takeIf { it in setOf("none", "fade", "lift") } ?: "fade")
@@ -83,6 +87,8 @@ data class RoyalStoreAppearance(
             }
             return RoyalStoreAppearance(
                 backgroundStoragePath = json.optString("background_path").takeIf { it.isNotBlank() && it != "null" }.orEmpty(),
+                backgroundFit = json.optString("background_fit", "crop").takeIf { it in setOf("crop", "fit", "fill") } ?: "crop",
+                backgroundPosition = json.optString("background_position", "center").takeIf { it in setOf("top", "center", "bottom") } ?: "center",
                 overlayAlpha = json.optDouble("overlay_alpha", 0.08).toFloat().coerceIn(0f, 0.75f),
                 cardRadiusDp = json.optInt("card_radius_dp", 22).coerceIn(8, 32),
                 cardAnimation = json.optString("card_animation", "fade").takeIf { it in setOf("none", "fade", "lift") } ?: "fade",
@@ -114,6 +120,8 @@ fun loadRoyalStoreAppearance(context: Context, restaurantId: String): RoyalStore
     return RoyalStoreAppearance(
         backgroundPath = safePath,
         backgroundStoragePath = prefs.getString("background_storage_path", "").orEmpty(),
+        backgroundFit = prefs.getString("background_fit", "crop").orEmpty().takeIf { it in setOf("crop", "fit", "fill") } ?: "crop",
+        backgroundPosition = prefs.getString("background_position", "center").orEmpty().takeIf { it in setOf("top", "center", "bottom") } ?: "center",
         overlayAlpha = prefs.getFloat("overlay_alpha", 0.08f).coerceIn(0f, 0.75f),
         cardRadiusDp = prefs.getInt("card_radius_dp", 22).coerceIn(8, 32),
         cardAnimation = prefs.getString("card_animation", "fade").orEmpty().takeIf { it in setOf("none", "fade", "lift") } ?: "fade",
@@ -128,6 +136,8 @@ fun saveRoyalStoreAppearance(context: Context, restaurantId: String, appearance:
     prefs.edit()
         .putString("background_path", appearance.backgroundPath)
         .putString("background_storage_path", appearance.backgroundStoragePath)
+        .putString("background_fit", appearance.backgroundFit)
+        .putString("background_position", appearance.backgroundPosition)
         .putFloat("overlay_alpha", appearance.overlayAlpha.coerceIn(0f, 0.75f))
         .putInt("card_radius_dp", appearance.cardRadiusDp.coerceIn(8, 32))
         .putString("card_animation", appearance.cardAnimation)
@@ -222,6 +232,30 @@ fun RoyalStoreAppearanceEditor(
                             onChanged(appearance)
                         })
                     Text(name, color = Color.White, fontSize = 9.sp)
+                }
+            }
+        }
+        Text("ملاءمة الخلفية", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("crop" to "ملء الشاشة", "fit" to "إظهار كاملة", "fill" to "تمديد").forEach { (key, label) ->
+                Button(onClick = {
+                    appearance = appearance.copy(backgroundFit = key)
+                    saveRoyalStoreAppearance(context, restaurantId, appearance)
+                    onChanged(appearance)
+                }, modifier = Modifier.weight(1f)) {
+                    Text(if (appearance.backgroundFit == key) "✓ $label" else label, fontSize = 10.sp)
+                }
+            }
+        }
+        Text("موضع الصورة", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("top" to "أعلى", "center" to "وسط", "bottom" to "أسفل").forEach { (key, label) ->
+                Button(onClick = {
+                    appearance = appearance.copy(backgroundPosition = key)
+                    saveRoyalStoreAppearance(context, restaurantId, appearance)
+                    onChanged(appearance)
+                }, modifier = Modifier.weight(1f)) {
+                    Text(if (appearance.backgroundPosition == key) "✓ $label" else label, fontSize = 10.sp)
                 }
             }
         }
