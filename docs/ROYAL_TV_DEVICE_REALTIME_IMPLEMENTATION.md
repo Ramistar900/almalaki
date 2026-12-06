@@ -69,7 +69,7 @@ A successful build and disposable PostgreSQL test do not replace the staging and
 - Secondary order-status actions are sent to the primary through the durable peer queue. The primary performs the tenant-scoped server update; repeating the same status command is idempotent.
 - The primary has per-screen toggles for local-order and internet-order alerts. Disabling alerts does not disable snapshot/content delivery.
 - Local orders created on a secondary are sent to the primary, then relayed to the other eligible paired screens using a stable relay event key. Events created on the primary are queued directly for eligible peers.
-- The transport supports local Wi-Fi/LAN discovery and an optional Wi-Fi Direct first-pairing path. For Wi-Fi Direct, the primary creates the group, the secondary discovers/connects to it, and the group-owner address is stored for reconnect attempts. Re-creating a lost Wi-Fi Direct group automatically after device restart has not been verified. Per-target selection for an individual order and a primary-side revoke/unpair control still need completion.
+- The transport supports local Wi-Fi/LAN discovery and an optional Wi-Fi Direct first-pairing path. For Wi-Fi Direct, the primary creates the group, the secondary discovers/connects to it, and the group-owner address is stored for reconnect attempts. Re-creating a lost Wi-Fi Direct group automatically after device restart has not been verified. The primary can request durable per-peer revocation; the secondary clears its cached store and peer key after receiving the revoke and the authenticated ACK/removal exchange completes. Individual per-order recipient selection is not separate from the per-screen local-alert enable switch.
 - Automated APK compilation is not a physical two-screen network test. Reconnection, tamper/replay rejection, lost-ACK recovery, device revocation, Wi-Fi Direct, and actual offline operation still require dedicated tests before this transport can be accepted for rollout.
 
 ## Deployment boundary
@@ -118,8 +118,8 @@ A successful build and disposable PostgreSQL test do not replace the staging and
 
 ما لم يكتمل أو لم يُثبت بعد:
 - أُضيف مسار اقتران أولي عبر Wi-Fi Direct، مع حفظ عنوان مالك المجموعة لمحاولات إعادة الاتصال؛ لكن إعادة إنشاء مجموعة P2P تلقائياً بعد إعادة تشغيل الجهاز لم تُختبر بعد.
-- لا توجد بعد واجهة أساسية لإلغاء اقتران شاشة وإبطال مفتاحها على الطرفين.
-- لا يوجد اختيار شاشة مستهدفة لكل طلب فردي؛ التوزيع يتم إلى الشاشات المقترنة التي تسمح بإشعارات النوع.
+- أُضيف زر إلغاء اقتران لكل شاشة في الواجهة الأساسية، مع رسالة إلغاء محفوظة وإقرار موثّق؛ تحذف الأساسية مفتاح الشاشة بعد ACK، وتمسح التابعة نسخة المتجر ومفتاح الاقتران عند رفض إعادة الاتصال.
+- لا يوجد اختيار مختلف للشاشات المستهدفة لكل طلب على حدة؛ التوزيع يعتمد على إعداد استقبال الطلبات المحلية لكل شاشة.
 - لم تُجرَ تجربة فعلية بين تلفازين بعد، ولا اختبارات فعلية لقطع الشبكة وفقد ACK وإعادة التشغيل والتلاعب وإعادة التشغيل الهجومي.
 - لا يملك المشروع بيئة Supabase staging؛ لذلك لم تُستخدم قاعدة الإنتاج لإجراء اختبارات تكامل خطرة، ولم تُنشر Migration أو Edge Function.
 
