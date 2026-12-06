@@ -115,7 +115,7 @@ private val LocalRoyalStoreCardRadius = staticCompositionLocalOf { 22.dp }
   @Composable
 fun RoyalCustomerInterface(
     isDarkMode: Boolean = true,
-    newsText: String = "أهلاً بكم في Royal Coffee — طعمٌ يستحق التجربة",
+    newsText: String = "أهلاً بكم في المتجر",
   showCartBanner: Boolean = false,
     cartCount: Int = 0,
     onCartClick: () -> Unit = {},
@@ -308,7 +308,7 @@ onSearchQueryChange: (String) -> Unit = {},
                 )
 
                 Text(
-                    text = "Royal Coffee",
+                    text = "المتجر",
 
                     modifier =
                         Modifier
