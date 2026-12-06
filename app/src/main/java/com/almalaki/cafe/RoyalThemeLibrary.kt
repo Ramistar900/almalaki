@@ -118,3 +118,27 @@ fun RoyalAppearanceSettings.toLibraryTheme(): AppTheme {
     }
     return AppTheme(palette, background, isDarkTheme)
 }
+
+fun RoyalAppearanceSettings.applyLibraryPalette(palette: AppPalette): RoyalAppearanceSettings = copy(
+    paletteId = palette.id,
+    cardColor = palette.surface.toThemeArgb(),
+    textColor = palette.onSurface.toThemeArgb(),
+    buttonColor = palette.primary.toThemeArgb(),
+    borderColor = palette.accent.toThemeArgb(),
+    isDarkTheme = palette.id == "night_gold",
+)
+
+fun RoyalAppearanceSettings.applyLibraryBackground(background: AppBackground): RoyalAppearanceSettings = when (background) {
+    is AppBackground.Solid -> copy(
+        backgroundLibraryId = background.id,
+        backgroundMode = "library_solid",
+        backgroundStart = background.color.toThemeArgb(),
+        backgroundEnd = background.color.toThemeArgb(),
+    )
+    is AppBackground.Gradient -> copy(
+        backgroundLibraryId = background.id,
+        backgroundMode = "library_gradient",
+        backgroundStart = background.colors.first().toThemeArgb(),
+        backgroundEnd = background.colors.last().toThemeArgb(),
+    )
+}
