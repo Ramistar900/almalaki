@@ -225,7 +225,7 @@ internal fun RoyalTVPeerWiFiDirectClientPanel(
 
     val listener = remember(manager) {
         object : RoyalTVWiFiDirectManager.Listener {
-            override fun onPeersAvailable(peers: Collection<WifiP2pDevice>) {
+            override fun onPeersAvailable(peers: List<WifiP2pDevice>) {
                 devices = peers.toList()
                 status = if (devices.isEmpty()) {
                     "لم يتم العثور على شاشة. تأكد أن الشاشة الأساسية أنشأت مجموعة Wi-Fi Direct."
