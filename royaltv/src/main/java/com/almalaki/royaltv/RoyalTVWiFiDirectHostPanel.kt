@@ -41,7 +41,7 @@ fun RoyalTVWiFiDirectHostPanel(
 
     var status by remember {
         mutableStateOf(
-            "جهّز اتصال Wi-Fi Direct لربط هاتف المالك."
+            "جهّز اتصال Wi-Fi Direct لربط شاشة تابعة."
         )
     }
 
@@ -74,7 +74,7 @@ fun RoyalTVWiFiDirectHostPanel(
                     if (host.isNotBlank()) {
                         address = host
                         status =
-                            "جهاز ROYAL TV جاهز لاستقبال اتصال المرسل."
+                            "شاشة ROYAL TV الأساسية جاهزة لاستقبال الشاشة التابعة."
                     } else {
                         address = ""
                         status =
@@ -181,7 +181,7 @@ fun RoyalTVWiFiDirectHostPanel(
             colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFB99A52))
         ) {
             Text(
-                text = "تهيئة اتصال Wi-Fi Direct",
+                text = "إنشاء مجموعة Wi-Fi Direct للشاشات التابعة",
                 fontSize = controlFontSize,
                 fontWeight = FontWeight.Bold
             )
@@ -203,7 +203,7 @@ fun RoyalTVWiFiDirectHostPanel(
         }
 
         Text(
-            text = "منفذ استقبال الفيديو: 39872",
+            text = "منفذ اقتران الشاشات: 39875 • استقبال الفيديو: 39872",
             color = Color(0xFFDCE5EE),
             fontSize = 12.sp
         )
