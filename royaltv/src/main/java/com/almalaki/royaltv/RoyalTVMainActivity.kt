@@ -375,6 +375,7 @@ class RoyalTVMainActivity : ComponentActivity() {
                     RoyalTVChannelScreen(
                         onPairingInvalid = {
                             RoyalTVRealtime.stop()
+                            RoyalTVLocalOrderBus.stopReceiver()
                             RoyalTVDeviceAuthManager.clearSession(applicationContext)
                             deviceRegistered = false
                         },
@@ -422,6 +423,7 @@ class RoyalTVMainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        RoyalTVLocalOrderBus.stopReceiver()
         RoyalUiSounds.release()
         super.onDestroy()
     }
