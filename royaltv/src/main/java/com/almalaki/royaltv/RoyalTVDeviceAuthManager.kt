@@ -56,7 +56,7 @@ object RoyalTVDeviceAuthManager {
                 .put("action", "redeem")
                 .put("activation_code", code)
                 .put("device_id", RoyalTVDeviceIdentity.getRegistrationId(appContext))
-                .put("channel_device_id", RoyalTVDisplayIdAllocator.getDisplayId(appContext))
+                .put("channel_device_id", RoyalTVDeviceIdentity.getDeviceId(appContext))
                 .put("device_name", RoyalTVDeviceIdentity.getDeviceName(appContext))
         )
 
