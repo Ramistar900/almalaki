@@ -108,7 +108,7 @@ fun RoyalRestaurantLinksDialog(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            RoyalCustomerText(restaurant.name, color = if (selected) Color(0xFFD4AF37) else primaryText, fontWeight = FontWeight.SemiBold)
+                            Text(restaurant.name, color = if (selected) Color(0xFFD4AF37) else primaryText, fontWeight = FontWeight.SemiBold)
                             if (selected) RoyalCustomerText("المتجر المعروض الآن", color = secondaryText, fontSize = 11.sp)
                         }
                         if (selected) RoyalCustomerText("✓", color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold)
