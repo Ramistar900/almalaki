@@ -115,20 +115,42 @@ Deno.serve(async (req: Request) => {
         return respond(400, { error: "invalid_activation_request" });
       }
 
-      // This is the exact permanent code shown by OwnerStoreLicenseCard in
-      // the Almalaki app. Match its normalizeCode() before hashing.
+      // New owner-issued codes live in royal_tv_activation_codes. Older
+      // permanent store codes remain accepted through the legacy registry.
       const codeHash = await sha256Hex(activationCode);
-      const { data: license, error: licenseError } = await admin
-        .from("restaurant_license_codes")
-        .select("restaurant_id, status")
+      const { data: activation, error: activationError } = await admin
+        .from("royal_tv_activation_codes")
+        .select("id, restaurant_id, expires_at")
         .eq("code_hash", codeHash)
         .maybeSingle();
 
-      if (licenseError) {
-        return respond(503, { error: "store_code_lookup_unavailable" });
+      if (activationError) {
+        return respond(503, { error: "activation_code_lookup_unavailable" });
       }
-      if (!license || license.status !== "active") {
-        return respond(403, { error: "activation_code_invalid_or_used" });
+
+      let redeemAction: "redeem_royal_tv_activation_code" | "redeem_royal_tv_store_code";
+      let licenseRestaurantId: string | null = null;
+
+      if (activation) {
+        if (activation.expires_at && new Date(activation.expires_at).getTime() <= Date.now()) {
+          return respond(403, { error: "activation_code_invalid_or_used" });
+        }
+        redeemAction = "redeem_royal_tv_activation_code";
+      } else {
+        const { data: license, error: licenseError } = await admin
+          .from("restaurant_license_codes")
+          .select("restaurant_id, status")
+          .eq("code_hash", codeHash)
+          .maybeSingle();
+
+        if (licenseError) {
+          return respond(503, { error: "store_code_lookup_unavailable" });
+        }
+        if (!license || license.status !== "active") {
+          return respond(403, { error: "activation_code_invalid_or_used" });
+        }
+        licenseRestaurantId = license.restaurant_id;
+        redeemAction = "redeem_royal_tv_store_code";
       }
 
       const email = `tv-${deviceId}-${crypto.randomUUID()}@royal-tv.invalid`;
@@ -149,7 +171,7 @@ Deno.serve(async (req: Request) => {
       }
 
       const { data: redeemed, error: redeemError } = await admin.rpc(
-        "redeem_royal_tv_store_code",
+        redeemAction,
         {
           p_code_hash: codeHash,
           p_device_id: deviceId,
@@ -161,12 +183,19 @@ Deno.serve(async (req: Request) => {
 
       if (redeemError || !Array.isArray(redeemed) || redeemed.length !== 1) {
         await admin.auth.admin.deleteUser(created.user.id);
-        if (redeemError?.message?.includes("Device limit reached")) {
+        const message = redeemError?.message ?? "";
+        if (message.includes("Device limit reached") ||
+            message.includes("already assigned to an active TV")) {
           return respond(409, { error: "activation_code_already_assigned" });
         }
-        if (redeemError?.message?.includes("Device registration was revoked")) {
+        if (message.includes("Device registration was revoked")) {
           return respond(403, { error: "device_registration_revoked" });
         }
+        return respond(403, { error: "activation_code_invalid_or_used" });
+      }
+
+      if (licenseRestaurantId && redeemed[0].registered_restaurant_id !== licenseRestaurantId) {
+        await admin.auth.admin.deleteUser(created.user.id);
         return respond(403, { error: "activation_code_invalid_or_used" });
       }
 
