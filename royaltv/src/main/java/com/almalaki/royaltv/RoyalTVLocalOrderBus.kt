@@ -24,7 +24,8 @@ data class RoyalTVLocalOrder(
     val tableNumber: String,
     val details: String,
     val createdAt: Long,
-    val broadcast: Boolean
+    val broadcast: Boolean,
+    val readyNotified: Boolean = false
 )
 
 data class RoyalTVLocalOrderAlert(
@@ -87,7 +88,8 @@ object RoyalTVLocalOrderBus {
                                 tableNumber = table,
                                 details = item.optString("details"),
                                 createdAt = item.optLong("created_at"),
-                                broadcast = item.optBoolean("broadcast")
+                                broadcast = item.optBoolean("broadcast"),
+                                readyNotified = false
                             )
                         )
                     }
@@ -154,27 +156,52 @@ object RoyalTVLocalOrderBus {
             .putBoolean(INTERNET_ALERTS_KEY, enabled).apply()
     }
 
-    suspend fun broadcastReady(context: Context, order: RoyalTVLocalOrder) =
-        withContext(Dispatchers.IO) {
-            require(order.id.isNotBlank() && order.tableNumber.isNotBlank()) {
-                "بيانات الطلب المحلي غير مكتملة"
-            }
-            val json = JSONObject()
-                .put("magic", MAGIC)
-                .put("id", order.id)
-                .put("table", order.tableNumber)
-                .put("message", "طلبك جاهز، يرجى التوجه للاستلام")
-                .put("created_at", order.createdAt)
-                .toString()
-                .toByteArray(Charsets.UTF_8)
-            val group = InetAddress.getByName(GROUP)
-            MulticastSocket().use { socket ->
-                socket.timeToLive = 1
-                socket.broadcast = true
-                socket.send(DatagramPacket(json, json.size, group, PORT))
-            }
+    suspend fun broadcastOrderReceived(context: Context, order: RoyalTVLocalOrder) =
+        broadcastMessage(
+            context,
+            order,
+            "تم استلام طلب الطاولة ${order.tableNumber}"
+        ) {
             markBroadcast(context.applicationContext, order.id)
         }
+
+    suspend fun broadcastReady(context: Context, order: RoyalTVLocalOrder) =
+        broadcastMessage(
+            context,
+            order,
+            "طلبك جاهز، يرجى التوجه للاستلام"
+        ) {
+            val app = context.applicationContext
+            val database = store(app)
+            migrateLegacyOrders(app, database)
+            database.markReadyNotified(order.id)
+        }
+
+    private suspend fun broadcastMessage(
+        context: Context,
+        order: RoyalTVLocalOrder,
+        message: String,
+        onSent: () -> Unit
+    ) = withContext(Dispatchers.IO) {
+        require(order.id.isNotBlank() && order.tableNumber.isNotBlank()) {
+            "بيانات الطلب المحلي غير مكتملة"
+        }
+        val json = JSONObject()
+            .put("magic", MAGIC)
+            .put("id", order.id)
+            .put("table", order.tableNumber)
+            .put("message", message)
+            .put("created_at", order.createdAt)
+            .toString()
+            .toByteArray(Charsets.UTF_8)
+        val group = InetAddress.getByName(GROUP)
+        MulticastSocket().use { socket ->
+            socket.timeToLive = 1
+            socket.broadcast = true
+            socket.send(DatagramPacket(json, json.size, group, PORT))
+        }
+        onSent()
+    }
 
     fun startReceiver(context: Context) {
         if (!running.compareAndSet(false, true)) return
