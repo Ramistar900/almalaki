@@ -1407,10 +1407,13 @@ modifier = Modifier.fillMaxSize()
             )
         }
 
-        peerMessages.firstOrNull { it.messageType != "STORE_SNAPSHOT" }?.let { peerMessage ->
+        peerMessages.firstOrNull {
+            it.messageType != "STORE_SNAPSHOT" && it.messageType != "UPDATE_ORDER_STATUS"
+        }?.let { peerMessage ->
             val payload = runCatching { org.json.JSONObject(peerMessage.payload) }.getOrDefault(org.json.JSONObject())
             val table = payload.optString("table", payload.optString("number", "—"))
             val message = payload.optString("message", "وصل طلب من شاشة مقترنة.")
+            val details = payload.optString("details")
             val title = when (peerMessage.messageType) {
                 "LOCAL_ORDER_READY" -> "طلب محلي جاهز"
                 "INTERNET_ORDER" -> "طلب جديد من الإنترنت"
@@ -1424,6 +1427,7 @@ modifier = Modifier.fillMaxSize()
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("$tableLabel: $table", color = RoyalPearl)
                         Text(message, color = RoyalPearl)
+                        if (details.isNotBlank()) Text(details, color = RoyalPearl)
                         Text("المصدر: شاشة مقترنة", color = RoyalTurquoise)
                     }
                 },
