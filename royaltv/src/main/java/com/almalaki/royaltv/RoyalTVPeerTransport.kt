@@ -89,7 +89,7 @@ internal object RoyalTVPeerTransport {
     fun startSecondary(context: Context) {
         if (secondaryJob?.isActive == true) return
         val app = context.applicationContext
-        RoyalTVPeerPairing.startDiscovery()
+        RoyalTVPeerPairing.startDiscovery(app)
         secondaryJob = scope.launch {
             val localId = RoyalTVDeviceIdentity.getDeviceId(app)
             while (isActive) {
