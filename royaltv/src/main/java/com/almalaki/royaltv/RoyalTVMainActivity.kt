@@ -64,6 +64,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,6 +74,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -87,6 +89,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import kotlin.math.cos
 import kotlin.math.sin
+import android.graphics.BitmapFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.net.URL
 
 
 private val RoyalBlue: Color get() = if (RoyalTVAppearanceSettings.isDayMode) Color(0xFFDDEBF0) else Color(0xFF123B43)
@@ -599,6 +605,36 @@ private fun RoyalTVChannelScreen(
         mutableStateOf("----/--/--")
     }
 
+    var storeProducts by remember {
+        mutableStateOf(RoyalTVStoreLicense.storeProducts(context))
+    }
+    var linkedStoreName by remember {
+        mutableStateOf(RoyalTVStoreLicense.restaurantName(context))
+    }
+    var storeSyncMessage by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            try {
+                val snapshot = withContext(Dispatchers.IO) {
+                    RoyalTVStoreLicense.syncStore(context)
+                }
+                linkedStoreName = snapshot.optJSONObject("restaurant")?.optString("name").orEmpty()
+                storeProducts = RoyalTVStoreLicense.storeProducts(context)
+                storeSyncMessage = ""
+            } catch (error: Exception) {
+                storeSyncMessage = error.message ?: "تعذر تحديث بيانات المتجر"
+                if (storeSyncMessage.contains("إلغاء ربط", ignoreCase = true) ||
+                    storeSyncMessage.contains("revoked", ignoreCase = true)) {
+                    RoyalTVStoreLicense.clear(context)
+                    storeProducts = emptyList()
+                    linkedStoreName = ""
+                }
+            }
+            delay(60_000L)
+        }
+    }
+
     var productIndex by remember {
         mutableIntStateOf(0)
     }
@@ -686,13 +722,11 @@ BackHandler {
     /*
      * تغيير المنتج كل 20 ثانية.
      */
-    LaunchedEffect(Unit) {
-
-        while (true) {
+    LaunchedEffect(storeProducts.size) {
+        productIndex = 0
+        while (storeProducts.size > 1) {
             delay(20_000L)
-
-            productIndex =
-                (productIndex + 1) % demoProducts.size
+            productIndex = (productIndex + 1) % storeProducts.size
         }
     }
     
@@ -957,6 +991,8 @@ modifier = Modifier.fillMaxSize()
                     ) {
                         NewProductsPanel(
                             productIndex = productIndex,
+                            products = storeProducts,
+                            restaurantName = linkedStoreName,
                             imageUri = productImageUris.getOrNull(productImageIndex),
                             onChooseImage = {
                                 productImagePicker.launch(arrayOf("image/*"))
@@ -1908,9 +1944,39 @@ private fun RoyalTVSourceTile(
 }
 
 
+
+@Composable
+private fun RemoteProductImage(url: String, modifier: Modifier = Modifier) {
+    val bitmap by produceState<android.graphics.Bitmap?>(initialValue = null, key1 = url) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val connection = URL(url).openConnection().apply {
+                    connectTimeout = 10000
+                    readTimeout = 15000
+                }
+                connection.getInputStream().use { BitmapFactory.decodeStream(it) }
+            }.getOrNull()
+        }
+    }
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap!!.asImageBitmap(),
+            contentDescription = null,
+            modifier = modifier,
+            contentScale = ContentScale.Crop
+        )
+    } else {
+        Box(modifier = modifier, contentAlignment = Alignment.Center) {
+            Text("جارٍ تحميل صورة المنتج...", color = RoyalPearl, fontSize = 11.sp)
+        }
+    }
+}
+
 @Composable
 private fun NewProductsPanel(
     productIndex: Int,
+    products: List<RoyalTVStoreProduct>,
+    restaurantName: String,
     imageUri: android.net.Uri?,
     onChooseImage: () -> Unit,
     modifier: Modifier = Modifier
@@ -1931,7 +1997,7 @@ private fun NewProductsPanel(
         
 
         Text(
-            text = "جديدنا",
+            text = if (restaurantName.isBlank()) "جديدنا" else "جديدنا • $restaurantName",
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(5.dp))
@@ -1955,9 +2021,23 @@ private fun NewProductsPanel(
         /*
          * عرض المنتج الحالي دون AnimatedContent.
          */
-        val product = demoProducts[
-            productIndex.coerceIn(0, demoProducts.lastIndex)
-        ]
+        val product = products.getOrNull(productIndex.coerceIn(0, (products.size - 1).coerceAtLeast(0)))
+
+        if (product == null) {
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    if (restaurantName.isBlank()) "يرجى ربط ROYAL TV بمتجرك لعرض المنتجات"
+                    else "لا توجد منتجات منشورة في هذا المتجر حالياً",
+                    color = RoyalPearl,
+                    textAlign = TextAlign.Center,
+                    fontSize = 13.sp
+                )
+            }
+            return@Column
+        }
 
         Box(
             modifier = Modifier
@@ -1967,7 +2047,7 @@ private fun NewProductsPanel(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            product.accent.copy(alpha = 0.85f),
+                            RoyalGold.copy(alpha = 0.85f),
                             RoyalCharcoal,
                             RoyalBlack
                         )
@@ -1996,43 +2076,36 @@ private fun NewProductsPanel(
                         )
                         .border(
                             1.dp,
-                            product.accent,
+                            RoyalGold,
                             RoundedCornerShape(6.dp)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                                        if (imageUri != null) {
+                    if (imageUri != null) {
                         AndroidView(
                             factory = { viewContext ->
                                 ImageView(viewContext).apply {
-                                    scaleType =
-                                        ImageView.ScaleType.CENTER_CROP
+                                    scaleType = ImageView.ScaleType.CENTER_CROP
                                 }
                             },
-                            update = { imageView ->
-                                imageView.setImageURI(imageUri)
-                            },
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clickable {
-                                    onChooseImage()
-                                }
+                            update = { imageView -> imageView.setImageURI(imageUri) },
+                            modifier = Modifier.fillMaxSize().clickable { onChooseImage() }
+                        )
+                    } else if (product.imageUrl.isNotBlank()) {
+                        RemoteProductImage(
+                            url = product.imageUrl,
+                            modifier = Modifier.fillMaxSize()
                         )
                     } else {
                         Text(
-                            text = "اضغط لاختيار صورة المنتج",
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clickable {
-                                    onChooseImage()
-                                }
-                                .padding(6.dp),
+                            text = "لا توجد صورة لهذا المنتج",
+                            modifier = Modifier.fillMaxSize().clickable { onChooseImage() }.padding(6.dp),
                             color = RoyalPearl,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
                         )
-                                        }
+                    }
                 }
 
                 Spacer(
@@ -2050,7 +2123,7 @@ private fun NewProductsPanel(
                 )
 
                 Text(
-                    text = product.description,
+                    text = listOf(product.description, product.price.takeIf { it.isNotBlank() }?.let { "السعر: $it" }).filterNotNull().filter { it.isNotBlank() }.joinToString(" • "),
                     color = RoyalPearl,
                     fontSize = 10.sp,
                     textAlign = TextAlign.Center,
