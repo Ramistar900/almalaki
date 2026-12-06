@@ -1651,7 +1651,9 @@ private fun RoyalCustomerNavigationActions(
     modifier: Modifier = Modifier
 ) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val adaptiveProfile = LocalRoyalAdaptiveProfile.current
     val navigationHeight = when {
+        adaptiveProfile.isLandscape -> 52.dp
         screenWidthDp < 360 -> 52.dp
         screenWidthDp >= 600 -> 64.dp
         else -> 58.dp
@@ -1703,7 +1705,9 @@ private fun RoyalCustomerNavigationAction(
     onClick: () -> Unit
 ) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val adaptiveProfile = LocalRoyalAdaptiveProfile.current
     val navigationIconSize = when {
+        adaptiveProfile.isLandscape -> 28.dp
         screenWidthDp < 360 -> 25.dp
         screenWidthDp >= 600 -> 34.dp
         else -> 30.dp
