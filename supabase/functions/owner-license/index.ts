@@ -131,9 +131,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
         },
       );
       if (registrationError) {
-        const message = registrationError.message.includes("Device limit reached")
-          ? "تم استخدام جهاز Royal TV المسموح لهذا المتجر. تواصل مع المطوّر لتحرير الجهاز القديم."
-          : "تعذر تفعيل قسم الطلبات بهذا الرمز.";
+        const message = registrationError.message.includes("Device registration was revoked")
+          ? "تم إلغاء ربط هذا التلفاز من المالك. أدخل الرمز على تلفاز بديل بعد إلغاء الجهاز القديم."
+          : registrationError.message.includes("Device limit reached")
+            ? "تم استخدام جهاز ROYAL TV المسموح لهذا المتجر. ألغِ ربط الجهاز القديم أولاً لربط تلفاز بديل."
+            : "تعذر تفعيل ROYAL TV بهذا الرمز.";
         return respond(403, { error: message });
       }
       const registrationRow = Array.isArray(registration) ? registration[0] : registration;
