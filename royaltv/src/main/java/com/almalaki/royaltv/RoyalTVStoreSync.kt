@@ -121,6 +121,29 @@ object RoyalTVStoreSync {
                 if (RoyalTVLocalOrderBus.isInternetAlertsEnabled(context)) {
                     enqueuePendingOrderAlerts(context, snapshot.newOrders)
                 }
+                // Queue each online-order alert durably for paired displays before
+                // advancing the server cursor, so a restart cannot lose the event.
+                if (RoyalTVPeerPairing.isPrimary(context)) {
+                    snapshot.newOrders.forEach { order ->
+                        val payload = JSONObject()
+                            .put("order_id", order.id)
+                            .put("number", order.number)
+                            .put("customer_name", order.customerName)
+                            .put("fulfillment_type", order.fulfillmentType)
+                            .put("total", order.total)
+                            .put("status", order.status)
+                            .put("created_at", order.createdAt)
+                            .put("payment_method", order.paymentMethod)
+                            .put("payment_status", order.paymentStatus)
+                            .put("message", "وصل طلب جديد رقم ${order.number} من ${order.customerName}")
+                        RoyalTVPeerTransport.sendToAll(
+                            context,
+                            "INTERNET_ORDER",
+                            payload,
+                            eventKey = "internet-order:${order.id}"
+                        )
+                    }
+                }
                 val cursor = json.optLong("orders_cursor_id", lastOrderId.coerceAtLeast(0L))
                 val cacheJson = JSONObject(json.toString()).put("new_orders", JSONArray())
                 val encryptedSnapshot = RoyalTVDeviceAuthManager.encryptLocalPayload(cacheJson.toString())
