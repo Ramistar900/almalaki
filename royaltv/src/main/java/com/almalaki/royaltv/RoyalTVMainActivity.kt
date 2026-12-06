@@ -634,7 +634,8 @@ private fun RoyalTVChannelScreen(
             } catch (error: Exception) {
                 storeSyncMessage = error.message ?: "تعذر تحديث بيانات المتجر"
                 if (storeSyncMessage.contains("إلغاء ربط", ignoreCase = true) ||
-                    storeSyncMessage.contains("revoked", ignoreCase = true)) {
+                    storeSyncMessage.contains("revoked", ignoreCase = true) ||
+                    storeSyncMessage.contains("HTTP 403", ignoreCase = true)) {
                     RoyalTVStoreLicense.clear(context)
                     storeProducts = emptyList()
                     linkedStoreName = ""
