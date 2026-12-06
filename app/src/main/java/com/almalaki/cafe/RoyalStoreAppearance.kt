@@ -161,7 +161,8 @@ fun RoyalStoreAppearanceEditor(
 ) {
     var appearance by remember(restaurantId) { mutableStateOf(loadRoyalStoreAppearance(context, restaurantId)) }
     var message by remember { mutableStateOf("") }
-    val previewBitmap = remember(appearance.backgroundPath) { appearance.backgroundPath.takeIf { it.isNotBlank() }?.let { runCatching { BitmapFactory.decodeFile(it)?.asImageBitmap() }.getOrNull() } }\n    val colors = listOf(
+    val previewBitmap = remember(appearance.backgroundPath) { appearance.backgroundPath.takeIf { it.isNotBlank() }?.let { runCatching { BitmapFactory.decodeFile(it)?.asImageBitmap() }.getOrNull() } }
+    val colors = listOf(
         0xFFD4AF37L to "ذهبي", 0xFF20B8A8L to "فيروزي", 0xFF2E9B63L to "أخضر",
         0xFF3985D6L to "أزرق", 0xFF8B62C9L to "بنفسجي", 0xFFB94A55L to "أحمر"
     )
