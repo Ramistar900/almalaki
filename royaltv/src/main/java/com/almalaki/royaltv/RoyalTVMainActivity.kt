@@ -486,7 +486,7 @@ private fun RoyalTVChannelScreen(
     val incomingPairRequest by RoyalTVPeerPairing.incoming.collectAsState()
     val outgoingPairConfirmation by RoyalTVPeerPairing.outgoing.collectAsState()
     LaunchedEffect(showPeerSetup) {
-        if (showPeerSetup) RoyalTVPeerPairing.startDiscovery()
+        if (showPeerSetup) RoyalTVPeerPairing.startDiscovery(context)
     }
 
     LaunchedEffect(context) {
