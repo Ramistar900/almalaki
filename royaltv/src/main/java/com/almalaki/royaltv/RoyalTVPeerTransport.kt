@@ -280,7 +280,16 @@ internal object RoyalTVPeerTransport {
                         UUID.fromString(id)
                         val sequence = frame.optLong("sequence", -1L)
                         val messageType = frame.optString("message_type")
-                        require(sequence > 0L && messageType.matches(Regex("^[A-Z0-9_]{1,40}$")))
+                        require(sequence > 0L && messageType in setOf(
+                            "LOCAL_ORDER_RECEIVED", "LOCAL_ORDER_READY",
+                            "INTERNET_ORDER", "STORE_SNAPSHOT", "UPDATE_ORDER_STATUS"
+                        ))
+                        if (messageType == "UPDATE_ORDER_STATUS" && !RoyalTVPeerPairing.isPrimary(app)) {
+                            throw SecurityException("لا تملك هذه الشاشة صلاحية تنفيذ تحديث حالة الطلب")
+                        }
+                        if (messageType == "STORE_SNAPSHOT" && !RoyalTVPeerPairing.isSecondary(app)) {
+                            throw SecurityException("نسخة المتجر مخصصة للشاشات التابعة")
+                        }
                         val aad = associatedData(peerId, localId, id, sequence, messageType)
                         val clear = RoyalTVPeerSecurity.decrypt(
                             key, aad, frame.getString("nonce"), frame.getString("ciphertext")
@@ -304,7 +313,27 @@ internal object RoyalTVPeerTransport {
                             }
                         }.getOrDefault(false)
                         if (accepted || alreadyCommitted) {
-                            if ((accepted || alreadyCommitted) && RoyalTVPeerPairing.isPrimary(app) &&
+                            if (RoyalTVPeerPairing.isPrimary(app) &&
+                                messageType == "UPDATE_ORDER_STATUS"
+                            ) {
+                                val unhandled = RoyalTVPeerStore(app).use { store ->
+                                    store.pendingInbox(500).firstOrNull { it.id == id }
+                                }
+                                if (unhandled != null) {
+                                    val command = JSONObject(
+                                        RoyalTVDeviceAuthManager.decryptLocalPayload(
+                                            JSONObject(unhandled.payload).getString("encrypted")
+                                        )
+                                    )
+                                    RoyalTVStoreSync.updateOrderStatus(
+                                        app,
+                                        command.optLong("order_id"),
+                                        command.optString("status")
+                                    )
+                                    RoyalTVPeerStore(app).use { it.markInboxHandled(id) }
+                                }
+                            }
+                            if (RoyalTVPeerPairing.isPrimary(app) &&
                                 messageType in setOf("LOCAL_ORDER_RECEIVED", "LOCAL_ORDER_READY", "INTERNET_ORDER")
                             ) {
                                 RoyalTVPeerTransport.relayToOtherPeers(
