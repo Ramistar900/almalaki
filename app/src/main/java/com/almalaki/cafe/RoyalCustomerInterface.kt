@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -95,7 +94,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 private val RoyalGold = Color(0xFFD4AF37)
 private val RoyalGoldLight = Color(0xFFFFE9A3)
 private val RoyalGoldDark = Color(0xFF8C6B16)
-private val RoyalBlack = Color(0xFF050505)
 private val RoyalCard = Color(0xFF111111)
 private val RoyalCream = Color(0xFFF5F0E5)
 private val RoyalDarkText = Color(0xFF171717)
@@ -174,52 +172,6 @@ onSearchQueryChange: (String) -> Unit = {},
         rememberCoroutineScope()
     var developerTapCount by remember { mutableStateOf(0) }
 
-    val backgroundColor =
-        if (isDarkMode) {
-            RoyalBlack
-        } else {
-            RoyalCream
-        }
-        
-    val spectrumTransition =
-        rememberInfiniteTransition(
-            label = "royal_customer_rgb"
-        )
-
-    val spectrumShift by
-        spectrumTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec =
-                infiniteRepeatable(
-                    animation = tween(
-                        durationMillis = 14000,
-                        easing = LinearEasing
-                    ),
-                    repeatMode = RepeatMode.Reverse
-                ),
-            label = "royal_customer_rgb_shift"
-        )
-
-    val animatedBackground =
-        Brush.linearGradient(
-            colors = listOf(
-                Color(0xFF08070B),
-                Color(0xFF512568),
-                Color(0xFF007F76),
-                Color(0xFFD4AF37),
-                Color(0xFF08070B)
-            ),
-            start = Offset(
-                spectrumShift * 900f,
-                0f
-            ),
-            end = Offset(
-                900f - spectrumShift * 600f,
-                1200f
-            )
-        )
-        
 
     CompositionLocalProvider(LocalRoyalRestaurantId provides restaurantId) {
     ModalNavigationDrawer(
