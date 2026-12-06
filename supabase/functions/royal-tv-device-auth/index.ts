@@ -204,7 +204,7 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    if (action === "tv_snapshot") {
+    if (action === "tv_snapshot" || action === "tv_update_order_status") {
       const authorization = req.headers.get("authorization") ?? "";
       const match = authorization.match(/^Bearer\s+(.+)$/i);
       if (!match) return respond(401, { error: "device_auth_required" });
@@ -255,6 +255,29 @@ Deno.serve(async (req: Request) => {
       }
 
       const restaurantId = registration.restaurant_id;
+
+      if (action === "tv_update_order_status") {
+        const orderId = Number(body.order_id);
+        const nextStatus = clean(body.status, 24);
+        const allowedStatuses = new Set(["preparing", "ready", "completed", "cancelled"]);
+        if (!Number.isSafeInteger(orderId) || orderId <= 0 || !allowedStatuses.has(nextStatus)) {
+          return respond(400, { error: "invalid_order_update" });
+        }
+
+        const { data: updatedOrder, error: updateError } = await admin
+          .from("orders")
+          .update({ status: nextStatus })
+          .eq("id", orderId)
+          .eq("restaurant_id", restaurantId)
+          .not("status", "in", '("completed","cancelled","archived")')
+          .select("id, status")
+          .maybeSingle();
+
+        if (updateError) return respond(503, { error: "order_status_update_unavailable" });
+        if (!updatedOrder) return respond(404, { error: "order_not_found_or_closed" });
+        return respond(200, { order_id: updatedOrder.id, status: updatedOrder.status });
+      }
+
       const [restaurantResult, brandingResult, productsResult, sectionsResult, ordersResult] =
         await Promise.all([
           admin.from("restaurants")
