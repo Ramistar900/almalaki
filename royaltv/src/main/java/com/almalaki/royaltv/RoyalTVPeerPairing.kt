@@ -74,6 +74,8 @@ internal object RoyalTVPeerPairing {
     val incoming: StateFlow<RoyalTVIncomingPairRequest?> = _incoming.asStateFlow()
     private val _outgoing = MutableStateFlow<RoyalTVOutgoingPairConfirmation?>(null)
     val outgoing: StateFlow<RoyalTVOutgoingPairConfirmation?> = _outgoing.asStateFlow()
+    private val _primaryStatus = MutableStateFlow("لم يتم تشغيل الشاشة الأساسية بعد.")
+    val primaryStatus: StateFlow<String> = _primaryStatus.asStateFlow()
     private var primaryJob: Job? = null
     private var discoveryJob: Job? = null
     private var server: ServerSocket? = null
@@ -86,26 +88,34 @@ internal object RoyalTVPeerPairing {
             .putString(ROLE_KEY, "primary").apply()
         if (primaryJob?.isActive == true) return
         primaryJob = scope.launch {
-            val listener = ServerSocket().apply {
-                reuseAddress = true
-                bind(InetSocketAddress(TCP_PORT))
-                soTimeout = 1_000
-            }
-            server = listener
-            val advertJob = launch { advertisePrimary(app) }
+            var listener: ServerSocket? = null
+            var advertJob: Job? = null
             try {
+                val opened = ServerSocket().apply {
+                    reuseAddress = true
+                    bind(InetSocketAddress(TCP_PORT))
+                    soTimeout = 1_000
+                }
+                listener = opened
+                server = opened
+                _primaryStatus.value = "الشاشة الأساسية جاهزة لاستقبال طلبات الاقتران."
+                advertJob = launch { advertisePrimary(app) }
                 while (isActive) {
                     try {
-                        val socket = listener.accept()
+                        val socket = opened.accept()
                         launch { handleIncoming(app, socket) }
                     } catch (_: SocketTimeoutException) {
                         // Allows cooperative shutdown.
                     }
                 }
+            } catch (error: Exception) {
+                _primaryStatus.value = error.message
+                    ?: "تعذر تشغيل خادم الاقتران المحلي."
             } finally {
-                advertJob.cancel()
-                runCatching { listener.close() }
+                advertJob?.cancel()
+                runCatching { listener?.close() }
                 server = null
+                if (!isActive) _primaryStatus.value = "تم إيقاف الشاشة الأساسية."
             }
         }
     }
@@ -138,6 +148,7 @@ internal object RoyalTVPeerPairing {
         primaryJob = null
         runCatching { server?.close() }
         server = null
+        _primaryStatus.value = "تم إيقاف الشاشة الأساسية."
         incomingApprovals.values.forEach { it.complete(false) }
         incomingApprovals.clear()
         _incoming.value = null
@@ -239,6 +250,7 @@ internal object RoyalTVPeerPairing {
                 val responderPublic = challenge.getString("public_key")
                 val responderNonce = challenge.getString("nonce")
                 val primaryId = challenge.getString("device_id")
+                check(primaryId == primary.deviceId) { "هوية الشاشة الأساسية لا تطابق الجهاز المكتشف" }
                 val key = RoyalTVPeerSecurity.deriveKey(
                     ephemeral.keyPair.private, responderPublic,
                     initiatorNonce, responderNonce, localId, primaryId
