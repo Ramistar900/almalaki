@@ -62,6 +62,7 @@ object RoyalCustomerLocalization {
         val translated = translations[language]?.get(trimmed)
             ?: supplementalTranslations[language]?.get(trimmed)
             ?: finalTranslations[language]?.get(trimmed)
+            ?: sharingAndResetTranslations[language]?.get(trimmed)
         if (translated != null) return source.replace(trimmed, translated)
         val dynamic = when {
             Regex("^\\d+ منتجات$").matches(trimmed) -> {
@@ -558,6 +559,72 @@ object RoyalCustomerLocalization {
             "عرض المشتريات" to "Voir le panier", "احفظ بياناتك لتسهيل تجهيز طلباتك القادمة." to "Enregistrez vos informations pour faciliter vos prochaines commandes.",
             "✓ داخل المحل" to "✓ Sur place", "✓ توصيل" to "✓ Livraison", "الدخول إلى حسابي" to "Se connecter à mon compte",
             "خط التطبيق" to "Police de l’application"
+        )
+    )
+
+    private val sharingAndResetTranslations: Map<RoyalCustomerLanguage, Map<String, String>> = mapOf(
+        RoyalCustomerLanguage.ENGLISH to mapOf(
+            "مشاركة تطبيق الملكي" to "Share Almalaki app",
+            "امسح رمز QR للوصول إلى صفحة أحدث إصدار من التطبيق" to "Scan the QR code to open the latest app release page",
+            "رمز QR لتنزيل تطبيق الملكي" to "QR code to download Almalaki",
+            "تعذر إنشاء رمز QR" to "Could not create the QR code",
+            "حمّل تطبيق الملكي من هنا:\\n" to "Download Almalaki here:\\n",
+            "مشاركة التطبيق" to "Share app",
+            "تم تغيير كلمة المرور" to "Password changed",
+            "استعادة كلمة المرور" to "Reset password",
+            "تم تغيير كلمة المرور بنجاح ✅" to "Password changed successfully ✅",
+            "العودة إلى تسجيل الدخول" to "Return to sign in",
+            "أدخل كلمة المرور الجديدة ثم أكدها." to "Enter your new password, then confirm it.",
+            "كلمة المرور الجديدة" to "New password",
+            "تأكيد كلمة المرور" to "Confirm password",
+            "كلمة المرور يجب أن تكون 6 أحرف أو أكثر." to "Password must be at least 6 characters.",
+            "كلمتا المرور غير متطابقتين." to "The passwords do not match.",
+            "انتهت صلاحية رابط الاستعادة. اطلب رابطًا جديدًا." to "The reset link has expired. Request a new link.",
+            "تعذر تغيير كلمة المرور." to "Could not change the password.",
+            "جاري تغيير كلمة المرور..." to "Changing password...",
+            "تغيير كلمة المرور 🔐" to "Change password 🔐"
+        ),
+        RoyalCustomerLanguage.TURKISH to mapOf(
+            "مشاركة تطبيق الملكي" to "Almalaki uygulamasını paylaş",
+            "امسح رمز QR للوصول إلى صفحة أحدث إصدار من التطبيق" to "En son uygulama sürümü sayfasını açmak için QR kodunu tarayın",
+            "رمز QR لتنزيل تطبيق الملكي" to "Almalaki uygulamasını indirmek için QR kodu",
+            "تعذر إنشاء رمز QR" to "QR kodu oluşturulamadı",
+            "حمّل تطبيق الملكي من هنا:\\n" to "Almalaki uygulamasını buradan indirin:\\n",
+            "مشاركة التطبيق" to "Uygulamayı paylaş",
+            "تم تغيير كلمة المرور" to "Şifre değiştirildi",
+            "استعادة كلمة المرور" to "Şifreyi sıfırla",
+            "تم تغيير كلمة المرور بنجاح ✅" to "Şifre başarıyla değiştirildi ✅",
+            "العودة إلى تسجيل الدخول" to "Giriş ekranına dön",
+            "أدخل كلمة المرور الجديدة ثم أكدها." to "Yeni şifrenizi girin ve onaylayın.",
+            "كلمة المرور الجديدة" to "Yeni şifre",
+            "تأكيد كلمة المرور" to "Şifreyi onayla",
+            "كلمة المرور يجب أن تكون 6 أحرف أو أكثر." to "Şifre en az 6 karakter olmalıdır.",
+            "كلمتا المرور غير متطابقتين." to "Şifreler eşleşmiyor.",
+            "انتهت صلاحية رابط الاستعادة. اطلب رابطًا جديدًا." to "Şifre sıfırlama bağlantısının süresi doldu. Yeni bir bağlantı isteyin.",
+            "تعذر تغيير كلمة المرور." to "Şifre değiştirilemedi.",
+            "جاري تغيير كلمة المرور..." to "Şifre değiştiriliyor...",
+            "تغيير كلمة المرور 🔐" to "Şifreyi değiştir 🔐"
+        ),
+        RoyalCustomerLanguage.FRENCH to mapOf(
+            "مشاركة تطبيق الملكي" to "Partager l’application Almalaki",
+            "امسح رمز QR للوصول إلى صفحة أحدث إصدار من التطبيق" to "Scannez le QR code pour ouvrir la page de la dernière version de l’application",
+            "رمز QR لتنزيل تطبيق الملكي" to "QR code pour télécharger Almalaki",
+            "تعذر إنشاء رمز QR" to "Impossible de créer le QR code",
+            "حمّل تطبيق الملكي من هنا:\\n" to "Téléchargez Almalaki ici :\\n",
+            "مشاركة التطبيق" to "Partager l’application",
+            "تم تغيير كلمة المرور" to "Mot de passe modifié",
+            "استعادة كلمة المرور" to "Réinitialiser le mot de passe",
+            "تم تغيير كلمة المرور بنجاح ✅" to "Mot de passe modifié avec succès ✅",
+            "العودة إلى تسجيل الدخول" to "Retour à la connexion",
+            "أدخل كلمة المرور الجديدة ثم أكدها." to "Saisissez votre nouveau mot de passe puis confirmez-le.",
+            "كلمة المرور الجديدة" to "Nouveau mot de passe",
+            "تأكيد كلمة المرور" to "Confirmer le mot de passe",
+            "كلمة المرور يجب أن تكون 6 أحرف أو أكثر." to "Le mot de passe doit comporter au moins 6 caractères.",
+            "كلمتا المرور غير متطابقتين." to "Les mots de passe ne correspondent pas.",
+            "انتهت صلاحية رابط الاستعادة. اطلب رابطًا جديدًا." to "Le lien de réinitialisation a expiré. Demandez un nouveau lien.",
+            "تعذر تغيير كلمة المرور." to "Impossible de modifier le mot de passe.",
+            "جاري تغيير كلمة المرور..." to "Modification du mot de passe...",
+            "تغيير كلمة المرور 🔐" to "Modifier le mot de passe 🔐"
         )
     )
 
