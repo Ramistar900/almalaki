@@ -61,6 +61,8 @@ internal object RoyalTVPeerPairing {
     private const val DISCOVERY_PORT = 39874
     private const val TCP_PORT = 39875
     private const val PROTOCOL = "ROYAL_TV_PEER_V1"
+    private const val ROLE_PREFS = "royal_tv_peer_role"
+    private const val ROLE_KEY = "role"
     private const val SOCKET_TIMEOUT_MS = 120_000
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val incomingApprovals = ConcurrentHashMap<String, CompletableDeferred<Boolean>>()
@@ -76,8 +78,10 @@ internal object RoyalTVPeerPairing {
     private var server: ServerSocket? = null
 
     fun startPrimary(context: Context) {
-        if (primaryJob?.isActive == true) return
         val app = context.applicationContext
+        app.getSharedPreferences(ROLE_PREFS, Context.MODE_PRIVATE).edit()
+            .putString(ROLE_KEY, "primary").apply()
+        if (primaryJob?.isActive == true) return
         primaryJob = scope.launch {
             val listener = ServerSocket().apply {
                 reuseAddress = true
@@ -100,6 +104,20 @@ internal object RoyalTVPeerPairing {
                 runCatching { listener.close() }
                 server = null
             }
+        }
+    }
+
+    fun startSecondary(context: Context) {
+        context.applicationContext.getSharedPreferences(ROLE_PREFS, Context.MODE_PRIVATE).edit()
+            .putString(ROLE_KEY, "secondary").apply()
+        RoyalTVPeerTransport.startSecondary(context.applicationContext)
+    }
+
+    fun startSavedRole(context: Context) {
+        when (context.applicationContext.getSharedPreferences(ROLE_PREFS, Context.MODE_PRIVATE)
+            .getString(ROLE_KEY, null)) {
+            "primary" -> startPrimary(context)
+            "secondary" -> startSecondary(context)
         }
     }
 
@@ -230,6 +248,7 @@ internal object RoyalTVPeerPairing {
                     RoyalTVPeerStore(app).use {
                         it.savePeer(primaryId, primary.deviceName, RoyalTVPeerSecurity.wrapKey(key))
                     }
+                    startSecondary(app)
                 } finally {
                     key.fill(0)
                     outgoingApprovals.remove(requestId)
@@ -269,6 +288,12 @@ internal object RoyalTVPeerPairing {
             var requestId: String? = null
             try {
                 val request = readFrame(input)
+                if (request.optString("protocol") == PROTOCOL &&
+                    request.optString("type") == "PEER_AUTH"
+                ) {
+                    RoyalTVPeerTransport.serveAuthenticated(context, connection, request, input, output)
+                    return
+                }
                 check(request.optString("protocol") == PROTOCOL &&
                     request.optString("type") == "PAIR_REQUEST") { "طلب اقتران غير صالح" }
                 val peerId = request.getString("device_id")
