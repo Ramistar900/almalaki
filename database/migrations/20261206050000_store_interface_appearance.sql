@@ -10,37 +10,7 @@ ALTER TABLE public.restaurant_interface_settings
     ADD CONSTRAINT restaurant_interface_appearance_object_check
     CHECK (jsonb_typeof(appearance_settings) = 'object');
 
--- Backgrounds use a dedicated tenant folder inside the existing public-read
--- image bucket. Owners may only upload/update/delete files under their own
--- restaurant UUID; root-level legacy product-image rules remain unchanged.
-DROP POLICY IF EXISTS "Store owner can upload interface backgrounds" ON storage.objects;
-CREATE POLICY "Store owner can upload interface backgrounds"
-ON storage.objects FOR INSERT TO authenticated
-WITH CHECK (
-    bucket_id = 'product-images'
-    AND name ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/backgrounds/[A-Za-z0-9._-]{1,140}$'
-    AND private.is_restaurant_owner(split_part(name, '/', 1)::uuid)
-);
-
-DROP POLICY IF EXISTS "Store owner can update interface backgrounds" ON storage.objects;
-CREATE POLICY "Store owner can update interface backgrounds"
-ON storage.objects FOR UPDATE TO authenticated
-USING (
-    bucket_id = 'product-images'
-    AND name ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/backgrounds/[A-Za-z0-9._-]{1,140}$'
-    AND private.is_restaurant_owner(split_part(name, '/', 1)::uuid)
-)
-WITH CHECK (
-    bucket_id = 'product-images'
-    AND name ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/backgrounds/[A-Za-z0-9._-]{1,140}$'
-    AND private.is_restaurant_owner(split_part(name, '/', 1)::uuid)
-);
-
-DROP POLICY IF EXISTS "Store owner can delete interface backgrounds" ON storage.objects;
-CREATE POLICY "Store owner can delete interface backgrounds"
-ON storage.objects FOR DELETE TO authenticated
-USING (
-    bucket_id = 'product-images'
-    AND name ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/backgrounds/[A-Za-z0-9._-]{1,140}$'
-    AND private.is_restaurant_owner(split_part(name, '/', 1)::uuid)
-);
+-- The existing Restaurant owner can upload/update/delete scoped product images
+-- policies already authorize only the first UUID folder owned by the caller.
+-- The app stores interface backgrounds under <restaurant UUID>/backgrounds/,
+-- so the same established tenant boundary applies without broadening Storage access.
