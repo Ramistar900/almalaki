@@ -292,7 +292,7 @@ fun ProductCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(27.dp),
-                        color = Color(0xFFFF1717),
+                        color = Color(appearance.buttonColor),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Black,
                         textAlign = TextAlign.Center,
@@ -440,7 +440,7 @@ fun SmallCartButton(
 
         Text(
             text = text,
-            color = Color.Black,
+            color = Color(appearance.iconColor),
             fontSize = 18.sp,
             fontWeight = FontWeight.Black,
             maxLines = 1,
