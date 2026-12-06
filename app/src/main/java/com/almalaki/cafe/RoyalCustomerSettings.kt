@@ -3,6 +3,8 @@ package com.almalaki.cafe
 import android.content.Intent
 import android.net.Uri
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,6 +42,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.io.File
+import java.util.UUID
 
 /**
  * ============================================================
@@ -100,6 +104,29 @@ fun RoyalCustomerSettings(
     var expandedSection by remember { mutableStateOf<String?>(null) }
 
     val context = LocalContext.current
+    val customerBackgroundPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            runCatching {
+                val mime = context.contentResolver.getType(uri).orEmpty()
+                val extension = when (mime.lowercase()) {
+                    "image/png" -> "png"
+                    "image/webp" -> "webp"
+                    else -> "jpg"
+                }
+                val file = File(context.filesDir, "royal_customer_background_${UUID.randomUUID()}.$extension")
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    file.outputStream().use { output -> input.copyTo(output) }
+                } ?: throw IllegalStateException("تعذر قراءة الصورة")
+                onAppearanceOverrideChange(
+                    appearanceSettings.copy(
+                        backgroundMode = "custom_image",
+                        backgroundImagePath = file.absolutePath,
+                        backgroundRemotePath = ""
+                    )
+                )
+            }
+        }
+    }
     var developerEmail by remember { mutableStateOf<String?>(null) }
     var emailLoaded by remember { mutableStateOf(false) }
     var showContactInfo by remember { mutableStateOf(false) }
@@ -328,6 +355,13 @@ fun RoyalCustomerSettings(
                             )
                         ) {
                             Text("استخدام خلفية المتجر الافتراضية")
+                        }
+                        Button(
+                            onClick = { customerBackgroundPicker.launch("image/*") },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = gold, contentColor = Color.Black)
+                        ) {
+                            Text("اختيار صورة خلفية من الجهاز")
                         }
                         listOf(
                             "royal_black" to "أسود ملكي",
