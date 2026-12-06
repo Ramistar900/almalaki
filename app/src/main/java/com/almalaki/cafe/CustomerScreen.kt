@@ -133,6 +133,7 @@ var storeAppearance by remember(activeRestaurant.id) {
     mutableStateOf(loadRoyalStoreAppearance(context, activeRestaurant.id))
 }
 LaunchedEffect(syncedCustomerUserId) {
+    RoyalCustomerLocalization.load(context, syncedCustomerUserId)
     RoyalFontManager.loadCustomerFonts(context, syncedCustomerUserId)
     customerAppearance = loadRoyalCustomerAppearance(context, syncedCustomerUserId ?: "guest")
 }
@@ -804,8 +805,8 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 enabled = !restaurantLinkLoading,
-                                label = { Text("رمز المتجر") },
-                                placeholder = { Text("ROYAL-…") }
+                                label = { RoyalCustomerText("رمز المتجر") },
+                                placeholder = { RoyalCustomerText("ROYAL-…") }
                             )
                             Spacer(Modifier.height(8.dp))
                             Button(
@@ -824,12 +825,12 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                         strokeWidth = 2.dp
                                     )
                                 } else {
-                                    Text("ربط المتجر", fontWeight = FontWeight.Bold)
+                                    RoyalCustomerText("ربط المتجر", fontWeight = FontWeight.Bold)
                                 }
                             }
                             if (restaurantLinkMessage.isNotBlank()) {
                                 Spacer(Modifier.height(6.dp))
-                                Text(
+                                RoyalCustomerText(
                                     text = restaurantLinkMessage,
                                     color = Color(0xFFFF7777),
                                     fontSize = 12.sp,
@@ -837,7 +838,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                 )
                             }
                             Spacer(Modifier.height(12.dp))
-                            Text(
+                            RoyalCustomerText(
                                 text = "يرجى الربط",
                                 color = Gold,
                                 fontSize = 24.sp,
@@ -845,7 +846,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                 textAlign = TextAlign.Center
                             )
                             Spacer(Modifier.height(10.dp))
-                            Text(
+                            RoyalCustomerText(
                                 text = "أدخل رمز الربط الذي يعطيك إياه مالك المتجر لعرض منتجاته وأسعاره.",
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -892,7 +893,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                             modifier = Modifier.size(adaptiveProfile.iconSize(34.dp))
                                         )
                                         Spacer(Modifier.width(8.dp))
-                                        Text(
+                                        RoyalCustomerText(
                                             text = category.ifBlank { "منتجات أخرى" },
                                             color = Gold,
                                             fontSize = 18.sp,
@@ -1046,7 +1047,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                 modifier = Modifier.width(8.dp)
                             )
 
-                            Text(
+                            RoyalCustomerText(
                                 text = "$totalItems منتجات",
                                 color = Color.White,
                                 fontSize = 16.sp,
@@ -1065,7 +1066,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
 
-                                Text(
+                                RoyalCustomerText(
                                     text = "المبلغ المطلوب",
                                     color = GoldLight,
                                     fontSize = 11.sp,
@@ -1086,7 +1087,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                         ),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(
+                                    RoyalCustomerText(
                                         text = formatPrice(totalAmount),
                                         color = Color.White,
                                         fontSize = 14.sp,
@@ -1112,7 +1113,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                 shape = androidx.compose.foundation.shape
                                     .RoundedCornerShape(8.dp)
                             ) {
-                                Text(
+                                RoyalCustomerText(
                                     text = " عرض المشتريات ",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -1435,7 +1436,7 @@ if (showRestaurantLinkSuccess) {
         onDismissRequest = { showRestaurantLinkSuccess = false },
         containerColor = if (darkMode) Color(0xFF111111) else Color.White,
         title = {
-            Text(
+            RoyalCustomerText(
                 "تم ربط المتجر بنجاح",
                 color = Gold,
                 fontWeight = FontWeight.Bold
@@ -1454,7 +1455,7 @@ if (showRestaurantLinkSuccess) {
                         .graphicsLayer(scaleX = linkPulse, scaleY = linkPulse)
                 )
                 Spacer(Modifier.height(8.dp))
-                Text(
+                RoyalCustomerText(
                     "تم الاتصال بـ ${activeRestaurant.name}، وستظهر منتجاته في الواجهة.",
                     color = textColor,
                     textAlign = TextAlign.Center
@@ -1463,7 +1464,7 @@ if (showRestaurantLinkSuccess) {
         },
         confirmButton = {
             TextButton(onClick = { showRestaurantLinkSuccess = false }) {
-                Text("متابعة", color = Gold)
+                RoyalCustomerText("متابعة", color = Gold)
             }
         }
     )
@@ -1607,7 +1608,7 @@ private fun RoyalCategoryPill(
                 .padding(horizontal = if (compact) 2.dp else 8.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(
+            RoyalCustomerText(
                 text = category,
                 color = Color(0xFFFFE6A0),
                 fontWeight = FontWeight.Bold,
