@@ -74,6 +74,21 @@ internal class RoyalTVLocalOrderStore(context: Context) :
     }
 
     @Synchronized
+    fun insertIfAbsent(order: RoyalTVLocalOrder): Boolean {
+        val values = ContentValues().apply {
+            put("id", order.id)
+            put("table_number", order.tableNumber)
+            put("details", order.details)
+            put("created_at", order.createdAt)
+            put("broadcast", if (order.broadcast) 1 else 0)
+            put("ready_notified", if (order.readyNotified) 1 else 0)
+        }
+        return writableDatabase.insertWithOnConflict(
+            TABLE_ORDERS, null, values, SQLiteDatabase.CONFLICT_IGNORE
+        ) != -1L
+    }
+
+    @Synchronized
     fun insertAll(orders: List<RoyalTVLocalOrder>) {
         val db = writableDatabase
         db.beginTransaction()
