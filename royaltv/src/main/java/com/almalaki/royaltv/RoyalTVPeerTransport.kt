@@ -40,9 +40,16 @@ internal object RoyalTVPeerTransport {
         _inbound.value = RoyalTVPeerStore(context.applicationContext).use { store ->
             store.pendingInbox().map { message ->
                 message.copy(
-                    payload = RoyalTVDeviceAuthManager.decryptLocalPayload(
-                        JSONObject(message.payload).getString("encrypted")
-                    )
+                    payload = runCatching {
+                        RoyalTVDeviceAuthManager.decryptLocalPayload(
+                            JSONObject(message.payload).getString("encrypted")
+                        )
+                    }.getOrElse {
+                        JSONObject().put(
+                            "message",
+                            "تعذر فك تشفير رسالة محلية محفوظة. تحقق من سلامة مفاتيح هذا الجهاز."
+                        ).toString()
+                    }
                 )
             }
         }
