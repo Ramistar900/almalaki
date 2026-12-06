@@ -52,6 +52,15 @@ A successful build and disposable PostgreSQL test do not replace the staging and
 5. On physical devices, test pairing, app restart, session refresh, revoke/re-pair, and preservation of the existing Wi-Fi Direct/H.264 transport (including port 39872). The SQL fixture simulates two restaurants and TVs; it does not prove two physical televisions work end to end.
 6. Only after the migration and both updated clients are deployed and verified should the Supabase Realtime setting **Allow public access to channels** be disabled. Supabase disconnects existing clients when this setting changes. Do not toggle it from this PR or before the production rollout is coordinated.
 
+## Local order storage and LAN alert boundary
+
+- Local orders are now stored in a SQLite database with a unique order ID and transactional writes. The previous JSON SharedPreferences list is migrated once, idempotently, and is no longer truncated to the previous 200-order limit.
+- This change improves persistence across app restarts; it does not encrypt order details at rest.
+- LAN alerts still use UDP multicast on port 39873. The receiver rejects non-local source addresses and validates message fields, but these checks are not cryptographic sender authentication.
+- UDP multicast has no delivery acknowledgement, retry queue, replay protection, or per-screen routing. A sender on the same LAN may still forge a packet. Do not treat this transport as secure or guaranteed delivery.
+- Local notification toggles remain per-device. Central management of notification preferences for registered peer screens is not implemented.
+- A secure peer transport requires authenticated peer enrollment, per-peer keys, signed messages, durable outbox/inbox state, acknowledgements, retry/backoff, and explicit target-screen routing. These must be implemented and tested before claiming reliable local order delivery.
+
 ## Deployment boundary
 
 - Migration exists only as a repository file; it has not been applied to production.
