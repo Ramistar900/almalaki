@@ -27,6 +27,12 @@ internal data class RoyalTVOrder(
     val items: List<String>
 )
 
+internal class RoyalTVLicenseException(
+    val errorCode: String?,
+    message: String,
+    val httpStatus: Int
+) : Exception(message)
+
 internal object RoyalTVStoreLicense {
     private const val PREFS = "royal_tv_store_license"
     private const val CODE = "store_code"
@@ -46,6 +52,16 @@ internal object RoyalTVStoreLicense {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
     }
 
+    fun clearIfCodeMatches(context: Context, expectedCode: String) {
+        val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (preferences.getString(CODE, "").orEmpty() == expectedCode) {
+            preferences.edit().clear().apply()
+        }
+    }
+
+    fun isDeviceRevoked(error: Throwable): Boolean =
+        (error as? RoyalTVLicenseException)?.errorCode in setOf("device_revoked", "device_not_registered")
+
     fun activate(context: Context, code: String): String {
         val clean = code.trim()
         require(clean.isNotBlank()) { "أدخل رمز المتجر." }
@@ -56,8 +72,16 @@ internal object RoyalTVStoreLicense {
                 .put("device_id", RoyalTVDeviceIdentity.getDeviceId(context))
                 .put("device_label", RoyalTVDeviceIdentity.getDeviceName(context))
         )
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(CODE, clean)
+        val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val previousCode = preferences.getString(CODE, "").orEmpty()
+        val editor = preferences.edit()
+        if (previousCode != clean) {
+            // A new tenant must never inherit the previous tenant's cached identity or catalogue.
+            editor.remove(STORE_SNAPSHOT)
+                .remove(RESTAURANT_ID)
+                .remove(RESTAURANT_NAME)
+        }
+        editor.putString(CODE, clean)
             .putString(RESTAURANT_ID, result.optString("restaurant_id"))
             .putString(RESTAURANT_NAME, result.optString("restaurant_name"))
             .apply()
@@ -76,8 +100,11 @@ internal object RoyalTVStoreLicense {
                     .put("device_label", RoyalTVDeviceIdentity.getDeviceName(context))
             )
         } catch (error: Exception) {
-            if (error.message.orEmpty().contains("HTTP 403")) clear(context)
+            if (isDeviceRevoked(error)) clearIfCodeMatches(context, code)
             throw error
+        }
+        if (savedCode(context) != code) {
+            throw Exception("تغير رمز المتجر أثناء المزامنة؛ تم تجاهل البيانات القديمة.")
         }
         val restaurant = result.optJSONObject("restaurant")
             ?: throw Exception("لم تصل هوية المتجر من الخادم.")
@@ -123,7 +150,7 @@ internal object RoyalTVStoreLicense {
                     .put("device_label", RoyalTVDeviceIdentity.getDeviceName(context))
             )
         } catch (error: Exception) {
-            if (error.message.orEmpty().contains("HTTP 403")) clear(context)
+            if (isDeviceRevoked(error)) clearIfCodeMatches(context, code)
             throw error
         }
         val rows = result.optJSONArray("orders") ?: JSONArray()
@@ -166,8 +193,10 @@ internal object RoyalTVStoreLicense {
                 throw Exception("تعذر قراءة رد خدمة الطلبات (HTTP $status).")
             }
             if (status !in 200..299 || !json.optBoolean("ok")) {
-                throw Exception(
-                    json.optString("error").ifBlank { "تعذر الاتصال بخدمة المتجر." } + " (HTTP $status)"
+                throw RoyalTVLicenseException(
+                    errorCode = json.optString("error_code").takeIf { it.isNotBlank() },
+                    message = json.optString("error").ifBlank { "تعذر الاتصال بخدمة المتجر." } + " (HTTP $status)",
+                    httpStatus = status
                 )
             }
             return json
