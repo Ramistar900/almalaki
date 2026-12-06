@@ -19,7 +19,6 @@ import java.net.Socket
 import java.util.UUID
 import java.net.SocketTimeoutException
 import java.security.MessageDigest
-import java.util.UUID
 
 /**
  * Authenticated TCP transport for paired local screens.
