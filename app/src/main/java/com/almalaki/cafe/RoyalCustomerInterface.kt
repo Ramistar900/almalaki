@@ -110,6 +110,7 @@ private const val GENERIC_LOGO_TURN_MS = 2_400
 
 val LocalRoyalRestaurantId = staticCompositionLocalOf { ROYAL_DEFAULT_RESTAURANT_ID }
 private val LocalRoyalCustomerAccent = staticCompositionLocalOf { Color(0xFFD4AF37) }
+private val LocalRoyalStoreCardRadius = staticCompositionLocalOf { 22.dp }
 
   @Composable
 fun RoyalCustomerInterface(
@@ -130,13 +131,16 @@ onSearchQueryChange: (String) -> Unit = {},
     restaurantId: String = ROYAL_DEFAULT_RESTAURANT_ID,
     brandingRevision: Int = 0,
     personalAppearance: RoyalCustomerAppearance = RoyalCustomerAppearance(),
+    storeAppearance: RoyalStoreAppearance = RoyalStoreAppearance(),
     refreshIndicator: @Composable () -> Unit = {},
     content: @Composable () -> Unit
 ) {
 
     val adaptiveProfile = LocalRoyalAdaptiveProfile.current
-    val customBackgroundBitmap = remember(personalAppearance.backgroundPath) {
-        personalAppearance.backgroundPath.takeIf { it.isNotBlank() }
+    val effectiveBackgroundPath = personalAppearance.backgroundPath.ifBlank { storeAppearance.backgroundPath }
+    val effectiveOverlayAlpha = (personalAppearance.overlayAlpha ?: storeAppearance.overlayAlpha).coerceIn(0f, 0.75f)
+    val customBackgroundBitmap = remember(effectiveBackgroundPath) {
+        effectiveBackgroundPath.takeIf { it.isNotBlank() }
             ?.let { path -> runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull() }
     }
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
@@ -179,9 +183,24 @@ onSearchQueryChange: (String) -> Unit = {},
     var developerTapCount by remember { mutableStateOf(0) }
 
 
+    var cardsVisible by remember(restaurantId, brandingRevision) { mutableStateOf(false) }
+    LaunchedEffect(restaurantId, brandingRevision, storeAppearance.cardAnimation) {
+        cardsVisible = false
+        if (storeAppearance.cardAnimation == "none") cardsVisible = true
+        else {
+            delay(40)
+            cardsVisible = true
+        }
+    }
+    val cardEntrance by animateFloatAsState(
+        targetValue = if (cardsVisible) 1f else 0f,
+        animationSpec = tween(420),
+        label = "store-card-entrance"
+    )
     CompositionLocalProvider(
         LocalRoyalRestaurantId provides restaurantId,
-        LocalRoyalCustomerAccent provides Color(personalAppearance.accentColor)
+        LocalRoyalCustomerAccent provides Color(personalAppearance.accentColor ?: storeAppearance.buttonColor),
+        LocalRoyalStoreCardRadius provides storeAppearance.cardRadiusDp.dp
     ) {
     ModalNavigationDrawer(
 
@@ -332,7 +351,7 @@ onSearchQueryChange: (String) -> Unit = {},
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = personalAppearance.overlayAlpha))
+            .background(Color.Black.copy(alpha = effectiveOverlayAlpha))
     )
 
     
@@ -385,7 +404,12 @@ Box(
                         .weight(1f)
                         .fillMaxWidth()
                 ) {
-                    Box(modifier = Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier.fillMaxSize().graphicsLayer {
+                            alpha = if (storeAppearance.cardAnimation == "none") 1f else cardEntrance
+                            translationY = if (storeAppearance.cardAnimation == "lift") (1f - cardEntrance) * 18f else 0f
+                        }
+                    ) {
                         content()
                     }
 
