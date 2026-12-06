@@ -175,6 +175,11 @@ internal class RoyalTVPeerStore(context: Context) :
     }
 
     @Synchronized
+    fun clearAllPeers() {
+        writableDatabase.delete(TABLE_PEERS, null, null)
+    }
+
+    @Synchronized
     fun setNotificationPreferences(
         peerId: String,
         localEnabled: Boolean,
