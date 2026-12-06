@@ -108,9 +108,10 @@ object RoyalTVStoreSync {
                     throw IllegalStateException("تعذرت مزامنة بيانات المتجر (HTTP $status).")
                 }
                 val snapshot = parseSnapshot(json)
+                val encryptedSnapshot = RoyalTVDeviceAuthManager.encryptLocalPayload(json.toString())
                 context.applicationContext.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
                     .edit()
-                    .putString(CACHE_SNAPSHOT, json.toString())
+                    .putString(CACHE_SNAPSHOT, encryptedSnapshot)
                     .apply()
                 snapshot
             } finally {
@@ -126,7 +127,12 @@ object RoyalTVStoreSync {
         val raw = context.applicationContext
             .getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
             .getString(CACHE_SNAPSHOT, null) ?: return null
-        return runCatching { parseSnapshot(JSONObject(raw)) }.getOrNull()
+        return runCatching {
+            parseSnapshot(JSONObject(RoyalTVDeviceAuthManager.decryptLocalPayload(raw)))
+        }.getOrElse {
+            clearCachedSnapshot(context)
+            null
+        }
     }
 
     fun clearCachedSnapshot(context: Context) {
