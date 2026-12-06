@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -100,7 +101,7 @@ data class RoyalAppearanceSettings(
             if (json == null) return RoyalAppearanceSettings()
             val defaults = RoyalAppearanceSettings()
             val mode = json.optString("background_mode", defaults.backgroundMode)
-                .takeIf { it in setOf("current_image", "preset", "gradient", "custom_image", "library_solid", "library_gradient") } ?: defaults.backgroundMode
+                .takeIf { it in setOf("current_image", "preset", "gradient", "custom_image", "library_solid", "library_gradient", "library_image") } ?: defaults.backgroundMode
             val preset = json.optString("background_preset", defaults.backgroundPreset)
                 .takeIf { it in ROYAL_BACKGROUND_PRESETS } ?: defaults.backgroundPreset
             val shape = json.optString("card_shape", defaults.cardShape)
@@ -282,6 +283,7 @@ fun AdminRoyalAppearanceSettings(
                         val swatches = when (background) {
                             is AppBackground.Solid -> listOf(background.color, background.color)
                             is AppBackground.Gradient -> background.colors
+                            is AppBackground.Image -> listOf(Color(0xFF172A25), Color(0xFF071F19))
                         }
                         Column(
                             modifier = Modifier.weight(1f)
@@ -290,7 +292,17 @@ fun AdminRoyalAppearanceSettings(
                                 .clickable { onChange(settings.applyLibraryBackground(background)) }
                                 .padding(vertical = 10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
-                        ) { Text(background.name, color = Color.White, fontSize = 10.sp) }
+                        ) {
+                            if (background is AppBackground.Image) {
+                                Image(
+                                    painter = painterResource(background.resId),
+                                    contentDescription = null,
+                                    modifier = Modifier.fillMaxWidth().height(38.dp),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
+                            Text(background.name, color = Color.White, fontSize = 10.sp)
+                        }
                     }
                     repeat(3 - backgroundRow.size) { Spacer(Modifier.weight(1f)) }
                 }
@@ -473,6 +485,7 @@ fun AdminRoyalAppearanceSettings(
             } else {
                 Color(0xFF101010) to Color(0xFF252525)
             }
+            val libraryImage = (ThemeLibrary.backgroundById(settings.backgroundLibraryId) as? AppBackground.Image)
             val previewBitmap = remember(settings.backgroundImagePath) {
                 runCatching {
                     if (settings.backgroundImagePath.isBlank()) null
@@ -491,7 +504,14 @@ fun AdminRoyalAppearanceSettings(
                     .padding(12.dp),
                 contentAlignment = Alignment.Center
             ) {
-                if (settings.backgroundMode == "custom_image" && previewBitmap != null) {
+                if (settings.backgroundMode == "library_image" && libraryImage != null) {
+                    Image(
+                        painter = painterResource(libraryImage.resId),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else if (settings.backgroundMode == "custom_image" && previewBitmap != null) {
                     Image(
                         bitmap = previewBitmap,
                         contentDescription = null,
@@ -513,7 +533,11 @@ fun AdminRoyalAppearanceSettings(
                     Text(settings.menuTitle.ifBlank { "القائمة" }, color = Color(settings.textColor), fontSize = 15.sp)
                     Text(settings.menuSubtitle.ifBlank { "طعمٌ يستحق التجربة" }, color = Color(settings.textColor).copy(alpha = .75f), fontSize = 10.sp)
                     Spacer(Modifier.height(4.dp))
-                    Text(settings.buyButtonText.ifBlank { "شراء" }, color = Color(settings.buttonColor), fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        ThemedIcon(R.drawable.ic_cart, "السلة", tint = Color(settings.iconColor))
+                        ThemedIcon(R.drawable.ic_heart, "المفضلة", tint = BrandColors.Red)
+                        Text(settings.buyButtonText.ifBlank { "شراء" }, color = Color(settings.buttonColor), fontSize = 12.sp)
+                    }
                 }
             }
             Button(
