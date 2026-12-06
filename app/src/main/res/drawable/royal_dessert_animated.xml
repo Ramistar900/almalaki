@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/royal_dessert_motion_base">
+    <target android:name="dessert_motion" android:animation="@animator/royal_dessert_bounce"/>
+</animated-vector>

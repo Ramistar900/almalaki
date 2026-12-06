@@ -15,7 +15,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -123,6 +127,8 @@ fun prepareRoyalCustomerLocalAccount(context: Context, userId: String) {
         context.getSharedPreferences(CUSTOMER_PROFILE_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
         context.getSharedPreferences(CUSTOMER_ORDERS_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
         saveRoyalLinkedRestaurants(context, emptyList())
+        setCustomerLinkedRestaurant(context, false)
+        setCustomerLinkedDefaultRestaurant(context, false)
         saveRoyalActiveRestaurant(context, RoyalLinkedRestaurant(ROYAL_DEFAULT_RESTAURANT_ID, "الملكي"))
         accountPrefs.edit().putString(CUSTOMER_ACCOUNT_USER_KEY, userId).apply()
     }
@@ -133,6 +139,8 @@ fun clearRoyalCustomerLocalAccount(context: Context) {
     context.getSharedPreferences(CUSTOMER_ORDERS_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
     context.getSharedPreferences(CUSTOMER_ACCOUNT_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
     saveRoyalLinkedRestaurants(context, emptyList())
+    setCustomerLinkedRestaurant(context, false)
+        setCustomerLinkedDefaultRestaurant(context, false)
     saveRoyalActiveRestaurant(context, RoyalLinkedRestaurant(ROYAL_DEFAULT_RESTAURANT_ID, "الملكي"))
 }
 
@@ -496,11 +504,11 @@ fun RoyalCustomerOrdersDialog(
 
 
 private enum class RoyalAccountPage {
-    HOME, REGISTER_METHODS, SIGN_IN, EMAIL_REGISTER, FACEBOOK, WHATSAPP
+    HOME, REGISTER_METHODS, SIGN_IN, EMAIL_REGISTER, WHATSAPP
 }
 
 /**
- * بوابة حساب العميل: بريد، Facebook OAuth، أو WhatsApp OTP.
+ * بوابة حساب العميل: بريد إلكتروني أو WhatsApp OTP.
  * لا تعتبر إدخال الهاتف وحده دليلاً على ملكية الرقم.
  */
 @Composable
@@ -508,6 +516,8 @@ fun RoyalCustomerAccountPortal(
     isDarkMode: Boolean,
     onDismiss: () -> Unit,
     onCustomerDetails: () -> Unit,
+    ownerWhatsAppPhone: String = "",
+    onContactOwner: () -> Unit = {},
     onAuthChanged: () -> Unit = {}
 ) {
     var page by remember { mutableStateOf(RoyalAccountPage.HOME) }
@@ -556,7 +566,6 @@ fun RoyalCustomerAccountPortal(
                     RoyalAccountPage.REGISTER_METHODS -> "إنشاء حساب"
                     RoyalAccountPage.SIGN_IN -> "الدخول إلى حسابي"
                     RoyalAccountPage.EMAIL_REGISTER -> "التسجيل بالبريد الإلكتروني"
-                    RoyalAccountPage.FACEBOOK -> "الدخول عبر Facebook"
                     RoyalAccountPage.WHATSAPP -> "الدخول عبر WhatsApp"
                 },
                 color = CustomerRoyalGold,
@@ -578,6 +587,11 @@ fun RoyalCustomerAccountPortal(
                             Text("أنت مسجّل الدخول إلى حساب العميل.", color = secondaryText, fontSize = 13.sp)
                             Text(signedInLabel, color = CustomerRoyalGold, fontWeight = FontWeight.SemiBold)
                             CustomerPrivacyNotice()
+                            if (ownerWhatsAppPhone.isNotBlank()) {
+                                AccountPortalButton("تواصل مع مالك المتجر عبر WhatsApp", primaryText) {
+                                    onContactOwner()
+                                }
+                            }
                             AccountPortalButton("بياناتي والمطاعم المرتبطة", primaryText) {
                                 onCustomerDetails()
                             }
@@ -618,15 +632,19 @@ fun RoyalCustomerAccountPortal(
 
                     RoyalAccountPage.REGISTER_METHODS -> {
                         Text("اختر وسيلة إنشاء الحساب.", color = secondaryText, fontSize = 13.sp)
-                        AccountPortalButton("البريد الإلكتروني", primaryText) {
+                        AccountProviderButton(
+                            label = "البريد الإلكتروني",
+                            iconRes = R.drawable.brand_gmail,
+                            backgroundColor = Color(0xFFDB4437)
+                        ) {
                             email = ""; password = ""; statusMessage = ""
                             page = RoyalAccountPage.EMAIL_REGISTER
                         }
-                        AccountPortalButton("Facebook", primaryText) {
-                            statusMessage = ""
-                            page = RoyalAccountPage.FACEBOOK
-                        }
-                        AccountPortalButton("WhatsApp", primaryText) {
+                        AccountProviderButton(
+                            label = "WhatsApp",
+                            iconRes = R.drawable.brand_whatsapp,
+                            backgroundColor = Color(0xFF128C7E)
+                        ) {
                             phone = ""; otp = ""; otpSent = false; statusMessage = ""
                             page = RoyalAccountPage.WHATSAPP
                         }
@@ -726,38 +744,6 @@ fun RoyalCustomerAccountPortal(
                         }
                     }
 
-                    RoyalAccountPage.FACEBOOK -> {
-                        Text(
-                            "سيفتح Facebook صفحة تسجيل الدخول الرسمية، ثم يعود التطبيق إلى حسابك.",
-                            color = secondaryText,
-                            fontSize = 13.sp
-                        )
-                        TextButton(
-                            enabled = !isBusy,
-                            onClick = {
-                                isBusy = true
-                                statusMessage = ""
-                                coroutineScope.launch {
-                                    try {
-                                        RoyalSupabaseAuth.signInWithFacebook()
-                                        if (RoyalSupabaseAuth.currentUserId() != null) {
-                                            authenticated()
-                                        } else {
-                                            statusMessage = "أكمل تسجيل الدخول في نافذة Facebook ثم ارجع إلى التطبيق."
-                                        }
-                                    } catch (error: Exception) {
-                                        statusMessage = error.message?.take(220)
-                                            ?: "تعذر بدء تسجيل الدخول عبر Facebook."
-                                    } finally {
-                                        isBusy = false
-                                    }
-                                }
-                            }
-                        ) {
-                            Text(if (isBusy) "جارٍ فتح Facebook..." else "متابعة عبر Facebook", color = CustomerRoyalGold)
-                        }
-                    }
-
                     RoyalAccountPage.WHATSAPP -> {
                         Text(
                             "أدخل رقم WhatsApp بصيغته الدولية، وسنرسل رمز تحقق لمرة واحدة.",
@@ -853,7 +839,6 @@ fun RoyalCustomerAccountPortal(
                     RoyalAccountPage.REGISTER_METHODS,
                     RoyalAccountPage.SIGN_IN -> page = RoyalAccountPage.HOME
                     RoyalAccountPage.EMAIL_REGISTER,
-                    RoyalAccountPage.FACEBOOK,
                     RoyalAccountPage.WHATSAPP -> page = RoyalAccountPage.REGISTER_METHODS
                 }
                 statusMessage = ""
@@ -929,6 +914,39 @@ private fun CustomerPrivacyNotice() {
                 lineHeight = 16.sp
             )
         }
+    }
+}
+
+@Composable
+private fun AccountProviderButton(
+    label: String,
+    iconRes: Int,
+    backgroundColor: Color,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(backgroundColor, RoundedCornerShape(14.dp))
+            .border(1.dp, backgroundColor.copy(alpha = 0.9f), RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Image(
+            painter = painterResource(iconRes),
+            contentDescription = label,
+            modifier = Modifier.height(28.dp),
+            contentScale = ContentScale.Fit
+        )
+        Spacer(Modifier.padding(horizontal = 7.dp))
+        Text(
+            text = label,
+            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp
+        )
     }
 }
 

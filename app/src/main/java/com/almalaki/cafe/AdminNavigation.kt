@@ -114,6 +114,14 @@ fun AdminSidebar(
         ) {
             onSectionSelected(AdminSection.ROYAL_TV_CONTROL)
         }
+
+        AdminMenuItem(
+            RoyalIcon.TV,
+            "أجهزة ROYAL TV",
+            section == AdminSection.ROYAL_TV_DEVICES
+        ) {
+            onSectionSelected(AdminSection.ROYAL_TV_DEVICES)
+        }
         
 
         AdminMenuItem(
@@ -361,6 +369,16 @@ fun AdminHorizontalMenu(
                 onSectionSelected(
                     AdminSection.ROYAL_TV_CONTROL
                 )
+            }
+        }
+
+        item {
+            AdminMenuItem(
+                RoyalIcon.TV,
+                "أجهزة ROYAL TV",
+                section == AdminSection.ROYAL_TV_DEVICES
+            ) {
+                onSectionSelected(AdminSection.ROYAL_TV_DEVICES)
             }
         }
     }

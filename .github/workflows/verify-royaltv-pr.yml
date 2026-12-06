@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'royaltv/**'
+      - 'supabase/**'
       - 'royal-ui-sounds/**'
       - 'royal-adaptive-ui/**'
       - 'gradle/**'

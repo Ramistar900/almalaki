@@ -43,6 +43,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -65,6 +68,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import android.net.Uri
+import java.net.URLEncoder
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -73,6 +79,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import androidx.compose.material.icons.filled.ShoppingCart
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomerScreen(
     darkMode: Boolean,
@@ -89,7 +96,10 @@ fun CustomerScreen(
         else -> 88.dp
     }
     val customerScope = rememberCoroutineScope()
+    val customerPullRefreshState = rememberPullToRefreshState()
     var customerSyncGeneration by remember { mutableStateOf(0) }
+    var menuRefreshRevision by remember { mutableStateOf(0) }
+    var isRestaurantLinked by remember(context) { mutableStateOf(hasCustomerLinkedRestaurant(context)) }
     var customerIdentityReady by remember { mutableStateOf(false) }
     var syncedCustomerUserId by remember { mutableStateOf<String?>(null) }
 var showCustomerSettings by remember {
@@ -118,6 +128,9 @@ var interfaceSettings by remember(activeRestaurant.id, customerIdentityReady) {
 }
 var linkedRestaurants by remember(context) {
     mutableStateOf(loadRoyalLinkedRestaurants(context))
+}
+var ownerWhatsAppPhone by remember(activeRestaurant.id) {
+    mutableStateOf("")
 }
 var showCustomerAccount by remember {
     mutableStateOf(false)
@@ -159,6 +172,7 @@ fun linkRestaurantFromHome() {
             }
             linkedRestaurants = loadRoyalLinkedRestaurants(context)
             activeRestaurant = linked
+            isRestaurantLinked = true
             restaurantLinkCode = ""
             showRestaurantLinkSuccess = true
         } catch (error: Exception) {
@@ -190,15 +204,23 @@ fun syncCustomerAccount() {
             customerOrderHistory = emptyList()
             saveRoyalLinkedRestaurants(context, emptyList())
             linkedRestaurants = loadRoyalLinkedRestaurants(context)
-            val defaultRestaurant = RoyalLinkedRestaurant(ROYAL_DEFAULT_RESTAURANT_ID, "الملكي")
+            val defaultRestaurant = RoyalLinkedRestaurant(
+                ROYAL_DEFAULT_RESTAURANT_ID,
+                "الملكي",
+                ROYAL_DEFAULT_RESTAURANT_CODE
+            )
             selectRoyalRestaurant(context, defaultRestaurant)
             activeRestaurant = defaultRestaurant
+            isRestaurantLinked = false
             syncedCustomerUserId = null
             customerIdentityReady = true
             return@launch
         }
 
         prepareRoyalCustomerLocalAccount(context, currentUserId)
+        // Re-read the account-scoped link flag after account preparation; never
+        // carry a previous customer's linked-store state into this session.
+        isRestaurantLinked = hasCustomerLinkedRestaurant(context)
         if (
             syncGeneration != customerSyncGeneration ||
             RoyalSupabaseAuth.currentUserId() != currentUserId
@@ -235,9 +257,43 @@ fun syncCustomerAccount() {
                 saveRoyalCustomerProfile(context, it)
                 customerProfile = it
             }
-            saveRoyalLinkedRestaurants(context, snapshot.restaurants)
+            // A cloud snapshot may have started before the customer linked a new
+            // restaurant. Never let that older response erase a link created while
+            // the request was in flight; merge the latest local links with the cloud.
+            val latestLocalLinks = loadRoyalLinkedRestaurants(context)
+                .filterNot { it.id == ROYAL_DEFAULT_RESTAURANT_ID }
+            val mergedRestaurantLinks = (latestLocalLinks + snapshot.restaurants)
+                .distinctBy { it.id }
+            saveRoyalLinkedRestaurants(context, mergedRestaurantLinks)
             linkedRestaurants = loadRoyalLinkedRestaurants(context)
-            activeRestaurant = loadRoyalActiveRestaurant(context)
+            val savedActiveRestaurant = loadRoyalActiveRestaurant(context)
+            // On a fresh install or another device, local preferences may still
+            // point to the default placeholder while the cloud account already
+            // has linked stores. Restore the saved tenant, or the first verified
+            // cloud link, instead of leaving the customer on the empty placeholder.
+            val restoredActiveRestaurant =
+                snapshot.restaurants.firstOrNull { it.id == savedActiveRestaurant.id }
+                    ?: latestLocalLinks.firstOrNull { it.id == savedActiveRestaurant.id }
+                    ?: snapshot.restaurants.firstOrNull()
+                    ?: savedActiveRestaurant
+            if (restoredActiveRestaurant.id != savedActiveRestaurant.id) {
+                saveRoyalActiveRestaurant(context, restoredActiveRestaurant)
+            }
+            activeRestaurant = restoredActiveRestaurant
+            // The built-in Royal store shares its ID with the default placeholder,
+            // so only a verified cloud/local link or an existing account link flag
+            // can establish that the customer actually linked it.
+            if (snapshot.restaurants.any { it.id == ROYAL_DEFAULT_RESTAURANT_ID }) {
+                setCustomerLinkedDefaultRestaurant(context, true)
+            }
+            val hasVerifiedActiveLink = if (activeRestaurant.id == ROYAL_DEFAULT_RESTAURANT_ID) {
+                hasCustomerLinkedDefaultRestaurant(context)
+            } else {
+                snapshot.restaurants.any { it.id == activeRestaurant.id } ||
+                    latestLocalLinks.any { it.id == activeRestaurant.id }
+            }
+            isRestaurantLinked = hasVerifiedActiveLink
+            setCustomerLinkedRestaurant(context, hasVerifiedActiveLink)
             customerOrderHistory = snapshot.orders
         } catch (_: Exception) {
             // Keep the local copy available if the network is temporarily unavailable.
@@ -251,6 +307,18 @@ LaunchedEffect(Unit) {
         // Also sync on sign-out/expired sessions so local account data is cleared.
         syncCustomerAccount()
     }
+}
+
+LaunchedEffect(activeRestaurant.id, customerIdentityReady, isRestaurantLinked) {
+    ownerWhatsAppPhone = ""
+    if (!customerIdentityReady || !isRestaurantLinked || activeRestaurant.id.isBlank()) {
+        return@LaunchedEffect
+    }
+    ownerWhatsAppPhone = runCatching {
+        withContext(Dispatchers.IO) {
+            RoyalCustomerCloud.loadRestaurantWhatsAppPhone(activeRestaurant.id)
+        }
+    }.getOrDefault("")
 }
 
 LaunchedEffect(activeRestaurant.id, customerIdentityReady) {
@@ -414,7 +482,29 @@ LaunchedEffect(syncedCustomerUserId) {
         mutableStateOf("الكل")
     }
 
-    LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityReady) {
+    DisposableEffect(activeRestaurant.id, customerIdentityReady, isRestaurantLinked) {
+    if (customerIdentityReady && isRestaurantLinked && activeRestaurant.id.isNotBlank()) {
+        startRoyalRestaurantProductsRealtime(activeRestaurant.id) {
+            menuRefreshRevision += 1
+        }
+    }
+    onDispose { stopRoyalRestaurantProductsRealtime() }
+}
+
+// Realtime row events are subject to products-table RLS. For non-legacy
+// tenants the public menu is intentionally exposed only through scoped RPCs,
+// so keep a low-frequency refresh as a safe fallback for every linked store.
+LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityReady, isRestaurantLinked) {
+    if (!customerIdentityReady || !isRestaurantLinked || activeRestaurant.joinCode.isBlank()) {
+        return@LaunchedEffect
+    }
+    while (true) {
+        delay(60_000L)
+        menuRefreshRevision += 1
+    }
+}
+
+LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityReady, isRestaurantLinked, menuRefreshRevision) {
         // Do not load a previously selected tenant until the current account
         // has been identified and its local cache has been prepared.
         if (!customerIdentityReady) {
@@ -436,24 +526,14 @@ LaunchedEffect(syncedCustomerUserId) {
         showCheckout = false
         try {
             val (loadedProducts, loadedSections) = withContext(Dispatchers.IO) {
-                val productsForRestaurant = if (
-                    activeRestaurant.id == ROYAL_DEFAULT_RESTAURANT_ID
-                ) {
-                    loadProducts()
-                } else {
+                // Every tenant, including the built-in Royal store, must use the
+                // same code-scoped RPC. The direct products REST path is owner-oriented
+                // and can return no rows under customer RLS, even when the public RPC
+                // correctly returns this tenant's products.
+                val productsForRestaurant =
                     loadProductsForRestaurantCode(activeRestaurant.joinCode)
-                }
-                val sectionsForRestaurant = try {
-                    if (activeRestaurant.id == ROYAL_DEFAULT_RESTAURANT_ID) {
-                        loadCustomerSections()
-                    } else {
-                        loadCustomerSectionsForRestaurantCode(activeRestaurant.joinCode)
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    emptyList()
-                }
+                val sectionsForRestaurant =
+                    loadCustomerSectionsForRestaurantCode(activeRestaurant.joinCode)
                 productsForRestaurant to sectionsForRestaurant
             }
 
@@ -626,7 +706,29 @@ LaunchedEffect(syncedCustomerUserId) {
                 if (customerIdentityReady) showCustomerSettings = true
             },
             searchQuery = searchQuery,
-            onSearchQueryChange = { searchQuery = it }
+            onSearchQueryChange = { searchQuery = it },
+            refreshIndicator = {
+                val pullFraction = customerPullRefreshState.distanceFraction.coerceIn(0f, 1f)
+                Canvas(
+                    modifier = Modifier
+                        .padding(top = 10.dp)
+                        .size(30.dp)
+                        .graphicsLayer {
+                            alpha = if (loading) 1f else pullFraction
+                        }
+                ) {
+                    drawArc(
+                        color = Gold,
+                        startAngle = -90f,
+                        sweepAngle = 320f,
+                        useCenter = false,
+                        style = Stroke(
+                            width = 2.6.dp.toPx(),
+                            cap = androidx.compose.ui.graphics.StrokeCap.Round
+                        )
+                    )
+                }
+            }
         ) {        
     Column(
     Modifier
@@ -643,9 +745,14 @@ LaunchedEffect(syncedCustomerUserId) {
          * عرض المنتجات مجمّعة حسب التصنيف
          */
         // تبقى مساحة المنتجات ضمن نفس الواجهة دائمًا؛ عند فراغ القائمة لا نظهر بطاقة تنبيه.
-                BoxWithConstraints(
-                    Modifier.weight(1f)
+                PullToRefreshBox(
+                    isRefreshing = loading,
+                    onRefresh = { menuRefreshRevision += 1 },
+                    modifier = Modifier.weight(1f),
+                    state = customerPullRefreshState,
+                    indicator = {}
                 ) {
+                BoxWithConstraints(Modifier.fillMaxSize()) {
                     // ارتفاع تقريبي مطابق لبنر الاسم، لتبقى التصنيفات تحته.
                     val titleBannerHeight = if (adaptiveProfile.isLandscape) 122.dp else (maxWidth / 2.6f) + 6.dp
                     val columns = adaptiveProfile.customerProductColumns(maxWidth)
@@ -661,7 +768,7 @@ LaunchedEffect(syncedCustomerUserId) {
                         .groupBy { it.category.trim() }
                         .toList()
 
-                    if (activeRestaurant.id == ROYAL_DEFAULT_RESTAURANT_ID) {
+                    if (!isRestaurantLinked) {
                         // Direct restaurant linking stays in the existing empty product area.
                         Column(
                             modifier = Modifier
@@ -841,6 +948,7 @@ LaunchedEffect(syncedCustomerUserId) {
                         )
                     }
                     }
+                }
                 }
         
         
@@ -1259,6 +1367,20 @@ if (showCustomerAccount) {
             showCustomerAccount = false
             showCustomerProfileEditor = true
         },
+        ownerWhatsAppPhone = ownerWhatsAppPhone,
+        onContactOwner = {
+            val digits = ownerWhatsAppPhone.filter(Char::isDigit)
+            if (digits.length in 8..15) {
+                val greeting = URLEncoder.encode(
+                    "مرحباً، أتواصل معكم بخصوص متجر ${activeRestaurant.name}",
+                    "UTF-8"
+                )
+                val contactUri = Uri.parse("https://wa.me/$digits?text=$greeting")
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, contactUri))
+                }
+            }
+        },
         onAuthChanged = { syncCustomerAccount() }
     )
 }
@@ -1342,12 +1464,16 @@ if (showRestaurantLinks) {
             if (!restaurantLinkLoading) {
                 restaurantLinkLoading = true
                 restaurantLinkMessage = ""
-                Thread {
+                customerScope.launch {
                     try {
-                        val linked = linkRoyalRestaurant(context, code)
+                        val linked = withContext(Dispatchers.IO) {
+                            linkRoyalRestaurant(context, code)
+                        }
                         linkedRestaurants = loadRoyalLinkedRestaurants(context)
                         selectedCategory = "الكل"
                         activeRestaurant = linked
+                        isRestaurantLinked = true
+                        setCustomerLinkedRestaurant(context, true)
                         restaurantLinkMessage = ""
                         showRestaurantLinks = false
                     } catch (e: Exception) {
@@ -1355,11 +1481,20 @@ if (showRestaurantLinks) {
                     } finally {
                         restaurantLinkLoading = false
                     }
-                }.start()
+                }
             }
         },
         onSelect = { restaurant ->
             selectRoyalRestaurant(context, restaurant)
+            // The built-in Royal placeholder is always present in the picker;
+            // selecting it alone must not be treated as proof of a customer link.
+            val selectedStoreIsLinked = if (restaurant.id == ROYAL_DEFAULT_RESTAURANT_ID) {
+                hasCustomerLinkedDefaultRestaurant(context)
+            } else {
+                true
+            }
+            setCustomerLinkedRestaurant(context, selectedStoreIsLinked)
+            isRestaurantLinked = selectedStoreIsLinked
             selectedCategory = "الكل"
             cart = emptyMap()
             activeRestaurant = restaurant
