@@ -6,6 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +18,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.Slider
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -43,7 +46,11 @@ data class RoyalAppearanceSettings(
     val buttonColor: Int = 0xFFD4AF37.toInt(),
     val borderColor: Int = 0xFFD4AF37.toInt(),
     val cardShape: String = "rounded",
-    val cardMotion: String = "none"
+    val cardMotion: String = "none",
+    val menuTitle: String = "القائمة",
+    val menuSubtitle: String = "طعمٌ يستحقُ التجربة",
+    val buyButtonText: String = "شراء",
+    val currencyLabel: String = "ل.س"
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("background_mode", backgroundMode)
@@ -57,6 +64,10 @@ data class RoyalAppearanceSettings(
         put("border_color", borderColor)
         put("card_shape", cardShape)
         put("card_motion", cardMotion)
+        put("menu_title", menuTitle.take(40))
+        put("menu_subtitle", menuSubtitle.take(80))
+        put("buy_button_text", buyButtonText.take(24))
+        put("currency_label", currencyLabel.take(12))
     }
 
     companion object {
@@ -83,7 +94,11 @@ data class RoyalAppearanceSettings(
                 buttonColor = json.optInt("button_color", defaults.buttonColor),
                 borderColor = json.optInt("border_color", defaults.borderColor),
                 cardShape = shape,
-                cardMotion = motion
+                cardMotion = motion,
+                menuTitle = json.optString("menu_title", defaults.menuTitle).take(40),
+                menuSubtitle = json.optString("menu_subtitle", defaults.menuSubtitle).take(80),
+                buyButtonText = json.optString("buy_button_text", defaults.buyButtonText).take(24),
+                currencyLabel = json.optString("currency_label", defaults.currencyLabel).take(12)
             )
         }
     }
@@ -273,7 +288,75 @@ fun AdminRoyalAppearanceSettings(
                     ) { Text(if (settings.buttonColor == value) "✓ $label" else label, fontSize = 10.sp) }
                 }
             }
-            Text("تظهر هذه القيم في الواجهة الرئيسية ومعاينة البطاقات.", color = AdminCream, fontSize = 12.sp)
+            Text("النصوص التي يتحكم بها المالك", color = AdminGold)
+            OutlinedTextField(
+                value = settings.menuTitle,
+                onValueChange = { onChange(settings.copy(menuTitle = it.take(40))) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("عنوان بنر القائمة") },
+                singleLine = true
+            )
+            OutlinedTextField(
+                value = settings.menuSubtitle,
+                onValueChange = { onChange(settings.copy(menuSubtitle = it.take(80))) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("النص أسفل العنوان") },
+                singleLine = true
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = settings.buyButtonText,
+                    onValueChange = { onChange(settings.copy(buyButtonText = it.take(24))) },
+                    modifier = Modifier.weight(1f),
+                    label = { Text("زر الشراء") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = settings.currencyLabel,
+                    onValueChange = { onChange(settings.copy(currencyLabel = it.take(12))) },
+                    modifier = Modifier.weight(1f),
+                    label = { Text("رمز العملة") },
+                    singleLine = true
+                )
+            }
+            Text("معاينة فورية", color = AdminGold)
+            val previewColors = if (settings.backgroundMode == "preset") {
+                royalBackgroundPresetColors(settings.backgroundPreset)
+            } else if (settings.backgroundMode == "gradient") {
+                Color(settings.backgroundStart) to Color(settings.backgroundEnd)
+            } else {
+                Color(0xFF101010) to Color(0xFF252525)
+            }
+            val previewShape = when (settings.cardShape) {
+                "soft" -> RoundedCornerShape(18.dp)
+                "square" -> RoundedCornerShape(3.dp)
+                "pill" -> RoundedCornerShape(28.dp)
+                else -> RoundedCornerShape(10.dp)
+            }
+            Box(
+                modifier = Modifier.fillMaxWidth().height(112.dp)
+                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(previewColors.first, previewColors.second)), RoundedCornerShape(14.dp))
+                    .padding(12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(0.82f)
+                        .background(Color(settings.cardColor), previewShape)
+                        .border(1.dp, Color(settings.borderColor), previewShape)
+                        .padding(10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(settings.menuTitle.ifBlank { "القائمة" }, color = Color(settings.textColor), fontSize = 15.sp)
+                    Text(settings.menuSubtitle.ifBlank { "طعمٌ يستحق التجربة" }, color = Color(settings.textColor).copy(alpha = .75f), fontSize = 10.sp)
+                    Spacer(Modifier.height(4.dp))
+                    Text(settings.buyButtonText.ifBlank { "شراء" }, color = Color(settings.buttonColor), fontSize = 12.sp)
+                }
+            }
+            Button(
+                onClick = { onChange(RoyalAppearanceSettings()) },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray, contentColor = Color.White)
+            ) { Text("استعادة المظهر الملكي الافتراضي") }
         }
     }
 }
