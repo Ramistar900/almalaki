@@ -28,6 +28,7 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketTimeoutException
 import java.util.UUID
+import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 
 internal data class RoyalTVPrimaryDiscovery(
@@ -79,7 +80,8 @@ internal object RoyalTVPeerPairing {
     private var primaryJob: Job? = null
     private var discoveryJob: Job? = null
     private var server: ServerSocket? = null
-    private val activePeerSockets = ConcurrentHashMap.newKeySet<Socket>()
+    private val activePeerSockets: MutableSet<Socket> =
+        Collections.newSetFromMap(ConcurrentHashMap<Socket, Boolean>())
 
     fun startPrimary(context: Context) {
         RoyalTVPeerTransport.stopSecondary()
