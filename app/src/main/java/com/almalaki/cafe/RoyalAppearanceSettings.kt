@@ -55,7 +55,8 @@ data class RoyalAppearanceSettings(
     val cardColor: Int = 0xFF111111.toInt(),
     val textColor: Int = 0xFFF5F0E5.toInt(),
     val buttonColor: Int = 0xFFD4AF37.toInt(),
-    val borderColor: Int = 0xFFD4AF37.toInt(),\n    val iconColor: Int = 0xFF121212.toInt(),
+    val borderColor: Int = 0xFFD4AF37.toInt(),
+    val iconColor: Int = 0xFF121212.toInt(),
     val cardShape: String = "rounded",
     val cardMotion: String = "none",
     val menuTitle: String = "القائمة",
@@ -117,7 +118,8 @@ data class RoyalAppearanceSettings(
                 cardColor = json.optInt("card_color", defaults.cardColor),
                 textColor = json.optInt("text_color", defaults.textColor),
                 buttonColor = json.optInt("button_color", defaults.buttonColor),
-                borderColor = json.optInt("border_color", defaults.borderColor),\n                iconColor = json.optInt("icon_color", defaults.iconColor),
+                borderColor = json.optInt("border_color", defaults.borderColor),
+                iconColor = json.optInt("icon_color", defaults.iconColor),
                 cardShape = shape,
                 cardMotion = motion,
                 menuTitle = json.optString("menu_title", defaults.menuTitle).take(40),
@@ -461,7 +463,9 @@ fun AdminRoyalAppearanceSettings(
                 )
             }
             Text("معاينة فورية", color = AdminGold)
-            val previewColors = if (settings.backgroundMode == "library_solid" || settings.backgroundMode == "library_gradient") {\n                Color(settings.backgroundStart) to Color(settings.backgroundEnd)\n            } else if (settings.backgroundMode == "preset" || settings.backgroundMode == "gradient") {
+            val previewColors = if (settings.backgroundMode == "library_solid" || settings.backgroundMode == "library_gradient") {
+                Color(settings.backgroundStart) to Color(settings.backgroundEnd)
+            } else if (settings.backgroundMode == "preset" || settings.backgroundMode == "gradient") {
                 royalBackgroundPresetColors(settings.backgroundPreset)
             } else if (settings.backgroundMode == "gradient") {
                 Color(settings.backgroundStart) to Color(settings.backgroundEnd)
