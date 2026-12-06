@@ -496,6 +496,7 @@ private fun RoyalTVChannelScreen(
     val peerMessages by RoyalTVPeerTransport.inbound.collectAsState()
     val peerConnectionStatus by RoyalTVPeerTransport.connectionStatus.collectAsState()
     var showPeerSetup by remember { mutableStateOf(false) }
+    var showPeerWifiDirect by remember { mutableStateOf(false) }
     var pairedPeers by remember {
         mutableStateOf(runCatching { RoyalTVPeerStore(context).use { it.peers() } }.getOrDefault(emptyList()))
     }
@@ -1220,6 +1221,39 @@ modifier = Modifier.fillMaxSize()
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("اختر دور هذه الشاشة. الشاشة الأساسية توافق على كل شاشة تابعة بعد مطابقة رمز الأمان.", color = RoyalPearl)
+                        TextButton(onClick = { showPeerWifiDirect = !showPeerWifiDirect }) {
+                            Text(
+                                if (showPeerWifiDirect) "إخفاء إعداد Wi-Fi Direct" else "استخدام Wi-Fi Direct بدلاً من شبكة LAN",
+                                color = RoyalTurquoise
+                            )
+                        }
+                        if (showPeerWifiDirect) {
+                            if (RoyalTVPeerPairing.isPrimary(context)) {
+                                RoyalTVWiFiDirectHostPanel()
+                            } else {
+                                RoyalTVPeerWiFiDirectClientPanel { host, deviceName ->
+                                    pairingScope.launch {
+                                        pairingMessage = "تم اتصال Wi-Fi Direct. جارٍ التحقق من رمز الأمان..."
+                                        try {
+                                            RoyalTVPeerPairing.requestPairing(
+                                                context,
+                                                RoyalTVPrimaryDiscovery(
+                                                    deviceId = "",
+                                                    deviceName = deviceName,
+                                                    host = host,
+                                                    port = 39875
+                                                )
+                                            )
+                                            pairedPeers = RoyalTVPeerStore(context).use { it.peers() }
+                                            storeSnapshot = RoyalTVStoreSync.loadPeerSnapshot(context)
+                                            pairingMessage = "تم اقتران الشاشة الأساسية عبر Wi-Fi Direct."
+                                        } catch (error: Exception) {
+                                            pairingMessage = error.message ?: "تعذر إكمال الاقتران عبر Wi-Fi Direct."
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         Button(onClick = {
                             try {
                                 RoyalTVPeerPairing.startPrimary(context)
