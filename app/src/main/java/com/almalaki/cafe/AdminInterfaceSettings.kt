@@ -1099,7 +1099,7 @@ Slider(
                     message = "جاري مزامنة مظهر المتجر مع العملاء..."
                     saveScope.launch {
                         try {
-                            withContext(Dispatchers.IO) {
+                            val appearanceSynced = withContext(Dispatchers.IO) {
                                 publishRoyalRestaurantBranding(
                                     context = context,
                                     accessToken = accessToken,
@@ -1109,7 +1109,11 @@ Slider(
                                     appearanceSettings = loadRoyalStoreAppearance(context, restaurantId)
                                 )
                             }
-                            message = "تم الحفظ ومزامنة مظهر المتجر مع العملاء ✓"
+                            message = if (appearanceSynced) {
+                                "تم الحفظ ومزامنة مظهر المتجر مع العملاء ✓"
+                            } else {
+                                "تمت مزامنة الشعار والأخبار؛ مزامنة المظهر الجديد تنتظر تحديث قاعدة البيانات."
+                            }
                         } catch (error: Exception) {
                             message = "حُفظت التعديلات محلياً، لكن تعذرت المزامنة: ${error.message ?: "خطأ اتصال"}"
                         } finally {
