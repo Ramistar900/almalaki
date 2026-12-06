@@ -33,7 +33,8 @@ internal data class RoyalTVOutboxMessage(
     val messageType: String,
     val payload: String,
     val createdAt: Long,
-    val attempts: Int
+    val attempts: Int,
+    val nextAttemptAt: Long = 0L
 )
 
 /**
@@ -296,25 +297,30 @@ internal class RoyalTVPeerStore(context: Context) :
 
     @Synchronized
     fun pending(peerId: String, limit: Int = 100): List<RoyalTVOutboxMessage> {
-        val result = mutableListOf<RoyalTVOutboxMessage>()
-        readableDatabase.query(
+        // Send only the head of each peer's sequence. Later messages must not
+        // overtake an earlier message whose ACK is delayed or being retried.
+        val first = readableDatabase.query(
             TABLE_OUTBOX,
-            arrayOf("message_id", "peer_id", "sequence", "message_type", "payload", "created_at", "attempts"),
-            "peer_id = ? AND next_attempt_at <= ?",
-            arrayOf(peerId, System.currentTimeMillis().toString()),
-            null, null, "sequence ASC", limit.coerceIn(1, 500).toString()
+            arrayOf("message_id", "peer_id", "sequence", "message_type", "payload",
+                "created_at", "attempts", "next_attempt_at"),
+            "peer_id = ?", arrayOf(peerId), null, null, "sequence ASC", "1"
         ).use { cursor ->
-            while (cursor.moveToNext()) result += RoyalTVOutboxMessage(
+            if (!cursor.moveToFirst()) null else RoyalTVOutboxMessage(
                 id = cursor.getString(0),
                 peerId = cursor.getString(1),
                 sequence = cursor.getLong(2),
                 messageType = cursor.getString(3),
                 payload = cursor.getString(4),
                 createdAt = cursor.getLong(5),
-                attempts = cursor.getInt(6)
+                attempts = cursor.getInt(6),
+                nextAttemptAt = cursor.getLong(7)
             )
         }
-        return result
+        return if (first != null && first.nextAttemptAt <= System.currentTimeMillis()) {
+            listOf(first)
+        } else {
+            emptyList()
+        }
     }
 
     @Synchronized
