@@ -25,9 +25,15 @@ Store owner controls:
 
 The current built-in image choices reuse existing drawable image assets. The customer and owner can also select their own gallery images. A larger curated photographic pack can be added as separate assets later.
 
-## Language limitation
+## Customer language
 
-The current app has no complete localized string catalog; most customer-facing UI copy is hard-coded in Arabic. The feature therefore keeps the existing language rather than showing an English switch that would only translate part of the app. Full language selection requires a complete translation catalog and UI coverage.
+The customer interface supports Arabic, English, Turkish and French. Arabic remains the default. The selected language is stored locally under a SHA-256-derived customer account key, so a language choice on a shared device does not leak between customer accounts or overwrite owner settings.
+
+- Customer settings exposes the language selector and applies changes immediately without restarting the app.
+- Arabic uses right-to-left layout; English, Turkish and French use left-to-right layout.
+- Customer navigation, linking, account and order flows, cart, checkout, reservation request form, appearance settings, and privacy/help copy use the localized customer text layer.
+- Store names, product names, owner-authored menu text and news ticker content remain exactly as supplied by the store owner; the app does not translate tenant content behind the owner's back.
+- The owner/admin interface remains separate from the customer's personal language preference.
 
 ## Database rollout
 
