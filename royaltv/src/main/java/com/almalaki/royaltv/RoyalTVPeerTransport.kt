@@ -275,6 +275,13 @@ internal object RoyalTVPeerTransport {
             while (isActive && !socket.isClosed) {
                 val pending = RoyalTVPeerStore(app).use { it.pending(peerId, 50) }
                 for (message in pending) {
+                    if (RoyalTVPeerPairing.isPrimary(app)) {
+                        val activeTenant = RoyalTVDeviceAuthManager.pairedRestaurantId(app)
+                        val peerTenant = RoyalTVPeerStore(app).use { it.peer(peerId)?.tenantId }
+                        if (activeTenant.isNullOrBlank() || activeTenant != peerTenant) {
+                            throw SecurityException("تغير المتجر المرتبط بهذه الشاشة؛ أوقف النقل وأعد الاقتران")
+                        }
+                    }
                     val aad = associatedData(localId, peerId, message.id, message.sequence, message.messageType)
                     val stored = JSONObject(message.payload).getString("encrypted")
                     val clearPayload = RoyalTVDeviceAuthManager.decryptLocalPayload(stored)
@@ -331,6 +338,13 @@ internal object RoyalTVPeerTransport {
                         UUID.fromString(id)
                         val sequence = frame.optLong("sequence", -1L)
                         val messageType = frame.optString("message_type")
+                        if (RoyalTVPeerPairing.isPrimary(app)) {
+                            val activeTenant = RoyalTVDeviceAuthManager.pairedRestaurantId(app)
+                            val peerTenant = RoyalTVPeerStore(app).use { it.peer(peerId)?.tenantId }
+                            if (activeTenant.isNullOrBlank() || activeTenant != peerTenant) {
+                                throw SecurityException("تغير المتجر المرتبط بهذه الشاشة؛ أوقف النقل وأعد الاقتران")
+                            }
+                        }
                         require(sequence > 0L && messageType in setOf(
                             "LOCAL_ORDER_RECEIVED", "LOCAL_ORDER_READY",
                             "INTERNET_ORDER", "STORE_SNAPSHOT", "UPDATE_ORDER_STATUS"
