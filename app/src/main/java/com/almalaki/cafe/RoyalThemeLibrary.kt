@@ -100,6 +100,8 @@ fun RoyalAppearanceSettings.applyLibraryTheme(theme: AppTheme): RoyalAppearanceS
             backgroundStart = bg.color.toThemeArgb(), backgroundEnd = bg.color.toThemeArgb(), isDarkTheme = theme.isDark,
             cardColor = theme.palette.surface.toThemeArgb(), textColor = theme.palette.onSurface.toThemeArgb(),
             buttonColor = theme.palette.primary.toThemeArgb(), borderColor = theme.palette.accent.toThemeArgb(),
+            iconColor = theme.palette.iconTint.toThemeArgb(),
+            iconColor = theme.palette.iconTint.toThemeArgb(),
         )
         is AppBackground.Gradient -> copy(
             paletteId = theme.palette.id, backgroundLibraryId = bg.id, backgroundMode = "library_gradient",
