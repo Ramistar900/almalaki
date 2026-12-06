@@ -1053,6 +1053,12 @@ Slider(
     steps = 39
 )
 
+            RoyalStoreAppearanceEditor(
+                context = context,
+                restaurantId = restaurantId,
+                onChanged = { /* saved locally; published with the main save action */ }
+            )
+
             OutlinedTextField(
                 value = newsText,
 
@@ -1090,7 +1096,7 @@ Slider(
                     logoLibrary = loadRoyalLogoLibrary(context, restaurantId)
                     activeLogoId = loadActiveRoyalLogoId(context, restaurantId)
                     saving = true
-                    message = "جاري مزامنة التعديلات مع زبائن المطعم..."
+                    message = "جاري مزامنة مظهر المتجر مع العملاء..."
                     saveScope.launch {
                         try {
                             withContext(Dispatchers.IO) {
@@ -1099,10 +1105,11 @@ Slider(
                                     accessToken = accessToken,
                                     restaurantId = restaurantId,
                                     newsText = newsText,
-                                    textLogoConfig = textLogoConfig
+                                    textLogoConfig = textLogoConfig,
+                                    appearanceSettings = loadRoyalStoreAppearance(context, restaurantId)
                                 )
                             }
-                            message = "تم الحفظ ومزامنة هوية المطعم مع الزبائن ✓"
+                            message = "تم الحفظ ومزامنة مظهر المتجر مع العملاء ✓"
                         } catch (error: Exception) {
                             message = "حُفظت التعديلات محلياً، لكن تعذرت المزامنة: ${error.message ?: "خطأ اتصال"}"
                         } finally {
