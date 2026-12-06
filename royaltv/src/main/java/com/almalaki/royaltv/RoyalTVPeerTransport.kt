@@ -48,7 +48,34 @@ internal object RoyalTVPeerTransport {
         require(messageType.matches(Regex("^[A-Z0-9_]{1,40}$")))
         val app = context.applicationContext
         return RoyalTVPeerStore(app).use { store ->
-            val peers = store.peers()
+            val peers = store.peers().filter { peer ->
+                when (messageType) {
+                    "LOCAL_ORDER_RECEIVED", "LOCAL_ORDER_READY" -> peer.localAlertsEnabled
+                    "INTERNET_ORDER" -> peer.internetAlertsEnabled
+                    else -> true
+                }
+            }
+            peers.forEach { peer -> store.enqueue(peer.peerId, messageType, payload) }
+            peers.size
+        }
+    }
+
+    fun relayToOtherPeers(
+        context: Context,
+        sourcePeerId: String,
+        messageType: String,
+        payload: JSONObject
+    ): Int {
+        if (!RoyalTVPeerPairing.isPrimary(context)) return 0
+        val app = context.applicationContext
+        return RoyalTVPeerStore(app).use { store ->
+            val peers = store.peers().filter { peer ->
+                peer.peerId != sourcePeerId && when (messageType) {
+                    "LOCAL_ORDER_RECEIVED", "LOCAL_ORDER_READY" -> peer.localAlertsEnabled
+                    "INTERNET_ORDER" -> peer.internetAlertsEnabled
+                    else -> true
+                }
+            }
             peers.forEach { peer -> store.enqueue(peer.peerId, messageType, payload) }
             peers.size
         }
@@ -236,6 +263,13 @@ internal object RoyalTVPeerTransport {
                             }
                         }.getOrDefault(false)
                         if (accepted || alreadyCommitted) {
+                            if (accepted && RoyalTVPeerPairing.isPrimary(app) &&
+                                messageType in setOf("LOCAL_ORDER_RECEIVED", "LOCAL_ORDER_READY", "INTERNET_ORDER")
+                            ) {
+                                RoyalTVPeerTransport.relayToOtherPeers(
+                                    app, peerId, messageType, JSONObject(payload)
+                                )
+                            }
                             writeFrame(output, JSONObject()
                                 .put("type", "ACK")
                                 .put("id", id)
