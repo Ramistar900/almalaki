@@ -1011,6 +1011,7 @@ private fun RoyalTitleFrame(
     isDarkMode: Boolean,
     bannerHeight: Dp
 ) {
+    val appearance = LocalRoyalAppearanceSettings.current
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     Box(
         modifier = Modifier
@@ -1043,7 +1044,7 @@ private fun RoyalTitleFrame(
                 Arrangement.Center
         ) {
             Text(
-                text = "القائمة",
+                text = appearance.menuTitle,
                 color = RoyalGoldLight,
                 fontSize = when {
                     screenWidthDp < 360 -> 21.sp
@@ -1061,7 +1062,7 @@ private fun RoyalTitleFrame(
             )
 
             Text(
-                text = "طعمٌ يستحقُ التجربة",
+                text = appearance.menuSubtitle,
                 color = RoyalGoldLight,
                 fontSize = 11.sp,
                 textAlign = TextAlign.Center,
