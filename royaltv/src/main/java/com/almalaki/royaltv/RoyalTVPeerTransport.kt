@@ -1,0 +1,282 @@
+package com.almalaki.royaltv
+
+import android.content.Context
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.coroutineScope
+import org.json.JSONObject
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.net.SocketTimeoutException
+import java.security.MessageDigest
+import java.util.UUID
+
+/**
+ * Authenticated TCP transport for paired local screens.
+ *
+ * Every outgoing event is committed to SQLite before it is sent. The receiver
+ * commits its UUID and payload before ACK. Retries therefore survive process
+ * restarts and duplicate deliveries are idempotent.
+ */
+internal object RoyalTVPeerTransport {
+    private const val PROTOCOL = "ROYAL_TV_PEER_V1"
+    private const val SOCKET_TIMEOUT_MS = 30_000
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var secondaryJob: Job? = null
+    private val _inbound = kotlinx.coroutines.flow.MutableStateFlow<List<RoyalTVPeerInboundMessage>>(emptyList())
+    val inbound: kotlinx.coroutines.flow.StateFlow<List<RoyalTVPeerInboundMessage>> = _inbound
+
+    fun refreshInbox(context: Context) {
+        _inbound.value = RoyalTVPeerStore(context.applicationContext).use { it.pendingInbox() }
+    }
+
+    fun markInboxHandled(context: Context, messageId: String) {
+        RoyalTVPeerStore(context.applicationContext).use { it.markInboxHandled(messageId) }
+        refreshInbox(context)
+    }
+
+    fun sendToAll(context: Context, messageType: String, payload: JSONObject): Int {
+        require(messageType.matches(Regex("^[A-Z0-9_]{1,40}$")))
+        val app = context.applicationContext
+        return RoyalTVPeerStore(app).use { store ->
+            val peers = store.peers()
+            peers.forEach { peer -> store.enqueue(peer.peerId, messageType, payload) }
+            peers.size
+        }
+    }
+
+    suspend fun serveAuthenticated(
+        context: Context,
+        socket: Socket,
+        firstFrame: JSONObject,
+        input: DataInputStream,
+        output: DataOutputStream
+    ) = withContext(Dispatchers.IO) {
+        val app = context.applicationContext
+        val peerId = firstFrame.optString("device_id")
+        val nonce = firstFrame.optString("nonce")
+        val peer = RoyalTVPeerStore(app).use { it.peer(peerId) }
+            ?: throw SecurityException("هذه الشاشة غير مقترنة")
+        val key = RoyalTVPeerSecurity.unwrapKey(peer.wrappedKey)
+        try {
+            if (firstFrame.optString("protocol") != PROTOCOL ||
+                firstFrame.optString("type") != "PEER_AUTH" ||
+                !RoyalTVPeerSecurity.verifyProof(
+                    key, "client-auth", nonce, firstFrame.optString("proof")
+                )
+            ) throw SecurityException("فشل التحقق من هوية الشاشة التابعة")
+
+            val serverNonce = RoyalTVPeerSecurity.newNonce()
+            writeFrame(output, JSONObject()
+                .put("type", "PEER_AUTH_OK")
+                .put("nonce", serverNonce)
+                .put("proof", RoyalTVPeerSecurity.proof(key, "server-auth", "$nonce:$serverNonce")))
+            runSession(app, socket, input, output, peerId, key)
+        } finally {
+            key.fill(0)
+        }
+    }
+
+    fun startSecondary(context: Context) {
+        if (secondaryJob?.isActive == true) return
+        val app = context.applicationContext
+        RoyalTVPeerPairing.startDiscovery()
+        secondaryJob = scope.launch {
+            val localId = RoyalTVDeviceIdentity.getDeviceId(app)
+            while (isActive) {
+                val primary = runCatching {
+                    RoyalTVPeerStore(app).use { store ->
+                        val paired = store.peers()
+                        val discovery = RoyalTVPeerPairing.discoveries.value
+                        paired.firstNotNullOfOrNull { peer ->
+                            discovery.firstOrNull { it.deviceId == peer.peerId }?.let { peer to it }
+                        }
+                    }
+                }.getOrNull()
+                if (primary != null) {
+                    val (peer, endpoint) = primary
+                    try {
+                        Socket().use { socket ->
+                            socket.connect(InetSocketAddress(endpoint.host, endpoint.port), 8_000)
+                            socket.soTimeout = SOCKET_TIMEOUT_MS
+                            val input = DataInputStream(socket.getInputStream())
+                            val output = DataOutputStream(socket.getOutputStream())
+                            val key = RoyalTVPeerSecurity.unwrapKey(peer.wrappedKey)
+                            try {
+                                val nonce = RoyalTVPeerSecurity.newNonce()
+                                writeFrame(output, JSONObject()
+                                    .put("protocol", PROTOCOL)
+                                    .put("type", "PEER_AUTH")
+                                    .put("device_id", localId)
+                                    .put("nonce", nonce)
+                                    .put("proof", RoyalTVPeerSecurity.proof(key, "client-auth", nonce)))
+                                val response = readFrame(input)
+                                val serverNonce = response.optString("nonce")
+                                if (response.optString("type") != "PEER_AUTH_OK" ||
+                                    !RoyalTVPeerSecurity.verifyProof(
+                                        key, "server-auth", "$nonce:$serverNonce",
+                                        response.optString("proof")
+                                    )
+                                ) throw SecurityException("فشل التحقق من الشاشة الأساسية")
+                                runSession(app, socket, input, output, peer.peerId, key)
+                            } finally {
+                                key.fill(0)
+                            }
+                        }
+                    } catch (_: Exception) {
+                        delay(1_500L)
+                    }
+                } else {
+                    delay(1_000L)
+                }
+            }
+        }
+    }
+
+    fun stopSecondary() {
+        secondaryJob?.cancel()
+        secondaryJob = null
+        RoyalTVPeerPairing.stopDiscovery()
+    }
+
+    private suspend fun runSession(
+        context: Context,
+        socket: Socket,
+        input: DataInputStream,
+        output: DataOutputStream,
+        peerId: String,
+        key: ByteArray
+    ) = coroutineScope {
+        val app = context.applicationContext
+        val localId = RoyalTVDeviceIdentity.getDeviceId(app)
+        socket.soTimeout = SOCKET_TIMEOUT_MS
+        val writer = launch(Dispatchers.IO) {
+            var lastPing = 0L
+            while (isActive && !socket.isClosed) {
+                val pending = RoyalTVPeerStore(app).use { it.pending(peerId, 50) }
+                for (message in pending) {
+                    val aad = associatedData(localId, peerId, message.id, message.sequence, message.messageType)
+                    val sealed = RoyalTVPeerSecurity.encrypt(
+                        key, aad, message.payload.toByteArray(Charsets.UTF_8)
+                    )
+                    val frame = JSONObject()
+                        .put("type", "MESSAGE")
+                        .put("from", localId)
+                        .put("to", peerId)
+                        .put("id", message.id)
+                        .put("sequence", message.sequence)
+                        .put("message_type", message.messageType)
+                        .put("nonce", sealed.nonce)
+                        .put("ciphertext", sealed.ciphertext)
+                    RoyalTVPeerStore(app).use { it.markAttempt(message.id, message.attempts + 1) }
+                    writeFrame(output, frame)
+                }
+                val now = System.currentTimeMillis()
+                if (now - lastPing >= 10_000L) {
+                    writeFrame(output, JSONObject().put("type", "PING").put("at", now))
+                    lastPing = now
+                }
+                delay(500L)
+            }
+        }
+
+        try {
+            refreshInbox(app)
+            while (isActive && !socket.isClosed) {
+                val frame = try {
+                    readFrame(input)
+                } catch (_: SocketTimeoutException) {
+                    continue
+                }
+                when (frame.optString("type")) {
+                    "PING" -> writeFrame(output, JSONObject().put("type", "PONG").put("at", frame.optLong("at")))
+                    "PONG" -> Unit
+                    "ACK" -> {
+                        val id = frame.optString("id")
+                        val sequence = frame.optLong("sequence", -1L)
+                        if (sequence > 0L && RoyalTVPeerSecurity.verifyProof(
+                                key, "ack", "$id:$sequence", frame.optString("proof")
+                            )
+                        ) {
+                            RoyalTVPeerStore(app).use { it.acknowledge(peerId, id, sequence) }
+                        }
+                    }
+                    "MESSAGE" -> {
+                        if (frame.optString("from") != peerId || frame.optString("to") != localId) {
+                            throw SecurityException("وجهة الرسالة أو مصدرها غير صحيح")
+                        }
+                        val id = frame.optString("id")
+                        UUID.fromString(id)
+                        val sequence = frame.optLong("sequence", -1L)
+                        val messageType = frame.optString("message_type")
+                        require(sequence > 0L && messageType.matches(Regex("^[A-Z0-9_]{1,40}$")))
+                        val aad = associatedData(peerId, localId, id, sequence, messageType)
+                        val clear = RoyalTVPeerSecurity.decrypt(
+                            key, aad, frame.getString("nonce"), frame.getString("ciphertext")
+                        )
+                        val payload = String(clear, Charsets.UTF_8)
+                        clear.fill(0)
+                        val accepted = RoyalTVPeerStore(app).use {
+                            it.acceptIncoming(peerId, id, sequence, messageType, payload)
+                        }
+                        // ACK is sent only after durable inbox commit (or an already committed duplicate).
+                        val alreadyCommitted = !accepted && runCatching {
+                            RoyalTVPeerStore(app).use { store ->
+                                store.pendingInbox(500).any { it.id == id } ||
+                                    store.peer(peerId)?.lastIncomingSequence?.let { it >= sequence } == true
+                            }
+                        }.getOrDefault(false)
+                        if (accepted || alreadyCommitted) {
+                            writeFrame(output, JSONObject()
+                                .put("type", "ACK")
+                                .put("id", id)
+                                .put("sequence", sequence)
+                                .put("proof", RoyalTVPeerSecurity.proof(key, "ack", "$id:$sequence")))
+                            refreshInbox(app)
+                        }
+                    }
+                    else -> throw SecurityException("نوع رسالة محلية غير معروف")
+                }
+            }
+        } finally {
+            writer.cancelAndJoin()
+        }
+    }
+
+    private fun associatedData(
+        senderId: String,
+        recipientId: String,
+        messageId: String,
+        sequence: Long,
+        messageType: String
+    ): ByteArray =
+        "$PROTOCOL|$senderId|$recipientId|$messageId|$sequence|$messageType"
+            .toByteArray(Charsets.UTF_8)
+
+    private fun writeFrame(output: DataOutputStream, json: JSONObject) {
+        val bytes = json.toString().toByteArray(Charsets.UTF_8)
+        require(bytes.size in 2..65_536)
+        synchronized(output) {
+            output.writeInt(bytes.size)
+            output.write(bytes)
+            output.flush()
+        }
+    }
+
+    private fun readFrame(input: DataInputStream): JSONObject {
+        val length = input.readInt()
+        require(length in 2..65_536)
+        val bytes = ByteArray(length)
+        input.readFully(bytes)
+        return JSONObject(String(bytes, Charsets.UTF_8))
+    }
+}
