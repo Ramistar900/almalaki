@@ -444,6 +444,7 @@ Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(bottomBannerHeight)
+                    .clipToBounds()
                     .align(Alignment.BottomCenter)
             ) {
                 Image(
@@ -928,6 +929,7 @@ fun RoyalTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(topBannerHeight)
+                .clipToBounds()
                 .paint(
                     painter = painterResource(
                         id = R.drawable.royal_customer_top_banner
@@ -1046,6 +1048,7 @@ private fun RoyalTitleFrame(
         modifier = Modifier
             .fillMaxWidth()
             .height(bannerHeight)
+            .clipToBounds()
             .padding(
                 horizontal = if (screenWidthDp < 360) 10.dp else 16.dp,
                 vertical = 3.dp
@@ -1413,6 +1416,7 @@ fun RoyalNewsTicker(
         Box(
             modifier = modifier
                 .height(22.dp)
+                .clipToBounds()
                 // خلفية البنر الأصلية ظاهرة خلف النص؛ دون صندوق أو إطار منفصل.
                 .clipToBounds()
                 .onSizeChanged { size ->
@@ -1714,6 +1718,7 @@ private fun RoyalCustomerNavigationAction(
     }
     Column(
         modifier = modifier
+            .clipToBounds()
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 3.dp),
@@ -1786,6 +1791,7 @@ fun RoyalBottomBar(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .clipToBounds()
                 .navigationBarsPadding()
                 .padding(
                     horizontal = 8.dp,
