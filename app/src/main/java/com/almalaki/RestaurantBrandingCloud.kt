@@ -125,6 +125,11 @@ fun publishRoyalRestaurantBranding(
                 ?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (code !in 200..299) throw Exception("تعذر رفع خلفية المتجر (HTTP $code): ${response.take(180)}")
         } finally { upload.disconnect() }
+        saveRoyalStoreAppearance(
+            context,
+            restaurantId,
+            appearanceSettings.copy(backgroundStoragePath = remoteBackgroundPath)
+        )
     }
     val payload = JSONObject().apply {
         put("restaurant_id", restaurantId)
