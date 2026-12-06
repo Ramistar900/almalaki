@@ -373,8 +373,11 @@ object RoyalTVStoreSync {
 
     fun savePeerSnapshot(context: Context, sourcePeerId: String, json: JSONObject) {
         val app = context.applicationContext
-        require(RoyalTVPeerStore(app).use { store -> store.peer(sourcePeerId) != null }) {
-            "مصدر نسخة المتجر ليس شاشة مقترنة"
+        val sourcePeer = RoyalTVPeerStore(app).use { store -> store.peer(sourcePeerId) }
+            ?: error("مصدر نسخة المتجر ليس شاشة مقترنة")
+        val snapshotTenantId = json.optJSONObject("restaurant")?.optString("id").orEmpty()
+        require(sourcePeer.tenantId.isNotBlank() && sourcePeer.tenantId == snapshotTenantId) {
+            "نسخة المتجر لا تطابق المتجر المعتمد عند الاقتران"
         }
         val encrypted = RoyalTVDeviceAuthManager.encryptLocalPayload(json.toString())
         check(
@@ -390,15 +393,21 @@ object RoyalTVStoreSync {
         val preferences = app.getSharedPreferences(PEER_CACHE_PREFS, Context.MODE_PRIVATE)
         val sourcePeerId = preferences.getString(PEER_CACHE_SOURCE, null) ?: return null
         val encrypted = preferences.getString(PEER_CACHE_SNAPSHOT, null) ?: return null
-        val stillPaired = runCatching {
-            RoyalTVPeerStore(app).use { it.peer(sourcePeerId) != null }
-        }.getOrDefault(false)
-        if (!stillPaired) {
+        val sourcePeer = runCatching {
+            RoyalTVPeerStore(app).use { it.peer(sourcePeerId) }
+        }.getOrNull()
+        if (sourcePeer == null || sourcePeer.tenantId.isBlank()) {
             clearPeerSnapshot(app)
             return null
         }
         return runCatching {
-            parseSnapshot(JSONObject(RoyalTVDeviceAuthManager.decryptLocalPayload(encrypted)))
+            val snapshot = parseSnapshot(
+                JSONObject(RoyalTVDeviceAuthManager.decryptLocalPayload(encrypted))
+            )
+            if (snapshot.restaurantId != sourcePeer.tenantId) {
+                error("نسخة المتجر المحفوظة لا تطابق المتجر المقترن")
+            }
+            snapshot
         }.getOrElse {
             clearPeerSnapshot(app)
             null
