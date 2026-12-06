@@ -60,6 +60,7 @@ object RoyalCustomerLocalization {
         val trimmed = source.trim()
         val translated = translations[language]?.get(trimmed)
             ?: supplementalTranslations[language]?.get(trimmed)
+            ?: finalTranslations[language]?.get(trimmed)
         if (translated != null) return source.replace(trimmed, translated)
         val dynamic = when {
             Regex("^\\d+ منتجات$").matches(trimmed) -> {
@@ -535,6 +536,27 @@ object RoyalCustomerLocalization {
             "للاستفسار عن الخصوصية أو طلب المساعدة، استخدم خيار «تواصل مع المطوّر» أسفل هذه الصفحة." to "Pour toute question sur la confidentialité ou pour obtenir de l’aide, utilisez l’option Contacter le développeur en bas de cette page.",
             "التواصل مع مطوّر الملكي" to "Contacter le développeur d’Almalaki", "سحر الشرق يبدأ من دمشق" to "La magie de l’Orient commence à Damas",
             "تعذر قراءة الصورة" to "Impossible de lire l’image"
+        )
+    )
+
+    private val finalTranslations: Map<RoyalCustomerLanguage, Map<String, String>> = mapOf(
+        RoyalCustomerLanguage.ENGLISH to mapOf(
+            "أدخل رمز الربط الذي يعطيك إياه مالك المتجر لعرض منتجاته وأسعاره." to "Enter the linking code provided by the store owner to view products and prices.",
+            "عرض المشتريات" to "View cart", "احفظ بياناتك لتسهيل تجهيز طلباتك القادمة." to "Save your details to make future orders easier.",
+            "✓ داخل المحل" to "✓ In-store", "✓ توصيل" to "✓ Delivery", "الدخول إلى حسابي" to "Sign in to my account",
+            "خط التطبيق" to "App font"
+        ),
+        RoyalCustomerLanguage.TURKISH to mapOf(
+            "أدخل رمز الربط الذي يعطيك إياه مالك المتجر لعرض منتجاته وأسعاره." to "Ürünleri ve fiyatları görmek için mağaza sahibinin verdiği bağlantı kodunu girin.",
+            "عرض المشتريات" to "Sepeti görüntüle", "احفظ بياناتك لتسهيل تجهيز طلباتك القادمة." to "Gelecek siparişlerinizi kolaylaştırmak için bilgilerinizi kaydedin.",
+            "✓ داخل المحل" to "✓ Mağazada", "✓ توصيل" to "✓ Teslimat", "الدخول إلى حسابي" to "Hesabıma giriş yap",
+            "خط التطبيق" to "Uygulama yazı tipi"
+        ),
+        RoyalCustomerLanguage.FRENCH to mapOf(
+            "أدخل رمز الربط الذي يعطيك إياه مالك المتجر لعرض منتجاته وأسعاره." to "Saisissez le code fourni par le propriétaire de la boutique pour voir les produits et les prix.",
+            "عرض المشتريات" to "Voir le panier", "احفظ بياناتك لتسهيل تجهيز طلباتك القادمة." to "Enregistrez vos informations pour faciliter vos prochaines commandes.",
+            "✓ داخل المحل" to "✓ Sur place", "✓ توصيل" to "✓ Livraison", "الدخول إلى حسابي" to "Se connecter à mon compte",
+            "خط التطبيق" to "Police de l’application"
         )
     )
 
