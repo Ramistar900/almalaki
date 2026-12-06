@@ -463,11 +463,15 @@ private fun RoyalTVChannelScreen(
     onRemoteExitHandled: () -> Unit
 ) {
         val context = LocalContext.current
-    var storeSnapshot by remember { mutableStateOf<RoyalTVStoreSnapshot?>(null) }
+    var storeSnapshot by remember {
+        mutableStateOf(RoyalTVStoreSync.loadCachedSnapshot(context))
+    }
     var storeSyncError by remember { mutableStateOf<String?>(null) }
     var showStoreDashboard by remember { mutableStateOf(false) }
     var showOrdersOverlay by remember { mutableStateOf(false) }
-    var newOnlineOrderAlert by remember { mutableStateOf<RoyalTVStoreOrder?>(null) }
+    var pendingOnlineOrderAlerts by remember {
+        mutableStateOf<List<RoyalTVStoreOrder>>(emptyList())
+    }
     val localOrderAlert by RoyalTVLocalOrderBus.alerts.collectAsState()
 
     LaunchedEffect(context) {
@@ -476,16 +480,19 @@ private fun RoyalTVChannelScreen(
             try {
                 val refreshed = RoyalTVStoreSync.fetchSnapshot(context)
                 val previousIds = storeSnapshot?.orders?.map { it.id }?.toSet().orEmpty()
-                val newOrder = if (storeSnapshot == null) null else
-                    refreshed.orders.firstOrNull { it.id !in previousIds }
+                val newOrders = if (storeSnapshot == null) emptyList() else
+                    refreshed.orders.filter { it.id !in previousIds }.sortedBy { it.createdAt }
                 storeSnapshot = refreshed
                 storeSyncError = null
-                if (newOrder != null && RoyalTVLocalOrderBus.isInternetAlertsEnabled(context)) {
-                    newOnlineOrderAlert = newOrder
+                if (newOrders.isNotEmpty() && RoyalTVLocalOrderBus.isInternetAlertsEnabled(context)) {
+                    pendingOnlineOrderAlerts = (pendingOnlineOrderAlerts + newOrders)
+                        .distinctBy { it.id }
                 }
             } catch (error: SecurityException) {
                 storeSyncError = error.message ?: "تم إلغاء ربط هذا التلفاز."
                 storeSnapshot = null
+                pendingOnlineOrderAlerts = emptyList()
+                RoyalTVStoreSync.clearCachedSnapshot(context)
                 onPairingInvalid()
                 break
             } catch (error: Exception) {
@@ -1139,17 +1146,32 @@ modifier = Modifier.fillMaxSize()
             )
         }
 
-        newOnlineOrderAlert?.let { order ->
+        pendingOnlineOrderAlerts.firstOrNull()?.let { order ->
             AlertDialog(
-                onDismissRequest = { newOnlineOrderAlert = null },
+                onDismissRequest = {
+                    pendingOnlineOrderAlerts = pendingOnlineOrderAlerts.drop(1)
+                },
                 title = { RoyalTVIconLabel(text = "طلب جديد من الإنترنت", icon = "orders", color = RoyalGold, fontWeight = FontWeight.Bold) },
-                text = { Text("وصل طلب #${order.number} من ${order.customerName}. افتح مربع الطلبات لعرض التفاصيل.", color = RoyalPearl) },
+                text = {
+                    Text(
+                        "وصل طلب #${order.number} من ${order.customerName}. " +
+                            "المتبقي في قائمة التنبيهات: ${pendingOnlineOrderAlerts.size}.",
+                        color = RoyalPearl
+                    )
+                },
                 confirmButton = {
-                    TextButton(onClick = { newOnlineOrderAlert = null; showOrdersOverlay = true }) {
+                    TextButton(onClick = {
+                        pendingOnlineOrderAlerts = pendingOnlineOrderAlerts.drop(1)
+                        showOrdersOverlay = true
+                    }) {
                         Text("عرض الطلب")
                     }
                 },
-                dismissButton = { TextButton(onClick = { newOnlineOrderAlert = null }) { Text("لاحقاً") } },
+                dismissButton = {
+                    TextButton(onClick = {
+                        pendingOnlineOrderAlerts = pendingOnlineOrderAlerts.drop(1)
+                    }) { Text("لاحقاً") }
+                },
                 containerColor = RoyalCharcoal
             )
         }
