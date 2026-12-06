@@ -232,7 +232,7 @@ fun AdminRoyalAppearanceSettings(
                     ) { Text(label, fontSize = 11.sp) }
                 }
             }
-            if (settings.backgroundMode == "preset") {
+            if (settings.backgroundMode == "preset" || settings.backgroundMode == "gradient") {
                 presets.chunked(2).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         pair.forEach { (key, label) ->
@@ -371,7 +371,7 @@ fun AdminRoyalAppearanceSettings(
                 )
             }
             Text("معاينة فورية", color = AdminGold)
-            val previewColors = if (settings.backgroundMode == "preset") {
+            val previewColors = if (settings.backgroundMode == "preset" || settings.backgroundMode == "gradient") {
                 royalBackgroundPresetColors(settings.backgroundPreset)
             } else if (settings.backgroundMode == "gradient") {
                 Color(settings.backgroundStart) to Color(settings.backgroundEnd)
