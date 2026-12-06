@@ -82,6 +82,16 @@ internal class RoyalTVPeerStore(context: Context) :
         db.execSQL("CREATE INDEX idx_peer_outbox_due ON outbox(peer_id, next_attempt_at, sequence)")
         db.execSQL(
             """
+            CREATE TABLE sent_events (
+                peer_id TEXT NOT NULL REFERENCES peers(peer_id) ON DELETE CASCADE,
+                event_key TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                PRIMARY KEY(peer_id, event_key)
+            )
+            """.trimIndent()
+        )
+        db.execSQL(
+            """
             CREATE TABLE inbox (
                 message_id TEXT PRIMARY KEY NOT NULL,
                 peer_id TEXT NOT NULL REFERENCES peers(peer_id) ON DELETE CASCADE,
@@ -101,6 +111,18 @@ internal class RoyalTVPeerStore(context: Context) :
             db.execSQL("ALTER TABLE inbox ADD COLUMN message_type TEXT NOT NULL DEFAULT 'UNKNOWN'")
             db.execSQL("ALTER TABLE inbox ADD COLUMN payload TEXT NOT NULL DEFAULT '{}'")
             db.execSQL("ALTER TABLE inbox ADD COLUMN handled INTEGER NOT NULL DEFAULT 0")
+        }
+        if (oldVersion < 3) {
+            db.execSQL(
+                """
+                CREATE TABLE sent_events (
+                    peer_id TEXT NOT NULL REFERENCES peers(peer_id) ON DELETE CASCADE,
+                    event_key TEXT NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    PRIMARY KEY(peer_id, event_key)
+                )
+                """.trimIndent()
+            )
         }
     }
 
@@ -207,6 +229,66 @@ internal class RoyalTVPeerStore(context: Context) :
             )
             db.setTransactionSuccessful()
             return message
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Persist a domain event once per peer, even if its upstream cursor is replayed. */
+    @Synchronized
+    fun enqueueOnce(
+        peerId: String,
+        eventKey: String,
+        messageType: String,
+        payload: JSONObject
+    ): Boolean {
+        require(eventKey.isNotBlank() && eventKey.length <= 240)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val exists = db.query(
+                "sent_events", arrayOf("event_key"),
+                "peer_id = ? AND event_key = ?", arrayOf(peerId, eventKey),
+                null, null, null, "1"
+            ).use { it.moveToFirst() }
+            if (exists) {
+                db.setTransactionSuccessful()
+                return false
+            }
+            val peer = peer(peerId) ?: error("الشاشة غير مقترنة")
+            val sequence = peer.nextOutgoingSequence
+            check(
+                db.update(
+                    TABLE_PEERS,
+                    ContentValues().apply { put("next_out_sequence", sequence + 1L) },
+                    "peer_id = ? AND next_out_sequence = ?",
+                    arrayOf(peerId, sequence.toString())
+                ) == 1
+            ) { "تغير تسلسل رسائل الشاشة؛ أعد المحاولة" }
+            val messageId = UUID.randomUUID().toString()
+            db.insertOrThrow(
+                TABLE_OUTBOX,
+                null,
+                ContentValues().apply {
+                    put("message_id", messageId)
+                    put("peer_id", peerId)
+                    put("sequence", sequence)
+                    put("message_type", messageType)
+                    put("payload", payload.toString())
+                    put("created_at", System.currentTimeMillis())
+                }
+            )
+            db.insertOrThrow(
+                "sent_events",
+                null,
+                ContentValues().apply {
+                    put("peer_id", peerId)
+                    put("event_key", eventKey)
+                    put("created_at", System.currentTimeMillis())
+                }
+            )
+            db.setTransactionSuccessful()
+            return true
         } finally {
             db.endTransaction()
         }
@@ -344,7 +426,7 @@ internal class RoyalTVPeerStore(context: Context) :
 
     private companion object {
         const val DATABASE_NAME = "royal_tv_peer_transport.db"
-        const val DATABASE_VERSION = 2
+        const val DATABASE_VERSION = 3
         const val TABLE_PEERS = "peers"
         const val TABLE_OUTBOX = "outbox"
         const val TABLE_INBOX = "inbox"
