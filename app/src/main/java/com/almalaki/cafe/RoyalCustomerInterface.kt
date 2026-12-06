@@ -856,7 +856,7 @@ fun RoyalShinyLogo(
             FontStyle.Normal
     }
 
-    RoyalCustomerText(
+    Text(
         text = logoConfig.text,
         modifier = modifier,
         style = TextStyle(
@@ -1068,7 +1068,7 @@ private fun RoyalTitleFrame(
             verticalArrangement =
                 Arrangement.Center
         ) {
-            RoyalCustomerText(
+            Text(
                 text = customTitle,
                 color = RoyalGoldLight,
                 fontSize = when {
@@ -1086,7 +1086,7 @@ private fun RoyalTitleFrame(
                 Modifier.height(2.dp)
             )
 
-            RoyalCustomerText(
+            Text(
                 text = customSubtitle,
                 color = RoyalGoldLight,
                 fontSize = 11.sp,
@@ -1456,7 +1456,7 @@ fun RoyalNewsTicker(
 
                 newsItems.forEachIndexed { index, text ->
 
-                    RoyalCustomerText(
+                    Text(
                         text = text.trim(),
                         color = Color(0xFFF9F295),
                         fontSize = 12.sp,
