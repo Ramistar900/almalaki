@@ -28,9 +28,16 @@ site_url = "http://localhost:3000"
 enable_signup = true
 enable_confirmations = false
 
+# Keep Supabase's email test service away from ports used by other CI services.
+[local_smtp]
+enabled = true
+port = 55424
+smtp_port = 55425
+pop3_port = 55426
+
 [functions.royal-tv-device-auth]
 verify_jwt = false
 
 [functions.owner-license]
-# Owner JWT validation is performed by the function itself.
+# The function validates owner JWTs itself; TV activation uses a high-entropy store code.
 verify_jwt = false
