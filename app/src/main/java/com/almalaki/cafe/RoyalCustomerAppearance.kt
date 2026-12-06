@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
 import java.security.MessageDigest
+import java.util.UUID
 
 /**
  * Customer-only appearance preferences. These are deliberately stored outside
@@ -109,7 +110,7 @@ fun copyRoyalCustomerBackground(context: Context, customerId: String, uri: Uri):
     } ?: error("تعذر قراءة الصورة")
     val key = customerAppearanceKey(customerId)
     val directory = File(context.filesDir, "customer_appearance/$key").apply { mkdirs() }
-    val destination = File(directory, "background.jpg")
+    val destination = File(directory, "background_${UUID.randomUUID()}.jpg")
     destination.outputStream().use { output ->
         bitmap.compress(Bitmap.CompressFormat.JPEG, 86, output)
     }
