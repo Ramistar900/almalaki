@@ -172,8 +172,8 @@ fun RoyalTVOrdersOverlay(
                             tableNumber = ""
                             details = ""
                             scope.launch {
-                                runCatching { RoyalTVLocalOrderBus.broadcastReady(context, created) }
-                                    .onSuccess { actionMessage = "تم بث تنبيه الطاولة ${created.tableNumber} عبر الشبكة المحلية." }
+                                runCatching { RoyalTVLocalOrderBus.broadcastOrderReceived(context, created) }
+                                    .onSuccess { actionMessage = "تم إرسال إشعار استلام طلب الطاولة ${created.tableNumber} عبر الشبكة المحلية." }
                                     .onFailure { actionMessage = "حُفظ الطلب محلياً، لكن تعذر بثه: ${it.message}" }
                             }
                         } else actionMessage = "أدخل رقم الطاولة أولاً."
@@ -191,7 +191,25 @@ fun RoyalTVOrdersOverlay(
                                 Text("الطاولة ${order.tableNumber}", color = OrdersGold, fontWeight = FontWeight.Bold)
                                 if (order.details.isNotBlank()) Text(order.details, color = OrdersText)
                                 Text(SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(order.createdAt)), color = OrdersText, fontSize = 11.sp)
-                                Text(if (order.broadcast) "تم البث" else "محفوظ محلياً", color = OrdersGold, fontSize = 11.sp)
+                                Text(if (order.broadcast) "تم إرسال إشعار الاستلام" else "محفوظ محلياً", color = OrdersGold, fontSize = 11.sp)
+                                if (order.readyNotified) {
+                                    Text("تم إرسال إشعار الجاهزية", color = Color(0xFF72C89A), fontSize = 11.sp)
+                                } else {
+                                    TextButton(onClick = {
+                                        scope.launch {
+                                            runCatching { RoyalTVLocalOrderBus.broadcastReady(context, order) }
+                                                .onSuccess {
+                                                    localOrders = RoyalTVLocalOrderBus.getOrders(context)
+                                                    actionMessage = "تم إرسال إشعار جاهزية الطاولة ${order.tableNumber}."
+                                                }
+                                                .onFailure {
+                                                    actionMessage = "تعذر إرسال إشعار الجاهزية: ${it.message}"
+                                                }
+                                        }
+                                    }) {
+                                        Text("إرسال إشعار: الطلب جاهز", color = OrdersGold)
+                                    }
+                                }
                             }
                             TextButton(onClick = { RoyalTVLocalOrderBus.removeOrder(context, order.id); localOrders = RoyalTVLocalOrderBus.getOrders(context) }) {
                                 Icon(Icons.Outlined.Delete, contentDescription = "حذف", tint = OrdersText)
