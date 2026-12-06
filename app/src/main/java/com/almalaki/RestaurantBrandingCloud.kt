@@ -133,12 +133,12 @@ fun publishRoyalRestaurantBranding(
     }
     val payload = JSONObject().apply {
         put("restaurant_id", restaurantId)
-        put("news_text", newsText.trim().take(240).ifEmpty { "أهلاً بكم في Royal Coffee ☕" })
+        put("news_text", newsText.trim().take(240).ifEmpty { "أهلاً بكم في المتجر" })
         put("active_logo_id", if (remoteLogoPath == null) ROYAL_DEFAULT_LOGO_ID else activeLogo.id)
         put("active_logo_name", if (remoteLogoPath == null) "الشعار الأساسي" else activeLogo.name.take(100))
         put("active_logo_path", remoteLogoPath ?: JSONObject.NULL)
         put("active_logo_animation", if (remoteLogoPath == null) ROYAL_ANIMATION_LAYERED else activeLogo.animationType)
-        put("text_logo_text", textLogoConfig.text.trim().ifEmpty { "Royal Coffee" }.take(120))
+        put("text_logo_text", textLogoConfig.text.trim().ifEmpty { "المتجر" }.take(120))
         put("text_logo_style", textLogoConfig.style.name)
         put("text_logo_font_size", textLogoConfig.fontSizeSp.coerceIn(16, 56))
         put("appearance_settings", appearanceSettings.toJson(remoteBackgroundPath))
@@ -234,7 +234,7 @@ fun loadAndCacheRoyalRestaurantBranding(context: Context, restaurantId: String):
         RoyalTextLogoStyle.valueOf(row.optString("text_logo_style", "MODERN_SIGNATURE"))
     }.getOrDefault(RoyalTextLogoStyle.MODERN_SIGNATURE)
     val config = RoyalTextLogoConfig(
-        text = row.optString("text_logo_text", "Royal Coffee").ifBlank { "Royal Coffee" }.take(120),
+        text = row.optString("text_logo_text", "المتجر").ifBlank { "المتجر" }.take(120),
         style = style,
         fontSizeSp = row.optInt("text_logo_font_size", 27).coerceIn(16, 56)
     )
