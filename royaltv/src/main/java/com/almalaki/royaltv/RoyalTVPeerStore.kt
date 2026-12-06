@@ -17,6 +17,15 @@ internal data class RoyalTVPairedPeer(
     val internetAlertsEnabled: Boolean
 )
 
+internal data class RoyalTVPeerInboundMessage(
+    val id: String,
+    val peerId: String,
+    val sequence: Long,
+    val messageType: String,
+    val payload: String,
+    val receivedAt: Long
+)
+
 internal data class RoyalTVOutboxMessage(
     val id: String,
     val peerId: String,
@@ -73,7 +82,10 @@ internal class RoyalTVPeerStore(context: Context) :
                 message_id TEXT PRIMARY KEY NOT NULL,
                 peer_id TEXT NOT NULL REFERENCES peers(peer_id) ON DELETE CASCADE,
                 sequence INTEGER NOT NULL,
+                message_type TEXT NOT NULL DEFAULT 'UNKNOWN',
+                payload TEXT NOT NULL DEFAULT '{}',
                 received_at INTEGER NOT NULL,
+                handled INTEGER NOT NULL DEFAULT 0,
                 UNIQUE(peer_id, sequence)
             )
             """.trimIndent()
@@ -81,7 +93,11 @@ internal class RoyalTVPeerStore(context: Context) :
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // This database is introduced with schema v1 and is never destructively upgraded.
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE inbox ADD COLUMN message_type TEXT NOT NULL DEFAULT 'UNKNOWN'")
+            db.execSQL("ALTER TABLE inbox ADD COLUMN payload TEXT NOT NULL DEFAULT '{}'")
+            db.execSQL("ALTER TABLE inbox ADD COLUMN handled INTEGER NOT NULL DEFAULT 0")
+        }
     }
 
     @Synchronized
@@ -242,7 +258,13 @@ internal class RoyalTVPeerStore(context: Context) :
      * duplicate. A sequence gap is rejected so missing messages are retried first.
      */
     @Synchronized
-    fun acceptIncoming(peerId: String, messageId: String, sequence: Long): Boolean {
+    fun acceptIncoming(
+        peerId: String,
+        messageId: String,
+        sequence: Long,
+        messageType: String,
+        payload: String
+    ): Boolean {
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -265,7 +287,10 @@ internal class RoyalTVPeerStore(context: Context) :
                     put("message_id", messageId)
                     put("peer_id", peerId)
                     put("sequence", sequence)
+                    put("message_type", messageType)
+                    put("payload", payload)
                     put("received_at", System.currentTimeMillis())
+                    put("handled", 0)
                 }
             )
             check(
@@ -283,9 +308,39 @@ internal class RoyalTVPeerStore(context: Context) :
         }
     }
 
+    @Synchronized
+    fun pendingInbox(limit: Int = 100): List<RoyalTVPeerInboundMessage> {
+        val result = mutableListOf<RoyalTVPeerInboundMessage>()
+        readableDatabase.query(
+            TABLE_INBOX,
+            arrayOf("message_id", "peer_id", "sequence", "message_type", "payload", "received_at"),
+            "handled = 0", null, null, null, "received_at ASC", limit.coerceIn(1, 500).toString()
+        ).use { cursor ->
+            while (cursor.moveToNext()) result += RoyalTVPeerInboundMessage(
+                id = cursor.getString(0),
+                peerId = cursor.getString(1),
+                sequence = cursor.getLong(2),
+                messageType = cursor.getString(3),
+                payload = cursor.getString(4),
+                receivedAt = cursor.getLong(5)
+            )
+        }
+        return result
+    }
+
+    @Synchronized
+    fun markInboxHandled(messageId: String) {
+        writableDatabase.update(
+            TABLE_INBOX,
+            ContentValues().apply { put("handled", 1) },
+            "message_id = ?",
+            arrayOf(messageId)
+        )
+    }
+
     private companion object {
         const val DATABASE_NAME = "royal_tv_peer_transport.db"
-        const val DATABASE_VERSION = 1
+        const val DATABASE_VERSION = 2
         const val TABLE_PEERS = "peers"
         const val TABLE_OUTBOX = "outbox"
         const val TABLE_INBOX = "inbox"
