@@ -242,7 +242,9 @@ internal object RoyalTVPeerPairing {
             val localName = RoyalTVDeviceIdentity.getDeviceName(app)
             val ephemeral = RoyalTVPeerSecurity.newEphemeralKey()
             val initiatorNonce = RoyalTVPeerSecurity.newNonce()
-            Socket().use { socket ->
+            if (isSecondary(app)) RoyalTVPeerTransport.stopSecondary()
+            try {
+                Socket().use { socket ->
                 socket.connect(InetSocketAddress(primary.host, primary.port), 10_000)
                 socket.soTimeout = SOCKET_TIMEOUT_MS
                 val input = DataInputStream(socket.getInputStream())
@@ -312,6 +314,9 @@ internal object RoyalTVPeerPairing {
                     outgoingApprovals.remove(requestId)
                     _outgoing.value = null
                 }
+                }
+            } finally {
+                if (isSecondary(app)) startDiscovery(app)
             }
         }
 
