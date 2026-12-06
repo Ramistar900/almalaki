@@ -90,7 +90,7 @@ fun publishRoyalRestaurantBranding(
     newsText: String,
     textLogoConfig: RoyalTextLogoConfig,
     appearanceSettings: RoyalStoreAppearance = RoyalStoreAppearance()
-) {
+): Boolean {
     require(accessToken.isNotBlank()) { "جلسة المالك غير متوفرة." }
     require(restaurantId.matches(Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"))) {
         "معرّف المتجر غير صالح."
@@ -153,10 +153,37 @@ fun publishRoyalRestaurantBranding(
         val code = connection.responseCode
         val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
             ?.bufferedReader()?.use { it.readText() }.orEmpty()
-        if (code !in 200..299) throw Exception("تعذر مزامنة هوية المتجر (HTTP $code): ${response.take(220)}")
+        if (code !in 200..299) {
+            val appearanceColumnMissing =
+                response.contains("appearance_settings", ignoreCase = true) &&
+                    (response.contains("PGRST204", ignoreCase = true) ||
+                        response.contains("column", ignoreCase = true) ||
+                        response.contains("schema cache", ignoreCase = true))
+            if (!appearanceColumnMissing) {
+                throw Exception("تعذر مزامنة هوية المتجر (HTTP $code): ${response.take(220)}")
+            }
+            // Keep existing logo/news publishing functional until the owner-approved
+            // appearance migration is applied to production.
+            val legacyPayload = JSONObject(payload.toString()).apply { remove("appearance_settings") }
+            val fallback = brandingConnection(url, "POST", accessToken)
+            try {
+                fallback.doOutput = true
+                fallback.setRequestProperty("Content-Type", "application/json")
+                fallback.setRequestProperty("Prefer", "resolution=merge-duplicates,return=minimal")
+                fallback.outputStream.use { it.write(legacyPayload.toString().toByteArray(Charsets.UTF_8)) }
+                val fallbackCode = fallback.responseCode
+                val fallbackResponse = (if (fallbackCode in 200..299) fallback.inputStream else fallback.errorStream)
+                    ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                if (fallbackCode !in 200..299) {
+                    throw Exception("تعذر مزامنة هوية المتجر (HTTP $fallbackCode): ${fallbackResponse.take(220)}")
+                }
+            } finally { fallback.disconnect() }
+            return false
+        }
     } finally {
         connection.disconnect()
     }
+    return true
 }
 
 fun loadAndCacheRoyalRestaurantBranding(context: Context, restaurantId: String): RoyalRestaurantBranding? {
