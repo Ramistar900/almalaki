@@ -1236,6 +1236,7 @@ modifier = Modifier.fillMaxSize()
                                         try {
                                             RoyalTVPeerPairing.requestPairing(context, primary)
                                             pairedPeers = RoyalTVPeerStore(context).use { it.peers() }
+                                            storeSnapshot = RoyalTVStoreSync.loadPeerSnapshot(context)
                                             pairingMessage = "تم اقتران الشاشة الأساسية بنجاح."
                                         } catch (error: Exception) {
                                             pairingMessage = error.message ?: "تعذر إكمال الاقتران."
