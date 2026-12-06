@@ -1,6 +1,9 @@
 package com.almalaki.cafe
 
 import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,9 +28,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONObject
+import java.io.File
+import java.util.UUID
 
 /**
  * Shared appearance contract. Owner values are tenant-scoped and published;
@@ -50,7 +56,10 @@ data class RoyalAppearanceSettings(
     val menuTitle: String = "القائمة",
     val menuSubtitle: String = "طعمٌ يستحقُ التجربة",
     val buyButtonText: String = "شراء",
-    val currencyLabel: String = "ل.س"
+    val currencyLabel: String = "ل.س",
+    val backgroundImagePath: String = "",
+    val backgroundRemotePath: String = "",
+    val backgroundFit: String = "crop"
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("background_mode", backgroundMode)
@@ -68,6 +77,8 @@ data class RoyalAppearanceSettings(
         put("menu_subtitle", menuSubtitle.take(80))
         put("buy_button_text", buyButtonText.take(24))
         put("currency_label", currencyLabel.take(12))
+        put("background_remote_path", backgroundRemotePath.take(220))
+        put("background_fit", backgroundFit)
     }
 
     companion object {
@@ -82,6 +93,8 @@ data class RoyalAppearanceSettings(
                 .takeIf { it in setOf("rounded", "soft", "square", "pill") } ?: defaults.cardShape
             val motion = json.optString("card_motion", defaults.cardMotion)
                 .takeIf { it in setOf("none", "glow", "float") } ?: defaults.cardMotion
+            val fit = json.optString("background_fit", defaults.backgroundFit)
+                .takeIf { it in setOf("crop", "fit", "fill") } ?: defaults.backgroundFit
             return RoyalAppearanceSettings(
                 backgroundMode = mode,
                 backgroundPreset = preset,
@@ -98,7 +111,9 @@ data class RoyalAppearanceSettings(
                 menuTitle = json.optString("menu_title", defaults.menuTitle).take(40),
                 menuSubtitle = json.optString("menu_subtitle", defaults.menuSubtitle).take(80),
                 buyButtonText = json.optString("buy_button_text", defaults.buyButtonText).take(24),
-                currencyLabel = json.optString("currency_label", defaults.currencyLabel).take(12)
+                currencyLabel = json.optString("currency_label", defaults.currencyLabel).take(12),
+                backgroundRemotePath = json.optString("background_remote_path", "").take(220),
+                backgroundFit = fit
             )
         }
     }
@@ -171,6 +186,23 @@ fun AdminRoyalAppearanceSettings(
     onChange: (RoyalAppearanceSettings) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            runCatching {
+                val mime = context.contentResolver.getType(uri).orEmpty()
+                val extension = when (mime.lowercase()) {
+                    "image/png" -> "png"
+                    "image/webp" -> "webp"
+                    else -> "jpg"
+                }
+                val file = File(context.filesDir, "royal_store_background_${UUID.randomUUID()}.$extension")
+                context.contentResolver.openInputStream(uri)?.use { input -> file.outputStream().use { output -> input.copyTo(output) } }
+                    ?: throw IllegalStateException("تعذر قراءة الصورة")
+                onChange(settings.copy(backgroundMode = "custom_image", backgroundImagePath = file.absolutePath, backgroundRemotePath = ""))
+            }
+        }
+    }
     val presets = listOf(
         "royal_black" to "أسود ملكي",
         "gold" to "ذهبي متدرج",
@@ -188,7 +220,7 @@ fun AdminRoyalAppearanceSettings(
             Text("هذه الإعدادات تخص هذا المتجر وتتم مزامنتها للزبائن.", color = AdminCream, fontSize = 12.sp)
             Text("الخلفية الرئيسية", color = AdminGold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("current_image" to "الصورة الحالية", "preset" to "لون ثابت", "gradient" to "تدرج").forEach { (mode, label) ->
+                listOf("current_image" to "الصورة الحالية", "preset" to "لون ثابت", "gradient" to "تدرج", "custom_image" to "صورة مخصصة").forEach { (mode, label) ->
                     Button(
                         onClick = { onChange(settings.copy(backgroundMode = mode)) },
                         colors = ButtonDefaults.buttonColors(
@@ -215,7 +247,24 @@ fun AdminRoyalAppearanceSettings(
                     }
                 }
             }
-            if (settings.backgroundMode == "gradient") {
+            if (settings.backgroundMode == "custom_image") {
+                Button(onClick = { imagePicker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (settings.backgroundImagePath.isBlank()) "اختيار صورة خلفية من الجهاز" else "تغيير صورة الخلفية")
+                }
+                Text(if (settings.backgroundImagePath.isNotBlank()) "تم اختيار صورة الخلفية ✓" else "اختر صورة قبل الحفظ", color = AdminCream, fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("crop" to "ملء الشاشة", "fit" to "إظهار كاملة", "fill" to "تمديد").forEach { (fit, label) ->
+                        Button(
+                            onClick = { onChange(settings.copy(backgroundFit = fit)) },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (settings.backgroundFit == fit) AdminGold else Color.DarkGray,
+                                contentColor = if (settings.backgroundFit == fit) Color.Black else Color.White
+                            )
+                        ) { Text(label, fontSize = 10.sp) }
+                    }
+                }
+            }
+            if (settings.backgroundMode == "gradient" || settings.backgroundMode == "custom_image" || settings.backgroundMode == "current_image") {
                 Text("شفافية طبقة التعتيم: ${(settings.overlayAlpha * 100).toInt()}%", color = AdminCream)
                 Slider(
                     value = settings.overlayAlpha,
