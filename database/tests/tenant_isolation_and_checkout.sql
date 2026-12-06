@@ -41,6 +41,48 @@ INSERT INTO public.restaurant_members (restaurant_id, user_id, role, is_active) 
 ('22222222-2222-4222-8222-222222222201', '11111111-1111-4111-8111-111111111101', 'owner', true),
 ('22222222-2222-4222-8222-222222222202', '11111111-1111-4111-8111-111111111102', 'owner', true);
 
+-- Owner appearance is stored in the existing tenant row. Each owner may write
+-- only their own tenant; a foreign update is filtered by RLS and leaves B intact.
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111101', true);
+SELECT pg_catalog.set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111101","role":"authenticated"}', true);
+SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
+INSERT INTO public.restaurant_interface_settings (restaurant_id, appearance_settings)
+VALUES ('22222222-2222-4222-8222-222222222201', '{"button_color":"#FF20B8A8"}'::jsonb);
+RESET ROLE;
+
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111102', true);
+SELECT pg_catalog.set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111102","role":"authenticated"}', true);
+SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
+INSERT INTO public.restaurant_interface_settings (restaurant_id, appearance_settings)
+VALUES ('22222222-2222-4222-8222-222222222202', '{"button_color":"#FFB94A55"}'::jsonb);
+RESET ROLE;
+
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111101', true);
+SELECT pg_catalog.set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111101","role":"authenticated"}', true);
+SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
+UPDATE public.restaurant_interface_settings
+SET appearance_settings = '{"button_color":"#FFFFFFFF"}'::jsonb
+WHERE restaurant_id = '22222222-2222-4222-8222-222222222202';
+RESET ROLE;
+
+DO $appearance_tenant_isolation$
+BEGIN
+    IF (SELECT appearance_settings ->> 'button_color'
+        FROM public.restaurant_interface_settings
+        WHERE restaurant_id = '22222222-2222-4222-8222-222222222201') <> '#FF20B8A8' THEN
+        RAISE EXCEPTION 'Tenant A appearance was unexpectedly changed';
+    END IF;
+    IF (SELECT appearance_settings ->> 'button_color'
+        FROM public.restaurant_interface_settings
+        WHERE restaurant_id = '22222222-2222-4222-8222-222222222202') <> '#FFB94A55' THEN
+        RAISE EXCEPTION 'Tenant A modified tenant B appearance';
+    END IF;
+END;
+$appearance_tenant_isolation$;
+
 INSERT INTO public.restaurant_join_codes (restaurant_id, join_code) VALUES
 ('22222222-2222-4222-8222-222222222201', 'ROYAL-A1B2C3D4E5F6'),
 ('22222222-2222-4222-8222-222222222202', 'ROYAL-B1B2C3D4E5F6');
