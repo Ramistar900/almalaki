@@ -168,7 +168,16 @@ internal object RoyalTVPeerTransport {
                         val paired = store.peers()
                         val discovery = RoyalTVPeerPairing.discoveries.value
                         paired.firstNotNullOfOrNull { peer ->
-                            discovery.firstOrNull { it.deviceId == peer.peerId }?.let { peer to it }
+                            val discovered = discovery.firstOrNull { it.deviceId == peer.peerId }
+                            val endpoint = discovered ?: peer.remoteHost.takeIf { it.isNotBlank() }?.let {
+                                RoyalTVPrimaryDiscovery(
+                                    peer.peerId,
+                                    peer.deviceName,
+                                    it,
+                                    peer.remotePort.takeIf { port -> port in 1..65535 } ?: 39875
+                                )
+                            }
+                            endpoint?.let { peer to it }
                         }
                     }
                 }.getOrNull()
