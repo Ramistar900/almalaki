@@ -32,6 +32,24 @@ internal class RoyalTVLocalOrderStore(context: Context) :
         if (oldVersion < 2) {
             db.execSQL("ALTER TABLE $TABLE_ORDERS ADD COLUMN ready_notified INTEGER NOT NULL DEFAULT 0")
         }
+        if (oldVersion < 3) {
+            db.query(TABLE_ORDERS, arrayOf("id", "details"), null, null, null, null, null).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val id = cursor.getString(0)
+                    val stored = cursor.getString(1).orEmpty()
+                    if (!stored.startsWith(ENCRYPTED_PREFIX)) {
+                        runCatching { encryptDetails(stored) }.getOrNull()?.let { encrypted ->
+                            db.update(
+                                TABLE_ORDERS,
+                                ContentValues().apply { put("details", encrypted) },
+                                "id = ?",
+                                arrayOf(id)
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 
     @Synchronized
@@ -46,7 +64,7 @@ internal class RoyalTVLocalOrderStore(context: Context) :
                 result += RoyalTVLocalOrder(
                     id = cursor.getString(0),
                     tableNumber = cursor.getString(1),
-                    details = cursor.getString(2),
+                    details = decryptDetails(cursor.getString(2)),
                     createdAt = cursor.getLong(3),
                     broadcast = cursor.getInt(4) != 0,
                     readyNotified = cursor.getInt(5) != 0
@@ -61,7 +79,7 @@ internal class RoyalTVLocalOrderStore(context: Context) :
         val values = ContentValues().apply {
             put("id", order.id)
             put("table_number", order.tableNumber)
-            put("details", order.details)
+            put("details", encryptDetails(order.details))
             put("created_at", order.createdAt)
             put("broadcast", if (order.broadcast) 1 else 0)
             put("ready_notified", if (order.readyNotified) 1 else 0)
@@ -139,9 +157,18 @@ internal class RoyalTVLocalOrderStore(context: Context) :
         writableDatabase.delete(TABLE_ORDERS, "id = ?", arrayOf(id))
     }
 
+    private fun encryptDetails(plainText: String): String =
+        ENCRYPTED_PREFIX + RoyalTVDeviceAuthManager.encryptLocalPayload(plainText)
+
+    private fun decryptDetails(stored: String): String =
+        if (stored.startsWith(ENCRYPTED_PREFIX)) {
+            RoyalTVDeviceAuthManager.decryptLocalPayload(stored.removePrefix(ENCRYPTED_PREFIX))
+        } else stored
+
     private companion object {
+        const val ENCRYPTED_PREFIX = "enc:"
         const val DATABASE_NAME = "royal_tv_local_orders.db"
-        const val DATABASE_VERSION = 2
+        const val DATABASE_VERSION = 3
         const val TABLE_ORDERS = "local_orders"
     }
 }
