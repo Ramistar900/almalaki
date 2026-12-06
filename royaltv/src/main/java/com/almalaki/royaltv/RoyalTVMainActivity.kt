@@ -1277,7 +1277,9 @@ modifier = Modifier.fillMaxSize()
                                             pairedPeers = withContext(Dispatchers.IO) {
                                                 RoyalTVPeerStore(context).use { it.peers() }
                                             }
-                                            storeSnapshot = RoyalTVStoreSync.loadPeerSnapshot(context)
+                                            storeSnapshot = withContext(Dispatchers.IO) {
+                                                RoyalTVStoreSync.loadPeerSnapshot(context)
+                                            }
                                             pairingMessage = "تم اقتران الشاشة الأساسية عبر Wi-Fi Direct."
                                         } catch (error: Exception) {
                                             pairingMessage = error.message ?: "تعذر إكمال الاقتران عبر Wi-Fi Direct."
@@ -1311,8 +1313,12 @@ modifier = Modifier.fillMaxSize()
                                         pairingMessage = "جارٍ الاتصال بـ ${primary.deviceName}..."
                                         try {
                                             RoyalTVPeerPairing.requestPairing(context, primary)
-                                            pairedPeers = RoyalTVPeerStore(context).use { it.peers() }
-                                            storeSnapshot = RoyalTVStoreSync.loadPeerSnapshot(context)
+                                            pairedPeers = withContext(Dispatchers.IO) {
+                                                RoyalTVPeerStore(context).use { it.peers() }
+                                            }
+                                            storeSnapshot = withContext(Dispatchers.IO) {
+                                                RoyalTVStoreSync.loadPeerSnapshot(context)
+                                            }
                                             pairingMessage = "تم اقتران الشاشة الأساسية بنجاح."
                                         } catch (error: Exception) {
                                             pairingMessage = error.message ?: "تعذر إكمال الاقتران."
