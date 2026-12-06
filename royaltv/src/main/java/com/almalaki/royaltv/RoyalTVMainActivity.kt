@@ -1274,7 +1274,9 @@ modifier = Modifier.fillMaxSize()
                                                     port = 39875
                                                 )
                                             )
-                                            pairedPeers = RoyalTVPeerStore(context).use { it.peers() }
+                                            pairedPeers = withContext(Dispatchers.IO) {
+                                                RoyalTVPeerStore(context).use { it.peers() }
+                                            }
                                             storeSnapshot = RoyalTVStoreSync.loadPeerSnapshot(context)
                                             pairingMessage = "تم اقتران الشاشة الأساسية عبر Wi-Fi Direct."
                                         } catch (error: Exception) {
@@ -1328,14 +1330,18 @@ modifier = Modifier.fillMaxSize()
                                     Text("• ${peer.deviceName}", color = RoyalPearl)
                                     if (RoyalTVPeerPairing.isPrimary(context)) {
                                         TextButton(onClick = {
-                                            RoyalTVPeerStore(context).use {
-                                                it.setNotificationPreferences(
-                                                    peer.peerId,
-                                                    !peer.localAlertsEnabled,
-                                                    peer.internetAlertsEnabled
-                                                )
+                                            pairingScope.launch {
+                                                pairedPeers = withContext(Dispatchers.IO) {
+                                                    RoyalTVPeerStore(context).use { store ->
+                                                        store.setNotificationPreferences(
+                                                            peer.peerId,
+                                                            !peer.localAlertsEnabled,
+                                                            peer.internetAlertsEnabled
+                                                        )
+                                                        store.peers()
+                                                    }
+                                                }
                                             }
-                                            pairedPeers = RoyalTVPeerStore(context).use { it.peers() }
                                         }) {
                                             Text(
                                                 "تنبيهات الطلبات المحلية: ${if (peer.localAlertsEnabled) "مفعلة" else "متوقفة"}",
@@ -1343,14 +1349,18 @@ modifier = Modifier.fillMaxSize()
                                             )
                                         }
                                         TextButton(onClick = {
-                                            RoyalTVPeerStore(context).use {
-                                                it.setNotificationPreferences(
-                                                    peer.peerId,
-                                                    peer.localAlertsEnabled,
-                                                    !peer.internetAlertsEnabled
-                                                )
+                                            pairingScope.launch {
+                                                pairedPeers = withContext(Dispatchers.IO) {
+                                                    RoyalTVPeerStore(context).use { store ->
+                                                        store.setNotificationPreferences(
+                                                            peer.peerId,
+                                                            peer.localAlertsEnabled,
+                                                            !peer.internetAlertsEnabled
+                                                        )
+                                                        store.peers()
+                                                    }
+                                                }
                                             }
-                                            pairedPeers = RoyalTVPeerStore(context).use { it.peers() }
                                         }) {
                                             Text(
                                                 "تنبيهات طلبات الإنترنت: ${if (peer.internetAlertsEnabled) "مفعلة" else "متوقفة"}",
