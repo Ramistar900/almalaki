@@ -95,6 +95,17 @@ internal class RoyalTVLocalOrderStore(context: Context) :
 
     @Synchronized
     fun insertIfAbsent(order: RoyalTVLocalOrder): Boolean {
+        val exists = readableDatabase.query(
+            TABLE_ORDERS,
+            arrayOf("id"),
+            "id = ?",
+            arrayOf(order.id),
+            null,
+            null,
+            null,
+            "1"
+        ).use { it.moveToFirst() }
+        if (exists) return false
         val values = ContentValues().apply {
             put("id", order.id)
             put("table_number", order.tableNumber)
