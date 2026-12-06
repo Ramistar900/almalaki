@@ -77,6 +77,9 @@ object RoyalTVStoreSync {
     private const val CACHE_SNAPSHOT = "last_authorized_snapshot"
     private const val ORDER_CURSOR = "last_seen_order_id"
     private const val PENDING_ALERTS = "pending_online_order_alerts"
+    private const val PEER_CACHE_PREFS = "royal_tv_peer_store_snapshot"
+    private const val PEER_CACHE_SOURCE = "source_peer_id"
+    private const val PEER_CACHE_SNAPSHOT = "encrypted_peer_snapshot"
 
     suspend fun fetchSnapshot(context: Context): RoyalTVStoreSnapshot =
         withContext(Dispatchers.IO) {
@@ -276,6 +279,112 @@ object RoyalTVStoreSync {
         } finally {
             connection.disconnect()
         }
+    }
+
+    /** Encode the primary's authorized snapshot for encrypted peer delivery. */
+    fun serializeSnapshot(snapshot: RoyalTVStoreSnapshot): JSONObject {
+        val products = JSONArray()
+        snapshot.products.forEach { item ->
+            products.put(JSONObject()
+                .put("id", item.id)
+                .put("name", item.name)
+                .put("category", item.category)
+                .put("price", item.price)
+                .put("image_url", item.imageUrl)
+                .put("description", item.description))
+        }
+        val sections = JSONArray()
+        snapshot.sections.forEach { item ->
+            val categories = JSONArray()
+            item.categories.forEach(categories::put)
+            sections.put(JSONObject()
+                .put("section_key", item.key)
+                .put("title", item.title)
+                .put("category_names", categories)
+                .put("enabled", item.enabled)
+                .put("sort_order", item.sortOrder))
+        }
+        fun orderJson(item: RoyalTVStoreOrder) = JSONObject()
+            .put("id", item.id)
+            .put("order_number", item.number)
+            .put("customer_name", item.customerName)
+            .put("fulfillment_type", item.fulfillmentType)
+            .put("total_amount", item.total)
+            .put("status", item.status)
+            .put("created_at", item.createdAt)
+            .put("payment_method", item.paymentMethod)
+            .put("payment_status", item.paymentStatus)
+        val orders = JSONArray()
+        snapshot.orders.forEach { orders.put(orderJson(it)) }
+        val newOrders = JSONArray()
+        snapshot.newOrders.forEach { newOrders.put(orderJson(it)) }
+        val orderItems = JSONArray()
+        snapshot.orderItems.forEach { item ->
+            orderItems.put(JSONObject()
+                .put("id", item.id)
+                .put("order_id", item.orderId)
+                .put("product_id", item.productId)
+                .put("product_name", item.name)
+                .put("unit_price", item.unitPrice)
+                .put("quantity", item.quantity)
+                .put("item_total", item.total))
+        }
+        return JSONObject()
+            .put("restaurant", JSONObject()
+                .put("id", snapshot.restaurantId)
+                .put("name", snapshot.restaurantName))
+            .put("branding", JSONObject()
+                .put("news_text", snapshot.newsText)
+                .put("active_logo_name", snapshot.logoName)
+                .put("active_logo_path", snapshot.logoPath)
+                .put("theme_id", snapshot.themeId))
+            .put("products", products)
+            .put("sections", sections)
+            .put("orders", orders)
+            .put("new_orders", newOrders)
+            .put("order_items", orderItems)
+            .put("synced_at", snapshot.syncedAt)
+    }
+
+    fun parsePeerSnapshot(json: JSONObject): RoyalTVStoreSnapshot = parseSnapshot(json)
+
+    fun savePeerSnapshot(context: Context, sourcePeerId: String, json: JSONObject) {
+        val app = context.applicationContext
+        require(RoyalTVPeerStore(app).use { store -> store.peer(sourcePeerId) != null }) {
+            "مصدر نسخة المتجر ليس شاشة مقترنة"
+        }
+        val encrypted = RoyalTVDeviceAuthManager.encryptLocalPayload(json.toString())
+        check(
+            app.getSharedPreferences(PEER_CACHE_PREFS, Context.MODE_PRIVATE).edit()
+                .putString(PEER_CACHE_SOURCE, sourcePeerId)
+                .putString(PEER_CACHE_SNAPSHOT, encrypted)
+                .commit()
+        ) { "تعذر حفظ نسخة المتجر المحلية المشفرة" }
+    }
+
+    fun loadPeerSnapshot(context: Context): RoyalTVStoreSnapshot? {
+        val app = context.applicationContext
+        val preferences = app.getSharedPreferences(PEER_CACHE_PREFS, Context.MODE_PRIVATE)
+        val sourcePeerId = preferences.getString(PEER_CACHE_SOURCE, null) ?: return null
+        val encrypted = preferences.getString(PEER_CACHE_SNAPSHOT, null) ?: return null
+        val stillPaired = runCatching {
+            RoyalTVPeerStore(app).use { it.peer(sourcePeerId) != null }
+        }.getOrDefault(false)
+        if (!stillPaired) {
+            clearPeerSnapshot(app)
+            return null
+        }
+        return runCatching {
+            parseSnapshot(JSONObject(RoyalTVDeviceAuthManager.decryptLocalPayload(encrypted)))
+        }.getOrElse {
+            clearPeerSnapshot(app)
+            null
+        }
+    }
+
+    fun clearPeerSnapshot(context: Context) {
+        context.applicationContext.getSharedPreferences(PEER_CACHE_PREFS, Context.MODE_PRIVATE)
+            .edit().clear().apply()
     }
 
     private fun parseSnapshot(json: JSONObject): RoyalTVStoreSnapshot {
