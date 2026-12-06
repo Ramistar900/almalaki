@@ -262,7 +262,9 @@ internal object RoyalTVPeerPairing {
                 val responderPublic = challenge.getString("public_key")
                 val responderNonce = challenge.getString("nonce")
                 val primaryId = challenge.getString("device_id")
-                check(primaryId == primary.deviceId) { "هوية الشاشة الأساسية لا تطابق الجهاز المكتشف" }
+                if (primary.deviceId.isNotBlank()) {
+                    check(primaryId == primary.deviceId) { "هوية الشاشة الأساسية لا تطابق الجهاز المكتشف" }
+                }
                 val key = RoyalTVPeerSecurity.deriveKey(
                     ephemeral.keyPair.private, responderPublic,
                     initiatorNonce, responderNonce, localId, primaryId
@@ -295,7 +297,13 @@ internal object RoyalTVPeerPairing {
                         // A secondary is bound to one primary only. Replacing
                         // it clears old peer queues so data cannot cross stores.
                         store.peers().forEach { oldPeer -> store.revokePeer(oldPeer.peerId) }
-                        store.savePeer(primaryId, primary.deviceName, RoyalTVPeerSecurity.wrapKey(key))
+                        store.savePeer(
+                            primaryId,
+                            primary.deviceName,
+                            RoyalTVPeerSecurity.wrapKey(key),
+                            primary.host,
+                            primary.port
+                        )
                     }
                     RoyalTVStoreSync.clearPeerSnapshot(app)
                     startSecondary(app)
@@ -392,7 +400,13 @@ internal object RoyalTVPeerPairing {
                     return
                 }
                 RoyalTVPeerStore(context).use {
-                    it.savePeer(peerId, peerName, RoyalTVPeerSecurity.wrapKey(key))
+                    it.savePeer(
+                        peerId,
+                        peerName,
+                        RoyalTVPeerSecurity.wrapKey(key),
+                        connection.inetAddress.hostAddress.orEmpty(),
+                        TCP_PORT
+                    )
                 }
                 // Immediately seed a newly paired display from the primary's
                 // last authorized cache, even when the internet is temporarily down.
