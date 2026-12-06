@@ -432,7 +432,7 @@ internal object RoyalTVPeerPairing {
                 val clientConfirmation = readFrame(input)
                 if (clientConfirmation.optString("type") != "PAIR_CONFIRM" ||
                     !RoyalTVPeerSecurity.verifyProof(
-                        key, "client-confirm", responderNonce,
+                        key, "client-confirm", "$responderNonce:$tenantId",
                         clientConfirmation.optString("proof")
                     )
                 ) {
