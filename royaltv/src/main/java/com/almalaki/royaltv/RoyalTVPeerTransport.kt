@@ -248,9 +248,13 @@ internal object RoyalTVPeerTransport {
                                     .put("nonce", nonce)
                                     .put("proof", RoyalTVPeerSecurity.proof(key, "client-auth", nonce)))
                                 val response = readFrame(input)
+                                if (response.optString("type") != "PEER_AUTH_OK") {
+                                    throw SecurityException(
+                                        response.optString("message", "رفضت الشاشة الأساسية الاتصال")
+                                    )
+                                }
                                 val serverNonce = response.optString("nonce")
-                                if (response.optString("type") != "PEER_AUTH_OK" ||
-                                    !RoyalTVPeerSecurity.verifyProof(
+                                if (!RoyalTVPeerSecurity.verifyProof(
                                         key, "server-auth", "$nonce:$serverNonce",
                                         response.optString("proof")
                                     )
