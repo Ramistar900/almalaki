@@ -266,6 +266,45 @@ begin
 end;
 $owner_store_code_pairing$;
 
+set role authenticated;
+select set_config('request.jwt.claim.role', 'authenticated', false);
+select set_config('request.jwt.claim.sub', 'd4000000-0000-4000-8000-000000000004', false);
+select set_config('realtime.topic', 'royal-tv-ROYAL-TV-DDDDDDDDDDDD', false);
+
+do $owner_managed_tv_initial_access$
+begin
+    if not private.royal_tv_can_receive_topic() then
+        raise exception 'New owner-code TV could not join its private channel';
+    end if;
+end;
+$owner_managed_tv_initial_access$;
+
+reset role;
+set role service_role;
+update public.restaurant_license_devices
+   set status = 'revoked', revoked_at = now()
+ where restaurant_id = 'aaaaaaaa-0000-4000-8000-000000000001'
+   and app_id = 'royaltv'
+   and device_id = 'dddddddd-4444-4444-8444-444444444444';
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.role', 'authenticated', false);
+select set_config('request.jwt.claim.sub', 'd4000000-0000-4000-8000-000000000004', false);
+select set_config('realtime.topic', 'royal-tv-ROYAL-TV-DDDDDDDDDDDD', false);
+
+do $owner_managed_tv_revocation$
+begin
+    if private.royal_tv_can_receive_topic() then
+        raise exception 'Owner-revoked TV retained permission to join its private channel';
+    end if;
+end;
+$owner_managed_tv_revocation$;
+
+reset role;
+set role service_role;
+select set_config('request.jwt.claim.role', 'service_role', false);
+
 -- A permanent code supplied by the owner system has no expiry timestamp.
 -- It remains one-use and is bound to exactly one registered TV.
 set role service_role;
