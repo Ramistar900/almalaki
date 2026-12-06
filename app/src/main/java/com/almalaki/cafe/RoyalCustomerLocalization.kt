@@ -280,7 +280,7 @@ object RoyalCustomerLocalization {
             "ملمس فاخر" to "Luxury texture",
             "بنر ملكي" to "Royal banner",
             "علوي" to "Top",
-            "تطبيق المظهر على حسابك فقط ✓" to "Appearance applied to your account only ✓"
+            "تطبيق المظهر على حسابك فقط ✓" to "Appearance applied to your account only ✓",
             "إنشاء الحساب" to "Create account",
             "💾  حفظ الخطوط" to "💾  Save fonts",
             "التواصل مع المطوّر" to "Contact the developer",
@@ -455,7 +455,7 @@ object RoyalCustomerLocalization {
             "أزرق" to "Mavi",
             "بنفسجي" to "Mor",
             "أحمر" to "Kırmızı",
-            "أبيض" to "Beyaz"
+            "أبيض" to "Beyaz",
             "سيظهر البريد هنا بعد إضافته من قسم المطوّر" to "Geliştirici eklediğinde e-posta adresi burada görünür.",
             "لم يضف المطوّر عنوان Gmail بعد. يمكن إضافته أو تغييره لاحقاً من قسم المطوّر." to "Geliştirici henüz Gmail adresi eklemedi. Daha sonra geliştirici bölümünden eklenebilir veya değiştirilebilir.",
             "رسالة إلى مطوّر تطبيق الملكي" to "Almalaki uygulama geliştiricisine mesaj",
@@ -466,7 +466,7 @@ object RoyalCustomerLocalization {
             "تُشارك تفاصيل الطلب مع المتجر الذي اخترته بالقدر اللازم لتنفيذه. وقد تُعالج بعض البيانات عبر مزودي الخدمات التقنية اللازمة لتشغيل التطبيق. لا نبيع بيانات المستخدمين ولا نؤجرها." to "Sipariş ayrıntıları yalnızca yerine getirilmesi için gerekli olduğu ölçüde seçtiğiniz mağazayla paylaşılır. Bazı veriler uygulamayı çalıştırmak için gereken teknik hizmet sağlayıcılar tarafından işlenebilir. Kullanıcı verilerini satmayız veya kiralamayız.",
             "نعمل على قصر استخدام البيانات على أغراض تشغيل التطبيق وتقديم الخدمة، ونتخذ إجراءات تقنية وتنظيمية مناسبة لحمايتها. يمكنك مراجعة معلومات حسابك وتحديث المتاح منها من داخل التطبيق. لا توجد وسيلة نقل أو تخزين إلكتروني تضمن الحماية المطلقة." to "Verileri uygulamayı işletmek ve hizmet sunmak amacıyla sınırlandırır, korumak için uygun teknik ve idari önlemler alırız. Hesap bilgilerinizi uygulama içinden inceleyebilir ve güncelleyebilirsiniz. Hiçbir elektronik aktarım veya depolama yöntemi mutlak güvenlik garanti etmez.",
             "للاستفسار عن الخصوصية أو طلب المساعدة، استخدم خيار «تواصل مع المطوّر» أسفل هذه الصفحة." to "Gizlilik soruları veya yardım için sayfanın altındaki Geliştiriciyle iletişim seçeneğini kullanın.",
-            "تم الاتصال بـ " to "Bağlandı: "
+            "تم الاتصال بـ " to "Bağlandı: ",
             "إنشاء الحساب" to "Hesap oluştur",
             "💾  حفظ الخطوط" to "💾  Yazı tiplerini kaydet",
             "التواصل مع المطوّر" to "Geliştiriciyle iletişim",
@@ -530,7 +530,7 @@ object RoyalCustomerLocalization {
             "تم إرسال طلب الاستعادة. تحقق من بريدك الإلكتروني." to "Demande de réinitialisation envoyée. Consultez votre e-mail.",
             "تعذر تسجيل الدخول." to "Connexion impossible.", "تعذر تسجيل الخروج." to "Déconnexion impossible.",
             "تسجيل الخروج" to "Se déconnecter", "تم تسجيل الخروج." to "Vous êtes déconnecté.",
-            "المتاجر المرتبطة" to "Boutiques associées"
+            "المتاجر المرتبطة" to "Boutiques associées",
             "إنشاء الحساب" to "Créer un compte",
             "💾  حفظ الخطوط" to "💾  Enregistrer les polices",
             "التواصل مع المطوّر" to "Contacter le développeur",
@@ -553,7 +553,7 @@ object RoyalCustomerLocalization {
             "التواصل مع مطوّر الملكي" to "Contact the Almalaki developer",
             "سحر الشرق يبدأ من دمشق" to "The magic of the East begins in Damascus",
             "تعذر قراءة الصورة" to "Could not read the image",
-            "تم الاتصال بـ " to "Connected to "
+            "تم الاتصال بـ " to "Connected to ",
             "سيظهر البريد هنا بعد إضافته من قسم المطوّر" to "The email address will appear here once added by the developer.",
             "لم يضف المطوّر عنوان Gmail بعد. يمكن إضافته أو تغييره لاحقاً من قسم المطوّر." to "The developer has not added a Gmail address yet. It can be added or changed later in the developer section.",
             "رسالة إلى مطوّر تطبيق الملكي" to "Message to the Almalaki app developer",
@@ -592,7 +592,7 @@ object RoyalCustomerLocalization {
             "الدخول إلى حسابي" to "Se connecter à mon compte", "العودة" to "Retour",
             "التواصل مع مطوّر الملكي" to "Contacter le développeur d’Almalaki",
             "سحر الشرق يبدأ من دمشق" to "La magie de l’Orient commence à Damas",
-            "تعذر قراءة الصورة" to "Impossible de lire l’image"
+            "تعذر قراءة الصورة" to "Impossible de lire l’image",
             "سيظهر البريد هنا بعد إضافته من قسم المطوّر" to "L’adresse e-mail apparaîtra ici une fois ajoutée par le développeur.",
             "لم يضف المطوّر عنوان Gmail بعد. يمكن إضافته أو تغييره لاحقاً من قسم المطوّر." to "Le développeur n’a pas encore ajouté d’adresse Gmail. Elle pourra être ajoutée ou modifiée ultérieurement dans la section développeur.",
             "رسالة إلى مطوّر تطبيق الملكي" to "Message au développeur de l’application Almalaki",
