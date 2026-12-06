@@ -30,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -74,6 +76,13 @@ fun RoyalTVOrdersOverlay(
     var internetAlertsEnabled by remember { mutableStateOf(RoyalTVLocalOrderBus.isInternetAlertsEnabled(context)) }
     var actionMessage by remember { mutableStateOf<String?>(null) }
     var updatingOrderId by remember { mutableStateOf<Long?>(null) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(2_000L)
+            localOrders = RoyalTVLocalOrderBus.getOrders(context)
+        }
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().background(Color(0xF507090D)).padding(18.dp)
