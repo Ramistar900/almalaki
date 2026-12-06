@@ -6,9 +6,11 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,6 +32,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -155,7 +160,7 @@ fun RoyalStoreAppearanceEditor(
 ) {
     var appearance by remember(restaurantId) { mutableStateOf(loadRoyalStoreAppearance(context, restaurantId)) }
     var message by remember { mutableStateOf("") }
-    val colors = listOf(
+    val previewBitmap = remember(appearance.backgroundPath) { appearance.backgroundPath.takeIf { it.isNotBlank() }?.let { runCatching { BitmapFactory.decodeFile(it)?.asImageBitmap() }.getOrNull() } }\n    val colors = listOf(
         0xFFD4AF37L to "ذهبي", 0xFF20B8A8L to "فيروزي", 0xFF2E9B63L to "أخضر",
         0xFF3985D6L to "أزرق", 0xFF8B62C9L to "بنفسجي", 0xFFB94A55L to "أحمر"
     )
@@ -179,6 +184,21 @@ fun RoyalStoreAppearanceEditor(
     ) {
         Text("🎨 مظهر واجهة العميل — إعدادات المالك", color = Color(0xFFD4AF37), fontSize = 16.sp, fontWeight = FontWeight.Bold)
         Text("تُطبّق هذه الهوية على جميع عملاء هذا المتجر فقط.", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+        if (previewBitmap != null) {
+            Image(
+                bitmap = previewBitmap,
+                contentDescription = "معاينة خلفية المتجر",
+                modifier = Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(12.dp)),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Image(
+                painter = painterResource(id = R.drawable.royal_customer_background),
+                contentDescription = "معاينة الخلفية الافتراضية",
+                modifier = Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(12.dp)),
+                contentScale = ContentScale.Crop
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { picker.launch("image/*") }, modifier = Modifier.weight(1f)) { Text("🖼️ اختيار خلفية") }
             Button(onClick = {
