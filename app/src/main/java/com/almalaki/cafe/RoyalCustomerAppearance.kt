@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +31,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -113,6 +117,11 @@ fun RoyalCustomerAppearanceSection(
     var appearance by remember(customerId) {
         mutableStateOf(loadRoyalCustomerAppearance(context, customerId))
     }
+    var draft by remember(customerId) { mutableStateOf(appearance) }
+    val previewBitmap = remember(draft.backgroundPath) {
+        draft.backgroundPath.takeIf { it.isNotBlank() }
+            ?.let { runCatching { BitmapFactory.decodeFile(it)?.asImageBitmap() }.getOrNull() }
+    }
     var message by remember { mutableStateOf("") }
     val palette = listOf(
         0xFFD4AF37L to "ذهبي",
@@ -127,10 +136,8 @@ fun RoyalCustomerAppearanceSection(
         if (uri != null) {
             val path = copyRoyalCustomerBackground(context, customerId, uri)
             if (path != null) {
-                appearance = appearance.copy(backgroundPath = path)
-                saveRoyalCustomerAppearance(context, customerId, appearance)
-                onAppearanceChanged(appearance)
-                message = "تم حفظ الخلفية على حسابك فقط ✓"
+                draft = draft.copy(backgroundPath = path)
+                message = "هذه معاينة فقط؛ اضغط تطبيق لحفظها لحسابك."
             } else {
                 message = "تعذر حفظ الصورة المختارة."
             }
@@ -147,15 +154,28 @@ fun RoyalCustomerAppearanceSection(
     ) {
         Text("🎨 تخصيص مظهرك الشخصي", color = Color(0xFFD4AF37), fontSize = 16.sp, fontWeight = FontWeight.Bold)
         Text("هذه الخيارات محفوظة لحسابك وحدك ولا تغيّر مظهر المتجر أو بقية العملاء.", color = foreground.copy(alpha = 0.78f), fontSize = 12.sp)
+        if (previewBitmap != null) {
+            Image(
+                bitmap = previewBitmap,
+                contentDescription = "معاينة الخلفية الشخصية",
+                modifier = Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(12.dp)),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Image(
+                painter = painterResource(id = R.drawable.royal_customer_background),
+                contentDescription = "الخلفية الافتراضية",
+                modifier = Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(12.dp)),
+                contentScale = ContentScale.Crop
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(onClick = { picker.launch("image/*") }, modifier = Modifier.weight(1f)) {
                 Text("🖼️ اختيار صورة من المعرض")
             }
             Button(onClick = {
-                appearance = appearance.copy(backgroundPath = "", accentColor = null, overlayAlpha = null)
-                saveRoyalCustomerAppearance(context, customerId, appearance)
-                onAppearanceChanged(appearance)
-                message = "تمت استعادة خلفية المتجر الافتراضية."
+                draft = RoyalCustomerAppearance()
+                message = "ستعود إلى مظهر المتجر عند الضغط على تطبيق."
             }) { Text("استعادة") }
         }
         Text("لون الواجهة", color = foreground, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -165,28 +185,31 @@ fun RoyalCustomerAppearanceSection(
                     Spacer(
                         Modifier
                             .background(Color(value), CircleShape)
-                            .border(if (appearance.accentColor == value) 3.dp else 1.dp, if (appearance.accentColor == value) Color.White else Color.Gray, CircleShape)
+                            .border(if (draft.accentColor == value) 3.dp else 1.dp, if (appearance.accentColor == value) Color.White else Color.Gray, CircleShape)
                             .size(28.dp)
                             .clickable {
-                                appearance = appearance.copy(accentColor = value)
-                                saveRoyalCustomerAppearance(context, customerId, appearance)
-                                onAppearanceChanged(appearance)
+                                draft = draft.copy(accentColor = value)
                             }
                     )
                     Text(label, color = foreground.copy(alpha = 0.7f), fontSize = 9.sp)
                 }
             }
         }
-        Text("تعتيم الخلفية: ${((appearance.overlayAlpha ?: 0.08f) * 100).toInt()}%", color = foreground, fontSize = 12.sp)
+        Text("تعتيم الخلفية: ${((draft.overlayAlpha ?: 0.08f) * 100).toInt()}%", color = foreground, fontSize = 12.sp)
         Slider(
-            value = appearance.overlayAlpha ?: 0.08f,
-            onValueChange = { appearance = appearance.copy(overlayAlpha = it) },
-            onValueChangeFinished = {
-                saveRoyalCustomerAppearance(context, customerId, appearance)
-                onAppearanceChanged(appearance)
-            },
+            value = draft.overlayAlpha ?: 0.08f,
+            onValueChange = { draft = draft.copy(overlayAlpha = it) },
             valueRange = 0f..0.75f
         )
+        Button(
+            onClick = {
+                appearance = draft
+                saveRoyalCustomerAppearance(context, customerId, draft)
+                onAppearanceChanged(draft)
+                message = "تم تطبيق المظهر على حسابك فقط ✓"
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("تطبيق المظهر الشخصي") }
         if (message.isNotBlank()) Text(message, color = Color(0xFF2E9B63), fontSize = 12.sp)
     }
 }
