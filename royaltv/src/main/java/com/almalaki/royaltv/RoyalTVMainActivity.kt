@@ -499,6 +499,7 @@ private fun RoyalTVChannelScreen(
     val discoveredPrimaries by RoyalTVPeerPairing.discoveries.collectAsState()
     val incomingPairRequest by RoyalTVPeerPairing.incoming.collectAsState()
     val outgoingPairConfirmation by RoyalTVPeerPairing.outgoing.collectAsState()
+    val primaryPeerStatus by RoyalTVPeerPairing.primaryStatus.collectAsState()
     LaunchedEffect(showPeerSetup) {
         if (showPeerSetup) {
             pairedPeers = RoyalTVPeerStore(context).use { it.peers() }
@@ -1212,6 +1213,7 @@ modifier = Modifier.fillMaxSize()
                                 pairingMessage = error.message ?: "تعذر تشغيل الشاشة الأساسية."
                             }
                         }) { Text("اجعل هذه الشاشة أساسية") }
+                        Text(primaryPeerStatus, color = RoyalTurquoise)
                         Text("الشاشات الأساسية القريبة", color = RoyalGold, fontWeight = FontWeight.Bold)
                         if (discoveredPrimaries.isEmpty()) {
                             Text("لا توجد شاشة أساسية مكتشفة حالياً. تأكد من اتصال الشاشتين بالشبكة المحلية.", color = RoyalPearl)
