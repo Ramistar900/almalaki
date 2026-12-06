@@ -62,6 +62,8 @@ The live migration list inspected during the isolation audit did not include the
 - `20261105080000_enforce_explicit_owner_restaurant_scope.sql`
 - `20261105090000_add_cash_payment_tracking.sql`
 - `20261105110000_create_tenant_scoped_restaurant_reservations.sql`
+- `20261107050000_royal_tv_device_realtime_isolation.sql` — pending ROYAL TV device authentication and private Realtime isolation.
+- `20261206010000_royal_tv_owner_code_compatibility.sql` — bridges ROYAL TV pairing and revocation to the permanent store code and device registry managed by the owner app.
 
 The live database already contains `public.restaurant_reservations` and both reservation RPCs, introduced by the applied versions `20261105015756` and `20261105015922`. Therefore, the later `20261105110000` file overlaps an already-applied feature but is not the original applied migration source. Do not apply it or record it as a replacement version until it has been reconciled with the two original migrations, including sequence privileges and the live constraints, indexes, policies, and function grants.
 
