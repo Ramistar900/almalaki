@@ -318,6 +318,18 @@ onSearchQueryChange: (String) -> Unit = {},
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
         )
+    } else if (appearanceSettings.backgroundMode == "library_image") {
+        val libraryImage = ThemeLibrary.backgroundById(appearanceSettings.backgroundLibraryId) as? AppBackground.Image
+        if (libraryImage != null) {
+            Image(
+                painter = painterResource(id = libraryImage.resId),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Box(Modifier.fillMaxSize().background(Color(0xFF101010)))
+        }
     } else if (appearanceSettings.backgroundMode == "custom_image") {
         val customBitmap = remember(appearanceSettings.backgroundImagePath) {
             runCatching {
@@ -358,7 +370,7 @@ onSearchQueryChange: (String) -> Unit = {},
         }
     }
 
-    if (appearanceSettings.backgroundMode == "current_image" || appearanceSettings.backgroundMode == "gradient" || appearanceSettings.backgroundMode == "custom_image" || appearanceSettings.backgroundMode == "library_gradient") {
+    if (appearanceSettings.backgroundMode == "current_image" || appearanceSettings.backgroundMode == "gradient" || appearanceSettings.backgroundMode == "custom_image" || appearanceSettings.backgroundMode == "library_gradient" || appearanceSettings.backgroundMode == "library_image") {
         Box(
             modifier = Modifier.fillMaxSize().background(
                 Color.Black.copy(alpha = appearanceSettings.overlayAlpha.coerceIn(0f, 0.55f))
@@ -385,7 +397,7 @@ Box(
         modifier = Modifier.fillMaxSize()
     ) {
         RoyalTopBar(
-            activeDarkMode = activeDarkMode,
+            isDarkMode = activeDarkMode,
             searchQuery = searchQuery,
             onSearchQueryChange = onSearchQueryChange,
             brandingRevision = brandingRevision,
@@ -407,7 +419,7 @@ Box(
             // instead of being painted underneath and hidden by an overlay.
             Column(modifier = Modifier.fillMaxSize()) {
                 RoyalTitleFrame(
-                    activeDarkMode = activeDarkMode,
+                    isDarkMode = activeDarkMode,
                     bannerHeight = titleBannerHeight
                 )
 
