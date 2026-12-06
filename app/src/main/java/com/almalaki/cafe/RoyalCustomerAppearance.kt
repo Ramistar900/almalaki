@@ -50,7 +50,9 @@ import java.security.MessageDigest
 data class RoyalCustomerAppearance(
     val backgroundPath: String = "",
     val accentColor: Long? = null,
-    val overlayAlpha: Float? = null
+    val overlayAlpha: Float? = null,
+    val backgroundFit: String? = null,
+    val backgroundPosition: String? = null
 )
 
 private fun customerAppearanceKey(customerId: String): String {
@@ -69,7 +71,9 @@ fun loadRoyalCustomerAppearance(context: Context, customerId: String): RoyalCust
     return RoyalCustomerAppearance(
         backgroundPath = safePath,
         accentColor = prefs.getLong("accent_color", 0L).takeIf { it != 0L },
-        overlayAlpha = prefs.getFloat("overlay_alpha", -1f).takeIf { it >= 0f }?.coerceIn(0f, 0.75f)
+        overlayAlpha = prefs.getFloat("overlay_alpha", -1f).takeIf { it >= 0f }?.coerceIn(0f, 0.75f),
+        backgroundFit = prefs.getString("background_fit", null)?.takeIf { it in setOf("crop", "fit", "fill") },
+        backgroundPosition = prefs.getString("background_position", null)?.takeIf { it in setOf("top", "center", "bottom") }
     )
 }
 
@@ -83,6 +87,8 @@ fun saveRoyalCustomerAppearance(context: Context, customerId: String, appearance
             else putLong("accent_color", appearance.accentColor)
             if (appearance.overlayAlpha == null) remove("overlay_alpha")
             else putFloat("overlay_alpha", appearance.overlayAlpha.coerceIn(0f, 0.75f))
+            if (appearance.backgroundFit == null) remove("background_fit") else putString("background_fit", appearance.backgroundFit)
+            if (appearance.backgroundPosition == null) remove("background_position") else putString("background_position", appearance.backgroundPosition)
         }
         .apply()
 }
@@ -193,6 +199,22 @@ fun RoyalCustomerAppearanceSection(
                             }
                     )
                     Text(label, color = foreground.copy(alpha = 0.7f), fontSize = 9.sp)
+                }
+            }
+        }
+        Text("ملاءمة الصورة", color = foreground, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("crop" to "ملء الشاشة", "fit" to "إظهار كاملة", "fill" to "تمديد").forEach { (key, label) ->
+                Button(onClick = { draft = draft.copy(backgroundFit = key) }, modifier = Modifier.weight(1f)) {
+                    Text(if ((draft.backgroundFit ?: "crop") == key) "✓ $label" else label, fontSize = 10.sp)
+                }
+            }
+        }
+        Text("موضع الصورة", color = foreground, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("top" to "أعلى", "center" to "وسط", "bottom" to "أسفل").forEach { (key, label) ->
+                Button(onClick = { draft = draft.copy(backgroundPosition = key) }, modifier = Modifier.weight(1f)) {
+                    Text(if ((draft.backgroundPosition ?: "center") == key) "✓ $label" else label, fontSize = 10.sp)
                 }
             }
         }
