@@ -1560,6 +1560,7 @@ modifier = Modifier.fillMaxSize()
         peerMessages.firstOrNull { message ->
             message.messageType != "STORE_SNAPSHOT" &&
                 message.messageType != "UPDATE_ORDER_STATUS" &&
+                message.messageType != "PEER_REVOKE" &&
                 when (message.messageType) {
                     "LOCAL_ORDER_RECEIVED", "LOCAL_ORDER_READY" ->
                         RoyalTVLocalOrderBus.isLocalAlertsEnabled(context)
