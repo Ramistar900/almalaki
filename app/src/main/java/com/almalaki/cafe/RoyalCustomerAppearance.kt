@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -185,7 +186,7 @@ fun RoyalCustomerAppearanceSection(
                     Spacer(
                         Modifier
                             .background(Color(value), CircleShape)
-                            .border(if (draft.accentColor == value) 3.dp else 1.dp, if (appearance.accentColor == value) Color.White else Color.Gray, CircleShape)
+                            .border(if (draft.accentColor == value) 3.dp else 1.dp, if (draft.accentColor == value) Color.White else Color.Gray, CircleShape)
                             .size(28.dp)
                             .clickable {
                                 draft = draft.copy(accentColor = value)
