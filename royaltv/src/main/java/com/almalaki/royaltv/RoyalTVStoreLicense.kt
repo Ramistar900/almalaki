@@ -59,8 +59,10 @@ internal object RoyalTVStoreLicense {
         }
     }
 
-    fun isDeviceRevoked(error: Throwable): Boolean =
-        (error as? RoyalTVLicenseException)?.errorCode in setOf("device_revoked", "device_not_registered")
+    fun isDeviceRevoked(error: Throwable): Boolean {
+        val code = (error as? RoyalTVLicenseException)?.errorCode
+        return code == "device_revoked" || code == "device_not_registered"
+    }
 
     fun activate(context: Context, code: String): String {
         val clean = code.trim()
