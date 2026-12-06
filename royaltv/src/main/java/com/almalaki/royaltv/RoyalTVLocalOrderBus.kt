@@ -195,7 +195,12 @@ object RoyalTVLocalOrderBus {
             .put("details", order.details)
             .put("message", message)
             .put("created_at", order.createdAt)
-        val recipients = RoyalTVPeerTransport.sendToAll(context, messageType, json)
+        val recipients = RoyalTVPeerTransport.sendToAll(
+            context,
+            messageType,
+            json,
+            eventKey = "local-order:${order.id}:$messageType"
+        )
         check(recipients > 0) {
             "لا توجد شاشة مقترنة لاستلام الطلب. اربط الشاشات أولاً عبر رمز التحقق."
         }
