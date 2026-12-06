@@ -55,6 +55,7 @@ A successful build and disposable PostgreSQL test do not replace the staging and
 ## Local order storage and LAN alert boundary
 
 - Local orders are now stored in a SQLite database with a unique order ID and transactional writes. The previous JSON SharedPreferences list is migrated once, idempotently, and is no longer truncated to the previous 200-order limit.
+- Creating a local order sends an order-received notice; the separate ready notice is sent only after the operator explicitly selects the ready action. Readiness notification state is persisted per order.
 - This change improves persistence across app restarts; it does not encrypt order details at rest.
 - LAN alerts still use UDP multicast on port 39873. The receiver rejects non-local source addresses and validates message fields, but these checks are not cryptographic sender authentication.
 - UDP multicast has no delivery acknowledgement, retry queue, replay protection, or per-screen routing. A sender on the same LAN may still forge a packet. Do not treat this transport as secure or guaranteed delivery.
