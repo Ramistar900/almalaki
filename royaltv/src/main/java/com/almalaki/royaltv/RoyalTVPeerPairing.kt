@@ -335,6 +335,8 @@ internal object RoyalTVPeerPairing {
                 val peerPublic = request.getString("public_key")
                 val initiatorNonce = request.getString("nonce")
                 val currentRequestId = request.getString("request_id")
+                UUID.fromString(currentRequestId)
+                require(incomingApprovals.size < 1) { "هناك طلب اقتران آخر قيد المراجعة" }
                 requestId = currentRequestId
                 require(peerId.isNotBlank() && peerId != RoyalTVDeviceIdentity.getDeviceId(context))
                 require(peerName.isNotBlank() && initiatorNonce.length in 32..128)
