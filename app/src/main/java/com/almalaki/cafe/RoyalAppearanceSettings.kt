@@ -64,7 +64,10 @@ data class RoyalAppearanceSettings(
     val currencyLabel: String = "ل.س",
     val backgroundImagePath: String = "",
     val backgroundRemotePath: String = "",
-    val backgroundFit: String = "crop"
+    val backgroundFit: String = "crop",
+    val paletteId: String = "gold_ivory",
+    val backgroundLibraryId: String = "ivory",
+    val isDarkTheme: Boolean = false
 ) {
     fun toJson(includeLocalPath: Boolean = false): JSONObject = JSONObject().apply {
         put("background_mode", backgroundMode)
@@ -85,6 +88,9 @@ data class RoyalAppearanceSettings(
         put("background_remote_path", backgroundRemotePath.take(220))
         if (includeLocalPath && backgroundImagePath.isNotBlank()) put("background_image_path", backgroundImagePath.take(320))
         put("background_fit", backgroundFit)
+        put("palette_id", paletteId)
+        put("background_library_id", backgroundLibraryId)
+        put("is_dark_theme", isDarkTheme)
     }
 
     companion object {
@@ -92,7 +98,7 @@ data class RoyalAppearanceSettings(
             if (json == null) return RoyalAppearanceSettings()
             val defaults = RoyalAppearanceSettings()
             val mode = json.optString("background_mode", defaults.backgroundMode)
-                .takeIf { it in setOf("current_image", "preset", "gradient", "custom_image") } ?: defaults.backgroundMode
+                .takeIf { it in setOf("current_image", "preset", "gradient", "custom_image", "library_solid", "library_gradient") } ?: defaults.backgroundMode
             val preset = json.optString("background_preset", defaults.backgroundPreset)
                 .takeIf { it in ROYAL_BACKGROUND_PRESETS } ?: defaults.backgroundPreset
             val shape = json.optString("card_shape", defaults.cardShape)
@@ -120,7 +126,10 @@ data class RoyalAppearanceSettings(
                 currencyLabel = json.optString("currency_label", defaults.currencyLabel).take(12),
                 backgroundRemotePath = json.optString("background_remote_path", "").take(220),
                 backgroundImagePath = json.optString("background_image_path", "").take(320),
-                backgroundFit = fit
+                backgroundFit = fit,
+                paletteId = json.optString("palette_id", defaults.paletteId).takeIf { ThemeLibrary.palettes.any { palette -> palette.id == it } } ?: defaults.paletteId,
+                backgroundLibraryId = json.optString("background_library_id", defaults.backgroundLibraryId).takeIf { ThemeLibrary.backgrounds.any { background -> background.id == it } } ?: defaults.backgroundLibraryId,
+                isDarkTheme = json.optBoolean("is_dark_theme", defaults.isDarkTheme)
             )
         }
     }
