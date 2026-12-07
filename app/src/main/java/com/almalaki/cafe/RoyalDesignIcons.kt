@@ -3,6 +3,20 @@ package com.almalaki.cafe
 import android.graphics.drawable.Animatable
 import android.widget.ImageView
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -23,6 +37,21 @@ fun RoyalAnimatedIcon(
     animated: Boolean = true
 ) {
     val context = LocalContext.current
+    val appearance = LocalRoyalAppearanceSettings.current
+    val style = appearance.iconStyle
+    val transition = rememberInfiniteTransition(label = "royal_icon_style_motion")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = when (style) { "solid" -> 720; "crystal" -> 2100; else -> 1500 },
+                easing = FastOutSlowInEasing
+            ),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "royal_icon_style_phase"
+    )
     val drawable = remember(iconRes) {
         ContextCompat.getDrawable(context, iconRes)?.mutate()
     }
@@ -33,21 +62,47 @@ fun RoyalAnimatedIcon(
         onDispose { motion?.stop() }
     }
 
-    AndroidView(
-        modifier = modifier,
-        factory = { viewContext ->
-            ImageView(viewContext).apply {
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                this.contentDescription = contentDescription
-            }
-        },
-        update = { imageView ->
-            imageView.contentDescription = contentDescription
-            if (imageView.drawable !== drawable) {
-                imageView.setImageDrawable(drawable)
-            }
+    Box(modifier = modifier, contentAlignment = androidx.compose.ui.Alignment.Center) {
+        if (style != "line") {
+            Box(
+                modifier = Modifier.fillMaxSize().background(
+                    Color(appearance.iconColor).copy(alpha = if (style == "solid") 0.16f else 0.10f),
+                    if (style == "solid") CircleShape else RoundedCornerShape(8.dp)
+                )
+            )
         }
-    )
+        AndroidView(
+            modifier = Modifier.fillMaxSize().graphicsLayer {
+                when (style) {
+                    "solid" -> {
+                        val pulse = 0.94f + (phase * 0.10f)
+                        scaleX = pulse
+                        scaleY = pulse
+                        translationY = (1f - phase) * 1.5f
+                    }
+                    "crystal" -> {
+                        rotationZ = (phase - 0.5f) * 10f
+                        alpha = 0.82f + phase * 0.18f
+                    }
+                    else -> {
+                        val pulse = 0.97f + (phase * 0.04f)
+                        scaleX = pulse
+                        scaleY = pulse
+                    }
+                }
+            },
+            factory = { viewContext ->
+                ImageView(viewContext).apply {
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    this.contentDescription = contentDescription
+                }
+            },
+            update = { imageView ->
+                imageView.contentDescription = contentDescription
+                if (imageView.drawable !== drawable) imageView.setImageDrawable(drawable)
+            }
+        )
+    }
 }
 
 /** Resolve every customer category to a purpose-built animated Royal illustration. */
