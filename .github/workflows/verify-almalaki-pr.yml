@@ -8,6 +8,7 @@ on:
       - main
     paths:
       - 'app/**'
+      - 'royaltv/**'
       - 'royal-ui-sounds/**'
       - 'royal-adaptive-ui/**'
       - 'database/**'
@@ -25,6 +26,7 @@ on:
       - main
     paths:
       - 'app/**'
+      - 'royaltv/**'
       - 'royal-ui-sounds/**'
       - 'royal-adaptive-ui/**'
       - 'database/**'
@@ -88,7 +90,18 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: postgres
           PGDATABASE: almalaki_test
-        run: psql -v ON_ERROR_STOP=1 -f database/tests/strict_owner_restaurant_scope.sql
+        run: |
+          psql -v ON_ERROR_STOP=1 -f database/tests/strict_owner_restaurant_scope.sql
+          createdb almalaki_royal_tv_test
+          PGDATABASE=almalaki_royal_tv_test psql -v ON_ERROR_STOP=1 -f database/tests/royal_tv_device_realtime_isolation.sql
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check ROYAL TV device auth Edge Function
+        run: deno check supabase/functions/royal-tv-device-auth/index.ts
 
   supabase-runtime-integration:
     name: Test tenant isolation on local Supabase
@@ -127,6 +140,9 @@ jobs:
         run: |
           PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261205045423_restaurant_tv_license.sql
           PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261205051137_owner_managed_royaltv_devices.sql
+          PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261107050000_royal_tv_device_realtime_isolation.sql
+          PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261206010000_royal_tv_owner_code_compatibility.sql
+          PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261206030000_royal_tv_activation_code_format.sql
 
       - name: Verify permanent store codes and separate app device limits
         run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/restaurant_tv_license.sql
@@ -160,7 +176,7 @@ jobs:
         run: python3 database/tests/validate_tenant_isolation_fixture.py
 
   debug-build:
-    name: Compile Almalaki Debug APK
+    name: Compile Almalaki and ROYAL TV Debug APKs
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -186,11 +202,13 @@ jobs:
           gradle-version: '8.10.2'
 
       - name: Assemble Debug
-        run: gradle :app:assembleDebug --no-daemon
+        run: gradle :app:assembleDebug :royaltv:assembleDebug --no-daemon
 
-      - name: Upload Almalaki Debug APK
+      - name: Upload Almalaki and ROYAL TV Debug APKs
         uses: actions/upload-artifact@v4
         with:
           name: Almalaki-PR-Debug-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            royaltv/build/outputs/apk/debug/royaltv-debug.apk
           if-no-files-found: error

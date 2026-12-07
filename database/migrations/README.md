@@ -29,12 +29,11 @@ The migration filename prefix is the Supabase migration version. Keep it identic
 | 20261105020916 | tenant_scoped_sections_and_idempotent_checkout | 20261105020916_tenant_scoped_sections_and_idempotent_checkout.sql |
 | 20261105021156 | fix_customer_restaurant_link_conflict | 20261105021156_fix_customer_restaurant_link_conflict.sql |
 | 20261105021223 | fix_idempotent_checkout_nullif_expression | 20261105021223_fix_idempotent_checkout_nullif_expression.sql |
-| 20261205045423 | restaurant_tv_license | 20261205045423_restaurant_tv_license.sql |
 
 ## Edge Functions
 
+- `supabase/functions/owner-license/index.ts` — serves the owner's permanent store code, registers the owner's app devices, and exposes owner-authorized TV device management and store snapshot access.
 - `supabase/functions/owner-activation/index.ts` — issues one-time owner activation codes, lists and pauses/revokes them for dashboard administrators, and redeems an active code only after the new owner's email is confirmed. The full code is returned once; only its SHA-256 hash is stored.
-- `supabase/functions/owner-license/index.ts` — returns the persistent store code to its verified owner, registers Almalaki installations (maximum two), activates the Royal TV module (maximum one active device), lets the owner list/revoke their own Royal TV devices, and returns tenant-scoped orders plus a store snapshot (restaurant identity, products, and interface settings) to the licensed TV. Revoked device IDs are tombstoned and cannot re-register; the owner may pair a replacement TV. Permanent codes are stored encrypted plus a one-way hash; client roles have no direct table access.
 
 ## Applied migration source recovery
 
@@ -64,9 +63,11 @@ The live migration list inspected during the isolation audit did not include the
 - `20261105080000_enforce_explicit_owner_restaurant_scope.sql`
 - `20261105090000_add_cash_payment_tracking.sql`
 - `20261105110000_create_tenant_scoped_restaurant_reservations.sql`
-- `20261205090000_restaurant_whatsapp_contact.sql` — new owner-managed WhatsApp contact field and authenticated RPCs; not applied to production.
-- `20261205045423_restaurant_tv_license.sql` — applied permanent store-code and per-application device-license tables/functions.
-- `20261205051137_owner_managed_royaltv_devices.sql` — adds owner-scoped TV device listing/revocation and a tombstone preventing a revoked TV from reclaiming its slot; pending production application.
+- `20261107050000_royal_tv_device_realtime_isolation.sql` — pending ROYAL TV device authentication and private Realtime isolation.
+- `20261205090000_restaurant_whatsapp_contact.sql` — owner-managed WhatsApp contact field and authenticated RPCs; pending production application.
+- `20261205045423_restaurant_tv_license.sql` — permanent store code and per-application device license tables/functions; pending production application.
+- `20261205051137_owner_managed_royaltv_devices.sql` — owner-scoped TV listing/revocation and revoked-device tombstones; pending production application.
+- `20261206010000_royal_tv_owner_code_compatibility.sql` — bridges ROYAL TV pairing and revocation to the permanent store code and device registry managed by the owner app.
 
 The live database already contains `public.restaurant_reservations` and both reservation RPCs, introduced by the applied versions `20261105015756` and `20261105015922`. Therefore, the later `20261105110000` file overlaps an already-applied feature but is not the original applied migration source. Do not apply it or record it as a replacement version until it has been reconciled with the two original migrations, including sequence privileges and the live constraints, indexes, policies, and function grants.
 
