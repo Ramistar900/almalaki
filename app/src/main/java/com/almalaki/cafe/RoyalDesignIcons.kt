@@ -1,5 +1,6 @@
 package com.almalaki.cafe
 
+import android.content.res.ColorStateList
 import android.graphics.drawable.Animatable
 import android.widget.ImageView
 import androidx.compose.runtime.Composable
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.DisposableEffect
@@ -35,11 +37,13 @@ fun RoyalAnimatedIcon(
     iconRes: Int,
     contentDescription: String,
     modifier: Modifier = Modifier,
-    animated: Boolean = true
+    animated: Boolean = true,
+    royalIcon: RoyalIcon? = null
 ) {
     val context = LocalContext.current
     val appearance = LocalRoyalAppearanceSettings.current
-    val style = appearance.iconStyle
+    val style = royalIcon?.let { appearance.iconVariants[it.name] ?: appearance.iconStyle } ?: appearance.iconStyle
+    val resolvedColor = royalIcon?.let { Color(appearance.iconColors[it.name] ?: appearance.iconColor) } ?: Color(appearance.iconColor)
     val transition = rememberInfiniteTransition(label = "royal_icon_style_motion")
     val phase by transition.animateFloat(
         initialValue = 0f,
@@ -53,8 +57,9 @@ fun RoyalAnimatedIcon(
         ),
         label = "royal_icon_style_phase"
     )
-    val drawable = remember(iconRes) {
-        ContextCompat.getDrawable(context, iconRes)?.mutate()
+    val drawable = remember(iconRes, royalIcon, style) {
+        val resolvedRes = royalIcon?.let { royalUnifiedIconResource(it, style) } ?: iconRes
+        ContextCompat.getDrawable(context, resolvedRes)?.mutate()
     }
 
     DisposableEffect(drawable, animated) {
@@ -67,7 +72,7 @@ fun RoyalAnimatedIcon(
         if (style != "line") {
             Box(
                 modifier = Modifier.fillMaxSize().background(
-                    Color(appearance.iconColor).copy(alpha = if (style == "solid") 0.16f else 0.10f),
+                    resolvedColor.copy(alpha = if (style == "solid") 0.16f else 0.10f),
                     if (style == "solid") CircleShape else RoundedCornerShape(8.dp)
                 )
             )
@@ -100,6 +105,7 @@ fun RoyalAnimatedIcon(
             },
             update = { imageView ->
                 imageView.contentDescription = contentDescription
+                imageView.imageTintList = if (royalIcon != null) ColorStateList.valueOf(resolvedColor.toArgb()) else null
                 if (imageView.drawable !== drawable) imageView.setImageDrawable(drawable)
             }
         )

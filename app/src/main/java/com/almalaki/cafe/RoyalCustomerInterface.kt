@@ -1185,7 +1185,8 @@ private fun RoyalDrawerItem(
         RoyalAnimatedIcon(
             iconRes = royalDrawerIconResource(icon),
             contentDescription = title,
-            modifier = Modifier.size(adaptiveProfile.iconSize(42.dp))
+            modifier = Modifier.size(adaptiveProfile.iconSize(42.dp)),
+            royalIcon = icon
         )
 
         Spacer(Modifier.width(12.dp))
@@ -1744,7 +1745,8 @@ private fun RoyalCustomerNavigationAction(
             RoyalAnimatedIcon(
                 iconRes = royalCustomerNavigationIconResource(icon),
                 contentDescription = label,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
+                royalIcon = icon
             )
             if (icon == RoyalIcon.CART && cartCount > 0) {
                 Box(

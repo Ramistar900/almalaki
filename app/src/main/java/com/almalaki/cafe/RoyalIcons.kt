@@ -263,7 +263,7 @@ private fun royalCrystalIconResource(icon: RoyalIcon): Int = when (icon) {
     RoyalIcon.PALETTE -> R.drawable.royal_unified_palette_crystal
 }
 
-private fun royalUnifiedIconResource(icon: RoyalIcon, style: String): Int = when (style) {
+fun royalUnifiedIconResource(icon: RoyalIcon, style: String): Int = when (style) {
     "solid" -> royalSolidIconResource(icon)
     "crystal" -> royalCrystalIconResource(icon)
     else -> when (icon) {
