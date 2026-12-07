@@ -27,6 +27,9 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -481,6 +484,9 @@ fun AdminRoyalAppearanceSettings(
                             ) { Text(label, fontSize = 9.sp) }
                         }
                     }
+                    var customHex by remember(key, settings.iconColors[key], settings.iconColor) {
+                        mutableStateOf("%06X".format((settings.iconColors[key] ?: settings.iconColor) and 0xFFFFFF))
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         listOf(0xFFD4AF37.toInt(), 0xFF20A889.toInt(), 0xFF3979C8.toInt(), 0xFF8B55B8.toInt(), 0xFFF5F0E5.toInt(), 0xFFEF5350.toInt()).forEach { value ->
                             Box(
@@ -493,6 +499,20 @@ fun AdminRoyalAppearanceSettings(
                             Text("افتراضي", fontSize = 9.sp)
                         }
                     }
+                    OutlinedTextField(
+                        value = customHex,
+                        onValueChange = { raw ->
+                            customHex = raw.removePrefix("#").filter { it.isDigit() || it.lowercaseChar() in 'a'..'f' }.take(6).uppercase()
+                            if (customHex.length == 6) {
+                                customHex.toLongOrNull(16)?.let { rgb ->
+                                    onChange(settings.copy(iconColors = settings.iconColors + (key to (0xFF000000L or rgb).toInt())))
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("لون مخصص HEX (#RRGGBB)") },
+                        singleLine = true
+                    )
                 }
             }
             Text("ألوان الواجهة", color = AdminGold)
