@@ -100,7 +100,9 @@ var showInvoice by remember(order.id) { mutableStateOf(false) }
                         RoyalAnimatedIcon(
                             iconRes = statusIcon,
                             contentDescription = adminStatusText(order.status),
-                            modifier = Modifier.size(34.dp)
+                            modifier = Modifier.size(34.dp),
+                            royalIcon = RoyalIcon.ORDERS,
+                            useUnifiedVariant = false
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                     }

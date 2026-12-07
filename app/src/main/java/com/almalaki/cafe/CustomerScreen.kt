@@ -900,7 +900,9 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                         RoyalAnimatedIcon(
                                             iconRes = royalFoodIconResource(category),
                                             contentDescription = category,
-                                            modifier = Modifier.size(adaptiveProfile.iconSize(34.dp))
+                                            modifier = Modifier.size(adaptiveProfile.iconSize(34.dp)),
+                                            royalIcon = royalFoodAppearanceIcon(category),
+                                            useUnifiedVariant = false
                                         )
                                         Spacer(Modifier.width(8.dp))
                                         Text(
@@ -1598,7 +1600,9 @@ private fun RoyalCategoryPill(
             RoyalAnimatedIcon(
                 iconRes = royalFoodIconResource(category),
                 contentDescription = category,
-                modifier = Modifier.size(if (compact) 21.dp else 32.dp)
+                modifier = Modifier.size(if (compact) 21.dp else 32.dp),
+                royalIcon = royalFoodAppearanceIcon(category),
+                useUnifiedVariant = false
             )
         }
         Spacer(Modifier.width(if (compact) 2.dp else 4.dp))

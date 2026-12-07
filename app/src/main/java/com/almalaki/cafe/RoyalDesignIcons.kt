@@ -38,7 +38,8 @@ fun RoyalAnimatedIcon(
     contentDescription: String,
     modifier: Modifier = Modifier,
     animated: Boolean = true,
-    royalIcon: RoyalIcon? = null
+    royalIcon: RoyalIcon? = null,
+    useUnifiedVariant: Boolean = true
 ) {
     val context = LocalContext.current
     val appearance = LocalRoyalAppearanceSettings.current
@@ -58,7 +59,7 @@ fun RoyalAnimatedIcon(
         label = "royal_icon_style_phase"
     )
     val drawable = remember(iconRes, royalIcon, style) {
-        val resolvedRes = royalIcon?.let { royalUnifiedIconResource(it, style) } ?: iconRes
+        val resolvedRes = if (useUnifiedVariant) royalIcon?.let { royalUnifiedIconResource(it, style) } ?: iconRes else iconRes
         ContextCompat.getDrawable(context, resolvedRes)?.mutate()
     }
 
@@ -174,4 +175,16 @@ fun royalOrderStatusIconResource(status: String): Int? = when (status.trim().low
     "completed", "complete" -> R.drawable.royal_purchase_complete_animated
     "cancelled", "canceled" -> R.drawable.royal_order_cancelled_animated
     else -> null
+}
+
+/** Maps detailed food category artwork to its independently customizable icon key. */
+fun royalFoodAppearanceIcon(category: String): RoyalIcon {
+    val value = category.trim().lowercase(Locale.ROOT)
+    return when {
+        listOf("قهوة", "كافي", "كافيه", "coffee", "espresso", "لاتيه", "موكا", "كابتشينو").any { value.contains(it, true) } -> RoyalIcon.COFFEE
+        listOf("عصير", "juice", "سموذي", "smoothie", "مياه", "ماء").any { value.contains(it, true) } -> RoyalIcon.JUICE
+        listOf("حلويات", "حلوى", "dessert", "sweets", "كيك", "cake", "بوظة", "آيس كريم", "ايس كريم", "ice cream").any { value.contains(it, true) } -> RoyalIcon.DESSERT
+        listOf("مشروبات", "مشروب", "drinks", "drink", "beverages", "beverage", "soda", "شاي", "tea").any { value.contains(it, true) } -> RoyalIcon.DRINK
+        else -> RoyalIcon.PRODUCTS
+    }
 }
