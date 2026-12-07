@@ -62,6 +62,8 @@ data class RoyalAppearanceSettings(
     val borderColor: Int = 0xFFD4AF37.toInt(),
     val iconColor: Int = 0xFFD4AF37.toInt(),
     val iconStyle: String = "line",
+    val iconVariants: Map<String, String> = emptyMap(),
+    val iconColors: Map<String, Int> = emptyMap(),
     val cardShape: String = "rounded",
     val cardMotion: String = "none",
     val menuTitle: String = "القائمة",
@@ -87,6 +89,8 @@ data class RoyalAppearanceSettings(
         put("border_color", borderColor)
         put("icon_color", iconColor)
         put("icon_style", iconStyle)
+        put("icon_variants", JSONObject().apply { iconVariants.forEach { (key, value) -> if (key in RoyalIcon.values().map { it.name } && value in ROYAL_ICON_STYLES) put(key, value) } })
+        put("icon_colors", JSONObject().apply { iconColors.forEach { (key, value) -> if (key in RoyalIcon.values().map { it.name }) put(key, value) } })
         put("card_shape", cardShape)
         put("card_motion", cardMotion)
         put("menu_title", menuTitle.take(40))
@@ -128,6 +132,12 @@ data class RoyalAppearanceSettings(
                 borderColor = json.optInt("border_color", defaults.borderColor),
                 iconColor = json.optInt("icon_color", defaults.iconColor),
                 iconStyle = json.optString("icon_style", defaults.iconStyle).takeIf { it in ROYAL_ICON_STYLES } ?: defaults.iconStyle,
+                iconVariants = json.optJSONObject("icon_variants")?.let { obj ->
+                    buildMap { val keys = obj.keys(); while (keys.hasNext()) { val key = keys.next(); val value = obj.optString(key); if (key in RoyalIcon.values().map { it.name } && value in ROYAL_ICON_STYLES) put(key, value) } }
+                } ?: emptyMap(),
+                iconColors = json.optJSONObject("icon_colors")?.let { obj ->
+                    buildMap { val keys = obj.keys(); while (keys.hasNext()) { val key = keys.next(); if (key in RoyalIcon.values().map { it.name }) put(key, obj.optInt(key)) } }
+                } ?: emptyMap(),
                 cardShape = shape,
                 cardMotion = motion,
                 menuTitle = json.optString("menu_title", defaults.menuTitle).take(40),
@@ -447,6 +457,41 @@ fun AdminRoyalAppearanceSettings(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(if (settings.iconColor == value) "✓" else label, color = if (value == 0xFFF5F0E5.toInt() || value == 0xFFD4AF37.toInt()) Color.Black else Color.White, fontSize = 9.sp)
+                    }
+                }
+            }
+            Text("تخصيص كل أيقونة على حدة", color = AdminGold)
+            Text("اختر شكلاً ولوناً مستقلاً لكل رمز؛ اتركه على الافتراضي لاستخدام إعدادات الثيم العامة.", color = AdminCream, fontSize = 11.sp)
+            RoyalIcon.values().forEach { icon ->
+                val key = icon.name
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                        .background(Color(0xFF171717), RoundedCornerShape(10.dp)).padding(8.dp)
+                ) {
+                    Text(key.replace('_', ' '), color = AdminCream, fontSize = 11.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        listOf("line" to "خطي", "solid" to "ممتلئ", "crystal" to "كريستالي").forEach { (variant, label) ->
+                            Button(
+                                onClick = { onChange(settings.copy(iconVariants = settings.iconVariants + (key to variant))) },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if ((settings.iconVariants[key] ?: settings.iconStyle) == variant) AdminGold else Color.DarkGray,
+                                    contentColor = if ((settings.iconVariants[key] ?: settings.iconStyle) == variant) Color.Black else Color.White
+                                )
+                            ) { Text(label, fontSize = 9.sp) }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        listOf(0xFFD4AF37.toInt(), 0xFF20A889.toInt(), 0xFF3979C8.toInt(), 0xFF8B55B8.toInt(), 0xFFF5F0E5.toInt(), 0xFFEF5350.toInt()).forEach { value ->
+                            Box(
+                                modifier = Modifier.size(25.dp).background(Color(value), RoundedCornerShape(50))
+                                    .border(if ((settings.iconColors[key] ?: settings.iconColor) == value) 3.dp else 1.dp, AdminGold, RoundedCornerShape(50))
+                                    .clickable { onChange(settings.copy(iconColors = settings.iconColors + (key to value))) }
+                            )
+                        }
+                        Button(onClick = { onChange(settings.copy(iconVariants = settings.iconVariants - key, iconColors = settings.iconColors - key)) }) {
+                            Text("افتراضي", fontSize = 9.sp)
+                        }
                     }
                 }
             }

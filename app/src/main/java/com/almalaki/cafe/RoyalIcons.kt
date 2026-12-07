@@ -133,7 +133,8 @@ fun RoyalIconButton(
 ) {
     val context = LocalContext.current
     val appearance = LocalRoyalAppearanceSettings.current
-    val style = appearance.iconStyle
+    val style = appearance.iconVariants[icon.name] ?: appearance.iconStyle
+    val resolvedIconColor = Color(appearance.iconColors[icon.name] ?: appearance.iconColor)
     val isTV = isRoyalTV(context)
     val scope = rememberCoroutineScope()
     val scale = remember { Animatable(1f) }
@@ -184,8 +185,8 @@ fun RoyalIconButton(
             }
             .then(
                 when (style) {
-                    "solid" -> Modifier.background(Color(appearance.iconColor).copy(alpha = 0.16f), CircleShape)
-                    "crystal" -> Modifier.background(Color(appearance.iconColor).copy(alpha = 0.10f), RoundedCornerShape(13.dp))
+                    "solid" -> Modifier.background(resolvedIconColor.copy(alpha = 0.16f), CircleShape)
+                    "crystal" -> Modifier.background(resolvedIconColor.copy(alpha = 0.10f), RoundedCornerShape(13.dp))
                     else -> Modifier
                 }
             ),
@@ -195,7 +196,7 @@ fun RoyalIconButton(
             painter = painterResource(id = royalUnifiedIconResource(icon)),
             contentDescription = contentDescription,
             modifier = Modifier.size(size * 0.76f),
-            colorFilter = ColorFilter.tint(tint ?: Color(appearance.iconColor))
+            colorFilter = ColorFilter.tint(tint ?: resolvedIconColor)
         )
     }
 }
