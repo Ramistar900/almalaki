@@ -193,7 +193,7 @@ fun RoyalIconButton(
         contentAlignment = Alignment.Center
     ) {
         Image(
-            painter = painterResource(id = royalUnifiedIconResource(icon)),
+            painter = painterResource(id = royalUnifiedIconResource(icon, style)),
             contentDescription = contentDescription,
             modifier = Modifier.size(size * 0.76f),
             colorFilter = ColorFilter.tint(tint ?: resolvedIconColor)
@@ -201,33 +201,99 @@ fun RoyalIconButton(
     }
 }
 
-private fun royalUnifiedIconResource(icon: RoyalIcon): Int = when (icon) {
-    RoyalIcon.HOME -> R.drawable.royal_unified_home
-    RoyalIcon.PRODUCTS -> R.drawable.royal_unified_products
-    RoyalIcon.ORDERS -> R.drawable.royal_unified_orders
-    RoyalIcon.SALES -> R.drawable.royal_unified_sales
-    RoyalIcon.TOP_PRODUCTS -> R.drawable.royal_unified_top_products
-    RoyalIcon.SETTINGS -> R.drawable.royal_unified_settings
-    RoyalIcon.LOGOUT -> R.drawable.royal_unified_logout
-    RoyalIcon.CART -> R.drawable.royal_unified_cart
-    RoyalIcon.PROFILE -> R.drawable.royal_unified_profile
-    RoyalIcon.SEARCH -> R.drawable.royal_unified_search
-    RoyalIcon.MENU -> R.drawable.royal_unified_menu
-    RoyalIcon.BACK -> R.drawable.royal_unified_back
-    RoyalIcon.PLUS -> R.drawable.royal_unified_plus
-    RoyalIcon.MINUS -> R.drawable.royal_unified_minus
-    RoyalIcon.DELETE -> R.drawable.royal_unified_delete
-    RoyalIcon.CHECK -> R.drawable.royal_unified_check
-    RoyalIcon.CLOSE -> R.drawable.royal_unified_close
-    RoyalIcon.DELIVERY -> R.drawable.royal_unified_delivery
-    RoyalIcon.STORE -> R.drawable.royal_unified_store
-    RoyalIcon.COFFEE -> R.drawable.royal_unified_coffee
-    RoyalIcon.DRINK -> R.drawable.royal_unified_drink
-    RoyalIcon.DESSERT -> R.drawable.royal_unified_dessert
-    RoyalIcon.JUICE -> R.drawable.royal_unified_juice
-    RoyalIcon.NOTIFICATION -> R.drawable.royal_unified_notification
-    RoyalIcon.RESERVATIONS -> R.drawable.royal_unified_reservations
-    RoyalIcon.ARCHIVE -> R.drawable.royal_unified_archive
-    RoyalIcon.TV -> R.drawable.royal_unified_tv
-    RoyalIcon.PALETTE -> R.drawable.royal_unified_palette
+private fun royalSolidIconResource(icon: RoyalIcon): Int = when (icon) {
+    RoyalIcon.HOME -> R.drawable.royal_unified_home_solid
+    RoyalIcon.PRODUCTS -> R.drawable.royal_unified_products_solid
+    RoyalIcon.ORDERS -> R.drawable.royal_unified_orders_solid
+    RoyalIcon.SALES -> R.drawable.royal_unified_sales_solid
+    RoyalIcon.TOP_PRODUCTS -> R.drawable.royal_unified_top_products_solid
+    RoyalIcon.SETTINGS -> R.drawable.royal_unified_settings_solid
+    RoyalIcon.LOGOUT -> R.drawable.royal_unified_logout_solid
+    RoyalIcon.CART -> R.drawable.royal_unified_cart_solid
+    RoyalIcon.PROFILE -> R.drawable.royal_unified_profile_solid
+    RoyalIcon.SEARCH -> R.drawable.royal_unified_search_solid
+    RoyalIcon.MENU -> R.drawable.royal_unified_menu_solid
+    RoyalIcon.BACK -> R.drawable.royal_unified_back_solid
+    RoyalIcon.PLUS -> R.drawable.royal_unified_plus_solid
+    RoyalIcon.MINUS -> R.drawable.royal_unified_minus_solid
+    RoyalIcon.DELETE -> R.drawable.royal_unified_delete_solid
+    RoyalIcon.CHECK -> R.drawable.royal_unified_check_solid
+    RoyalIcon.CLOSE -> R.drawable.royal_unified_close_solid
+    RoyalIcon.DELIVERY -> R.drawable.royal_unified_delivery_solid
+    RoyalIcon.STORE -> R.drawable.royal_unified_store_solid
+    RoyalIcon.COFFEE -> R.drawable.royal_unified_coffee_solid
+    RoyalIcon.DRINK -> R.drawable.royal_unified_drink_solid
+    RoyalIcon.DESSERT -> R.drawable.royal_unified_dessert_solid
+    RoyalIcon.JUICE -> R.drawable.royal_unified_juice_solid
+    RoyalIcon.NOTIFICATION -> R.drawable.royal_unified_notification_solid
+    RoyalIcon.RESERVATIONS -> R.drawable.royal_unified_reservations_solid
+    RoyalIcon.ARCHIVE -> R.drawable.royal_unified_archive_solid
+    RoyalIcon.TV -> R.drawable.royal_unified_tv_solid
+    RoyalIcon.PALETTE -> R.drawable.royal_unified_palette_solid
+}
+
+private fun royalCrystalIconResource(icon: RoyalIcon): Int = when (icon) {
+    RoyalIcon.HOME -> R.drawable.royal_unified_home_crystal
+    RoyalIcon.PRODUCTS -> R.drawable.royal_unified_products_crystal
+    RoyalIcon.ORDERS -> R.drawable.royal_unified_orders_crystal
+    RoyalIcon.SALES -> R.drawable.royal_unified_sales_crystal
+    RoyalIcon.TOP_PRODUCTS -> R.drawable.royal_unified_top_products_crystal
+    RoyalIcon.SETTINGS -> R.drawable.royal_unified_settings_crystal
+    RoyalIcon.LOGOUT -> R.drawable.royal_unified_logout_crystal
+    RoyalIcon.CART -> R.drawable.royal_unified_cart_crystal
+    RoyalIcon.PROFILE -> R.drawable.royal_unified_profile_crystal
+    RoyalIcon.SEARCH -> R.drawable.royal_unified_search_crystal
+    RoyalIcon.MENU -> R.drawable.royal_unified_menu_crystal
+    RoyalIcon.BACK -> R.drawable.royal_unified_back_crystal
+    RoyalIcon.PLUS -> R.drawable.royal_unified_plus_crystal
+    RoyalIcon.MINUS -> R.drawable.royal_unified_minus_crystal
+    RoyalIcon.DELETE -> R.drawable.royal_unified_delete_crystal
+    RoyalIcon.CHECK -> R.drawable.royal_unified_check_crystal
+    RoyalIcon.CLOSE -> R.drawable.royal_unified_close_crystal
+    RoyalIcon.DELIVERY -> R.drawable.royal_unified_delivery_crystal
+    RoyalIcon.STORE -> R.drawable.royal_unified_store_crystal
+    RoyalIcon.COFFEE -> R.drawable.royal_unified_coffee_crystal
+    RoyalIcon.DRINK -> R.drawable.royal_unified_drink_crystal
+    RoyalIcon.DESSERT -> R.drawable.royal_unified_dessert_crystal
+    RoyalIcon.JUICE -> R.drawable.royal_unified_juice_crystal
+    RoyalIcon.NOTIFICATION -> R.drawable.royal_unified_notification_crystal
+    RoyalIcon.RESERVATIONS -> R.drawable.royal_unified_reservations_crystal
+    RoyalIcon.ARCHIVE -> R.drawable.royal_unified_archive_crystal
+    RoyalIcon.TV -> R.drawable.royal_unified_tv_crystal
+    RoyalIcon.PALETTE -> R.drawable.royal_unified_palette_crystal
+}
+
+private fun royalUnifiedIconResource(icon: RoyalIcon, style: String): Int = when (style) {
+    "solid" -> royalSolidIconResource(icon)
+    "crystal" -> royalCrystalIconResource(icon)
+    else -> when (icon) {
+        RoyalIcon.HOME -> R.drawable.royal_unified_home
+        RoyalIcon.PRODUCTS -> R.drawable.royal_unified_products
+        RoyalIcon.ORDERS -> R.drawable.royal_unified_orders
+        RoyalIcon.SALES -> R.drawable.royal_unified_sales
+        RoyalIcon.TOP_PRODUCTS -> R.drawable.royal_unified_top_products
+        RoyalIcon.SETTINGS -> R.drawable.royal_unified_settings
+        RoyalIcon.LOGOUT -> R.drawable.royal_unified_logout
+        RoyalIcon.CART -> R.drawable.royal_unified_cart
+        RoyalIcon.PROFILE -> R.drawable.royal_unified_profile
+        RoyalIcon.SEARCH -> R.drawable.royal_unified_search
+        RoyalIcon.MENU -> R.drawable.royal_unified_menu
+        RoyalIcon.BACK -> R.drawable.royal_unified_back
+        RoyalIcon.PLUS -> R.drawable.royal_unified_plus
+        RoyalIcon.MINUS -> R.drawable.royal_unified_minus
+        RoyalIcon.DELETE -> R.drawable.royal_unified_delete
+        RoyalIcon.CHECK -> R.drawable.royal_unified_check
+        RoyalIcon.CLOSE -> R.drawable.royal_unified_close
+        RoyalIcon.DELIVERY -> R.drawable.royal_unified_delivery
+        RoyalIcon.STORE -> R.drawable.royal_unified_store
+        RoyalIcon.COFFEE -> R.drawable.royal_unified_coffee
+        RoyalIcon.DRINK -> R.drawable.royal_unified_drink
+        RoyalIcon.DESSERT -> R.drawable.royal_unified_dessert
+        RoyalIcon.JUICE -> R.drawable.royal_unified_juice
+        RoyalIcon.NOTIFICATION -> R.drawable.royal_unified_notification
+        RoyalIcon.RESERVATIONS -> R.drawable.royal_unified_reservations
+        RoyalIcon.ARCHIVE -> R.drawable.royal_unified_archive
+        RoyalIcon.TV -> R.drawable.royal_unified_tv
+        RoyalIcon.PALETTE -> R.drawable.royal_unified_palette
+    }
 }
