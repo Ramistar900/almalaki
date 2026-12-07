@@ -419,24 +419,16 @@ fun AdminRoyalAppearanceSettings(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Box(
-                            modifier = Modifier.size(42.dp).background(
-                                when (style) {
-                                    "solid" -> Color(settings.iconColor).copy(alpha = .18f)
-                                    "crystal" -> Color(settings.iconColor).copy(alpha = .10f)
-                                    else -> Color.Transparent
-                                },
-                                when (style) {
-                                    "solid" -> androidx.compose.foundation.shape.CircleShape
-                                    "crystal" -> RoundedCornerShape(12.dp)
-                                    else -> RoundedCornerShape(0.dp)
-                                }
-                            ),
+                            modifier = Modifier.size(42.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = when (style) { "solid" -> "●"; "crystal" -> "✧"; else -> "◇" },
-                                color = Color(settings.iconColor), fontSize = 27.sp, fontWeight = FontWeight.Bold
-                            )
+                            CompositionLocalProvider(LocalRoyalAppearanceSettings provides settings.copy(iconStyle = style)) {
+                                RoyalAnimatedIcon(
+                                    iconRes = R.drawable.royal_customer_nav_cart_animated,
+                                    contentDescription = label,
+                                    modifier = Modifier.size(38.dp)
+                                )
+                            }
                         }
                         Spacer(Modifier.height(5.dp))
                         Text(label, color = AdminCream, fontSize = 10.sp, maxLines = 1)
