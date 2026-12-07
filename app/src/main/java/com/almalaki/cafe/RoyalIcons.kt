@@ -4,6 +4,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -129,6 +132,8 @@ fun RoyalIconButton(
     tint: Color? = null
 ) {
     val context = LocalContext.current
+    val appearance = LocalRoyalAppearanceSettings.current
+    val style = appearance.iconStyle
     val isTV = isRoyalTV(context)
     val scope = rememberCoroutineScope()
     val scale = remember { Animatable(1f) }
@@ -139,43 +144,33 @@ fun RoyalIconButton(
             .size(size)
             .then(
                 if (interactive) {
-                    Modifier.pointerInput(icon) {
+                    Modifier.pointerInput(icon, style) {
                         detectTapGestures {
                             if (!isTV) {
                                 scope.launch {
                                     scale.snapTo(1f)
-                                    scale.animateTo(
-                                        targetValue = 1.12f,
-                                        animationSpec = tween(
-                                            durationMillis = 120,
-                                            easing = FastOutSlowInEasing
-                                        )
-                                    )
-                                    scale.animateTo(
-                                        targetValue = 1f,
-                                        animationSpec = tween(
-                                            durationMillis = 180,
-                                            easing = FastOutSlowInEasing
-                                        )
-                                    )
+                                    rotation.snapTo(0f)
+                                    when (style) {
+                                        "solid" -> {
+                                            scale.animateTo(1.16f, tween(130, easing = FastOutSlowInEasing))
+                                            scale.animateTo(1f, tween(190, easing = FastOutSlowInEasing))
+                                        }
+                                        "crystal" -> {
+                                            rotation.animateTo(180f, tween(260, easing = FastOutSlowInEasing))
+                                            scale.animateTo(1.06f, tween(120, easing = FastOutSlowInEasing))
+                                            rotation.animateTo(360f, tween(260, easing = FastOutSlowInEasing))
+                                            scale.animateTo(1f, tween(160, easing = FastOutSlowInEasing))
+                                            rotation.snapTo(0f)
+                                        }
+                                        else -> {
+                                            rotation.animateTo(9f, tween(110, easing = FastOutSlowInEasing))
+                                            rotation.animateTo(-7f, tween(140, easing = FastOutSlowInEasing))
+                                            rotation.animateTo(0f, tween(130, easing = FastOutSlowInEasing))
+                                        }
+                                    }
                                 }
                             }
-                            if (icon == RoyalIcon.SETTINGS && !isTV) {
-                                scope.launch {
-                                    rotation.snapTo(0f)
-                                    rotation.animateTo(
-                                        targetValue = 360f,
-                                        animationSpec = tween(
-                                            durationMillis = 520,
-                                            easing = FastOutSlowInEasing
-                                        )
-                                    )
-                                    onClick()
-                                    rotation.snapTo(0f)
-                                }
-                            } else {
-                                onClick()
-                            }
+                            onClick()
                         }
                     }
                 } else {
@@ -186,14 +181,21 @@ fun RoyalIconButton(
                 scaleX = scale.value
                 scaleY = scale.value
                 rotationZ = rotation.value
-            },
+            }
+            .then(
+                when (style) {
+                    "solid" -> Modifier.background(Color(appearance.iconColor).copy(alpha = 0.16f), CircleShape)
+                    "crystal" -> Modifier.background(Color(appearance.iconColor).copy(alpha = 0.10f), RoundedCornerShape(13.dp))
+                    else -> Modifier
+                }
+            ),
         contentAlignment = Alignment.Center
     ) {
         Image(
             painter = painterResource(id = royalUnifiedIconResource(icon)),
             contentDescription = contentDescription,
             modifier = Modifier.size(size * 0.76f),
-            colorFilter = ColorFilter.tint(tint ?: Color(0xFFB78B32))
+            colorFilter = ColorFilter.tint(tint ?: Color(appearance.iconColor))
         )
     }
 }
