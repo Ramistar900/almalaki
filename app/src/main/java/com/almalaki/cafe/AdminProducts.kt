@@ -37,6 +37,8 @@ fun ProductEditor(
             onValueChange = onNameChange,
             modifier = Modifier.fillMaxWidth(),
             label = { Text("اسم المنتج") }
+        ,
+            colors = royalOutlinedTextFieldColors()
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -46,6 +48,8 @@ fun ProductEditor(
             onValueChange = onCategoryChange,
             modifier = Modifier.fillMaxWidth(),
             label = { Text("التصنيف") }
+        ,
+            colors = royalOutlinedTextFieldColors()
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -55,6 +59,8 @@ fun ProductEditor(
             onValueChange = onPriceChange,
             modifier = Modifier.fillMaxWidth(),
             label = { Text("السعر بالليرة السورية") }
+        ,
+            colors = royalOutlinedTextFieldColors()
         )
 
         Spacer(modifier = Modifier.height(8.dp))
