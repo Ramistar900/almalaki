@@ -156,7 +156,7 @@ class MainActivity : ComponentActivity() {
         }
         return if (description.isNotBlank()) {
             "تعذر التحقق من رابط الاستعادة: $description"
-        } else if (values["error"].isNotBlank()) {
+        } else if (!values["error"].isNullOrBlank()) {
             "تعذر التحقق من رابط الاستعادة. اطلب رابطاً جديداً."
         } else ""
     }
