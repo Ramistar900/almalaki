@@ -1,5 +1,7 @@
 package com.almalaki.cafe.royaltv.identity
 
+import com.almalaki.cafe.royalOutlinedTextFieldColors
+
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -568,6 +570,8 @@ fun RoyalTVIdentitySettingsScreen(
                             label = {
                                 Text("النص")
                             }
+                        ,
+                            colors = royalOutlinedTextFieldColors()
                         )
                     }
                 }
@@ -641,6 +645,8 @@ fun RoyalTVIdentitySettingsScreen(
                             label = {
                                 Text("النص")
                             }
+                        ,
+                            colors = royalOutlinedTextFieldColors()
                         )
                     }
                 }
