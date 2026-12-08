@@ -70,7 +70,6 @@ fun RoyalRestaurantLinksDialog(
                     singleLine = true,
                     label = { Text("رمز المطعم، مثل ROYAL-…", color = Color.White) },
                     textStyle = androidx.compose.ui.text.TextStyle(color = Color.White),
-                    cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White,
                         unfocusedTextColor = Color.White,
