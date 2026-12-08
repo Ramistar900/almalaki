@@ -207,6 +207,78 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const { data: userData, error: userError } = await userClient.auth.getUser(accessToken);
     if (userError || !userData.user) return respond(401, { error: "Invalid or expired session" });
 
+    if (action === "owner_transfer_devices" || action === "owner_transfer_device") {
+      const code = typeof body.code === "string" ? body.code.trim() : "";
+      const fields = action === "owner_transfer_device" ? deviceFields(body) : null;
+      if (code.length < 20 || code.length > 100) {
+        return respond(400, { error: "أدخل رمز تفعيل المالك الأصلي الصادر من المطوّر." });
+      }
+      const codeHash = await sha256Hex(code);
+      const { data: activation, error: activationError } = await adminClient
+        .from("owner_activation_codes")
+        .select("id, status, redeemed_by, restaurant_id")
+        .eq("code_hash", codeHash)
+        .maybeSingle();
+      if (activationError) return respond(500, { error: "تعذر التحقق من رمز المالك حالياً." });
+      if (!activation || activation.status !== "redeemed" || activation.redeemed_by !== userData.user.id) {
+        return respond(403, { error: "رمز المالك غير صحيح أو لا يخص حساب Gmail هذا." });
+      }
+
+      const { data: memberships, error: membershipsError } = await adminClient
+        .from("restaurant_members")
+        .select("restaurant_id")
+        .eq("user_id", userData.user.id)
+        .eq("role", "owner")
+        .eq("is_active", true);
+      if (membershipsError || !memberships?.length) {
+        return respond(403, { error: "لا يوجد متجر مالك نشط مرتبط بهذا الحساب." });
+      }
+      const restaurantIds = memberships.map((item) => item.restaurant_id);
+      const { data: devices, error: devicesError } = await adminClient
+        .from("restaurant_license_devices")
+        .select("device_id, device_label, last_seen_at, restaurant_id")
+        .in("restaurant_id", restaurantIds)
+        .eq("app_id", "almalaki")
+        .eq("status", "active")
+        .order("last_seen_at", { ascending: false });
+      if (devicesError) return respond(500, { error: "تعذر تحميل الجهاز القديم." });
+
+      if (action === "owner_transfer_devices") {
+        if (!devices?.length) {
+          return respond(409, { error: "لا يوجد جهاز قديم نشط لتعطيله. استخدم تسجيل الدخول العادي إذا كان هذا أول جهاز." });
+        }
+        const uniqueDevices = Array.from(
+          new Map((devices ?? []).map((device) => [device.device_id, device])).values(),
+        );
+        return respond(200, {
+          ok: true,
+          devices: uniqueDevices.map((device) => ({
+            device_id: device.device_id,
+            device_label: device.device_label,
+            last_seen_at: device.last_seen_at,
+          })),
+        });
+      }
+
+      if (!devices?.length) {
+        return respond(409, { error: "لا يوجد جهاز قديم نشط لتعطيله. لم يتم تفعيل الجهاز الجديد." });
+      }
+      const { data: revokedCount, error: transferError } = await adminClient.rpc(
+        "transfer_owner_almalaki_device",
+        {
+          p_user_id: userData.user.id,
+          p_new_device_id: fields!.deviceId,
+          p_device_label: fields!.deviceLabel,
+        },
+      );
+      if (transferError || typeof revokedCount !== "number" || revokedCount < 1) {
+        return respond(409, {
+          error: "تعذر تعطيل الجهاز القديم وتفعيل الجديد. لم يتغير الترخيص؛ حاول مجدداً.",
+        });
+      }
+      return respond(200, { ok: true, transferred: true, revoked_device_count: revokedCount });
+    }
+
     if (action === "list_royaltv_devices" || action === "revoke_royaltv_device") {
       const restaurantId = typeof body.restaurant_id === "string" ? body.restaurant_id.trim() : "";
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(restaurantId)) {
@@ -248,8 +320,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
           p_code_hash: null,
         });
         if (error) {
-          const message = error.message.includes("Device limit reached")
-            ? "وصل هذا المتجر إلى الحد الأقصى: جهازان لتطبيق الملكي. تواصل مع المطوّر لتحرير جهاز قديم."
+          const message = error.message.includes("mandatory transfer") || error.message.includes("Device limit reached")
+            ? "هذا الحساب مفعّل على جهاز آخر. استخدم «نقل حسابي إلى جهاز جديد» وعطّل الجهاز القديم أولاً."
             : "تعذر تسجيل جهاز تطبيق الملكي لهذا المتجر.";
           return respond(403, { error: message });
         }
