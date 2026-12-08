@@ -1,6 +1,8 @@
 package com.almalaki.cafe
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -724,6 +726,7 @@ private fun OwnerDeviceTransferContent(
         modifier = Modifier
             .widthIn(max = 520.dp)
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -760,9 +763,22 @@ private fun OwnerDeviceTransferContent(
             value = activationCode,
             onValueChange = onActivationCodeChange,
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("رمز تفعيل المالك الأصلي من المطوّر") },
+            label = { Text("رمز تفعيل المالك الأصلي من المطوّر", color = Color.White) },
             singleLine = true,
-            enabled = !loading
+            enabled = !loading,
+            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
+                focusedContainerColor = Color(0xFF16BFC0),
+                unfocusedContainerColor = Color(0xFF16BFC0),
+                focusedBorderColor = Color(0xFFD4AF37),
+                unfocusedBorderColor = Color(0xFFD4AF37),
+                focusedLabelColor = Color.White,
+                unfocusedLabelColor = Color.White,
+                cursorColor = Color.White
+            )
         )
         Spacer(Modifier.height(14.dp))
         Button(
