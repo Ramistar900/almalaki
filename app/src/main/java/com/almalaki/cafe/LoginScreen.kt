@@ -777,7 +777,6 @@ private fun OwnerDeviceTransferContent(
             singleLine = true,
             enabled = !loading,
             textStyle = androidx.compose.ui.text.TextStyle(color = Color.White),
-            cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = Color.White,
                 unfocusedTextColor = Color.White,
