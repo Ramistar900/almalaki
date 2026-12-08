@@ -83,6 +83,8 @@ fun OwnerRegistrationScreen(
             label = { Text("اسم المطعم أو المقهى") },
             singleLine = true,
             enabled = !busy
+        ,
+            colors = royalOutlinedTextFieldColors()
         )
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
@@ -92,6 +94,8 @@ fun OwnerRegistrationScreen(
             label = { Text("البريد الإلكتروني") },
             singleLine = true,
             enabled = !busy
+        ,
+            colors = royalOutlinedTextFieldColors()
         )
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
@@ -102,6 +106,8 @@ fun OwnerRegistrationScreen(
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             enabled = !busy
+        ,
+            colors = royalOutlinedTextFieldColors()
         )
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
@@ -112,18 +118,7 @@ fun OwnerRegistrationScreen(
             singleLine = true,
             enabled = !busy,
             textStyle = androidx.compose.ui.text.TextStyle(color = Color.White),
-            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-                focusedContainerColor = Color(0xFF16BFC0),
-                unfocusedContainerColor = Color(0xFF16BFC0),
-                focusedBorderColor = OwnerGold,
-                unfocusedBorderColor = OwnerGold,
-                focusedLabelColor = Color.White,
-                unfocusedLabelColor = Color.White,
-                cursorColor = Color.White
-            )
-        )
+            colors = royalOutlinedTextFieldColors())
         Spacer(Modifier.height(16.dp))
 
         Button(
