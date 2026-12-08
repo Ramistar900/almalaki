@@ -55,16 +55,7 @@ internal fun OwnerStoreLicenseCard(accessToken: String, restaurantId: String, re
                 singleLine = true,
                 label = { Text("رمز المالك الدائم", color = Color.White) },
                 textStyle = androidx.compose.ui.text.TextStyle(color = Color.White),
-                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    focusedContainerColor = Color(0xFF16BFC0),
-                    unfocusedContainerColor = Color(0xFF16BFC0),
-                    focusedBorderColor = Color(0xFFD4AF37),
-                    unfocusedBorderColor = Color(0xFFD4AF37),
-                    focusedLabelColor = Color.White,
-                    unfocusedLabelColor = Color.White
-                ),
+                colors = royalOutlinedTextFieldColors(),
                 trailingIcon = {
                     Button(onClick = { clipboard.setText(AnnotatedString(code)) }, enabled = code.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD4AF37), contentColor = Color.Black)) { Text("نسخ") }
                 }
