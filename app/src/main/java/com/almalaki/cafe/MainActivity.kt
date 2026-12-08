@@ -60,6 +60,7 @@ private const val SUPABASE_AUTH_KEY =
 class MainActivity : ComponentActivity() {
 
     private var recoveryTokenState = mutableStateOf("")
+    private var recoveryErrorState = mutableStateOf("")
     
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
@@ -97,13 +98,16 @@ class MainActivity : ComponentActivity() {
         RoyalFontManager.initialize(this)
         RoyalSupabaseAuth.handleDeepLink(intent)
         recoveryTokenState.value = extractRecoveryToken(intent)
+        recoveryErrorState.value = extractRecoveryError(intent)
 
         setContent {
             RoyalAdaptiveHost {
                 RoyalCoffeeApp(
                     recoveryToken = recoveryTokenState.value,
+                    recoveryError = recoveryErrorState.value,
                     onRecoveryFinished = {
                         recoveryTokenState.value = ""
+                        recoveryErrorState.value = ""
                     }
                 )
             }
@@ -123,9 +127,38 @@ class MainActivity : ComponentActivity() {
         RoyalSupabaseAuth.handleDeepLink(intent)
 
         val token = extractRecoveryToken(intent)
-        if (token.isNotBlank()) {
+        val error = extractRecoveryError(intent)
+        if (token.isNotBlank() || error.isNotBlank()) {
             recoveryTokenState.value = token
+            recoveryErrorState.value = error
         }
+    }
+
+    private fun extractRecoveryError(intent: Intent?): String {
+        val uri = intent?.data ?: return ""
+        if (uri.scheme != RESET_SCHEME || uri.host != RESET_HOST) return ""
+        val fragment = uri.fragment ?: return ""
+        val values = fragment.split("&").mapNotNull { part ->
+            val index = part.indexOf("=")
+            if (index <= 0) null
+            else {
+                val key = Uri.decode(part.substring(0, index))
+                val value = Uri.decode(part.substring(index + 1)).replace("+", " ")
+                key to value
+            }
+        }.toMap()
+        val code = values["error_code"].orEmpty()
+        val description = values["error_description"].orEmpty()
+        if (code == "otp_expired" || description.contains("expired", ignoreCase = true) ||
+            description.contains("invalid", ignoreCase = true)
+        ) {
+            return "رابط الاستعادة منتهي الصلاحية أو غير صالح. ارجع إلى تسجيل الدخول واطلب رابطاً جديداً."
+        }
+        return if (description.isNotBlank()) {
+            "تعذر التحقق من رابط الاستعادة: $description"
+        } else if (values["error"].isNotBlank()) {
+            "تعذر التحقق من رابط الاستعادة. اطلب رابطاً جديداً."
+        } else ""
     }
 
     private fun extractRecoveryToken(intent: Intent?): String {
@@ -156,6 +189,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun RoyalCoffeeApp(
     recoveryToken: String = "",
+    recoveryError: String = "",
     onRecoveryFinished: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -223,8 +257,8 @@ val royalTypography =
         labelSmall = Typography().labelSmall.copy(fontFamily = activeFontFamily)
     )
 
-    LaunchedEffect(recoveryToken) {
-        if (recoveryToken.isNotBlank()) {
+    LaunchedEffect(recoveryToken, recoveryError) {
+        if (recoveryToken.isNotBlank() || recoveryError.isNotBlank()) {
             screen = "reset"
         }
     }
@@ -287,6 +321,7 @@ val royalTypography =
 
             "reset" -> PasswordResetScreen(
                 recoveryToken = recoveryToken,
+                recoveryError = recoveryError,
                 onFinished = {
                     onRecoveryFinished()
                     screen = "login"
