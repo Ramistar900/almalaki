@@ -130,6 +130,8 @@ fun PasswordResetScreen(
                         enabled = !loading,
                         visualTransformation =
                             androidx.compose.ui.text.input.PasswordVisualTransformation()
+                    ,
+                        colors = royalOutlinedTextFieldColors()
                     )
 
                     OutlinedTextField(
@@ -146,6 +148,8 @@ fun PasswordResetScreen(
                         enabled = !loading,
                         visualTransformation =
                             androidx.compose.ui.text.input.PasswordVisualTransformation()
+                    ,
+                        colors = royalOutlinedTextFieldColors()
                     )
 
                     if (message.isNotBlank()) {
