@@ -58,9 +58,11 @@ fun AdminContent(
     highlightedOrderId: Long? = null
 ) {
         if (section == AdminSection.TV_SETTINGS) {
-    AdminTVSettingsScreen(
-        modifier = Modifier.fillMaxSize()
-    )
+    CompositionLocalProvider(LocalRoyalAppearanceSettings provides loadRoyalAppearanceSettings(context, restaurantId)) {
+        AdminTVSettingsScreen(
+            modifier = Modifier.fillMaxSize()
+        )
+    }
     return
 }
 
