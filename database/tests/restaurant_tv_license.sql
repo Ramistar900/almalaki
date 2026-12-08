@@ -74,17 +74,52 @@ BEGIN
 END;
 $test_license_code$;
 
--- Exactly two Almalaki installations are accepted for this restaurant.
+-- Exactly one Almalaki installation is active at a time.
 SELECT * FROM public.register_restaurant_license_device(
     '11111111-1111-4111-8111-111111111131',
     '22222222-2222-4222-8222-222222222231',
     'almalaki', 'almalaki-device-0001', 'Owner phone', null
 );
-SELECT * FROM public.register_restaurant_license_device(
-    '11111111-1111-4111-8111-111111111131',
-    '22222222-2222-4222-8222-222222222231',
-    'almalaki', 'almalaki-device-0002', 'Owner tablet', null
-);
+
+DO $test_almalaki_transfer$
+DECLARE
+    v_revoked integer;
+    v_old_status text;
+    v_new_status text;
+BEGIN
+    BEGIN
+        PERFORM * FROM public.register_restaurant_license_device(
+            '11111111-1111-4111-8111-111111111131',
+            '22222222-2222-4222-8222-222222222231',
+            'almalaki', 'almalaki-device-0002', 'Owner tablet', null
+        );
+        RAISE EXCEPTION 'A second Almalaki device was unexpectedly accepted without transfer';
+    EXCEPTION
+        WHEN raise_exception THEN
+            IF SQLERRM = 'A second Almalaki device was unexpectedly accepted without transfer' THEN RAISE; END IF;
+            IF SQLERRM NOT LIKE 'Device limit reached%' THEN RAISE; END IF;
+    END;
+
+    SELECT public.transfer_owner_almalaki_device(
+        '11111111-1111-4111-8111-111111111131',
+        'almalaki-device-0002',
+        'Owner tablet'
+    ) INTO v_revoked;
+    IF v_revoked <> 1 THEN RAISE EXCEPTION 'Transfer did not revoke exactly one old device'; END IF;
+
+    SELECT status INTO v_old_status
+      FROM public.restaurant_license_devices
+     WHERE restaurant_id = '22222222-2222-4222-8222-222222222231'
+       AND app_id = 'almalaki' AND device_id = 'almalaki-device-0001';
+    SELECT status INTO v_new_status
+      FROM public.restaurant_license_devices
+     WHERE restaurant_id = '22222222-2222-4222-8222-222222222231'
+       AND app_id = 'almalaki' AND device_id = 'almalaki-device-0002';
+    IF v_old_status <> 'revoked' OR v_new_status <> 'active' THEN
+        RAISE EXCEPTION 'Transfer did not atomically revoke old and activate new device';
+    END IF;
+END;
+$test_almalaki_transfer$;
 
 DO $test_almalaki_limit$
 BEGIN
@@ -94,10 +129,10 @@ BEGIN
             '22222222-2222-4222-8222-222222222231',
             'almalaki', 'almalaki-device-0003', 'Extra device', null
         );
-        RAISE EXCEPTION 'Third Almalaki device was unexpectedly accepted';
+        RAISE EXCEPTION 'A third Almalaki device was unexpectedly accepted';
     EXCEPTION
         WHEN raise_exception THEN
-            IF SQLERRM = 'Third Almalaki device was unexpectedly accepted' THEN RAISE; END IF;
+            IF SQLERRM = 'A third Almalaki device was unexpectedly accepted' THEN RAISE; END IF;
             IF SQLERRM NOT LIKE 'Device limit reached%' THEN RAISE; END IF;
     END;
 END;
