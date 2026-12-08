@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - fix/banner-layout-scaling
     paths:
       - 'app/**'
       - 'royal-ui-sounds/**'
@@ -23,7 +24,7 @@ permissions:
 
 jobs:
   build-almalaki:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/banner-layout-scaling'
     runs-on: ubuntu-latest
 
     steps:
