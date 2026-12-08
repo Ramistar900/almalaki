@@ -1,6 +1,30 @@
 -- Strict single-device owner licensing with an explicit, code-verified transfer.
 -- Applied only through the repository migration workflow; this file does not alter production by itself.
 
+-- Existing installations may already have two active rows from the former two-device rule.
+-- Keep the most recently active installation and revoke the rest before enforcing the invariant.
+with ranked_active_devices as (
+    select d.id,
+           row_number() over (
+               partition by d.restaurant_id, d.app_id
+               order by d.last_seen_at desc, d.first_seen_at desc, d.id desc
+           ) as device_rank
+      from public.restaurant_license_devices d
+     where d.app_id = 'almalaki'
+       and d.status = 'active'
+)
+update public.restaurant_license_devices d
+   set status = 'revoked',
+       revoked_at = coalesce(d.revoked_at, now()),
+       last_seen_at = now()
+  from ranked_active_devices ranked
+ where d.id = ranked.id
+   and ranked.device_rank > 1;
+
+create unique index if not exists restaurant_license_devices_one_active_almalaki_idx
+    on public.restaurant_license_devices (restaurant_id, app_id)
+    where app_id = 'almalaki' and status = 'active';
+
 create or replace function public.register_restaurant_license_device(
     p_user_id uuid, p_restaurant_id uuid, p_app_id text,
     p_device_id text, p_device_label text, p_code_hash text default null
