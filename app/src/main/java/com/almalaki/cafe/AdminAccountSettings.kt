@@ -259,6 +259,8 @@ fun AccountSettingsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("البريد الإلكتروني الجديد") },
                     singleLine = true
+                ,
+                    colors = royalOutlinedTextFieldColors()
                 )
 
                 Button(
@@ -316,6 +318,8 @@ fun AccountSettingsScreen(
                         }
                     ),
                     singleLine = true
+                ,
+                    colors = royalOutlinedTextFieldColors()
                 )
 
                 OutlinedTextField(
@@ -336,6 +340,8 @@ fun AccountSettingsScreen(
                         }
                     ),
                     singleLine = true
+                ,
+                    colors = royalOutlinedTextFieldColors()
                 )
 
                 OutlinedTextField(
@@ -357,6 +363,8 @@ fun AccountSettingsScreen(
                         }
                     ),
                     singleLine = true
+                ,
+                    colors = royalOutlinedTextFieldColors()
                 )
 
                 Button(
