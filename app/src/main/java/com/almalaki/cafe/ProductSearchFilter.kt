@@ -73,6 +73,8 @@ fun ProductSearchBox(
         },
 
         shape = RoundedCornerShape(14.dp)
+    ,
+        colors = royalOutlinedTextFieldColors()
     )
 }
 
