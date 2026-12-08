@@ -300,8 +300,7 @@ private fun LoginContent(
             label = {
                 Text("البريد الإلكتروني")
             },
-            singleLine = true
-        ,
+            singleLine = true,
             colors = royalOutlinedTextFieldColors()
         )
 
@@ -315,8 +314,7 @@ private fun LoginContent(
                 Text("كلمة المرور")
             },
             singleLine = true,
-            visualTransformation = PasswordVisualTransformation()
-        ,
+            visualTransformation = PasswordVisualTransformation(),
             colors = royalOutlinedTextFieldColors()
         )
 
@@ -443,8 +441,7 @@ private fun PasswordResetContent(
             label = {
                 Text("البريد الإلكتروني")
             },
-            singleLine = true
-        ,
+            singleLine = true,
             colors = royalOutlinedTextFieldColors()
         )
 
@@ -762,8 +759,7 @@ private fun OwnerDeviceTransferContent(
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Gmail الخاص بحساب المالك") },
             singleLine = true,
-            enabled = !loading
-        ,
+            enabled = !loading,
             colors = royalOutlinedTextFieldColors()
         )
         Spacer(Modifier.height(10.dp))
@@ -774,8 +770,7 @@ private fun OwnerDeviceTransferContent(
             label = { Text("كلمة المرور") },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
-            enabled = !loading
-        ,
+            enabled = !loading,
             colors = royalOutlinedTextFieldColors()
         )
         Spacer(Modifier.height(10.dp))
@@ -783,11 +778,11 @@ private fun OwnerDeviceTransferContent(
             value = activationCode,
             onValueChange = onActivationCodeChange,
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("رمز تفعيل المالك الأصلي من المطوّر", color = Color.White) },
+            label = { Text("رمز تفعيل المالك الأصلي من المطوّر") },
             singleLine = true,
-            enabled = !loading,
-            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White),
-            colors = royalOutlinedTextFieldColors())
+            enabled = !loading
+            colors = royalOutlinedTextFieldColors()
+        )
         Spacer(Modifier.height(14.dp))
         Button(
             onClick = onFindOldDevice,
