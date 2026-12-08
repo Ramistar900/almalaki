@@ -515,6 +515,8 @@ fun AdminRoyalAppearanceSettings(
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("لون مخصص HEX (#RRGGBB)") },
                         singleLine = true
+                    ,
+                        colors = royalOutlinedTextFieldColors()
                     )
                 }
             }
@@ -577,6 +579,8 @@ fun AdminRoyalAppearanceSettings(
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("عنوان بنر القائمة") },
                 singleLine = true
+            ,
+                colors = royalOutlinedTextFieldColors()
             )
             OutlinedTextField(
                 value = settings.menuSubtitle,
@@ -584,6 +588,8 @@ fun AdminRoyalAppearanceSettings(
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("النص أسفل العنوان") },
                 singleLine = true
+            ,
+                colors = royalOutlinedTextFieldColors()
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -592,6 +598,8 @@ fun AdminRoyalAppearanceSettings(
                     modifier = Modifier.weight(1f),
                     label = { Text("زر الشراء") },
                     singleLine = true
+                ,
+                    colors = royalOutlinedTextFieldColors()
                 )
                 OutlinedTextField(
                     value = settings.currencyLabel,
@@ -599,6 +607,8 @@ fun AdminRoyalAppearanceSettings(
                     modifier = Modifier.weight(1f),
                     label = { Text("رمز العملة") },
                     singleLine = true
+                ,
+                    colors = royalOutlinedTextFieldColors()
                 )
             }
             Text("معاينة فورية", color = AdminGold)
