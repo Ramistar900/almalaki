@@ -780,8 +780,6 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                     indicator = {}
                 ) {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
-                    // ارتفاع تقريبي مطابق لبنر الاسم، لتبقى التصنيفات تحته.
-                    val titleBannerHeight = if (adaptiveProfile.isLandscape) 122.dp else (maxWidth / 2.6f) + 6.dp
                     val columns = adaptiveProfile.customerProductColumns(maxWidth)
                     // احسب أبعاد كبسولات التصنيفات ضمن نطاق BoxWithConstraints.
                     val compactCategories = maxWidth < 480.dp
@@ -801,7 +799,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(
-                                    top = titleBannerHeight + 62.dp,
+                                    top = 62.dp,
                                     bottom = 12.dp,
                                     start = 18.dp,
                                     end = 18.dp
@@ -872,7 +870,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                         columns = GridCells.Fixed(columns),
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
-                         top = titleBannerHeight + 62.dp,
+                         top = 62.dp,
                          bottom = 120.dp
                      ),
                         horizontalArrangement = Arrangement.spacedBy(adaptiveProfile.itemSpacing),
@@ -950,7 +948,6 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                         modifier = Modifier
                             .fillMaxWidth()
                             .align(Alignment.TopCenter)
-                            .padding(top = titleBannerHeight)
                     ) {
                         Row(
                             modifier = Modifier

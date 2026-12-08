@@ -148,8 +148,8 @@ onSearchQueryChange: (String) -> Unit = {},
         else -> 110.dp
     }
     val titleBannerHeight = when {
-        adaptiveProfile.isLandscape -> 108.dp
         adaptiveProfile.isTelevision -> 150.dp
+        adaptiveProfile.isLandscape -> 108.dp
         adaptiveProfile.windowWidthDp >= 840.dp -> 184.dp
         screenWidthDp >= 600 -> 164.dp
         screenWidthDp < 360 -> 116.dp
@@ -463,7 +463,7 @@ Box(
                     ),
                     contentDescription = null,
                     modifier = Modifier.matchParentSize(),
-                    contentScale = ContentScale.FillBounds
+                    contentScale = ContentScale.Crop
                 )
 
                 // Navigation actions and the ticker/time row have separate lanes.
@@ -946,7 +946,7 @@ fun RoyalTopBar(
                         id = R.drawable.royal_customer_top_banner
                     ),
                     sizeToIntrinsics = false,
-                    contentScale = ContentScale.FillBounds
+                    contentScale = ContentScale.Crop
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -1073,7 +1073,7 @@ private fun RoyalTitleFrame(
             ),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.FillBounds
+            contentScale = ContentScale.Fit
         )
 
         Column(
