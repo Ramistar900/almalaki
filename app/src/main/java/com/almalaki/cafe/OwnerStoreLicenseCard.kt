@@ -47,9 +47,28 @@ internal fun OwnerStoreLicenseCard(accessToken: String, restaurantId: String, re
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("رمز المتجر", color = Color(0xFFD4AF37), fontSize = 19.sp)
             Text(restaurantName, color = Color(0xFFF5F0E5), fontSize = 13.sp)
-            OutlinedTextField(value = code, onValueChange = {}, modifier = Modifier.fillMaxWidth(), readOnly = true, singleLine = true, label = { Text("رمز المالك الدائم") }, trailingIcon = {
-                Button(onClick = { clipboard.setText(AnnotatedString(code)) }, enabled = code.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD4AF37), contentColor = Color.Black)) { Text("نسخ") }
-            })
+            OutlinedTextField(
+                value = code,
+                onValueChange = {},
+                modifier = Modifier.fillMaxWidth(),
+                readOnly = true,
+                singleLine = true,
+                label = { Text("رمز المالك الدائم", color = Color.White) },
+                textStyle = androidx.compose.ui.text.TextStyle(color = Color.White),
+                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    focusedContainerColor = Color(0xFF16BFC0),
+                    unfocusedContainerColor = Color(0xFF16BFC0),
+                    focusedBorderColor = Color(0xFFD4AF37),
+                    unfocusedBorderColor = Color(0xFFD4AF37),
+                    focusedLabelColor = Color.White,
+                    unfocusedLabelColor = Color.White
+                ),
+                trailingIcon = {
+                    Button(onClick = { clipboard.setText(AnnotatedString(code)) }, enabled = code.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD4AF37), contentColor = Color.Black)) { Text("نسخ") }
+                }
+            )
             Text("يسمح هذا الرمز بتشغيل تطبيق الملكي على جهازين، وتطبيق Royal TV على جهاز واحد فقط.", color = Color(0xFFF5F0E5), fontSize = 12.sp, lineHeight = 18.sp)
             Text(message, color = if (code.isNotBlank()) Color(0xFF72C89A) else Color(0xFFD4AF37), fontSize = 11.sp)
         }
