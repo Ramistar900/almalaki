@@ -70,18 +70,7 @@ fun RoyalRestaurantLinksDialog(
                     singleLine = true,
                     label = { Text("رمز المطعم، مثل ROYAL-…", color = Color.White) },
                     textStyle = androidx.compose.ui.text.TextStyle(color = Color.White),
-                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedContainerColor = Color(0xFF16BFC0),
-                        unfocusedContainerColor = Color(0xFF16BFC0),
-                        focusedBorderColor = Color(0xFFD4AF37),
-                        unfocusedBorderColor = Color(0xFFD4AF37),
-                        focusedLabelColor = Color.White,
-                        unfocusedLabelColor = Color.White,
-                        cursorColor = Color.White
-                    )
-                )
+                    colors = royalOutlinedTextFieldColors())
                 TextButton(
                     enabled = !loading && code.isNotBlank(),
                     onClick = { onLink(code.trim()) },
