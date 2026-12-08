@@ -71,18 +71,22 @@ if (section == AdminSection.ROYAL_TV) {
     return
 }
 if (section == AdminSection.ROYAL_TV_CONTROL) {
-    RoyalTVControlScreen(
-        modifier = Modifier.fillMaxSize()
-    )
+    CompositionLocalProvider(LocalRoyalAppearanceSettings provides loadRoyalAppearanceSettings(context, restaurantId)) {
+        RoyalTVControlScreen(
+            modifier = Modifier.fillMaxSize()
+        )
+    }
     return
 }
 if (section == AdminSection.ROYAL_TV_DEVICES) {
-    OwnerRoyalTVDevicesScreen(
-        accessToken = accessToken,
-        restaurantId = restaurantId,
-        restaurantName = restaurantName,
-        modifier = Modifier.fillMaxSize()
-    )
+    CompositionLocalProvider(LocalRoyalAppearanceSettings provides loadRoyalAppearanceSettings(context, restaurantId)) {
+        OwnerRoyalTVDevicesScreen(
+            accessToken = accessToken,
+            restaurantId = restaurantId,
+            restaurantName = restaurantName,
+            modifier = Modifier.fillMaxSize()
+        )
+    }
     return
 }
     CompositionLocalProvider(LocalRoyalAppearanceSettings provides loadRoyalAppearanceSettings(context, restaurantId)) {
