@@ -43,6 +43,11 @@ object RoyalSupabaseAuth {
         }
     }
 
+    suspend fun resendSignupConfirmation(email: String) {
+        require(email.isNotBlank() && email.contains("@")) { "أدخل بريدًا إلكترونيًا صحيحًا." }
+        client.auth.resendEmail(OtpType.Email.SIGNUP, email.trim())
+    }
+
     suspend fun signIn(email: String, password: String) {
         require(email.isNotBlank()) { "أدخل البريد الإلكتروني." }
         require(password.isNotBlank()) { "أدخل كلمة المرور." }
