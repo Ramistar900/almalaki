@@ -1003,6 +1003,8 @@ OutlinedTextField(
     modifier = Modifier.fillMaxWidth(),
     label = { Text("اسم الشعار النصي") },
     singleLine = true
+,
+    colors = royalOutlinedTextFieldColors()
 )
 
 Text(
@@ -1080,6 +1082,8 @@ Slider(
                 },
 
                 singleLine = true
+            ,
+                colors = royalOutlinedTextFieldColors()
             )
 
             Button(
