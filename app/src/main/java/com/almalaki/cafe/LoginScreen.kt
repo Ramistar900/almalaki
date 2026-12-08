@@ -780,7 +780,7 @@ private fun OwnerDeviceTransferContent(
             modifier = Modifier.fillMaxWidth(),
             label = { Text("رمز تفعيل المالك الأصلي من المطوّر") },
             singleLine = true,
-            enabled = !loading
+            enabled = !loading,
             colors = royalOutlinedTextFieldColors()
         )
         Spacer(Modifier.height(14.dp))
