@@ -100,6 +100,7 @@ set search_path = ''
 as $function$
 declare
     v_restaurant_ids uuid[];
+    v_restaurant_id uuid;
     v_revoked_count integer;
     v_device_label text := left(coalesce(nullif(btrim(p_device_label), ''), 'Android app'), 80);
 begin
@@ -128,6 +129,14 @@ begin
     if coalesce(array_length(v_restaurant_ids, 1), 0) = 0 then
         raise exception 'No active owner membership is linked to this account';
     end if;
+
+    -- Use the same per-restaurant locks as register_restaurant_license_device
+    -- so a normal login cannot race this transfer and create a second active row.
+    foreach v_restaurant_id in array v_restaurant_ids loop
+        perform pg_catalog.pg_advisory_xact_lock(
+            pg_catalog.hashtextextended(v_restaurant_id::text || ':almalaki', 0)
+        );
+    end loop;
 
     if exists (
         select 1
