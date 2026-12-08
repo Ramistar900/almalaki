@@ -317,6 +317,8 @@ fun AdminTVSettingsScreen(
             supportingText = {
                 Text("النص قابل للتعديل")
             }
+        ,
+            colors = royalOutlinedTextFieldColors()
         )
 
         OutlinedTextField(
@@ -332,6 +334,8 @@ fun AdminTVSettingsScreen(
             supportingText = {
                 Text("طعمٌ يستحق التجربة")
             }
+        ,
+            colors = royalOutlinedTextFieldColors()
         )
 
         /*
@@ -357,6 +361,8 @@ fun AdminTVSettingsScreen(
                 )
             },
             minLines = 4
+        ,
+            colors = royalOutlinedTextFieldColors()
         )
 
         // =====================================================
@@ -382,6 +388,8 @@ fun AdminTVSettingsScreen(
             supportingText = {
                 Text("الافتراضي: تجريبي")
             }
+        ,
+            colors = royalOutlinedTextFieldColors()
         )
 
         // =====================================================
