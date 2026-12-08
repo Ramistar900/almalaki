@@ -67,7 +67,7 @@ begin
         where d.restaurant_id = p_restaurant_id
           and d.app_id = p_app_id and d.status = 'active';
         if v_count >= v_limit then
-            raise exception 'Owner device already active; mandatory transfer from the old device is required';
+            raise exception 'Device limit reached: mandatory transfer from the old device is required';
         end if;
         insert into public.restaurant_license_devices
             (restaurant_id, app_id, device_id, device_label, status)
