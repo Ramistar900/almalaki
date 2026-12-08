@@ -899,7 +899,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                             iconRes = royalFoodIconResource(category),
                                             contentDescription = category,
                                             modifier = Modifier.size(adaptiveProfile.iconSize(34.dp)),
-                                            royalIcon = royalFoodAppearanceIcon(category),
+                                            royalIcon = royalFoodTintIcon(category),
                                             useUnifiedVariant = false
                                         )
                                         Spacer(Modifier.width(8.dp))
@@ -1598,7 +1598,7 @@ private fun RoyalCategoryPill(
                 iconRes = royalFoodIconResource(category),
                 contentDescription = category,
                 modifier = Modifier.size(if (compact) 21.dp else 32.dp),
-                royalIcon = royalFoodAppearanceIcon(category),
+                royalIcon = royalFoodTintIcon(category),
                 useUnifiedVariant = false
             )
         }

@@ -177,6 +177,18 @@ fun royalOrderStatusIconResource(status: String): Int? = when (status.trim().low
     else -> null
 }
 
+/**
+ * Food illustrations are multi-colour artwork. Tinting them with a single colour
+ * flattens them into a plain silhouette (which looks like a dot in the category
+ * pills), so only monochrome line icons take the theme tint.
+ */
+fun royalFoodTintIcon(category: String): RoyalIcon? =
+    if (royalFoodIconResource(category) == R.drawable.royal_customer_category_all_animated) {
+        royalFoodAppearanceIcon(category)
+    } else {
+        null
+    }
+
 /** Maps detailed food category artwork to its independently customizable icon key. */
 fun royalFoodAppearanceIcon(category: String): RoyalIcon {
     val value = category.trim().lowercase(Locale.ROOT)
