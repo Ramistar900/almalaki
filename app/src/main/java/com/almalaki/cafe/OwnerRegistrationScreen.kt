@@ -82,8 +82,7 @@ fun OwnerRegistrationScreen(
             modifier = Modifier.fillMaxWidth(),
             label = { Text("اسم المطعم أو المقهى") },
             singleLine = true,
-            enabled = !busy
-        ,
+            enabled = !busy,
             colors = royalOutlinedTextFieldColors()
         )
         Spacer(Modifier.height(10.dp))
@@ -93,8 +92,7 @@ fun OwnerRegistrationScreen(
             modifier = Modifier.fillMaxWidth(),
             label = { Text("البريد الإلكتروني") },
             singleLine = true,
-            enabled = !busy
-        ,
+            enabled = !busy,
             colors = royalOutlinedTextFieldColors()
         )
         Spacer(Modifier.height(10.dp))
@@ -105,8 +103,7 @@ fun OwnerRegistrationScreen(
             label = { Text("كلمة المرور — 8 أحرف على الأقل") },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
-            enabled = !busy
-        ,
+            enabled = !busy,
             colors = royalOutlinedTextFieldColors()
         )
         Spacer(Modifier.height(10.dp))
@@ -114,11 +111,11 @@ fun OwnerRegistrationScreen(
             value = activationCode,
             onValueChange = { activationCode = it.take(100) },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("رمز تفعيل المالك", color = Color.White) },
+            label = { Text("رمز تفعيل المالك") },
             singleLine = true,
-            enabled = !busy,
-            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White),
-            colors = royalOutlinedTextFieldColors())
+            enabled = !busy
+            colors = royalOutlinedTextFieldColors()
+        )
         Spacer(Modifier.height(16.dp))
 
         Button(
