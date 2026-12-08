@@ -37,7 +37,9 @@ BEGIN
     IF has_function_privilege('anon', 'public.register_restaurant_license_device(uuid,uuid,text,text,text,text)', 'EXECUTE')
        OR has_function_privilege('authenticated', 'public.ensure_restaurant_license_code(uuid,uuid,text,text,text)', 'EXECUTE')
        OR has_function_privilege('authenticated', 'public.list_restaurant_royaltv_devices(uuid,uuid)', 'EXECUTE')
-       OR has_function_privilege('anon', 'public.revoke_restaurant_royaltv_device(uuid,uuid,text)', 'EXECUTE') THEN
+       OR has_function_privilege('anon', 'public.revoke_restaurant_royaltv_device(uuid,uuid,text)', 'EXECUTE')
+       OR has_function_privilege('anon', 'public.transfer_owner_almalaki_device(uuid,text,text)', 'EXECUTE')
+       OR has_function_privilege('authenticated', 'public.transfer_owner_almalaki_device(uuid,text,text)', 'EXECUTE') THEN
         RAISE EXCEPTION 'Untrusted client roles must not execute service-only license RPCs';
     END IF;
 END;
