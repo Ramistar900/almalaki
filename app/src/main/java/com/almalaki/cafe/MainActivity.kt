@@ -101,6 +101,10 @@ class MainActivity : ComponentActivity() {
         }
         recoveryTokenState.value = extractRecoveryToken(intent)
         recoveryErrorState.value = extractRecoveryError(intent)
+        if (isRecoveryDeepLink(intent)) {
+            // Do not retain a credential-bearing recovery URI in the Activity's stored Intent.
+            setIntent(Intent())
+        }
 
         setContent {
             RoyalAdaptiveHost {
@@ -132,6 +136,10 @@ class MainActivity : ComponentActivity() {
 
         val token = extractRecoveryToken(intent)
         val error = extractRecoveryError(intent)
+        if (isRecoveryDeepLink(intent)) {
+            // Keep the one-time recovery credential only in the in-memory UI state.
+            setIntent(Intent())
+        }
         if (token.isNotBlank() || error.isNotBlank()) {
             recoveryTokenState.value = token
             recoveryErrorState.value = error
