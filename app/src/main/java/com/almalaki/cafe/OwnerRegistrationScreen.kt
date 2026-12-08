@@ -108,9 +108,22 @@ fun OwnerRegistrationScreen(
             value = activationCode,
             onValueChange = { activationCode = it.take(100) },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("رمز تفعيل المالك") },
+            label = { Text("رمز تفعيل المالك", color = Color.White) },
             singleLine = true,
-            enabled = !busy
+            enabled = !busy,
+            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
+            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
+                focusedContainerColor = Color(0xFF16BFC0),
+                unfocusedContainerColor = Color(0xFF16BFC0),
+                focusedBorderColor = OwnerGold,
+                unfocusedBorderColor = OwnerGold,
+                focusedLabelColor = Color.White,
+                unfocusedLabelColor = Color.White,
+                cursorColor = Color.White
+            )
         )
         Spacer(Modifier.height(16.dp))
 
