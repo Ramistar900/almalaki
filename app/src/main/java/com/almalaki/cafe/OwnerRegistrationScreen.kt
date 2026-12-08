@@ -113,7 +113,7 @@ fun OwnerRegistrationScreen(
             modifier = Modifier.fillMaxWidth(),
             label = { Text("رمز تفعيل المالك") },
             singleLine = true,
-            enabled = !busy
+            enabled = !busy,
             colors = royalOutlinedTextFieldColors()
         )
         Spacer(Modifier.height(16.dp))
