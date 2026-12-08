@@ -3,6 +3,9 @@ package com.almalaki.cafe
 import android.content.Intent
 import android.net.Uri
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,9 +40,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.io.File
+import java.util.UUID
 
 /**
  * ============================================================
@@ -60,7 +67,10 @@ fun RoyalCustomerSettings(
     onBack: () -> Unit,
     onAccountClick: () -> Unit = {},
     onOrdersClick: () -> Unit = {},
-    onThemeToggle: () -> Unit = {}
+    onThemeToggle: () -> Unit = {},
+    appearanceSettings: RoyalAppearanceSettings = RoyalAppearanceSettings(),
+    customerAppearanceOverride: RoyalAppearanceSettings? = null,
+    onAppearanceOverrideChange: (RoyalAppearanceSettings?) -> Unit = {}
 ) {
 
     /*
@@ -97,6 +107,29 @@ fun RoyalCustomerSettings(
     var expandedSection by remember { mutableStateOf<String?>(null) }
 
     val context = LocalContext.current
+    val customerBackgroundPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            runCatching {
+                val mime = context.contentResolver.getType(uri).orEmpty()
+                val extension = when (mime.lowercase()) {
+                    "image/png" -> "png"
+                    "image/webp" -> "webp"
+                    else -> "jpg"
+                }
+                val file = File(context.filesDir, "royal_customer_background_${UUID.randomUUID()}.$extension")
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    file.outputStream().use { output -> input.copyTo(output) }
+                } ?: throw IllegalStateException("تعذر قراءة الصورة")
+                onAppearanceOverrideChange(
+                    appearanceSettings.copy(
+                        backgroundMode = "custom_image",
+                        backgroundImagePath = file.absolutePath,
+                        backgroundRemotePath = ""
+                    )
+                )
+            }
+        }
+    }
     var developerEmail by remember { mutableStateOf<String?>(null) }
     var emailLoaded by remember { mutableStateOf(false) }
     var showContactInfo by remember { mutableStateOf(false) }
@@ -287,6 +320,159 @@ fun RoyalCustomerSettings(
                     expanded = false,
                     onClick = onThemeToggle
                 )
+            }
+            item {
+                RoyalSettingsCompactRow(
+                    title = "خلفية وألوان التطبيق",
+                    glyph = "🎨",
+                    isDarkMode = isDarkMode,
+                    expanded = expandedSection == "appearance",
+                    onClick = {
+                        expandedSection = if (expandedSection == "appearance") null else "appearance"
+                    }
+                )
+            }
+            if (expandedSection == "appearance") {
+                item {
+                    RoyalSettingsInfoCard(
+                        glyph = "🎨",
+                        title = "تخصيص الخلفية",
+                        message = "اختيارك شخصي على حسابك ولا يغيّر مظهر المتجر عند بقية الزبائن.",
+                        isDarkMode = isDarkMode
+                    )
+                }
+                item {
+                    Column(
+                        modifier = Modifier.fillMaxWidth()
+                            .background(cardColor, RoundedCornerShape(16.dp))
+                            .border(1.dp, gold.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = { onAppearanceOverrideChange(null) },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (customerAppearanceOverride == null) gold else Color.DarkGray,
+                                contentColor = if (customerAppearanceOverride == null) Color.Black else Color.White
+                            )
+                        ) {
+                            Text("استخدام خلفية المتجر الافتراضية")
+                        }
+                        Button(
+                            onClick = { customerBackgroundPicker.launch("image/*") },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = gold, contentColor = Color.Black)
+                        ) {
+                            Text("اختيار صورة خلفية من الجهاز")
+                        }
+                        Text("الثيمات المعتمدة", color = gold, fontWeight = FontWeight.Bold)
+                        ThemeLibrary.themes.chunked(2).forEach { themeRow ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                themeRow.forEach { theme ->
+                                    val selected = (customerAppearanceOverride ?: appearanceSettings).paletteId == theme.palette.id &&
+                                        (customerAppearanceOverride ?: appearanceSettings).backgroundLibraryId == theme.background.id
+                                    Column(
+                                        modifier = Modifier.weight(1f)
+                                            .background(theme.palette.primary, RoundedCornerShape(10.dp))
+                                            .border(if (selected) 2.dp else 1.dp, if (selected) gold else Color.Transparent, RoundedCornerShape(10.dp))
+                                            .clickable {
+                                                onAppearanceOverrideChange(
+                                                    (customerAppearanceOverride ?: appearanceSettings).applyLibraryTheme(theme)
+                                                )
+                                            }
+                                            .padding(9.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Text(theme.palette.name, color = theme.palette.onPrimary, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                                        Text(if (theme.isDark) "ليلي" else "نهاري", color = theme.palette.onPrimary, fontSize = 9.sp)
+                                    }
+                                }
+                            }
+                        }
+                        Text("خلفيات إضافية", color = gold, fontWeight = FontWeight.Bold)
+                        ThemeLibrary.backgrounds.chunked(3).forEach { backgroundRow ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                backgroundRow.forEach { background ->
+                                    val selected = (customerAppearanceOverride ?: appearanceSettings).backgroundLibraryId == background.id
+                                    val swatches = when (background) {
+                                        is AppBackground.Solid -> listOf(background.color, background.color)
+                                        is AppBackground.Gradient -> background.colors
+                                        is AppBackground.Image -> listOf(Color(0xFF172A25), Color(0xFF071F19))
+                                    }
+                                    Box(
+                                        modifier = Modifier.weight(1f).height(42.dp)
+                                            .background(androidx.compose.ui.graphics.Brush.linearGradient(swatches), RoundedCornerShape(9.dp))
+                                            .border(if (selected) 2.dp else 1.dp, if (selected) gold else Color.Transparent, RoundedCornerShape(9.dp))
+                                            .clickable {
+                                                onAppearanceOverrideChange(
+                                                    (customerAppearanceOverride ?: appearanceSettings).applyLibraryBackground(background)
+                                                )
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (background is AppBackground.Image) {
+                                            Image(
+                                                painter = painterResource(background.resId),
+                                                contentDescription = null,
+                                                modifier = Modifier.fillMaxWidth().height(42.dp),
+                                                contentScale = ContentScale.Crop
+                                            )
+                                        }
+                                        Text(background.name, color = if (background is AppBackground.Image) Color.White else Color.Black, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            listOf(false to "فاتح", true to "داكن").forEach { (dark, label) ->
+                                Button(
+                                    onClick = {
+                                        onAppearanceOverrideChange(
+                                            (customerAppearanceOverride ?: appearanceSettings).copy(isDarkTheme = dark)
+                                        )
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = if ((customerAppearanceOverride ?: appearanceSettings).isDarkTheme == dark) gold else Color.DarkGray,
+                                        contentColor = if ((customerAppearanceOverride ?: appearanceSettings).isDarkTheme == dark) Color.Black else Color.White
+                                    )
+                                ) { Text(label, fontSize = 11.sp) }
+                            }
+                        }
+                        listOf(
+                            "royal_black" to "أسود ملكي",
+                            "gold" to "ذهبي متدرج",
+                            "navy" to "كحلي وأزرق",
+                            "emerald" to "أخضر زمردي",
+                            "purple" to "بنفسجي ملكي",
+                            "pearl" to "أبيض لؤلؤي"
+                        ).forEach { (preset, label) ->
+                            val selected = customerAppearanceOverride?.backgroundPreset == preset
+                            val colors = royalBackgroundPresetColors(preset)
+                            Row(
+                                modifier = Modifier.fillMaxWidth()
+                                    .background(
+                                        androidx.compose.ui.graphics.Brush.linearGradient(listOf(colors.first, colors.second)),
+                                        RoundedCornerShape(12.dp)
+                                    )
+                                    .border(if (selected) 2.dp else 1.dp, if (selected) gold else Color.Transparent, RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        onAppearanceOverrideChange(
+                                            appearanceSettings.copy(
+                                                backgroundMode = "preset",
+                                                backgroundPreset = preset
+                                            )
+                                        )
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(if (selected) "✓  $label" else label, color = Color.White, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
             }
             item {
                 RoyalSettingsCompactRow(

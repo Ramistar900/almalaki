@@ -1,8 +1,25 @@
 package com.almalaki.cafe
 
+import android.content.res.ColorStateList
 import android.graphics.drawable.Animatable
 import android.widget.ImageView
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -20,11 +37,30 @@ fun RoyalAnimatedIcon(
     iconRes: Int,
     contentDescription: String,
     modifier: Modifier = Modifier,
-    animated: Boolean = true
+    animated: Boolean = true,
+    royalIcon: RoyalIcon? = null,
+    useUnifiedVariant: Boolean = true
 ) {
     val context = LocalContext.current
-    val drawable = remember(iconRes) {
-        ContextCompat.getDrawable(context, iconRes)?.mutate()
+    val appearance = LocalRoyalAppearanceSettings.current
+    val style = royalIcon?.let { appearance.iconVariants[it.name] ?: appearance.iconStyle } ?: appearance.iconStyle
+    val resolvedColor = royalIcon?.let { Color(appearance.iconColors[it.name] ?: appearance.iconColor) } ?: Color(appearance.iconColor)
+    val transition = rememberInfiniteTransition(label = "royal_icon_style_motion")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = when (style) { "solid" -> 720; "crystal" -> 2100; else -> 1500 },
+                easing = FastOutSlowInEasing
+            ),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "royal_icon_style_phase"
+    )
+    val drawable = remember(iconRes, royalIcon, style) {
+        val resolvedRes = if (useUnifiedVariant) royalIcon?.let { royalUnifiedIconResource(it, style) } ?: iconRes else iconRes
+        ContextCompat.getDrawable(context, resolvedRes)?.mutate()
     }
 
     DisposableEffect(drawable, animated) {
@@ -33,21 +69,48 @@ fun RoyalAnimatedIcon(
         onDispose { motion?.stop() }
     }
 
-    AndroidView(
-        modifier = modifier,
-        factory = { viewContext ->
-            ImageView(viewContext).apply {
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                this.contentDescription = contentDescription
-            }
-        },
-        update = { imageView ->
-            imageView.contentDescription = contentDescription
-            if (imageView.drawable !== drawable) {
-                imageView.setImageDrawable(drawable)
-            }
+    Box(modifier = modifier, contentAlignment = androidx.compose.ui.Alignment.Center) {
+        if (style != "line") {
+            Box(
+                modifier = Modifier.fillMaxSize().background(
+                    resolvedColor.copy(alpha = if (style == "solid") 0.16f else 0.10f),
+                    if (style == "solid") CircleShape else RoundedCornerShape(8.dp)
+                )
+            )
         }
-    )
+        AndroidView(
+            modifier = Modifier.fillMaxSize().graphicsLayer {
+                when (style) {
+                    "solid" -> {
+                        val pulse = 0.94f + (phase * 0.10f)
+                        scaleX = pulse
+                        scaleY = pulse
+                        translationY = (1f - phase) * 1.5f
+                    }
+                    "crystal" -> {
+                        rotationZ = (phase - 0.5f) * 10f
+                        alpha = 0.82f + phase * 0.18f
+                    }
+                    else -> {
+                        val pulse = 0.97f + (phase * 0.04f)
+                        scaleX = pulse
+                        scaleY = pulse
+                    }
+                }
+            },
+            factory = { viewContext ->
+                ImageView(viewContext).apply {
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    this.contentDescription = contentDescription
+                }
+            },
+            update = { imageView ->
+                imageView.contentDescription = contentDescription
+                imageView.imageTintList = if (royalIcon != null) ColorStateList.valueOf(resolvedColor.toArgb()) else null
+                if (imageView.drawable !== drawable) imageView.setImageDrawable(drawable)
+            }
+        )
+    }
 }
 
 /** Resolve every customer category to a purpose-built animated Royal illustration. */
@@ -112,4 +175,16 @@ fun royalOrderStatusIconResource(status: String): Int? = when (status.trim().low
     "completed", "complete" -> R.drawable.royal_purchase_complete_animated
     "cancelled", "canceled" -> R.drawable.royal_order_cancelled_animated
     else -> null
+}
+
+/** Maps detailed food category artwork to its independently customizable icon key. */
+fun royalFoodAppearanceIcon(category: String): RoyalIcon {
+    val value = category.trim().lowercase(Locale.ROOT)
+    return when {
+        listOf("قهوة", "كافي", "كافيه", "coffee", "espresso", "لاتيه", "موكا", "كابتشينو").any { value.contains(it, true) } -> RoyalIcon.COFFEE
+        listOf("عصير", "juice", "سموذي", "smoothie", "مياه", "ماء").any { value.contains(it, true) } -> RoyalIcon.JUICE
+        listOf("حلويات", "حلوى", "dessert", "sweets", "كيك", "cake", "بوظة", "آيس كريم", "ايس كريم", "ice cream").any { value.contains(it, true) } -> RoyalIcon.DESSERT
+        listOf("مشروبات", "مشروب", "drinks", "drink", "beverages", "beverage", "soda", "شاي", "tea").any { value.contains(it, true) } -> RoyalIcon.DRINK
+        else -> RoyalIcon.PRODUCTS
+    }
 }

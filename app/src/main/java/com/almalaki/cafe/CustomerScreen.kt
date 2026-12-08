@@ -126,6 +126,19 @@ var interfaceSettings by remember(activeRestaurant.id, customerIdentityReady) {
         else RoyalInterfaceSettings()
     )
 }
+var appearanceSettings by remember(activeRestaurant.id, customerIdentityReady) {
+    mutableStateOf(
+        if (customerIdentityReady) loadRoyalAppearanceSettings(context, activeRestaurant.id)
+        else RoyalAppearanceSettings()
+    )
+}
+val customerAppearanceKey = "${syncedCustomerUserId ?: "guest"}_${activeRestaurant.id}"
+var customerAppearanceOverride by remember(customerAppearanceKey, customerIdentityReady) {
+    mutableStateOf(
+        if (customerIdentityReady) loadRoyalCustomerAppearanceOverride(context, customerAppearanceKey)
+        else null
+    )
+}
 var linkedRestaurants by remember(context) {
     mutableStateOf(loadRoyalLinkedRestaurants(context))
 }
@@ -334,6 +347,7 @@ LaunchedEffect(activeRestaurant.id, customerIdentityReady) {
                 brandingRevision += 1
             }
             interfaceSettings = loadRoyalInterfaceSettings(context, activeRestaurant.id)
+            appearanceSettings = loadRoyalAppearanceSettings(context, activeRestaurant.id)
         } catch (_: Exception) {
             // Keep the current tenant-scoped cache when the network is unavailable.
         }
@@ -358,6 +372,7 @@ DisposableEffect(activeRestaurant.id, customerIdentityReady) {
                         brandingRevision += 1
                     }
                     interfaceSettings = loadRoyalInterfaceSettings(context, activeRestaurant.id)
+                    appearanceSettings = loadRoyalAppearanceSettings(context, activeRestaurant.id)
                 } catch (_: Exception) {
                     // Periodic refresh remains as a fallback.
                 }
@@ -649,7 +664,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
     }
        if (showCustomerSettings && customerIdentityReady) {
     RoyalCustomerSettings(
-        isDarkMode = darkMode,
+        isDarkMode = (customerAppearanceOverride ?: appearanceSettings).isDarkTheme,
         onBack = {
             showCustomerSettings = false
         },
@@ -661,7 +676,18 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
             customerOrderHistory = loadRoyalCustomerOrders(context)
             showCustomerOrders = true
         },
-        onThemeToggle = onTheme
+        onThemeToggle = {
+            val currentAppearance = customerAppearanceOverride ?: appearanceSettings
+            val updatedAppearance = currentAppearance.copy(isDarkTheme = !currentAppearance.isDarkTheme)
+            customerAppearanceOverride = updatedAppearance
+            saveRoyalCustomerAppearanceOverride(context, customerAppearanceKey, updatedAppearance)
+        },
+        appearanceSettings = appearanceSettings,
+        customerAppearanceOverride = customerAppearanceOverride,
+        onAppearanceOverrideChange = { selected ->
+            customerAppearanceOverride = selected
+            saveRoyalCustomerAppearanceOverride(context, customerAppearanceKey, selected)
+        }
     )
     return
        } 
@@ -671,6 +697,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
             restaurantId = if (customerIdentityReady) activeRestaurant.id else "",
             isDarkMode = darkMode,
             newsText = interfaceSettings.newsText,
+            appearanceSettings = customerAppearanceOverride ?: appearanceSettings,
             showCartBanner = totalItems > 0,
             cartCount = totalItems,
             onCartClick = {
@@ -873,7 +900,9 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                         RoyalAnimatedIcon(
                                             iconRes = royalFoodIconResource(category),
                                             contentDescription = category,
-                                            modifier = Modifier.size(adaptiveProfile.iconSize(34.dp))
+                                            modifier = Modifier.size(adaptiveProfile.iconSize(34.dp)),
+                                            royalIcon = royalFoodAppearanceIcon(category),
+                                            useUnifiedVariant = false
                                         )
                                         Spacer(Modifier.width(8.dp))
                                         Text(
@@ -1571,7 +1600,9 @@ private fun RoyalCategoryPill(
             RoyalAnimatedIcon(
                 iconRes = royalFoodIconResource(category),
                 contentDescription = category,
-                modifier = Modifier.size(if (compact) 21.dp else 32.dp)
+                modifier = Modifier.size(if (compact) 21.dp else 32.dp),
+                royalIcon = royalFoodAppearanceIcon(category),
+                useUnifiedVariant = false
             )
         }
         Spacer(Modifier.width(if (compact) 2.dp else 4.dp))
