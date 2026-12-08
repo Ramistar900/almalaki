@@ -66,6 +66,7 @@ The live migration list inspected during the isolation audit did not include the
 - `20261107050000_royal_tv_device_realtime_isolation.sql` — pending ROYAL TV device authentication and private Realtime isolation.
 - `20261205090000_restaurant_whatsapp_contact.sql` — owner-managed WhatsApp contact field and authenticated RPCs; pending production application.
 - `20261207010000_restaurant_appearance_settings.sql` — tenant-scoped JSON appearance settings for owner-managed backgrounds, colors, card shapes, motion, and per-icon styles/colors; pending production application.
+- `20261208090000_strict_owner_device_transfer.sql` — limits the Almalaki owner app to one active installation and adds a server-atomic, developer-code-verified transfer that revokes the old installation before activating the new one; pending production application.
 - `20261205045423_restaurant_tv_license.sql` — permanent store code and per-application device license tables/functions; pending production application.
 - `20261205051137_owner_managed_royaltv_devices.sql` — owner-scoped TV listing/revocation and revoked-device tombstones; pending production application.
 - `20261206010000_royal_tv_owner_code_compatibility.sql` — bridges ROYAL TV pairing and revocation to the permanent store code and device registry managed by the owner app.
