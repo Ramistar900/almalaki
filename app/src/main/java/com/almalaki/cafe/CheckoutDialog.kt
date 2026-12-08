@@ -682,6 +682,8 @@ private fun CheckoutField(
         singleLine = minLines == 1,
         minLines = minLines,
         shape = RoundedCornerShape(13.dp)
+    ,
+        colors = royalOutlinedTextFieldColors()
     )
 }
 
