@@ -521,12 +521,29 @@ fun AdminRoyalAppearanceSettings(
                 }
             }
             Text("ألوان الواجهة", color = AdminGold)
-            Text("يتكيف شريط البحث تلقائياً مع ألوان الثيم المختار مع الحفاظ على حجمه وطريقة عمله.", color = AdminCream, fontSize = 11.sp)
-            Button(
-                onClick = { onChange(settings.copy(searchFollowsTheme = true)) },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = AdminGold, contentColor = AdminBlack)
-            ) { Text("إعادة ضبط شريط البحث إلى ألوان الثيم") }
+            Text("يمكن لشريط البحث اتباع ألوان الثيم، أو العودة إلى تصميمه الأساسي الأخضر والذهبي.", color = AdminCream, fontSize = 11.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Button(
+                    onClick = { onChange(settings.copy(searchFollowsTheme = true)) },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (settings.searchFollowsTheme) AdminGold else Color.DarkGray,
+                        contentColor = if (settings.searchFollowsTheme) AdminBlack else Color.White
+                    )
+                ) { Text("ألوان الثيم", fontSize = 11.sp) }
+                Button(
+                    onClick = { onChange(settings.copy(searchFollowsTheme = false)) },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (!settings.searchFollowsTheme) AdminGold else Color.DarkGray,
+                        contentColor = if (!settings.searchFollowsTheme) AdminBlack else Color.White
+                    )
+                ) { Text("التصميم الأساسي", fontSize = 11.sp) }
+            }
+            OutlinedButton(
+                onClick = { onChange(settings.copy(searchFollowsTheme = false)) },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("إعادة ضبط شريط البحث") }
             val palettes = listOf(
                 0xFF111111.toInt() to "أسود",
                 0xFF173B67.toInt() to "أزرق",
