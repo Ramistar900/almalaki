@@ -103,6 +103,11 @@ jobs:
       - name: Type-check ROYAL TV device auth Edge Function
         run: deno check supabase/functions/royal-tv-device-auth/index.ts
 
+      - name: Type-check owner licensing and transfer Edge Functions
+        run: |
+          deno check supabase/functions/owner-license/index.ts
+          deno check supabase/functions/owner-activation/index.ts
+
   supabase-runtime-integration:
     name: Test tenant isolation on local Supabase
     runs-on: ubuntu-latest
