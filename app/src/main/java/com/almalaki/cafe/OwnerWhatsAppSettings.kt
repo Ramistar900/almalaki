@@ -139,6 +139,8 @@ fun OwnerWhatsAppSettings(
                 label = { Text("رقم واتساب مع رمز الدولة") },
                 placeholder = { Text("مثال: 905xxxxxxxxx") },
                 singleLine = true
+            ,
+                colors = royalOutlinedTextFieldColors()
             )
             Button(
                 onClick = {
