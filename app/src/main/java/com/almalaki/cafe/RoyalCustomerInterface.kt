@@ -50,6 +50,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
@@ -128,9 +129,11 @@ fun RoyalCustomerInterface(
 onSearchQueryChange: (String) -> Unit = {},
     restaurantId: String = ROYAL_DEFAULT_RESTAURANT_ID,
     brandingRevision: Int = 0,
+    appearanceSettings: RoyalAppearanceSettings = RoyalAppearanceSettings(),
     refreshIndicator: @Composable () -> Unit = {},
     content: @Composable () -> Unit
 ) {
+    val activeDarkMode = appearanceSettings.isDarkTheme
 
     val adaptiveProfile = LocalRoyalAdaptiveProfile.current
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
@@ -173,7 +176,11 @@ onSearchQueryChange: (String) -> Unit = {},
     var developerTapCount by remember { mutableStateOf(0) }
 
 
-    CompositionLocalProvider(LocalRoyalRestaurantId provides restaurantId) {
+    CompositionLocalProvider(
+        LocalRoyalRestaurantId provides restaurantId,
+        LocalRoyalAppearanceSettings provides appearanceSettings
+    ) {
+      MaterialTheme(colorScheme = appearanceSettings.toLibraryTheme().toColorScheme()) {
     ModalNavigationDrawer(
 
         drawerState = drawerState,
@@ -186,7 +193,7 @@ onSearchQueryChange: (String) -> Unit = {},
                     Modifier.width(drawerWidth),
 
                 drawerContainerColor =
-                    if (isDarkMode) {
+                    if (activeDarkMode) {
                         RoyalCard
                     } else {
                         Color.White
@@ -252,7 +259,7 @@ onSearchQueryChange: (String) -> Unit = {},
                 RoyalDrawerItem(
                     RoyalIcon.STORE,
                     "دخول المالك",
-                    isDarkMode,
+                    activeDarkMode,
                     subtitle = "إدارة المطعم والمنتجات والطلبات"
                 ) {
                     scope.launch {
@@ -264,7 +271,7 @@ onSearchQueryChange: (String) -> Unit = {},
                 RoyalDrawerItem(
                     RoyalIcon.SETTINGS,
                     "الإعدادات",
-                    isDarkMode,
+                    activeDarkMode,
                     subtitle = "الخطوط ومشاركة التطبيق"
                 ) {
 
@@ -304,22 +311,72 @@ onSearchQueryChange: (String) -> Unit = {},
         Box(
     modifier = Modifier.fillMaxSize()
 ) {
-    Image(
-        painter = painterResource(
-            id = R.drawable.royal_customer_background
-        ),
-        contentDescription = null,
-        modifier = Modifier.fillMaxSize(),
-        contentScale = ContentScale.Crop
-    )
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Color.Black.copy(alpha = 0.08f)
+    if (appearanceSettings.backgroundMode == "current_image") {
+        Image(
+            painter = painterResource(id = R.drawable.royal_customer_background),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+    } else if (appearanceSettings.backgroundMode == "library_image") {
+        val libraryImage = ThemeLibrary.backgroundById(appearanceSettings.backgroundLibraryId) as? AppBackground.Image
+        if (libraryImage != null) {
+            Image(
+                painter = painterResource(id = libraryImage.resId),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
             )
-    )
+        } else {
+            Box(Modifier.fillMaxSize().background(Color(0xFF101010)))
+        }
+    } else if (appearanceSettings.backgroundMode == "custom_image") {
+        val customBitmap = remember(appearanceSettings.backgroundImagePath) {
+            runCatching {
+                if (appearanceSettings.backgroundImagePath.isBlank()) null
+                else BitmapFactory.decodeFile(appearanceSettings.backgroundImagePath)?.asImageBitmap()
+            }.getOrNull()
+        }
+        if (customBitmap != null) {
+            val imageScale = when (appearanceSettings.backgroundFit) {
+                "fit" -> ContentScale.Fit
+                "fill" -> ContentScale.FillBounds
+                else -> ContentScale.Crop
+            }
+            Image(
+                bitmap = customBitmap,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = imageScale
+            )
+        } else {
+            val fallback = royalBackgroundPresetColors("royal_black")
+            Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(fallback.first, fallback.second))))
+        }
+    } else {
+        val colors = if (appearanceSettings.backgroundMode == "preset" || appearanceSettings.backgroundMode == "gradient") {
+            royalBackgroundPresetColors(appearanceSettings.backgroundPreset)
+        } else {
+            Color(appearanceSettings.backgroundStart) to Color(appearanceSettings.backgroundEnd)
+        }
+        if (appearanceSettings.backgroundMode == "library_solid") {
+            Box(Modifier.fillMaxSize().background(colors.first))
+        } else {
+            Box(
+                modifier = Modifier.fillMaxSize().background(
+                    Brush.linearGradient(listOf(colors.first, colors.second))
+                )
+            )
+        }
+    }
+
+    if (appearanceSettings.backgroundMode == "current_image" || appearanceSettings.backgroundMode == "gradient" || appearanceSettings.backgroundMode == "custom_image" || appearanceSettings.backgroundMode == "library_gradient" || appearanceSettings.backgroundMode == "library_image") {
+        Box(
+            modifier = Modifier.fillMaxSize().background(
+                Color.Black.copy(alpha = appearanceSettings.overlayAlpha.coerceIn(0f, 0.55f))
+            )
+        )
+    }
 
     
 
@@ -340,7 +397,7 @@ Box(
         modifier = Modifier.fillMaxSize()
     ) {
         RoyalTopBar(
-            isDarkMode = isDarkMode,
+            isDarkMode = activeDarkMode,
             searchQuery = searchQuery,
             onSearchQueryChange = onSearchQueryChange,
             brandingRevision = brandingRevision,
@@ -362,7 +419,7 @@ Box(
             // instead of being painted underneath and hidden by an overlay.
             Column(modifier = Modifier.fillMaxSize()) {
                 RoyalTitleFrame(
-                    isDarkMode = isDarkMode,
+                    isDarkMode = activeDarkMode,
                     bannerHeight = titleBannerHeight
                 )
 
@@ -439,7 +496,8 @@ Box(
             }
         }  
     }
-}
+      }
+    }
 }
 }
 /*
@@ -996,6 +1054,7 @@ private fun RoyalTitleFrame(
     isDarkMode: Boolean,
     bannerHeight: Dp
 ) {
+    val appearance = LocalRoyalAppearanceSettings.current
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     Box(
         modifier = Modifier
@@ -1028,7 +1087,7 @@ private fun RoyalTitleFrame(
                 Arrangement.Center
         ) {
             Text(
-                text = "القائمة",
+                text = appearance.menuTitle,
                 color = RoyalGoldLight,
                 fontSize = when {
                     screenWidthDp < 360 -> 21.sp
@@ -1046,7 +1105,7 @@ private fun RoyalTitleFrame(
             )
 
             Text(
-                text = "طعمٌ يستحقُ التجربة",
+                text = appearance.menuSubtitle,
                 color = RoyalGoldLight,
                 fontSize = 11.sp,
                 textAlign = TextAlign.Center,
@@ -1126,7 +1185,8 @@ private fun RoyalDrawerItem(
         RoyalAnimatedIcon(
             iconRes = royalDrawerIconResource(icon),
             contentDescription = title,
-            modifier = Modifier.size(adaptiveProfile.iconSize(42.dp))
+            modifier = Modifier.size(adaptiveProfile.iconSize(42.dp)),
+            royalIcon = icon
         )
 
         Spacer(Modifier.width(12.dp))
@@ -1685,7 +1745,8 @@ private fun RoyalCustomerNavigationAction(
             RoyalAnimatedIcon(
                 iconRes = royalCustomerNavigationIconResource(icon),
                 contentDescription = label,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
+                royalIcon = icon
             )
             if (icon == RoyalIcon.CART && cartCount > 0) {
                 Box(

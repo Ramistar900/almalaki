@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -67,6 +68,7 @@ fun ProductCard(
 ) {
     val context = LocalContext.current
     val adaptiveProfile = LocalRoyalAdaptiveProfile.current
+    val appearance = LocalRoyalAppearanceSettings.current
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val productImageHeight = when {
         adaptiveProfile.isTelevision -> 180.dp
@@ -82,26 +84,42 @@ fun ProductCard(
     val transition =
         rememberInfiniteTransition(label = "royal_border")
 
-    val shine by transition.animateFloat(
-        initialValue = -1f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = 3000,
-                easing = LinearEasing
+    val shine = if (appearance.cardMotion == "glow") {
+        transition.animateFloat(
+            initialValue = -1f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 3000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
             ),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "royal_shine"
-    )
+            label = "royal_shine"
+        ).value
+    } else 0f
+    val floatOffset = if (appearance.cardMotion == "float") {
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = -3f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 2200, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "royal_card_float"
+        ).value
+    } else 0f
 
     // ألوان البطاقة الملكية
-    val gold = Color(0xFFD4AF37)
+    val gold = Color(appearance.borderColor)
     val goldLight = Color(0xFFFFE9A3)
-    val cream = Color(0xFFF7F0DF)
-    val darkGreen = Color(0xFF063D24)
-    val productGreen = Color(0xFF006400)
-    val priceText = Color(0xFF173D2A)
+    val cream = Color(appearance.cardColor)
+    val darkGreen = Color(appearance.textColor)
+    val productGreen = Color(appearance.textColor)
+    val priceText = Color(appearance.textColor)
+    val cardShape = when (appearance.cardShape) {
+        "soft" -> RoundedCornerShape(18.dp)
+        "square" -> RoundedCornerShape(3.dp)
+        "pill" -> RoundedCornerShape(28.dp)
+        else -> RoundedCornerShape(10.dp)
+    }
 
     // إطار أخضر ملكي متحرك بلمعة ذهبية
     val borderBrush = Brush.linearGradient(
@@ -126,6 +144,7 @@ fun ProductCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .graphicsLayer { translationY = floatOffset }
             .onFocusChanged {
                 isFocused = it.isFocused
             }
@@ -147,7 +166,7 @@ fun ProductCard(
                 }
             }
             .focusable(),
-        shape = RoundedCornerShape(10.dp),
+        shape = cardShape,
         colors = CardDefaults.cardColors(
             containerColor = cream
         )
@@ -169,10 +188,12 @@ fun ProductCard(
                                 Color.White
                             )
                         )
-                    } else {
+                    } else if (appearance.cardMotion == "glow") {
                         borderBrush
+                    } else {
+                        Brush.linearGradient(listOf(gold, gold))
                     },
-                    shape = RoundedCornerShape(10.dp)
+                    shape = cardShape
                 )
                 .padding(5.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -247,7 +268,7 @@ fun ProductCard(
                         )
 
                         Text(
-                            text = "ل.س",
+                            text = appearance.currencyLabel,
                             color = productGreen,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
@@ -267,11 +288,11 @@ fun ProductCard(
 
                     // كلمة شراء حمراء لامعة
                     Text(
-                        text = "شراء",
+                        text = appearance.buyButtonText,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(27.dp),
-                        color = Color(0xFFFF1717),
+                        color = Color(appearance.buttonColor),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Black,
                         textAlign = TextAlign.Center,
@@ -358,14 +379,15 @@ fun SmallCartButton(
         label = "cart_button_glint_position"
     )
 
-    val gold = Color(0xFFD4AF37)
+    val appearance = LocalRoyalAppearanceSettings.current
+    val gold = Color(appearance.buttonColor)
     val goldLight = Color(0xFFFFE9A3)
 
     Box(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(Color(0xFF032817))
+            .background(Color(appearance.buttonColor))
             .border(
                 width = 1.5.dp,
                 brush = Brush.verticalGradient(
@@ -418,7 +440,7 @@ fun SmallCartButton(
 
         Text(
             text = text,
-            color = goldLight,
+            color = Color(appearance.iconColor),
             fontSize = 18.sp,
             fontWeight = FontWeight.Black,
             maxLines = 1,
