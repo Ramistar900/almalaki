@@ -247,8 +247,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
         if (!devices?.length) {
           return respond(409, { error: "لا يوجد جهاز قديم نشط لتعطيله. استخدم تسجيل الدخول العادي إذا كان هذا أول جهاز." });
         }
-        const uniqueDevices = Array.from(
-          new Map((devices ?? []).map((device) => [device.device_id, device])).values(),
+        const uniqueDevices = (devices ?? []).filter((device, index, all) =>
+          all.findIndex((candidate) => candidate.device_id === device.device_id) === index
         );
         return respond(200, {
           ok: true,
