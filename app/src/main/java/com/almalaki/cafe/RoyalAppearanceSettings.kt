@@ -540,7 +540,7 @@ fun AdminRoyalAppearanceSettings(
                     )
                 ) { Text("التصميم الأساسي", fontSize = 11.sp) }
             }
-            OutlinedButton(
+            Button(
                 onClick = { onChange(settings.copy(searchFollowsTheme = false)) },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("إعادة ضبط شريط البحث") }
