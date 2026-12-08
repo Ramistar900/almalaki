@@ -666,6 +666,8 @@ private fun sendPasswordResetEmail(
     try {
         connection.requestMethod = "POST"
         connection.doOutput = true
+        connection.connectTimeout = 10000
+        connection.readTimeout = 15000
 
         connection.setRequestProperty(
             "apikey",
