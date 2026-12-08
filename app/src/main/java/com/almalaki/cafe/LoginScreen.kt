@@ -23,6 +23,8 @@ private const val LOGIN_SUPABASE_URL =
 private const val LOGIN_SUPABASE_KEY =
     "sb_publishable_L-BfALjb0TkdTlyLTWbFIg_aez3fjQd"
 
+private const val PASSWORD_RESET_REDIRECT_URL = "com.almalaki://reset-password"
+
 @Composable
 fun LoginScreen(
     developerOnly: Boolean = false,
@@ -534,6 +536,8 @@ private fun loginOwner(
     try {
         connection.requestMethod = "POST"
         connection.doOutput = true
+        connection.connectTimeout = 10000
+        connection.readTimeout = 15000
 
         connection.setRequestProperty(
             "apikey",
@@ -648,8 +652,12 @@ private fun loginOwner(
 private fun sendPasswordResetEmail(
     email: String
 ) {
+    val redirectTo = java.net.URLEncoder.encode(
+        PASSWORD_RESET_REDIRECT_URL,
+        "UTF-8"
+    )
     val url = URL(
-        "$LOGIN_SUPABASE_URL/auth/v1/recover"
+        "$LOGIN_SUPABASE_URL/auth/v1/recover?redirect_to=$redirectTo"
     )
 
     val connection =
