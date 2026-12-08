@@ -78,7 +78,8 @@ data class RoyalAppearanceSettings(
     val backgroundFit: String = "crop",
     val paletteId: String = "gold_ivory",
     val backgroundLibraryId: String = "ivory",
-    val isDarkTheme: Boolean = false
+    val isDarkTheme: Boolean = false,
+    val searchFollowsTheme: Boolean = true
 ) {
     fun toJson(includeLocalPath: Boolean = false): JSONObject = JSONObject().apply {
         put("background_mode", backgroundMode)
@@ -106,6 +107,7 @@ data class RoyalAppearanceSettings(
         put("palette_id", paletteId)
         put("background_library_id", backgroundLibraryId)
         put("is_dark_theme", isDarkTheme)
+        put("search_follows_theme", searchFollowsTheme)
     }
 
     companion object {
@@ -152,7 +154,8 @@ data class RoyalAppearanceSettings(
                 backgroundFit = fit,
                 paletteId = json.optString("palette_id", defaults.paletteId).takeIf { ThemeLibrary.palettes.any { palette -> palette.id == it } } ?: defaults.paletteId,
                 backgroundLibraryId = json.optString("background_library_id", defaults.backgroundLibraryId).takeIf { ThemeLibrary.backgrounds.any { background -> background.id == it } } ?: defaults.backgroundLibraryId,
-                isDarkTheme = json.optBoolean("is_dark_theme", defaults.isDarkTheme)
+                isDarkTheme = json.optBoolean("is_dark_theme", defaults.isDarkTheme),
+                searchFollowsTheme = json.optBoolean("search_follows_theme", defaults.searchFollowsTheme)
             )
         }
     }
@@ -516,6 +519,12 @@ fun AdminRoyalAppearanceSettings(
                 }
             }
             Text("ألوان الواجهة", color = AdminGold)
+            Text("يتكيف شريط البحث تلقائياً مع ألوان الثيم المختار مع الحفاظ على حجمه وطريقة عمله.", color = AdminCream, fontSize = 11.sp)
+            Button(
+                onClick = { onChange(settings.copy(searchFollowsTheme = true)) },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = AdminGold, contentColor = AdminBlack)
+            ) { Text("إعادة ضبط شريط البحث إلى ألوان الثيم") }
             val palettes = listOf(
                 0xFF111111.toInt() to "أسود",
                 0xFF173B67.toInt() to "أزرق",
