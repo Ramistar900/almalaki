@@ -690,10 +690,13 @@ fun RoyalCustomerAccountPortal(
                                         try {
                                             if (registering) {
                                                 RoyalSupabaseAuth.register(email, password)
+                                                if (RoyalSupabaseAuth.currentUserId() == null) {
+                                                    RoyalSupabaseAuth.signIn(email, password)
+                                                }
                                                 if (RoyalSupabaseAuth.currentUserId() != null) {
                                                     authenticated()
                                                 } else {
-                                                    statusMessage = "تم إنشاء الحساب. افتح رسالة تأكيد البريد ثم سجّل الدخول."
+                                                    throw IllegalStateException("لم يتم إنشاء جلسة للحساب. تحقق من إعداد المصادقة وحاول مجدداً.")
                                                 }
                                             } else {
                                                 RoyalSupabaseAuth.signIn(email, password)
@@ -730,7 +733,7 @@ fun RoyalCustomerAccountPortal(
                                         coroutineScope.launch {
                                             try {
                                                 RoyalSupabaseAuth.sendPasswordReset(email)
-                                                statusMessage = "تم إرسال طلب الاستعادة. تحقق من بريدك الإلكتروني."
+                                                statusMessage = "تم إرسال رابط تعيين كلمة المرور إلى بريدك الإلكتروني."
                                             } catch (error: Exception) {
                                                 statusMessage = error.message?.take(220)
                                                     ?: "تعذر إرسال طلب الاستعادة."
