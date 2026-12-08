@@ -96,7 +96,9 @@ class MainActivity : ComponentActivity() {
             RoyalUiSound.ACTION_DELETE
         ))
         RoyalFontManager.initialize(this)
-        RoyalSupabaseAuth.handleDeepLink(intent)
+        if (!isRecoveryDeepLink(intent)) {
+            RoyalSupabaseAuth.handleDeepLink(intent)
+        }
         recoveryTokenState.value = extractRecoveryToken(intent)
         recoveryErrorState.value = extractRecoveryError(intent)
 
@@ -124,7 +126,9 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        RoyalSupabaseAuth.handleDeepLink(intent)
+        if (!isRecoveryDeepLink(intent)) {
+            RoyalSupabaseAuth.handleDeepLink(intent)
+        }
 
         val token = extractRecoveryToken(intent)
         val error = extractRecoveryError(intent)
@@ -132,6 +136,11 @@ class MainActivity : ComponentActivity() {
             recoveryTokenState.value = token
             recoveryErrorState.value = error
         }
+    }
+
+    private fun isRecoveryDeepLink(intent: Intent?): Boolean {
+        val uri = intent?.data ?: return false
+        return uri.scheme == RESET_SCHEME && uri.host == RESET_HOST
     }
 
     private fun extractRecoveryError(intent: Intent?): String {
@@ -170,7 +179,7 @@ class MainActivity : ComponentActivity() {
 
         val fragment = uri.fragment ?: return ""
 
-        return fragment
+        val values = fragment
             .split("&")
             .mapNotNull { part ->
                 val index = part.indexOf("=")
@@ -181,8 +190,11 @@ class MainActivity : ComponentActivity() {
                     key to value
                 }
             }
-            .toMap()["access_token"]
-            .orEmpty()
+            .toMap()
+
+        // Accept only Supabase recovery links; never treat an arbitrary deep-link token as a reset credential.
+        if (values["type"] != "recovery") return ""
+        return values["access_token"].orEmpty()
     }
 }
 
@@ -342,6 +354,8 @@ fun updatePasswordWithRecoveryToken(
     try {
         connection.requestMethod = "PUT"
         connection.doOutput = true
+        connection.connectTimeout = 10000
+        connection.readTimeout = 15000
         connection.setRequestProperty("apikey", SUPABASE_AUTH_KEY)
         connection.setRequestProperty(
             "Authorization",
