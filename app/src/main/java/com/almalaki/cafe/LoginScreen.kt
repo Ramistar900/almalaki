@@ -301,6 +301,8 @@ private fun LoginContent(
                 Text("البريد الإلكتروني")
             },
             singleLine = true
+        ,
+            colors = royalOutlinedTextFieldColors()
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -314,6 +316,8 @@ private fun LoginContent(
             },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation()
+        ,
+            colors = royalOutlinedTextFieldColors()
         )
 
         Spacer(modifier = Modifier.height(18.dp))
@@ -440,6 +444,8 @@ private fun PasswordResetContent(
                 Text("البريد الإلكتروني")
             },
             singleLine = true
+        ,
+            colors = royalOutlinedTextFieldColors()
         )
 
         Spacer(modifier = Modifier.height(18.dp))
@@ -757,6 +763,8 @@ private fun OwnerDeviceTransferContent(
             label = { Text("Gmail الخاص بحساب المالك") },
             singleLine = true,
             enabled = !loading
+        ,
+            colors = royalOutlinedTextFieldColors()
         )
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
@@ -767,6 +775,8 @@ private fun OwnerDeviceTransferContent(
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             enabled = !loading
+        ,
+            colors = royalOutlinedTextFieldColors()
         )
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
@@ -777,18 +787,7 @@ private fun OwnerDeviceTransferContent(
             singleLine = true,
             enabled = !loading,
             textStyle = androidx.compose.ui.text.TextStyle(color = Color.White),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-                focusedContainerColor = Color(0xFF16BFC0),
-                unfocusedContainerColor = Color(0xFF16BFC0),
-                focusedBorderColor = Color(0xFFD4AF37),
-                unfocusedBorderColor = Color(0xFFD4AF37),
-                focusedLabelColor = Color.White,
-                unfocusedLabelColor = Color.White,
-                cursorColor = Color.White
-            )
-        )
+            colors = royalOutlinedTextFieldColors())
         Spacer(Modifier.height(14.dp))
         Button(
             onClick = onFindOldDevice,
