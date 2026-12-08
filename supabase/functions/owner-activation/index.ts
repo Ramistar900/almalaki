@@ -103,9 +103,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     if (action === "redeem") {
-      if (!userData.user.email_confirmed_at) {
-        return respond(403, { error: "Confirm your email before activating an owner account" });
-      }
       const code = typeof body.code === "string" ? body.code.trim() : "";
       const restaurantName = typeof body.restaurant_name === "string"
         ? body.restaurant_name.trim()
