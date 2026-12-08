@@ -817,6 +817,8 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                 enabled = !restaurantLinkLoading,
                                 label = { Text("رمز المطعم") },
                                 placeholder = { Text("ROYAL-…") }
+                            ,
+                                colors = royalOutlinedTextFieldColors()
                             )
                             Spacer(Modifier.height(8.dp))
                             Button(
