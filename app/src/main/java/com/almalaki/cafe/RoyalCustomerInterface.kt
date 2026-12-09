@@ -1064,10 +1064,21 @@ private fun RoyalTitleFrame(
 ) {
     val appearance = LocalRoyalAppearanceSettings.current
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val adaptiveProfile = LocalRoyalAdaptiveProfile.current
+    // Phone and tablet portrait follow the artwork's proportions. Landscape and TV cap
+    // the height so the banner does not push the categories and products off screen.
+    val maxBannerHeight = when {
+        adaptiveProfile.isTelevision -> 150.dp
+        adaptiveProfile.isLandscape -> 108.dp
+        else -> Dp.Infinity
+    }
+    val horizontalInset = if (screenWidthDp < 360) 10.dp else 16.dp
+    val bannerHeight = ((screenWidthDp.dp - horizontalInset * 2) / ROYAL_TITLE_BANNER_RATIO)
+        .coerceAtMost(maxBannerHeight)
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(ROYAL_TITLE_BANNER_RATIO),
+            .height(bannerHeight),
         contentAlignment = Alignment.Center
     ) {
         Image(
@@ -1076,7 +1087,7 @@ private fun RoyalTitleFrame(
             ),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.FillBounds
+            contentScale = ContentScale.Fit
         )
 
         Column(
