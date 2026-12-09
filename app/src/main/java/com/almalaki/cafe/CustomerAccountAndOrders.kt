@@ -307,6 +307,8 @@ fun RoyalCustomerAccountDialog(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     label = { Text("اسم العميل") }
+                ,
+                    colors = royalOutlinedTextFieldColors()
                 )
 
                 OutlinedTextField(
@@ -315,6 +317,8 @@ fun RoyalCustomerAccountDialog(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     label = { Text("رقم الهاتف") }
+                ,
+                    colors = royalOutlinedTextFieldColors()
                 )
 
                 OutlinedTextField(
@@ -322,6 +326,8 @@ fun RoyalCustomerAccountDialog(
                     onValueChange = { address = it },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("عنوان التوصيل (اختياري)") }
+                ,
+                    colors = royalOutlinedTextFieldColors()
                 )
 
                 Text(
@@ -665,6 +671,8 @@ fun RoyalCustomerAccountPortal(
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             label = { Text("البريد الإلكتروني") }
+                        ,
+                            colors = royalOutlinedTextFieldColors()
                         )
                         OutlinedTextField(
                             value = password,
@@ -673,6 +681,8 @@ fun RoyalCustomerAccountPortal(
                             singleLine = true,
                             label = { Text("كلمة المرور") },
                             visualTransformation = PasswordVisualTransformation()
+                        ,
+                            colors = royalOutlinedTextFieldColors()
                         )
                         TextButton(
                             enabled = !isBusy,
@@ -690,10 +700,13 @@ fun RoyalCustomerAccountPortal(
                                         try {
                                             if (registering) {
                                                 RoyalSupabaseAuth.register(email, password)
+                                                if (RoyalSupabaseAuth.currentUserId() == null) {
+                                                    RoyalSupabaseAuth.signIn(email, password)
+                                                }
                                                 if (RoyalSupabaseAuth.currentUserId() != null) {
                                                     authenticated()
                                                 } else {
-                                                    statusMessage = "تم إنشاء الحساب. افتح رسالة تأكيد البريد ثم سجّل الدخول."
+                                                    throw IllegalStateException("لم يتم إنشاء جلسة للحساب. تحقق من إعداد المصادقة وحاول مجدداً.")
                                                 }
                                             } else {
                                                 RoyalSupabaseAuth.signIn(email, password)
@@ -730,7 +743,7 @@ fun RoyalCustomerAccountPortal(
                                         coroutineScope.launch {
                                             try {
                                                 RoyalSupabaseAuth.sendPasswordReset(email)
-                                                statusMessage = "تم إرسال طلب الاستعادة. تحقق من بريدك الإلكتروني."
+                                                statusMessage = "تم إرسال رابط تعيين كلمة المرور إلى بريدك الإلكتروني."
                                             } catch (error: Exception) {
                                                 statusMessage = error.message?.take(220)
                                                     ?: "تعذر إرسال طلب الاستعادة."
@@ -756,6 +769,8 @@ fun RoyalCustomerAccountPortal(
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             label = { Text("رقم الهاتف الدولي، مثال +905XXXXXXXXX") }
+                        ,
+                            colors = royalOutlinedTextFieldColors()
                         )
                         if (otpSent) {
                             OutlinedTextField(
@@ -764,6 +779,8 @@ fun RoyalCustomerAccountPortal(
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 label = { Text("رمز التحقق المكوّن من 6 أرقام") }
+                            ,
+                                colors = royalOutlinedTextFieldColors()
                             )
                         }
                         TextButton(

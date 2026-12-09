@@ -49,7 +49,7 @@ fun OwnerRegistrationScreen(
     var password by remember { mutableStateOf("") }
     var restaurantName by remember { mutableStateOf("") }
     var activationCode by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("أنشئ حساب المالك أولاً، ثم أكّد البريد الإلكتروني قبل تفعيل الرمز.") }
+    var message by remember { mutableStateOf("أدخل بيانات المالك ورمز التفعيل الصادر من المطوّر. لا يلزم تأكيد البريد الإلكتروني.") }
     var busy by remember { mutableStateOf(false) }
     var signupRequested by remember { mutableStateOf(false) }
 
@@ -82,7 +82,8 @@ fun OwnerRegistrationScreen(
             modifier = Modifier.fillMaxWidth(),
             label = { Text("اسم المطعم أو المقهى") },
             singleLine = true,
-            enabled = !busy
+            enabled = !busy,
+            colors = royalOutlinedTextFieldColors()
         )
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
@@ -91,7 +92,8 @@ fun OwnerRegistrationScreen(
             modifier = Modifier.fillMaxWidth(),
             label = { Text("البريد الإلكتروني") },
             singleLine = true,
-            enabled = !busy
+            enabled = !busy,
+            colors = royalOutlinedTextFieldColors()
         )
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
@@ -101,7 +103,8 @@ fun OwnerRegistrationScreen(
             label = { Text("كلمة المرور — 8 أحرف على الأقل") },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
-            enabled = !busy
+            enabled = !busy,
+            colors = royalOutlinedTextFieldColors()
         )
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
@@ -110,7 +113,8 @@ fun OwnerRegistrationScreen(
             modifier = Modifier.fillMaxWidth(),
             label = { Text("رمز تفعيل المالك") },
             singleLine = true,
-            enabled = !busy
+            enabled = !busy,
+            colors = royalOutlinedTextFieldColors()
         )
         Spacer(Modifier.height(16.dp))
 
@@ -121,8 +125,11 @@ fun OwnerRegistrationScreen(
                     message = "جارٍ إنشاء حساب المصادقة..."
                     try {
                         RoyalSupabaseAuth.register(email.trim(), password)
+                        if (RoyalSupabaseAuth.accessTokenOrNull().isNullOrBlank()) {
+                            RoyalSupabaseAuth.signIn(email.trim(), password)
+                        }
                         signupRequested = true
-                        message = "تم إرسال طلب إنشاء الحساب. افتح رسالة التأكيد في بريدك، ثم ارجع إلى التطبيق واضغط تفعيل الحساب."
+                        message = "تم إنشاء الحساب دون الحاجة إلى تأكيد البريد. أدخل رمز المالك واضغط تفعيل الحساب."
                     } catch (error: Exception) {
                         message = error.message ?: "تعذر إنشاء الحساب."
                     } finally {
@@ -134,7 +141,7 @@ fun OwnerRegistrationScreen(
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = OwnerGold, contentColor = Color.Black)
         ) {
-            Text(if (busy) "جارٍ إنشاء الحساب..." else "إنشاء الحساب وإرسال تأكيد البريد")
+            Text(if (busy) "جارٍ إنشاء الحساب..." else "إنشاء حساب المالك")
         }
 
         Spacer(Modifier.height(8.dp))
@@ -143,7 +150,7 @@ fun OwnerRegistrationScreen(
             onClick = {
                 scope.launch {
                     busy = true
-                    message = "جارٍ التحقق من البريد ورمز التفعيل..."
+                    message = "جارٍ التحقق من الحساب ورمز التفعيل..."
                     try {
                         val currentEmail = RoyalSupabaseAuth.currentEmail().orEmpty()
                         var accessToken = if (currentEmail.equals(email.trim(), ignoreCase = true)) {
@@ -156,7 +163,7 @@ fun OwnerRegistrationScreen(
                             accessToken = RoyalSupabaseAuth.accessTokenOrNull()
                         }
                         val validAccessToken = accessToken?.takeIf { it.isNotBlank() }
-                            ?: throw Exception("لم نحصل على جلسة صالحة. أكّد البريد ثم سجّل الدخول مجدداً.")
+                            ?: throw Exception("لم نحصل على جلسة صالحة. تحقق من إعداد المصادقة ثم أعد تسجيل الدخول.")
                         activateOwnerAccount(
                             accessToken = validAccessToken,
                             code = activationCode,
@@ -176,12 +183,12 @@ fun OwnerRegistrationScreen(
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = OwnerGold, contentColor = Color.Black)
         ) {
-            Text(if (busy) "جارٍ التحقق والتفعيل..." else "تفعيل الحساب بعد تأكيد البريد")
+            Text(if (busy) "جارٍ التحقق والتفعيل..." else "تفعيل حساب المالك")
         }
 
         if (signupRequested) {
             Text(
-                "بعد فتح رابط التأكيد والعودة إلى التطبيق، استخدم زر التفعيل أعلاه. يمكن أيضاً استخدام حساب موجود إذا كان البريد مؤكداً.",
+                "تم إنشاء الحساب. استخدم زر تفعيل الحساب بعد التأكد من إدخال رمز المالك واسم المتجر.",
                 color = OwnerGold,
                 fontSize = 11.sp,
                 lineHeight = 17.sp
@@ -239,7 +246,7 @@ private suspend fun activateOwnerAccount(
                 }.getOrNull().orEmpty()
                 throw Exception(
                     when {
-                        error.contains("Confirm your email") -> "أكد بريدك الإلكتروني أولاً ثم أعد المحاولة."
+                        error.contains("Confirm your email") -> "إعداد تأكيد البريد ما زال مفعّلاً في Supabase؛ يجب تعطيله حتى يعمل التسجيل دون رسالة Gmail."
                         error.contains("Invalid or inactive") -> "رمز التفعيل غير صحيح أو موقوف أو سبق استخدامه."
                         error.contains("already has an active owner") -> "هذا الحساب مرتبط بالفعل بعضوية مالك نشطة."
                         else -> "تعذر تفعيل حساب المالك (HTTP $status)."

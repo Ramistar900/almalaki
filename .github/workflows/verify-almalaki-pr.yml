@@ -103,6 +103,11 @@ jobs:
       - name: Type-check ROYAL TV device auth Edge Function
         run: deno check supabase/functions/royal-tv-device-auth/index.ts
 
+      - name: Type-check owner licensing and transfer Edge Functions
+        run: |
+          deno check supabase/functions/owner-license/index.ts
+          deno check supabase/functions/owner-activation/index.ts
+
   supabase-runtime-integration:
     name: Test tenant isolation on local Supabase
     runs-on: ubuntu-latest
@@ -150,8 +155,9 @@ jobs:
           PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261107050000_royal_tv_device_realtime_isolation.sql
           PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261206010000_royal_tv_owner_code_compatibility.sql
           PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261206030000_royal_tv_activation_code_format.sql
+          PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261208090000_strict_owner_device_transfer.sql
 
-      - name: Verify permanent store codes and separate app device limits
+      - name: Verify permanent store codes and strict owner device transfer
         run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/restaurant_tv_license.sql
 
       - name: Install app Storage policies as the Storage table owner

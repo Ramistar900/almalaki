@@ -126,6 +126,7 @@ fun RoyalAppearanceSettings.applyLibraryTheme(theme: AppTheme): RoyalAppearanceS
             cardColor = theme.palette.surface.toThemeArgb(), textColor = theme.palette.onSurface.toThemeArgb(),
             buttonColor = theme.palette.primary.toThemeArgb(), borderColor = theme.palette.accent.toThemeArgb(),
             iconColor = theme.palette.iconTint.toThemeArgb(),
+            searchFollowsTheme = true,
         )
         is AppBackground.Gradient -> copy(
             paletteId = theme.palette.id, backgroundLibraryId = bg.id, backgroundMode = "library_gradient",
@@ -133,6 +134,7 @@ fun RoyalAppearanceSettings.applyLibraryTheme(theme: AppTheme): RoyalAppearanceS
             cardColor = theme.palette.surface.toThemeArgb(), textColor = theme.palette.onSurface.toThemeArgb(),
             buttonColor = theme.palette.primary.toThemeArgb(), borderColor = theme.palette.accent.toThemeArgb(),
             iconColor = theme.palette.iconTint.toThemeArgb(),
+            searchFollowsTheme = true,
         )
         is AppBackground.Image -> copy(
             paletteId = theme.palette.id, backgroundLibraryId = bg.id, backgroundMode = "library_image",
@@ -140,6 +142,7 @@ fun RoyalAppearanceSettings.applyLibraryTheme(theme: AppTheme): RoyalAppearanceS
             cardColor = theme.palette.surface.toThemeArgb(), textColor = theme.palette.onSurface.toThemeArgb(),
             buttonColor = theme.palette.primary.toThemeArgb(), borderColor = theme.palette.accent.toThemeArgb(),
             iconColor = theme.palette.iconTint.toThemeArgb(),
+            searchFollowsTheme = true,
         )
     }
 }
@@ -162,6 +165,7 @@ fun RoyalAppearanceSettings.applyLibraryPalette(palette: AppPalette): RoyalAppea
     borderColor = palette.accent.toThemeArgb(),
     iconColor = palette.iconTint.toThemeArgb(),
     isDarkTheme = palette.id == "night_gold",
+    searchFollowsTheme = true,
 )
 
 fun RoyalAppearanceSettings.applyLibraryBackground(background: AppBackground): RoyalAppearanceSettings = when (background) {

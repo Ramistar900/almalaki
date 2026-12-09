@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun PasswordResetScreen(
     recoveryToken: String,
+    recoveryError: String = "",
     onFinished: () -> Unit
 ) {
     var newPassword by remember { mutableStateOf("") }
@@ -91,6 +92,23 @@ fun PasswordResetScreen(
                     ) {
                         Text("العودة إلى تسجيل الدخول")
                     }
+                } else if (recoveryError.isNotBlank() || recoveryToken.isBlank()) {
+                    Text(
+                        recoveryError.ifBlank {
+                            "رابط الاستعادة غير صالح أو انتهت صلاحيته. ارجع واطلب رابطاً جديداً."
+                        },
+                        color = Cream,
+                        fontSize = 15.sp
+                    )
+                    Button(
+                        onClick = onFinished,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Gold,
+                            contentColor = Black
+                        )
+                    ) {
+                        Text("العودة وطلب رابط جديد")
+                    }
                 } else {
                     Text(
                         "أدخل كلمة المرور الجديدة ثم أكدها.",
@@ -112,6 +130,8 @@ fun PasswordResetScreen(
                         enabled = !loading,
                         visualTransformation =
                             androidx.compose.ui.text.input.PasswordVisualTransformation()
+                    ,
+                        colors = royalOutlinedTextFieldColors()
                     )
 
                     OutlinedTextField(
@@ -128,6 +148,8 @@ fun PasswordResetScreen(
                         enabled = !loading,
                         visualTransformation =
                             androidx.compose.ui.text.input.PasswordVisualTransformation()
+                    ,
+                        colors = royalOutlinedTextFieldColors()
                     )
 
                     if (message.isNotBlank()) {

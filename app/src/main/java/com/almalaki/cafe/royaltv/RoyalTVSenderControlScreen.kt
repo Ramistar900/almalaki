@@ -1,5 +1,7 @@
 package com.almalaki.cafe.royaltv
 
+import com.almalaki.cafe.royalOutlinedTextFieldColors
+
 import android.content.Context
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
@@ -182,6 +184,8 @@ RoyalTVSenderWiFiDirectPanel(
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Ascii
             )
+        ,
+            colors = royalOutlinedTextFieldColors()
         )
 
         Text(

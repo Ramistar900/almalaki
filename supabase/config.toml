@@ -22,7 +22,8 @@ enabled = true
 
 [auth]
 enabled = true
-site_url = "http://localhost:3000"
+site_url = "com.almalaki://auth-callback"
+additional_redirect_urls = ["com.almalaki://auth-callback", "com.almalaki://reset-password"]
 
 [auth.email]
 enable_signup = true

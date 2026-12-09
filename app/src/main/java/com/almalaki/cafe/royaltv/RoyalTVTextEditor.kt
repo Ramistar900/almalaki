@@ -1,5 +1,7 @@
 package com.almalaki.cafe.royaltv
 
+import com.almalaki.cafe.royalOutlinedTextFieldColors
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -80,6 +82,8 @@ fun RoyalTVTextEditor(
                     Text("النص الجديد")
                 },
                 singleLine = true
+            ,
+                colors = royalOutlinedTextFieldColors()
             )
 
             Button(
@@ -161,6 +165,8 @@ private fun RoyalTVTextEditorItem(
             label = {
                 Text("النص")
             }
+        ,
+            colors = royalOutlinedTextFieldColors()
         )
 
         /*

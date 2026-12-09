@@ -68,8 +68,9 @@ fun RoyalRestaurantLinksDialog(
                     onValueChange = { code = it.uppercase(); },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("رمز المطعم، مثل ROYAL-…") }
-                )
+                    label = { Text("رمز المطعم، مثل ROYAL-…", color = Color.White) },
+                    textStyle = androidx.compose.ui.text.TextStyle(color = Color.White),
+                    colors = royalOutlinedTextFieldColors())
                 TextButton(
                     enabled = !loading && code.isNotBlank(),
                     onClick = { onLink(code.trim()) },

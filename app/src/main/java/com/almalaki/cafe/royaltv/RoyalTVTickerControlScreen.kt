@@ -1,5 +1,7 @@
 package com.almalaki.cafe.royaltv
 
+import com.almalaki.cafe.royalOutlinedTextFieldColors
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -134,6 +136,8 @@ fun RoyalTVTickerControlScreen(
             label = { Text("معرّف جهاز ROYAL TV") },
             placeholder = { Text("مثال: ROYAL-TV-001") },
             singleLine = true
+        ,
+            colors = royalOutlinedTextFieldColors()
         )
 
         OutlinedTextField(
@@ -144,6 +148,8 @@ fun RoyalTVTickerControlScreen(
             placeholder = { Text("اكتب الخبر الذي سيظهر أسفل الشاشة") },
             minLines = 3,
             maxLines = 5
+        ,
+            colors = royalOutlinedTextFieldColors()
         )
 
         Button(

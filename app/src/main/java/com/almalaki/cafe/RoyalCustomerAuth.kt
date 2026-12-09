@@ -46,7 +46,7 @@ object RoyalCustomerAuth {
     suspend fun sendPasswordReset(email: String): Result<Unit> =
         runCatching {
             require(email.trim().contains("@")) { "أدخل بريدًا إلكترونيًا صحيحًا." }
-            client.auth.resetPasswordForEmail(email.trim())
+            client.auth.resetPasswordForEmail(email.trim(), redirectUrl = RoyalSupabaseAuth.PASSWORD_RESET_REDIRECT_URL)
         }.map { Unit }
 
     fun currentUserEmail(): String? =

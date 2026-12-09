@@ -325,6 +325,8 @@ fun DeveloperAdminScreen(
                         label = { Text("اسم المالك أو المتجر") },
                         singleLine = true,
                         enabled = !issuing
+                    ,
+                        colors = royalOutlinedTextFieldColors()
                     )
                     Button(
                         onClick = {

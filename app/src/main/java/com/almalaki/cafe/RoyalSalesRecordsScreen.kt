@@ -373,6 +373,8 @@ val yearAverageOrder =
                             singleLine = true,
                             label = { Text("بحث") },
                             placeholder = { Text("رقم الطلب أو العميل أو المنتج...") }
+                        ,
+                            colors = royalOutlinedTextFieldColors()
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -385,6 +387,8 @@ val yearAverageOrder =
                                 singleLine = true,
                                 label = { Text("من تاريخ") },
                                 placeholder = { Text("2026-10-01") }
+                            ,
+                                colors = royalOutlinedTextFieldColors()
                             )
                             OutlinedTextField(
                                 value = dateTo,
@@ -393,6 +397,8 @@ val yearAverageOrder =
                                 singleLine = true,
                                 label = { Text("إلى تاريخ") },
                                 placeholder = { Text("2026-10-31") }
+                            ,
+                                colors = royalOutlinedTextFieldColors()
                             )
                         }
                         OutlinedTextField(
@@ -401,6 +407,8 @@ val yearAverageOrder =
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             label = { Text("تصفية حسب المنتج") }
+                        ,
+                            colors = royalOutlinedTextFieldColors()
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -412,6 +420,8 @@ val yearAverageOrder =
                                 modifier = Modifier.weight(1f),
                                 singleLine = true,
                                 label = { Text("أقل إجمالي") }
+                            ,
+                                colors = royalOutlinedTextFieldColors()
                             )
                             OutlinedTextField(
                                 value = maxTotal,
@@ -419,6 +429,8 @@ val yearAverageOrder =
                                 modifier = Modifier.weight(1f),
                                 singleLine = true,
                                 label = { Text("أعلى إجمالي") }
+                            ,
+                                colors = royalOutlinedTextFieldColors()
                             )
                         }
                         Row(
@@ -431,6 +443,8 @@ val yearAverageOrder =
                                 modifier = Modifier.weight(1f),
                                 singleLine = true,
                                 label = { Text("أقل كمية") }
+                            ,
+                                colors = royalOutlinedTextFieldColors()
                             )
                             OutlinedTextField(
                                 value = maxQuantity,
@@ -438,6 +452,8 @@ val yearAverageOrder =
                                 modifier = Modifier.weight(1f),
                                 singleLine = true,
                                 label = { Text("أعلى كمية") }
+                            ,
+                                colors = royalOutlinedTextFieldColors()
                             )
                         }
                         Button(

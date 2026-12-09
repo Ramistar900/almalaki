@@ -37,6 +37,8 @@ fun ProductSearchBox(
     var isFocused by remember {
         mutableStateOf(false)
     }
+    val appearance = LocalRoyalAppearanceSettings.current
+    val searchPalette = ThemeLibrary.paletteById(appearance.paletteId)
 
     OutlinedTextField(
         value = query,
@@ -56,9 +58,9 @@ fun ProductSearchBox(
                 text = "بحث عن منتج",
                 color =
                     if (isFocused) {
-                        SearchGoldLight
+                        searchPalette.onPrimary
                     } else {
-                        SearchGold
+                        searchPalette.onPrimary
                     }
             )
         },
@@ -66,13 +68,13 @@ fun ProductSearchBox(
         placeholder = {
             Text(
                 text = "اكتب اسم المنتج...",
-                color = SearchGoldLight.copy(
-                    alpha = 0.55f
-                )
+                color = searchPalette.onPrimary.copy(alpha = 0.65f)
             )
         },
 
         shape = RoundedCornerShape(14.dp)
+    ,
+        colors = royalOutlinedTextFieldColors()
     )
 }
 

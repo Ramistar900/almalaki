@@ -19,6 +19,7 @@ object RoyalSupabaseAuth {
     const val PROJECT_URL = "https://duvxxskgdmgrtaleedqu.supabase.co"
     const val PUBLISHABLE_KEY = "sb_publishable_L-BfALjb0TkdTlyLTWbFIg_aez3fjQd"
     const val AUTH_CALLBACK_URL = "com.almalaki://auth-callback"
+    const val PASSWORD_RESET_REDIRECT_URL = "com.almalaki://reset-password"
 
     private val client by lazy {
         createSupabaseClient(
@@ -80,7 +81,7 @@ object RoyalSupabaseAuth {
 
     suspend fun sendPasswordReset(email: String) {
         require(email.isNotBlank()) { "أدخل البريد الإلكتروني أولًا." }
-        client.auth.resetPasswordForEmail(email.trim())
+        client.auth.resetPasswordForEmail(email.trim(), redirectUrl = PASSWORD_RESET_REDIRECT_URL)
     }
 
     suspend fun signOut() {

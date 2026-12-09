@@ -1,6 +1,8 @@
 package com.almalaki.cafe
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,6 +23,8 @@ private const val LOGIN_SUPABASE_URL =
 private const val LOGIN_SUPABASE_KEY =
     "sb_publishable_L-BfALjb0TkdTlyLTWbFIg_aez3fjQd"
 
+private const val PASSWORD_RESET_REDIRECT_URL = "com.almalaki://reset-password"
+
 @Composable
 fun LoginScreen(
     developerOnly: Boolean = false,
@@ -38,6 +42,14 @@ fun LoginScreen(
     var showReset by remember { mutableStateOf(false) }
     var resetEmail by remember { mutableStateOf("") }
     var resetLoading by remember { mutableStateOf(false) }
+    var showTransfer by remember { mutableStateOf(false) }
+    var transferEmail by remember { mutableStateOf("") }
+    var transferPassword by remember { mutableStateOf("") }
+    var transferCode by remember { mutableStateOf("") }
+    var transferLoading by remember { mutableStateOf(false) }
+    var transferToken by remember { mutableStateOf("") }
+    var transferDevices by remember { mutableStateOf<List<String>>(emptyList()) }
+    var transferMessage by remember { mutableStateOf("") }
 
     Box(
         modifier = Modifier
@@ -79,6 +91,94 @@ fun LoginScreen(
                 onBack = {
                     showReset = false
                     message = ""
+                }
+            )
+        } else if (showTransfer && !developerOnly) {
+            OwnerDeviceTransferContent(
+                email = transferEmail,
+                onEmailChange = { transferEmail = it },
+                password = transferPassword,
+                onPasswordChange = { transferPassword = it },
+                activationCode = transferCode,
+                onActivationCodeChange = { transferCode = it },
+                devices = transferDevices,
+                message = transferMessage,
+                loading = transferLoading,
+                canDeactivate = transferToken.isNotBlank() && transferDevices.isNotEmpty(),
+                onFindOldDevice = {
+                    if (!transferEmail.contains("@") || transferPassword.isBlank() || transferCode.isBlank()) {
+                        transferMessage = "أدخل Gmail وكلمة المرور ورمز المالك الأصلي."
+                    } else {
+                        transferLoading = true
+                        transferMessage = "جارٍ التحقق من الحساب ورمز المالك..."
+                        Thread {
+                            try {
+                                val token = loginOwner(context, transferEmail.trim(), transferPassword)
+                                val result = requestOwnerLicense(
+                                    token,
+                                    JSONObject().put("action", "owner_transfer_devices").put("code", transferCode.trim())
+                                )
+                                val rows = result.optJSONArray("devices") ?: org.json.JSONArray()
+                                val labels = (0 until rows.length()).map { index ->
+                                    val row = rows.getJSONObject(index)
+                                    row.optString("device_label").ifBlank { "جهاز المالك القديم" }
+                                }.distinct()
+                                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                    transferToken = token
+                                    transferDevices = labels
+                                    transferMessage = "تم التحقق بنجاح. يجب تعطيل الجهاز القديم قبل تفعيل هذا الجهاز."
+                                    transferLoading = false
+                                }
+                            } catch (error: Exception) {
+                                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                    transferToken = ""
+                                    transferDevices = emptyList()
+                                    transferMessage = error.message ?: "تعذر التحقق من بيانات النقل."
+                                    transferLoading = false
+                                }
+                            }
+                        }.start()
+                    }
+                },
+                onDeactivateOldAndContinue = {
+                    if (transferToken.isBlank() || transferDevices.isEmpty()) {
+                        transferMessage = "يجب التحقق من الجهاز القديم أولاً."
+                    } else {
+                        transferLoading = true
+                        transferMessage = "جارٍ تعطيل الجهاز القديم وتفعيل الجديد بشكل آمن..."
+                        Thread {
+                            try {
+                                val deviceId = RoyalDeviceIdentity.getOrCreate(context)
+                                val deviceLabel = listOf(android.os.Build.MANUFACTURER, android.os.Build.MODEL)
+                                    .filter { it.isNotBlank() }.distinct().joinToString(" ").take(80)
+                                    .ifBlank { "Android app" }
+                                requestOwnerLicense(
+                                    transferToken,
+                                    JSONObject()
+                                        .put("action", "owner_transfer_device")
+                                        .put("code", transferCode.trim())
+                                        .put("device_id", deviceId)
+                                        .put("device_label", deviceLabel)
+                                )
+                                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                    transferLoading = false
+                                    transferMessage = "تم تعطيل الجهاز القديم وتفعيل الجهاز الجديد."
+                                    onSuccess(transferToken)
+                                }
+                            } catch (error: Exception) {
+                                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                    transferLoading = false
+                                    transferMessage = error.message ?: "فشل النقل؛ لم يتم تفعيل الجهاز الجديد."
+                                }
+                            }
+                        }.start()
+                    }
+                },
+                onBack = {
+                    showTransfer = false
+                    transferToken = ""
+                    transferDevices = emptyList()
+                    transferMessage = ""
                 }
             )
         } else {
@@ -139,6 +239,15 @@ fun LoginScreen(
                     message = ""
                     showReset = true
                 },
+                onTransferAccount = {
+                    transferEmail = email
+                    transferPassword = ""
+                    transferCode = ""
+                    transferToken = ""
+                    transferDevices = emptyList()
+                    transferMessage = ""
+                    showTransfer = true
+                },
                 onRegisterOwner = onRegisterOwner,
                 onBack = onBack
             )
@@ -157,6 +266,7 @@ private fun LoginContent(
     developerOnly: Boolean,
     onLogin: () -> Unit,
     onForgotPassword: () -> Unit,
+    onTransferAccount: () -> Unit,
     onRegisterOwner: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -190,7 +300,8 @@ private fun LoginContent(
             label = {
                 Text("البريد الإلكتروني")
             },
-            singleLine = true
+            singleLine = true,
+            colors = royalOutlinedTextFieldColors()
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -203,7 +314,8 @@ private fun LoginContent(
                 Text("كلمة المرور")
             },
             singleLine = true,
-            visualTransformation = PasswordVisualTransformation()
+            visualTransformation = PasswordVisualTransformation(),
+            colors = royalOutlinedTextFieldColors()
         )
 
         Spacer(modifier = Modifier.height(18.dp))
@@ -244,6 +356,18 @@ private fun LoginContent(
                 text = "نسيت كلمة المرور؟",
                 color = Color(0xFFD4AF37)
             )
+        }
+
+        if (!developerOnly) {
+            TextButton(
+                onClick = onTransferAccount,
+                enabled = !loading
+            ) {
+                Text(
+                    text = "نقل حسابي إلى جهاز جديد",
+                    color = Color(0xFF35D6D0)
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -317,7 +441,8 @@ private fun PasswordResetContent(
             label = {
                 Text("البريد الإلكتروني")
             },
-            singleLine = true
+            singleLine = true,
+            colors = royalOutlinedTextFieldColors()
         )
 
         Spacer(modifier = Modifier.height(18.dp))
@@ -414,6 +539,8 @@ private fun loginOwner(
     try {
         connection.requestMethod = "POST"
         connection.doOutput = true
+        connection.connectTimeout = 10000
+        connection.readTimeout = 15000
 
         connection.setRequestProperty(
             "apikey",
@@ -528,8 +655,12 @@ private fun loginOwner(
 private fun sendPasswordResetEmail(
     email: String
 ) {
+    val redirectTo = java.net.URLEncoder.encode(
+        PASSWORD_RESET_REDIRECT_URL,
+        "UTF-8"
+    )
     val url = URL(
-        "$LOGIN_SUPABASE_URL/auth/v1/recover"
+        "$LOGIN_SUPABASE_URL/auth/v1/recover?redirect_to=$redirectTo"
     )
 
     val connection =
@@ -538,6 +669,8 @@ private fun sendPasswordResetEmail(
     try {
         connection.requestMethod = "POST"
         connection.doOutput = true
+        connection.connectTimeout = 10000
+        connection.readTimeout = 15000
 
         connection.setRequestProperty(
             "apikey",
@@ -582,5 +715,106 @@ private fun sendPasswordResetEmail(
         }
     } finally {
         connection.disconnect()
+    }
+}
+
+
+@Composable
+private fun OwnerDeviceTransferContent(
+    email: String,
+    onEmailChange: (String) -> Unit,
+    password: String,
+    onPasswordChange: (String) -> Unit,
+    activationCode: String,
+    onActivationCodeChange: (String) -> Unit,
+    devices: List<String>,
+    message: String,
+    loading: Boolean,
+    canDeactivate: Boolean,
+    onFindOldDevice: () -> Unit,
+    onDeactivateOldAndContinue: () -> Unit,
+    onBack: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .widthIn(max = 520.dp)
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("Royal Coffee", color = Color(0xFFD4AF37), fontSize = 30.sp)
+        Spacer(Modifier.height(8.dp))
+        Text("نقل حسابي إلى جهاز جديد", color = Color.White, fontSize = 22.sp)
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "أدخل بيانات حساب المالك ورمز التفعيل الأصلي الصادر من المطوّر. لن يعمل الجهاز الجديد قبل تعطيل الجهاز القديم من الخادم.",
+            color = Color(0xFFF5F0E5),
+            fontSize = 13.sp
+        )
+        Spacer(Modifier.height(16.dp))
+        OutlinedTextField(
+            value = email,
+            onValueChange = onEmailChange,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Gmail الخاص بحساب المالك") },
+            singleLine = true,
+            enabled = !loading,
+            colors = royalOutlinedTextFieldColors()
+        )
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(
+            value = password,
+            onValueChange = onPasswordChange,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("كلمة المرور") },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            enabled = !loading,
+            colors = royalOutlinedTextFieldColors()
+        )
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(
+            value = activationCode,
+            onValueChange = onActivationCodeChange,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("رمز تفعيل المالك الأصلي من المطوّر") },
+            singleLine = true,
+            enabled = !loading,
+            colors = royalOutlinedTextFieldColors()
+        )
+        Spacer(Modifier.height(14.dp))
+        Button(
+            onClick = onFindOldDevice,
+            enabled = !loading && email.contains("@") && password.isNotBlank() && activationCode.isNotBlank(),
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD4AF37), contentColor = Color.Black)
+        ) {
+            Text(if (loading) "جارٍ التحقق..." else "التحقق من الحساب والجهاز القديم")
+        }
+        if (devices.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            Text("الأجهزة القديمة التي سيتم تعطيلها:", color = Color(0xFF35D6D0), fontSize = 14.sp)
+            devices.forEach { label ->
+                Text("• " + label, color = Color.White, fontSize = 13.sp)
+            }
+            Spacer(Modifier.height(10.dp))
+            Button(
+                onClick = onDeactivateOldAndContinue,
+                enabled = !loading && canDeactivate,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E), contentColor = Color.White)
+            ) {
+                Text(if (loading) "جارٍ تعطيل القديم..." else "تعطيل الجهاز القديم وتفعيل هذا الجهاز")
+            }
+        }
+        if (message.isNotBlank()) {
+            Spacer(Modifier.height(12.dp))
+            Text(message, color = Color(0xFFD4AF37), fontSize = 13.sp)
+        }
+        Spacer(Modifier.height(10.dp))
+        TextButton(onClick = onBack, enabled = !loading) {
+            Text("العودة إلى تسجيل الدخول", color = Color(0xFFF5F0E5))
+        }
     }
 }

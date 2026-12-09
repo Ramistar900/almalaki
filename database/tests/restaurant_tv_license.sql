@@ -37,7 +37,11 @@ BEGIN
     IF has_function_privilege('anon', 'public.register_restaurant_license_device(uuid,uuid,text,text,text,text)', 'EXECUTE')
        OR has_function_privilege('authenticated', 'public.ensure_restaurant_license_code(uuid,uuid,text,text,text)', 'EXECUTE')
        OR has_function_privilege('authenticated', 'public.list_restaurant_royaltv_devices(uuid,uuid)', 'EXECUTE')
-       OR has_function_privilege('anon', 'public.revoke_restaurant_royaltv_device(uuid,uuid,text)', 'EXECUTE') THEN
+       OR has_function_privilege('anon', 'public.revoke_restaurant_royaltv_device(uuid,uuid,text)', 'EXECUTE')
+       OR has_function_privilege('anon', 'public.register_almalaki_owner_session(uuid,uuid,text,text,uuid)', 'EXECUTE')
+       OR has_function_privilege('authenticated', 'public.register_almalaki_owner_session(uuid,uuid,text,text,uuid)', 'EXECUTE')
+       OR has_function_privilege('anon', 'public.transfer_owner_almalaki_device(uuid,text,text,uuid)', 'EXECUTE')
+       OR has_function_privilege('authenticated', 'public.transfer_owner_almalaki_device(uuid,text,text,uuid)', 'EXECUTE') THEN
         RAISE EXCEPTION 'Untrusted client roles must not execute service-only license RPCs';
     END IF;
 END;
@@ -74,30 +78,112 @@ BEGIN
 END;
 $test_license_code$;
 
--- Exactly two Almalaki installations are accepted for this restaurant.
-SELECT * FROM public.register_restaurant_license_device(
+-- Exactly one Almalaki installation is active at a time.
+SELECT * FROM public.register_almalaki_owner_session(
     '11111111-1111-4111-8111-111111111131',
     '22222222-2222-4222-8222-222222222231',
-    'almalaki', 'almalaki-device-0001', 'Owner phone', null
+    'almalaki-device-0001', 'Owner phone',
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 );
-SELECT * FROM public.register_restaurant_license_device(
-    '11111111-1111-4111-8111-111111111131',
-    '22222222-2222-4222-8222-222222222231',
-    'almalaki', 'almalaki-device-0002', 'Owner tablet', null
+
+DO $test_almalaki_transfer$
+DECLARE
+    v_revoked integer;
+    v_old_status text;
+    v_new_status text;
+BEGIN
+    BEGIN
+        PERFORM * FROM public.register_almalaki_owner_session(
+            '11111111-1111-4111-8111-111111111131',
+            '22222222-2222-4222-8222-222222222231',
+            'almalaki-device-0002', 'Owner tablet',
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+        );
+        RAISE EXCEPTION 'A second Almalaki device was unexpectedly accepted without transfer';
+    EXCEPTION
+        WHEN raise_exception THEN
+            IF SQLERRM = 'A second Almalaki device was unexpectedly accepted without transfer' THEN RAISE; END IF;
+            IF SQLERRM NOT LIKE 'Device limit reached%' THEN RAISE; END IF;
+    END;
+
+    SELECT public.transfer_owner_almalaki_device(
+        '11111111-1111-4111-8111-111111111131',
+        'almalaki-device-0002',
+        'Owner tablet',
+        'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+    ) INTO v_revoked;
+    IF v_revoked <> 1 THEN RAISE EXCEPTION 'Transfer did not revoke exactly one old device'; END IF;
+
+    SELECT status INTO v_old_status
+      FROM public.restaurant_license_devices
+     WHERE restaurant_id = '22222222-2222-4222-8222-222222222231'
+       AND app_id = 'almalaki' AND device_id = 'almalaki-device-0001';
+    SELECT status INTO v_new_status
+      FROM public.restaurant_license_devices
+     WHERE restaurant_id = '22222222-2222-4222-8222-222222222231'
+       AND app_id = 'almalaki' AND device_id = 'almalaki-device-0002';
+    IF v_old_status <> 'revoked' OR v_new_status <> 'active' THEN
+        RAISE EXCEPTION 'Transfer did not atomically revoke old and activate new device';
+    END IF;
+
+    -- Session access is verified below through the real authenticated RLS policy.
+END;
+$test_almalaki_transfer$;
+
+-- Verify the actual RLS membership policy rejects the old JWT session.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.role', 'authenticated', true);
+SELECT set_config(
+    'request.jwt.claims',
+    '{"sub":"11111111-1111-4111-8111-111111111131","role":"authenticated","session_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}',
+    true
 );
+DO $test_old_session_rls$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM public.restaurant_members
+         WHERE restaurant_id = '22222222-2222-4222-8222-222222222231'
+           AND user_id = '11111111-1111-4111-8111-111111111131'
+    ) THEN
+        RAISE EXCEPTION 'Old owner JWT can still read its active membership';
+    END IF;
+END;
+$test_old_session_rls$;
+
+SELECT set_config(
+    'request.jwt.claims',
+    '{"sub":"11111111-1111-4111-8111-111111111131","role":"authenticated","session_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"}',
+    true
+);
+DO $test_new_session_rls$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM public.restaurant_members
+         WHERE restaurant_id = '22222222-2222-4222-8222-222222222231'
+           AND user_id = '11111111-1111-4111-8111-111111111131'
+    ) THEN
+        RAISE EXCEPTION 'New owner JWT cannot read its active membership';
+    END IF;
+END;
+$test_new_session_rls$;
+
+SET LOCAL ROLE service_role;
+SELECT set_config('request.jwt.claim.role', 'service_role', true);
+SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true);
 
 DO $test_almalaki_limit$
 BEGIN
     BEGIN
-        PERFORM * FROM public.register_restaurant_license_device(
+        PERFORM * FROM public.register_almalaki_owner_session(
             '11111111-1111-4111-8111-111111111131',
             '22222222-2222-4222-8222-222222222231',
-            'almalaki', 'almalaki-device-0003', 'Extra device', null
+            'almalaki-device-0003', 'Extra device',
+            'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
         );
-        RAISE EXCEPTION 'Third Almalaki device was unexpectedly accepted';
+        RAISE EXCEPTION 'A third Almalaki device was unexpectedly accepted';
     EXCEPTION
         WHEN raise_exception THEN
-            IF SQLERRM = 'Third Almalaki device was unexpectedly accepted' THEN RAISE; END IF;
+            IF SQLERRM = 'A third Almalaki device was unexpectedly accepted' THEN RAISE; END IF;
             IF SQLERRM NOT LIKE 'Device limit reached%' THEN RAISE; END IF;
     END;
 END;

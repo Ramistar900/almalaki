@@ -152,6 +152,8 @@ fun AdminCustomerSections(
             label = { Text("اسم القسم") },
             singleLine = true,
             enabled = !saving && restaurantId.isNotBlank()
+        ,
+            colors = royalOutlinedTextFieldColors()
         )
         OutlinedTextField(
             value = newCategories,
@@ -160,6 +162,8 @@ fun AdminCustomerSections(
             label = { Text("تصنيفات المنتجات، مفصولة بفواصل") },
             placeholder = { Text("مثال: المشروبات، مشروبات باردة") },
             enabled = !saving && restaurantId.isNotBlank()
+        ,
+            colors = royalOutlinedTextFieldColors()
         )
         Text("اكتب أسماء التصنيفات كما تظهر في منتجات هذا المطعم.", fontSize = 12.sp)
 

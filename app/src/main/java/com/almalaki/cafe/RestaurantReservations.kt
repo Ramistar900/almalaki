@@ -157,12 +157,24 @@ fun CustomerReservationDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("أرسل طلب الحجز إلى المطعم، وسيؤكد المالك الموعد.", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
-                OutlinedTextField(name, { name = it }, label = { Text("الاسم") }, singleLine = true)
-                OutlinedTextField(phone, { phone = it }, label = { Text("رقم الهاتف") }, singleLine = true)
-                OutlinedTextField(date, { date = it }, label = { Text("التاريخ (YYYY-MM-DD)") }, singleLine = true)
-                OutlinedTextField(time, { time = it }, label = { Text("الوقت (HH:MM)") }, singleLine = true)
-                OutlinedTextField(party, { party = it.filter(Char::isDigit).take(2) }, label = { Text("عدد الأشخاص (1–20)") }, singleLine = true)
-                OutlinedTextField(note, { note = it.take(500) }, label = { Text("ملاحظة (اختياري)") }, minLines = 2)
+                OutlinedTextField(name, { name = it }, label = { Text("الاسم") }, singleLine = true,
+                    colors = royalOutlinedTextFieldColors()
+                )
+                OutlinedTextField(phone, { phone = it }, label = { Text("رقم الهاتف") }, singleLine = true,
+                    colors = royalOutlinedTextFieldColors()
+                )
+                OutlinedTextField(date, { date = it }, label = { Text("التاريخ (YYYY-MM-DD)") }, singleLine = true,
+                    colors = royalOutlinedTextFieldColors()
+                )
+                OutlinedTextField(time, { time = it }, label = { Text("الوقت (HH:MM)") }, singleLine = true,
+                    colors = royalOutlinedTextFieldColors()
+                )
+                OutlinedTextField(party, { party = it.filter(Char::isDigit).take(2) }, label = { Text("عدد الأشخاص (1–20)") }, singleLine = true,
+                    colors = royalOutlinedTextFieldColors()
+                )
+                OutlinedTextField(note, { note = it.take(500) }, label = { Text("ملاحظة (اختياري)") }, minLines = 2,
+                    colors = royalOutlinedTextFieldColors()
+                )
                 if (message.isNotBlank()) Text(message, color = Color(0xFFFFD36A), fontSize = 12.sp)
             }
         },

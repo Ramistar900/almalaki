@@ -932,8 +932,21 @@ fun RoyalTopBar(
         mutableStateOf(false)
     }
 
-    val searchTextColor =
-        if (isDarkMode) RoyalCream else RoyalDarkText
+    val appearance = LocalRoyalAppearanceSettings.current
+    val searchPalette = ThemeLibrary.paletteById(appearance.paletteId)
+    // The existing search design always follows the selected tenant palette; legacy false values are ignored.
+    val searchFollowsTheme = true
+    val searchFillColor = if (searchFollowsTheme) searchPalette.primary else Color(0xFF06452F)
+    val searchBorderColor = if (searchFollowsTheme) Color(appearance.borderColor) else RoyalGold
+    val searchCursorColor = if (searchFollowsTheme) searchPalette.accent else RoyalGold
+    val searchTextColor = if (searchFollowsTheme) {
+        searchPalette.onPrimary
+    } else if (isDarkMode) RoyalCream else RoyalDarkText
+    val searchPlaceholderColor = if (searchFollowsTheme) {
+        searchPalette.onPrimary.copy(alpha = 0.68f)
+    } else {
+        Color(0xFFD0D8D1)
+    }
 
     Column(
         modifier = Modifier
@@ -1009,11 +1022,11 @@ fun RoyalTopBar(
                 .padding(horizontal = 8.dp)
                 .height(searchHeight)
                 .clip(RoundedCornerShape(11.dp))
-                .background(Color(0xFF06452F))
+                .background(searchFillColor)
                 .background(Color.Black.copy(alpha = 0.06f))
                 .border(
                     1.dp,
-                    RoyalGold.copy(alpha = 0.90f),
+                    searchBorderColor.copy(alpha = 0.90f),
                     RoundedCornerShape(11.dp)
                 )
                 .padding(horizontal = 10.dp, vertical = 5.dp),
@@ -1028,7 +1041,7 @@ fun RoyalTopBar(
                     color = searchTextColor,
                     fontSize = 12.sp
                 ),
-                cursorBrush = androidx.compose.ui.graphics.SolidColor(RoyalGold),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(searchCursorColor),
                 decorationBox = { innerTextField ->
                     Box(
                         contentAlignment = Alignment.CenterStart
@@ -1036,7 +1049,7 @@ fun RoyalTopBar(
                         if (searchQuery.isEmpty()) {
                             Text(
                                 text = "ابحث عن منتج...",
-                                color = Color(0xFFD0D8D1),
+                                color = searchPlaceholderColor,
                                 fontSize = 12.sp
                             )
                         }

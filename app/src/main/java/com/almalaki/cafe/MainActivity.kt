@@ -60,6 +60,7 @@ private const val SUPABASE_AUTH_KEY =
 class MainActivity : ComponentActivity() {
 
     private var recoveryTokenState = mutableStateOf("")
+    private var recoveryErrorState = mutableStateOf("")
     
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
@@ -95,15 +96,24 @@ class MainActivity : ComponentActivity() {
             RoyalUiSound.ACTION_DELETE
         ))
         RoyalFontManager.initialize(this)
-        RoyalSupabaseAuth.handleDeepLink(intent)
+        if (!isRecoveryDeepLink(intent)) {
+            RoyalSupabaseAuth.handleDeepLink(intent)
+        }
         recoveryTokenState.value = extractRecoveryToken(intent)
+        recoveryErrorState.value = extractRecoveryError(intent)
+        if (isRecoveryDeepLink(intent)) {
+            // Do not retain a credential-bearing recovery URI in the Activity's stored Intent.
+            setIntent(Intent())
+        }
 
         setContent {
             RoyalAdaptiveHost {
                 RoyalCoffeeApp(
                     recoveryToken = recoveryTokenState.value,
+                    recoveryError = recoveryErrorState.value,
                     onRecoveryFinished = {
                         recoveryTokenState.value = ""
+                        recoveryErrorState.value = ""
                     }
                 )
             }
@@ -120,12 +130,52 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        RoyalSupabaseAuth.handleDeepLink(intent)
+        if (!isRecoveryDeepLink(intent)) {
+            RoyalSupabaseAuth.handleDeepLink(intent)
+        }
 
         val token = extractRecoveryToken(intent)
-        if (token.isNotBlank()) {
-            recoveryTokenState.value = token
+        val error = extractRecoveryError(intent)
+        if (isRecoveryDeepLink(intent)) {
+            // Keep the one-time recovery credential only in the in-memory UI state.
+            setIntent(Intent())
         }
+        if (token.isNotBlank() || error.isNotBlank()) {
+            recoveryTokenState.value = token
+            recoveryErrorState.value = error
+        }
+    }
+
+    private fun isRecoveryDeepLink(intent: Intent?): Boolean {
+        val uri = intent?.data ?: return false
+        return uri.scheme == RESET_SCHEME && uri.host == RESET_HOST
+    }
+
+    private fun extractRecoveryError(intent: Intent?): String {
+        val uri = intent?.data ?: return ""
+        if (uri.scheme != RESET_SCHEME || uri.host != RESET_HOST) return ""
+        val fragment = uri.fragment ?: return ""
+        val values = fragment.split("&").mapNotNull { part ->
+            val index = part.indexOf("=")
+            if (index <= 0) null
+            else {
+                val key = Uri.decode(part.substring(0, index))
+                val value = Uri.decode(part.substring(index + 1)).replace("+", " ")
+                key to value
+            }
+        }.toMap()
+        val code = values["error_code"].orEmpty()
+        val description = values["error_description"].orEmpty()
+        if (code == "otp_expired" || description.contains("expired", ignoreCase = true) ||
+            description.contains("invalid", ignoreCase = true)
+        ) {
+            return "رابط الاستعادة منتهي الصلاحية أو غير صالح. ارجع إلى تسجيل الدخول واطلب رابطاً جديداً."
+        }
+        return if (description.isNotBlank()) {
+            "تعذر التحقق من رابط الاستعادة: $description"
+        } else if (!values["error"].isNullOrBlank()) {
+            "تعذر التحقق من رابط الاستعادة. اطلب رابطاً جديداً."
+        } else ""
     }
 
     private fun extractRecoveryToken(intent: Intent?): String {
@@ -137,7 +187,7 @@ class MainActivity : ComponentActivity() {
 
         val fragment = uri.fragment ?: return ""
 
-        return fragment
+        val values = fragment
             .split("&")
             .mapNotNull { part ->
                 val index = part.indexOf("=")
@@ -148,14 +198,18 @@ class MainActivity : ComponentActivity() {
                     key to value
                 }
             }
-            .toMap()["access_token"]
-            .orEmpty()
+            .toMap()
+
+        // Accept only Supabase recovery links; never treat an arbitrary deep-link token as a reset credential.
+        if (values["type"] != "recovery") return ""
+        return values["access_token"].orEmpty()
     }
 }
 
 @Composable
 fun RoyalCoffeeApp(
     recoveryToken: String = "",
+    recoveryError: String = "",
     onRecoveryFinished: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -223,8 +277,8 @@ val royalTypography =
         labelSmall = Typography().labelSmall.copy(fontFamily = activeFontFamily)
     )
 
-    LaunchedEffect(recoveryToken) {
-        if (recoveryToken.isNotBlank()) {
+    LaunchedEffect(recoveryToken, recoveryError) {
+        if (recoveryToken.isNotBlank() || recoveryError.isNotBlank()) {
             screen = "reset"
         }
     }
@@ -287,6 +341,7 @@ val royalTypography =
 
             "reset" -> PasswordResetScreen(
                 recoveryToken = recoveryToken,
+                recoveryError = recoveryError,
                 onFinished = {
                     onRecoveryFinished()
                     screen = "login"
@@ -307,6 +362,8 @@ fun updatePasswordWithRecoveryToken(
     try {
         connection.requestMethod = "PUT"
         connection.doOutput = true
+        connection.connectTimeout = 10000
+        connection.readTimeout = 15000
         connection.setRequestProperty("apikey", SUPABASE_AUTH_KEY)
         connection.setRequestProperty(
             "Authorization",

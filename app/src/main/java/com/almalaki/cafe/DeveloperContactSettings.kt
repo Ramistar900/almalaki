@@ -188,6 +188,8 @@ fun DeveloperContactSettings(accessToken: String) {
                 placeholder = { Text("example@gmail.com") },
                 singleLine = true,
                 enabled = !loading && !saving
+            ,
+                colors = royalOutlinedTextFieldColors()
             )
             Button(
                 onClick = {
