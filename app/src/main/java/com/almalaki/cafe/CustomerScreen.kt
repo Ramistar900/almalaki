@@ -50,6 +50,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -1386,11 +1387,13 @@ if (showInvoice) {
             showInvoice = false
         }
     )
-}
+        }
+    }
 
 
 if (showCustomerAccount) {
-    RoyalCustomerAccountPortal(
+    CompositionLocalProvider(LocalRoyalAppearanceSettings provides (customerAppearanceOverride ?: appearanceSettings)) {
+        RoyalCustomerAccountPortal(
         isDarkMode = darkMode,
         onDismiss = { showCustomerAccount = false },
         onCustomerDetails = {
@@ -1414,10 +1417,12 @@ if (showCustomerAccount) {
         },
         onAuthChanged = { syncCustomerAccount() }
     )
-}
+        }
+    }
 
 if (showCustomerProfileEditor) {
-    RoyalCustomerAccountDialog(
+    CompositionLocalProvider(LocalRoyalAppearanceSettings provides (customerAppearanceOverride ?: appearanceSettings)) {
+        RoyalCustomerAccountDialog(
         isDarkMode = darkMode,
         profile = customerProfile,
         onDismiss = { showCustomerProfileEditor = false },
@@ -1443,7 +1448,8 @@ if (showCustomerProfileEditor) {
             showRestaurantLinks = true
         }
     )
-}
+        }
+    }
 
 if (showRestaurantLinkSuccess) {
     AlertDialog(
@@ -1482,10 +1488,12 @@ if (showRestaurantLinkSuccess) {
             }
         }
     )
-}
+        }
+    }
 
 if (showRestaurantLinks) {
-    RoyalRestaurantLinksDialog(
+    CompositionLocalProvider(LocalRoyalAppearanceSettings provides (customerAppearanceOverride ?: appearanceSettings)) {
+        RoyalRestaurantLinksDialog(
         isDarkMode = darkMode,
         activeRestaurant = activeRestaurant,
         restaurants = linkedRestaurants,
@@ -1536,10 +1544,12 @@ if (showRestaurantLinks) {
             if (!restaurantLinkLoading) showRestaurantLinks = false
         }
     )
-}
+        }
+    }
 
 if (showCustomerReservation) {
-    CustomerReservationDialog(
+    CompositionLocalProvider(LocalRoyalAppearanceSettings provides (customerAppearanceOverride ?: appearanceSettings)) {
+        CustomerReservationDialog(
         restaurantId = activeRestaurant.id,
         profile = customerProfile,
         onDismiss = { showCustomerReservation = false },
@@ -1551,7 +1561,8 @@ if (showCustomerReservation) {
 }
 
 if (showCustomerOrders) {
-    RoyalCustomerOrdersDialog(
+    CompositionLocalProvider(LocalRoyalAppearanceSettings provides (customerAppearanceOverride ?: appearanceSettings)) {
+        RoyalCustomerOrdersDialog(
         isDarkMode = darkMode,
         orders = customerOrderHistory,
         onDismiss = {
