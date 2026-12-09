@@ -163,6 +163,7 @@ INSERT INTO public.restaurant_members (restaurant_id, user_id, role, is_active) 
   ('$restaurant_b'::uuid, :'owner_b'::uuid, 'owner', true);
 
 -- Register each test owner through the same service-role RPC used by the app.
+SET ROLE service_role;
 SELECT set_config('request.jwt.claim.role', 'service_role', false);
 SELECT set_config('request.jwt.claims', '{"role":"service_role"}', false);
 SELECT * FROM public.register_almalaki_owner_session(
@@ -173,6 +174,7 @@ SELECT * FROM public.register_almalaki_owner_session(
   :'owner_b'::uuid, '$restaurant_b'::uuid,
   'storage-test-owner-b', 'Storage API test owner B', :'session_b'::uuid
 );
+RESET ROLE;
 SQL
 
 # A tenant owner can upload and replace only objects under their own UUID folder.
