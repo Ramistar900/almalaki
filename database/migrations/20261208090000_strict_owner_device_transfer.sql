@@ -74,6 +74,20 @@ update public.restaurant_license_devices d
  where d.id = ranked.id
    and ranked.device_rank > 1;
 
+drop policy if exists "Users can read their own active membership" on public.restaurant_members;
+create policy "Users can read their own active membership"
+on public.restaurant_members
+for select
+to authenticated
+using (
+    (
+        user_id = (select auth.uid())
+        and is_active = true
+        and (role <> 'owner' or private.is_restaurant_owner(restaurant_id))
+    )
+    or private.is_restaurant_owner(restaurant_id)
+);
+
 create unique index if not exists restaurant_license_devices_one_active_almalaki_idx
     on public.restaurant_license_devices (restaurant_id, app_id)
     where app_id = 'almalaki' and status = 'active';
