@@ -153,7 +153,7 @@ BEGIN
     BEGIN
         PERFORM * FROM public.register_almalaki_owner_session(
             '11111111-1111-4111-8111-111111111131',
-            '22222222-2222-4222-4222-222222222231',
+            '22222222-2222-4222-8222-222222222231',
             'almalaki-device-0003', 'Extra device',
             'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
         );
