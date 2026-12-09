@@ -148,6 +148,47 @@ BEGIN
 END;
 $test_almalaki_transfer$;
 
+-- Verify the actual RLS membership policy rejects the old JWT session.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.role', 'authenticated', true);
+SELECT set_config(
+    'request.jwt.claims',
+    '{"sub":"11111111-1111-4111-8111-111111111131","role":"authenticated","session_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}',
+    true
+);
+DO $test_old_session_rls$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM public.restaurant_members
+         WHERE restaurant_id = '22222222-2222-4222-8222-222222222231'
+           AND user_id = '11111111-1111-4111-8111-111111111131'
+    ) THEN
+        RAISE EXCEPTION 'Old owner JWT can still read its active membership';
+    END IF;
+END;
+$test_old_session_rls$;
+
+SELECT set_config(
+    'request.jwt.claims',
+    '{"sub":"11111111-1111-4111-8111-111111111131","role":"authenticated","session_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"}',
+    true
+);
+DO $test_new_session_rls$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM public.restaurant_members
+         WHERE restaurant_id = '22222222-2222-4222-8222-222222222231'
+           AND user_id = '11111111-1111-4111-8111-111111111131'
+    ) THEN
+        RAISE EXCEPTION 'New owner JWT cannot read its active membership';
+    END IF;
+END;
+$test_new_session_rls$;
+
+SET LOCAL ROLE service_role;
+SELECT set_config('request.jwt.claim.role', 'service_role', true);
+SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true);
+
 DO $test_almalaki_limit$
 BEGIN
     BEGIN
