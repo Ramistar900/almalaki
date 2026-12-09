@@ -50,13 +50,32 @@ VALUES
 (990000000000001, 'Tenant A Product', 'A Drinks', 3.50, '22222222-2222-4222-8222-222222222201'),
 (990000000000002, 'Tenant B Product', 'B Drinks', 8.25, '22222222-2222-4222-8222-222222222202');
 
+-- Register one active Almalaki device/session for each owner fixture.
+-- Strict owner RLS now requires the JWT session_id to match that active device.
+SET LOCAL ROLE service_role;
+SELECT pg_catalog.set_config('request.jwt.claim.role', 'service_role', true);
+SELECT pg_catalog.set_config('request.jwt.claims', '{"role":"service_role"}', true);
+SELECT * FROM public.register_almalaki_owner_session(
+    '11111111-1111-4111-8111-111111111101',
+    '22222222-2222-4222-8222-222222222201',
+    'tenant-test-device-owner-a', 'Tenant test owner A',
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+);
+SELECT * FROM public.register_almalaki_owner_session(
+    '11111111-1111-4111-8111-111111111102',
+    '22222222-2222-4222-8222-222222222202',
+    'tenant-test-device-owner-b', 'Tenant test owner B',
+    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+);
+RESET ROLE;
+
 -- Insert the same local section key as each authenticated owner. The
 -- tenant-assignment trigger must keep the resulting keys distinct.
 SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111101', true);
 SELECT pg_catalog.set_config(
     'request.jwt.claims',
-    '{"sub":"11111111-1111-4111-8111-111111111101","role":"authenticated"}',
+    '{"sub":"11111111-1111-4111-8111-111111111101","role":"authenticated","session_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}',
     true
 );
 SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
@@ -72,7 +91,7 @@ SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111102', true);
 SELECT pg_catalog.set_config(
     'request.jwt.claims',
-    '{"sub":"11111111-1111-4111-8111-111111111102","role":"authenticated"}',
+    '{"sub":"11111111-1111-4111-8111-111111111102","role":"authenticated","session_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"}',
     true
 );
 SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
@@ -118,7 +137,7 @@ SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111101', true);
 SELECT pg_catalog.set_config(
     'request.jwt.claims',
-    '{"sub":"11111111-1111-4111-8111-111111111101","role":"authenticated"}',
+    '{"sub":"11111111-1111-4111-8111-111111111101","role":"authenticated","session_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}',
     true
 );
 SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
@@ -196,7 +215,7 @@ SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111102', true);
 SELECT pg_catalog.set_config(
     'request.jwt.claims',
-    '{"sub":"11111111-1111-4111-8111-111111111102","role":"authenticated"}',
+    '{"sub":"11111111-1111-4111-8111-111111111102","role":"authenticated","session_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"}',
     true
 );
 SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
@@ -847,7 +866,7 @@ SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111101', true);
 SELECT pg_catalog.set_config(
     'request.jwt.claims',
-    '{"sub":"11111111-1111-4111-8111-111111111101","role":"authenticated"}',
+    '{"sub":"11111111-1111-4111-8111-111111111101","role":"authenticated","session_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}',
     true
 );
 SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
@@ -908,7 +927,7 @@ SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111102', true);
 SELECT pg_catalog.set_config(
     'request.jwt.claims',
-    '{"sub":"11111111-1111-4111-8111-111111111102","role":"authenticated"}',
+    '{"sub":"11111111-1111-4111-8111-111111111102","role":"authenticated","session_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"}',
     true
 );
 SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
