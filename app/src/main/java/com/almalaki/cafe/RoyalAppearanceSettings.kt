@@ -520,28 +520,14 @@ fun AdminRoyalAppearanceSettings(
                     )
                 }
             }
-            Text("ألوان الواجهة", color = AdminGold)
-            Text("يمكن لشريط البحث اتباع ألوان الثيم، أو العودة إلى تصميمه الأساسي الأخضر والذهبي.", color = AdminCream, fontSize = 11.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                Button(
-                    onClick = { onChange(settings.copy(searchFollowsTheme = true)) },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (settings.searchFollowsTheme) AdminGold else Color.DarkGray,
-                        contentColor = if (settings.searchFollowsTheme) AdminBlack else Color.White
-                    )
-                ) { Text("ألوان الثيم", fontSize = 11.sp) }
-                Button(
-                    onClick = { onChange(settings.copy(searchFollowsTheme = false)) },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (!settings.searchFollowsTheme) AdminGold else Color.DarkGray,
-                        contentColor = if (!settings.searchFollowsTheme) AdminBlack else Color.White
-                    )
-                ) { Text("التصميم الأساسي", fontSize = 11.sp) }
-            }
+            Text("شريط البحث", color = AdminGold)
+            Text(
+                "يحافظ شريط البحث على تصميمه الأساسي، وتتغير ألوانه تلقائياً مع الثيم المختار.",
+                color = AdminCream,
+                fontSize = 11.sp
+            )
             Button(
-                onClick = { onChange(settings.copy(searchFollowsTheme = false)) },
+                onClick = { onChange(settings.copy(searchFollowsTheme = true)) },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("إعادة ضبط شريط البحث") }
             val palettes = listOf(
