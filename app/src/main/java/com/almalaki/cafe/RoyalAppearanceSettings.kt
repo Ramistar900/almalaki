@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -262,9 +263,122 @@ fun AdminRoyalAppearanceSettings(
         ) {
             Text("نظام مظهر المتجر", fontSize = 19.sp, color = AdminGold)
             Text("هذه الإعدادات تخص هذا المتجر وتتم مزامنتها للزبائن.", color = AdminCream, fontSize = 12.sp)
-            Text("الثيمات الجاهزة المعتمدة", color = AdminGold)
-            ThemeLibrary.themes.chunked(2).forEach { themePair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text("لون الثيم", color = AdminGold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("اختر اللون العام للواجهة. هذا الاختيار لا يغيّر الخلفية أو لون الأيقونات.", color = AdminCream, fontSize = 11.sp)
+            ThemeLibrary.palettes.chunked(4).forEach { paletteRow ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    paletteRow.forEach { palette ->
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier.size(42.dp)
+                                    .background(palette.primary, CircleShape)
+                                    .border(
+                                        if (settings.paletteId == palette.id) 3.dp else 1.dp,
+                                        if (settings.paletteId == palette.id) AdminGold else Color.Gray.copy(alpha = 0.65f),
+                                        CircleShape
+                                    )
+                                    .clickable { onChange(settings.applyLibraryPalette(palette)) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (settings.paletteId == palette.id) Text("✓", color = palette.onPrimary, fontWeight = FontWeight.Bold)
+                            }
+                            Text(palette.name, color = AdminCream, fontSize = 10.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
+                    repeat(4 - paletteRow.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            Text("لون الأيقونات", color = AdminGold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("مستقل عن لون الثيم والخلفية؛ يمكنك تغييره دون التأثير عليهما.", color = AdminCream, fontSize = 11.sp)
+            val iconColorChoices = listOf(
+                0xFFD4AF37.toInt() to "ذهبي",
+                0xFF20A889.toInt() to "فيروزي",
+                0xFF3979C8.toInt() to "أزرق",
+                0xFF8B55B8.toInt() to "بنفسجي",
+                0xFFF5F0E5.toInt() to "لؤلؤي",
+                0xFFEF5350.toInt() to "أحمر",
+                0xFF1B5E20.toInt() to "أخضر",
+                0xFF808080.toInt() to "رمادي"
+            )
+            iconColorChoices.chunked(4).forEach { colorRow ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    colorRow.forEach { (value, label) ->
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier.size(42.dp)
+                                    .background(Color(value), CircleShape)
+                                    .border(
+                                        if (settings.iconColor == value) 3.dp else 1.dp,
+                                        if (settings.iconColor == value) AdminGold else Color.Gray.copy(alpha = 0.65f),
+                                        CircleShape
+                                    )
+                                    .clickable { onChange(settings.copy(iconColor = value)) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (settings.iconColor == value) Text("✓", color = if (value == 0xFFF5F0E5.toInt()) Color.Black else Color.White, fontWeight = FontWeight.Bold)
+                            }
+                            Text(label, color = AdminCream, fontSize = 10.sp)
+                        }
+                    }
+                    repeat(4 - colorRow.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            Text("خلفية التطبيق", color = AdminGold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("اختيار الخلفية مستقل تماماً عن لون الثيم ولون الأيقونات.", color = AdminCream, fontSize = 11.sp)
+            Text("خلفيات المكتبة", color = AdminCream, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            ThemeLibrary.backgrounds.chunked(3).forEach { backgroundRow ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    backgroundRow.forEach { background ->
+                        val swatches = when (background) {
+                            is AppBackground.Solid -> listOf(background.color, background.color)
+                            is AppBackground.Gradient -> background.colors
+                            is AppBackground.Image -> listOf(Color(0xFF172A25), Color(0xFF071F19))
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f)
+                                .background(androidx.compose.ui.graphics.Brush.linearGradient(swatches), RoundedCornerShape(12.dp))
+                                .border(
+                                    if (settings.backgroundLibraryId == background.id) 3.dp else 1.dp,
+                                    if (settings.backgroundLibraryId == background.id) AdminGold else Color.Gray,
+                                    RoundedCornerShape(12.dp)
+                                )
+                                .clickable { onChange(settings.applyLibraryBackground(background)) }
+                                .padding(8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            if (background is AppBackground.Image) {
+                                Image(
+                                    painter = painterResource(background.resId),
+                                    contentDescription = null,
+                                    modifier = Modifier.fillMaxWidth().height(58.dp),
+                                    contentScale = ContentScale.Crop
+                                )
+                            } else {
+                                Spacer(Modifier.height(12.dp))
+                            }
+                            Text(background.name, color = Color.White, fontSize = 10.sp, maxLines = 1)
+                            if (settings.backgroundLibraryId == background.id) Text("محددة ✓", color = Color.White, fontSize = 9.sp)
+                        }
+                    }
+                    repeat(3 - backgroundRow.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     themePair.forEach { theme ->
                         val selected = settings.paletteId == theme.palette.id &&
                             settings.backgroundLibraryId == theme.background.id
