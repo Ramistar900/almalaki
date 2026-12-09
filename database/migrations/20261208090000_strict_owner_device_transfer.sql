@@ -1,5 +1,58 @@
 -- Strict single-device owner licensing with an explicit, code-verified transfer.
+-- Owner access is bound to the active Supabase session so the old device loses RLS access immediately.
 -- Applied only through the repository migration workflow; this file does not alter production by itself.
+
+alter table public.restaurant_license_devices
+    add column if not exists session_id uuid;
+
+create or replace function private.is_restaurant_member(p_restaurant_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+    select exists (
+        select 1
+          from public.restaurant_members rm
+         where rm.restaurant_id = p_restaurant_id
+           and rm.user_id = (select auth.uid())
+           and rm.is_active = true
+           and (
+               rm.role <> 'owner'
+               or exists (
+                   select 1
+                     from public.restaurant_license_devices d
+                    where d.restaurant_id = rm.restaurant_id
+                      and d.app_id = 'almalaki'
+                      and d.status = 'active'
+                      and d.session_id::text = (select auth.jwt() ->> 'session_id')
+               )
+           )
+    );
+$function$;
+
+create or replace function private.is_restaurant_owner(p_restaurant_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+    select exists (
+        select 1
+          from public.restaurant_members rm
+          join public.restaurant_license_devices d
+            on d.restaurant_id = rm.restaurant_id
+           and d.app_id = 'almalaki'
+           and d.status = 'active'
+           and d.session_id::text = (select auth.jwt() ->> 'session_id')
+         where rm.restaurant_id = p_restaurant_id
+           and rm.user_id = (select auth.uid())
+           and rm.role = 'owner'
+           and rm.is_active = true
+    );
+$function$;
 
 -- Existing installations may already have two active rows from the former two-device rule.
 -- Keep the most recently active installation and revoke the rest before enforcing the invariant.
@@ -107,6 +160,96 @@ begin
 end;
 $function$;
 
+create or replace function public.register_almalaki_owner_session(
+    p_user_id uuid,
+    p_restaurant_id uuid,
+    p_device_id text,
+    p_device_label text,
+    p_session_id uuid
+)
+returns table (registered_restaurant_id uuid, registered_restaurant_name text,
+               registered_device_count integer, registered_device_limit integer)
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+    v_name text;
+    v_status text;
+    v_count integer;
+    v_label text := left(coalesce(nullif(btrim(p_device_label), ''), 'Android device'), 80);
+begin
+    if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+        raise exception 'Service role required';
+    end if;
+    if p_user_id is null or p_restaurant_id is null or p_session_id is null
+       or p_device_id is null or char_length(p_device_id) not between 8 and 120 then
+        raise exception 'Invalid owner session registration';
+    end if;
+    if not exists (
+        select 1 from public.restaurant_members m
+         where m.restaurant_id = p_restaurant_id
+           and m.user_id = p_user_id
+           and m.role = 'owner'
+           and m.is_active = true
+    ) then
+        raise exception 'Active restaurant owner membership required';
+    end if;
+
+    perform pg_catalog.pg_advisory_xact_lock(
+        pg_catalog.hashtextextended(p_restaurant_id::text || ':almalaki', 0)
+    );
+
+    select r.name into v_name
+      from public.restaurants r
+     where r.id = p_restaurant_id and r.status = 'active';
+    if v_name is null then raise exception 'Restaurant is unavailable'; end if;
+
+    select d.status into v_status
+      from public.restaurant_license_devices d
+     where d.restaurant_id = p_restaurant_id
+       and d.app_id = 'almalaki'
+       and d.device_id = p_device_id
+     for update;
+
+    if v_status = 'revoked' then
+        raise exception 'Device registration was revoked; use the mandatory owner transfer flow';
+    elsif v_status = 'active' then
+        update public.restaurant_license_devices
+           set device_label = v_label,
+               session_id = p_session_id,
+               last_seen_at = now()
+         where restaurant_id = p_restaurant_id
+           and app_id = 'almalaki'
+           and device_id = p_device_id;
+    else
+        select count(*)::integer into v_count
+          from public.restaurant_license_devices d
+         where d.restaurant_id = p_restaurant_id
+           and d.app_id = 'almalaki'
+           and d.status = 'active';
+        if v_count >= 1 then
+            raise exception 'Device limit reached: mandatory transfer from the old device is required';
+        end if;
+        insert into public.restaurant_license_devices
+            (restaurant_id, app_id, device_id, device_label, status, session_id)
+        values (p_restaurant_id, 'almalaki', p_device_id, v_label, 'active', p_session_id);
+    end if;
+
+    select count(*)::integer into v_count
+      from public.restaurant_license_devices d
+     where d.restaurant_id = p_restaurant_id
+       and d.app_id = 'almalaki'
+       and d.status = 'active';
+    return query select p_restaurant_id, v_name, v_count, 1;
+end;
+$function$;
+
+revoke all on function public.register_almalaki_owner_session(uuid, uuid, text, text, uuid)
+    from public, anon, authenticated;
+grant execute on function public.register_almalaki_owner_session(uuid, uuid, text, text, uuid)
+    to service_role;
+
 -- Called only by the owner-license Edge Function after it verifies:
 -- 1) the authenticated email/password session, and
 -- 2) the original developer-issued owner code belongs to this exact user.
@@ -115,7 +258,8 @@ $function$;
 create or replace function public.transfer_owner_almalaki_device(
     p_user_id uuid,
     p_new_device_id text,
-    p_device_label text
+    p_device_label text,
+    p_session_id uuid
 )
 returns integer
 language plpgsql
@@ -133,7 +277,8 @@ begin
     end if;
     if p_user_id is null
        or p_new_device_id is null
-       or char_length(p_new_device_id) not between 8 and 120 then
+       or char_length(p_new_device_id) not between 8 and 120
+       or p_session_id is null then
         raise exception 'Invalid owner device transfer';
     end if;
 
@@ -186,14 +331,14 @@ begin
     end if;
 
     insert into public.restaurant_license_devices
-        (restaurant_id, app_id, device_id, device_label, status)
-    select unnest(v_restaurant_ids), 'almalaki', p_new_device_id, v_device_label, 'active';
+        (restaurant_id, app_id, device_id, device_label, status, session_id)
+    select unnest(v_restaurant_ids), 'almalaki', p_new_device_id, v_device_label, 'active', p_session_id;
 
     return v_revoked_count;
 end;
 $function$;
 
-revoke all on function public.transfer_owner_almalaki_device(uuid, text, text)
+revoke all on function public.transfer_owner_almalaki_device(uuid, text, text, uuid)
     from public, anon, authenticated;
-grant execute on function public.transfer_owner_almalaki_device(uuid, text, text)
+grant execute on function public.transfer_owner_almalaki_device(uuid, text, text, uuid)
     to service_role;
