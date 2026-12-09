@@ -1049,10 +1049,10 @@ fun RoyalTopBar(
  * ============================================================
  */
  
-@Composable
 // The PNG is cropped to its visible frame (2170x341), so its height follows its width.
 private const val ROYAL_TITLE_BANNER_RATIO = 2170f / 341f
 
+@Composable
 private fun RoyalTitleFrame(
     isDarkMode: Boolean
 ) {
