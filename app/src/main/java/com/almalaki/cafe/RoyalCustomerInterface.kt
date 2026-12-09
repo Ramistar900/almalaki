@@ -29,6 +29,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -146,13 +147,6 @@ onSearchQueryChange: (String) -> Unit = {},
         screenWidthDp >= 600 -> 118.dp
         screenWidthDp < 360 -> 104.dp
         else -> 110.dp
-    }
-    val navigationActionsHeight = when {
-        adaptiveProfile.isLandscape -> 52.dp
-        adaptiveProfile.isTelevision -> 68.dp
-        screenWidthDp >= 600 -> 60.dp
-        screenWidthDp < 360 -> 48.dp
-        else -> 54.dp
     }
     val drawerWidth = when {
         adaptiveProfile.isTelevision -> 420.dp
@@ -468,29 +462,41 @@ Box(
 
                 // Navigation actions and the ticker/time row have separate lanes.
                 // This prevents the news ticker from colliding with cart/orders/account.
-                Column(modifier = Modifier.fillMaxSize()) {
-                    RoyalCustomerNavigationActions(
-                        cartCount = cartCount,
-                        onCartClick = onCartClick,
-                        onOrdersClick = onOrdersClick,
-                        onAccountClick = onAccountClick,
-                        onReservationClick = onReservationClick,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(navigationActionsHeight)
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        contentAlignment = Alignment.BottomCenter
-                    ) {
-                        RoyalBottomBar(
-                            newsText = newsText,
-                            restaurantId = restaurantId,
-                            brandingRevision = brandingRevision
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    // The image is cropped with ContentScale.Crop, so its ivory band lands at a
+                    // different height on phone, tablet, TV and landscape. Work out where the band
+                    // is for this box and put the navigation row exactly inside it.
+                    // Image is 896x199; the ivory band spans 15.1% to 58.8% of its height.
+                    val bannerScale = maxOf(maxWidth / 896f, maxHeight / 199f)
+                    val sceneHeight = bannerScale * 199f
+                    val sceneOffsetY = (maxHeight - sceneHeight) / 2f
+                    val bandTop = (sceneOffsetY + sceneHeight * 0.151f).coerceAtLeast(0.dp)
+                    val bandBottom = (sceneOffsetY + sceneHeight * 0.588f).coerceAtLeast(0.dp)
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Spacer(Modifier.height(bandTop))
+                        RoyalCustomerNavigationActions(
+                            cartCount = cartCount,
+                            onCartClick = onCartClick,
+                            onOrdersClick = onOrdersClick,
+                            onAccountClick = onAccountClick,
+                            onReservationClick = onReservationClick,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(bandBottom - bandTop)
                         )
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            contentAlignment = Alignment.BottomCenter
+                        ) {
+                            RoyalBottomBar(
+                                newsText = newsText,
+                                restaurantId = restaurantId,
+                                brandingRevision = brandingRevision
+                            )
+                        }
                     }
                 }
             }
@@ -1665,18 +1671,10 @@ private fun RoyalCustomerNavigationActions(
     modifier: Modifier = Modifier
 ) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val adaptiveProfile = LocalRoyalAdaptiveProfile.current
-    val navigationHeight = when {
-        adaptiveProfile.isLandscape -> 52.dp
-        screenWidthDp < 360 -> 52.dp
-        screenWidthDp >= 600 -> 64.dp
-        else -> 58.dp
-    }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
             modifier = modifier
                 .fillMaxWidth()
-                .height(navigationHeight)
                 .padding(horizontal = if (screenWidthDp < 360) 5.dp else 10.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
@@ -1718,20 +1716,17 @@ private fun RoyalCustomerNavigationAction(
     cartCount: Int = 0,
     onClick: () -> Unit
 ) {
-    val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val adaptiveProfile = LocalRoyalAdaptiveProfile.current
-    val navigationIconSize = when {
-        adaptiveProfile.isLandscape -> 28.dp
-        screenWidthDp < 360 -> 25.dp
-        screenWidthDp >= 600 -> 34.dp
-        else -> 30.dp
-    }
+    BoxWithConstraints(modifier = modifier) {
+    // The item fills the navigation band, so the icon and label scale with its height.
+    val navigationIconSize = (maxHeight * 0.5f).coerceIn(16.dp, 36.dp)
+    val labelFontSize = (maxHeight.value * 0.25f).coerceIn(9f, 14f).sp
     Column(
-        modifier = modifier
+        modifier = Modifier
+            .fillMaxSize()
             .clipToBounds()
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 3.dp),
+            .padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -1767,11 +1762,12 @@ private fun RoyalCustomerNavigationAction(
         Text(
             text = label,
             color = RoyalCustomerNavInk,
-            fontSize = if (screenWidthDp < 360) 10.sp else if (screenWidthDp >= 600) 13.sp else 12.sp,
+            fontSize = labelFontSize,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             textAlign = TextAlign.Center
         )
+    }
     }
 }
 
