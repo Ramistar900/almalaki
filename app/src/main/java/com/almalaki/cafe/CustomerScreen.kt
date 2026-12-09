@@ -789,6 +789,8 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                         ((maxWidth - 40.dp) / 4.15f).coerceIn(150.dp, 320.dp)
                     }
 
+                    // Height of the category row (8dp padding + pill + 8dp padding).
+                    val categoryRowHeight = if (compactCategories) 58.dp else 72.dp
                     val groupedProducts = filteredProducts
                         .groupBy { it.category.trim() }
                         .toList()
@@ -870,7 +872,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                         columns = GridCells.Fixed(columns),
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
-                         top = 62.dp,
+                         top = categoryRowHeight,
                          bottom = 120.dp
                      ),
                         horizontalArrangement = Arrangement.spacedBy(adaptiveProfile.itemSpacing),
@@ -1572,10 +1574,12 @@ private fun RoyalCategoryPill(
     onClick: () -> Unit
 ) {
     val shape = RoundedCornerShape(50)
+    val pillHeight = if (compact) 42.dp else 56.dp
+    val pillInset = if (compact) 3.dp else 5.dp
     Row(
         modifier = Modifier
             .width(width)
-            .height(if (compact) 42.dp else 56.dp)
+            .height(pillHeight)
             .clip(shape)
             .background(Color(0xFFFFF5DF))
             .border(
@@ -1586,12 +1590,12 @@ private fun RoyalCategoryPill(
                 shape = shape
             )
             .clickable(onClick = onClick)
-            .padding(if (compact) 3.dp else 5.dp),
+            .padding(horizontal = pillInset, vertical = pillInset),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(if (compact) 25.dp else 38.dp),
+                .size(pillHeight - pillInset * 2),
             contentAlignment = Alignment.Center
         ) {
             RoyalAnimatedIcon(

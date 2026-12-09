@@ -147,14 +147,6 @@ onSearchQueryChange: (String) -> Unit = {},
         screenWidthDp < 360 -> 104.dp
         else -> 110.dp
     }
-    val titleBannerHeight = when {
-        adaptiveProfile.isTelevision -> 150.dp
-        adaptiveProfile.isLandscape -> 108.dp
-        adaptiveProfile.windowWidthDp >= 840.dp -> 184.dp
-        screenWidthDp >= 600 -> 164.dp
-        screenWidthDp < 360 -> 116.dp
-        else -> 136.dp
-    }
     val navigationActionsHeight = when {
         adaptiveProfile.isLandscape -> 52.dp
         adaptiveProfile.isTelevision -> 68.dp
@@ -418,10 +410,18 @@ Box(
             // The title banner owns its height; product content starts below it
             // instead of being painted underneath and hidden by an overlay.
             Column(modifier = Modifier.fillMaxSize()) {
-                RoyalTitleFrame(
-                    isDarkMode = activeDarkMode,
-                    bannerHeight = titleBannerHeight
-                )
+                // Same 8dp gap as between the top banner and the search box.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = if (screenWidthDp < 360) 10.dp else 16.dp,
+                            end = if (screenWidthDp < 360) 10.dp else 16.dp,
+                            top = 8.dp
+                        )
+                ) {
+                    RoyalTitleFrame(isDarkMode = activeDarkMode)
+                }
 
                 Box(
                     modifier = Modifier
@@ -1050,21 +1050,18 @@ fun RoyalTopBar(
  */
  
 @Composable
+// The PNG is cropped to its visible frame (2170x341), so its height follows its width.
+private const val ROYAL_TITLE_BANNER_RATIO = 2170f / 341f
+
 private fun RoyalTitleFrame(
-    isDarkMode: Boolean,
-    bannerHeight: Dp
+    isDarkMode: Boolean
 ) {
     val appearance = LocalRoyalAppearanceSettings.current
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(bannerHeight)
-            .clipToBounds()
-            .padding(
-                horizontal = if (screenWidthDp < 360) 10.dp else 16.dp,
-                vertical = 3.dp
-            ),
+            .aspectRatio(ROYAL_TITLE_BANNER_RATIO),
         contentAlignment = Alignment.Center
     ) {
         Image(
@@ -1073,7 +1070,7 @@ private fun RoyalTitleFrame(
             ),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Fit
+            contentScale = ContentScale.FillBounds
         )
 
         Column(
@@ -1093,7 +1090,7 @@ private fun RoyalTitleFrame(
                     screenWidthDp < 360 -> 21.sp
                     screenWidthDp >= 840 -> 29.sp
                     screenWidthDp >= 600 -> 27.sp
-                    else -> 25.sp
+                    else -> 22.sp
                 },
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
