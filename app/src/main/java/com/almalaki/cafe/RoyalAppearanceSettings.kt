@@ -499,20 +499,6 @@ fun AdminRoyalAppearanceSettings(
                     }
                 }
             }
-            Text("لون الأيقونات", color = AdminCream, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(0xFFD4AF37.toInt() to "ذهبي", 0xFF20A889.toInt() to "فيروزي", 0xFF3979C8.toInt() to "أزرق", 0xFF8B55B8.toInt() to "بنفسجي", 0xFFF5F0E5.toInt() to "لؤلؤي", 0xFFEF5350.toInt() to "أحمر").forEach { (value, label) ->
-                    Column(
-                        modifier = Modifier.weight(1f).background(Color(value), RoundedCornerShape(8.dp))
-                            .border(if (settings.iconColor == value) 3.dp else 1.dp, AdminGold, RoundedCornerShape(8.dp))
-                            .clickable { onChange(settings.copy(iconColor = value)) }
-                            .padding(vertical = 7.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(if (settings.iconColor == value) "✓" else label, color = if (value == 0xFFF5F0E5.toInt() || value == 0xFFD4AF37.toInt()) Color.Black else Color.White, fontSize = 9.sp)
-                    }
-                }
-            }
             Text("تخصيص كل أيقونة على حدة", color = AdminGold)
             Text("اختر شكلاً ولوناً مستقلاً لكل رمز؛ اتركه على الافتراضي لاستخدام إعدادات الثيم العامة.", color = AdminCream, fontSize = 11.sp)
             RoyalIcon.values().forEach { icon ->
