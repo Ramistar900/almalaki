@@ -219,6 +219,30 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const { data: userData, error: userError } = await userClient.auth.getUser(accessToken);
     if (userError || !userData.user) return respond(401, { error: "Invalid or expired session" });
 
+    let sessionId: string;
+    try {
+      sessionId = sessionIdFromAccessToken(accessToken);
+    } catch {
+      return respond(401, { error: "Invalid owner session" });
+    }
+
+    // The transfer and initial registration actions are allowed to establish the
+    // new active session. Every other owner-license action requires this exact
+    // JWT session to be the currently registered Almalaki installation.
+    if (!["owner_transfer_devices", "owner_transfer_device", "register_almalaki_device"].includes(action)) {
+      const { data: activeSessionDevice, error: activeSessionError } = await adminClient
+        .from("restaurant_license_devices")
+        .select("id")
+        .eq("app_id", "almalaki")
+        .eq("status", "active")
+        .eq("session_id", sessionId)
+        .limit(1)
+        .maybeSingle();
+      if (activeSessionError || !activeSessionDevice) {
+        return respond(403, { error: "تم تعطيل جلسة هذا الجهاز. سجّل الدخول من جهاز المالك النشط." });
+      }
+    }
+
     if (action === "owner_transfer_devices" || action === "owner_transfer_device") {
       const code = typeof body.code === "string" ? body.code.trim() : "";
       const fields = action === "owner_transfer_device" ? deviceFields(body) : null;
@@ -275,12 +299,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
       if (!devices?.length) {
         return respond(409, { error: "لا يوجد جهاز قديم نشط لتعطيله. لم يتم تفعيل الجهاز الجديد." });
       }
-      let sessionId: string;
-      try {
-        sessionId = sessionIdFromAccessToken(accessToken);
-      } catch {
-        return respond(401, { error: "تعذر التحقق من جلسة الجهاز الجديد. سجّل الدخول مجدداً." });
-      }
       const { data: revokedCount, error: transferError } = await adminClient.rpc(
         "transfer_owner_almalaki_device",
         {
@@ -330,12 +348,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
       if (membershipsError || !memberships?.length) return respond(403, { error: "لا يوجد متجر مالك مرتبط بهذا الحساب." });
       const registered = [];
       for (const membership of memberships) {
-        let sessionId: string;
-        try {
-          sessionId = sessionIdFromAccessToken(accessToken);
-        } catch {
-          return respond(401, { error: "تعذر التحقق من جلسة الجهاز. سجّل الدخول مجدداً." });
-        }
         const { data, error } = await adminClient.rpc("register_almalaki_owner_session", {
           p_user_id: userData.user.id,
           p_restaurant_id: membership.restaurant_id,
