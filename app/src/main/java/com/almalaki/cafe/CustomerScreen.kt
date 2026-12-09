@@ -1387,8 +1387,7 @@ if (showInvoice) {
             showInvoice = false
         }
     )
-        }
-    }
+}
 
 
 if (showCustomerAccount) {
@@ -1416,9 +1415,9 @@ if (showCustomerAccount) {
             }
         },
         onAuthChanged = { syncCustomerAccount() }
-    )
-        }
+        )
     }
+}
 
 if (showCustomerProfileEditor) {
     CompositionLocalProvider(LocalRoyalAppearanceSettings provides (customerAppearanceOverride ?: appearanceSettings)) {
@@ -1447,9 +1446,9 @@ if (showCustomerProfileEditor) {
             restaurantLinkMessage = ""
             showRestaurantLinks = true
         }
-    )
-        }
+        )
     }
+}
 
 if (showRestaurantLinkSuccess) {
     AlertDialog(
@@ -1488,8 +1487,7 @@ if (showRestaurantLinkSuccess) {
             }
         }
     )
-        }
-    }
+}
 
 if (showRestaurantLinks) {
     CompositionLocalProvider(LocalRoyalAppearanceSettings provides (customerAppearanceOverride ?: appearanceSettings)) {
@@ -1543,9 +1541,9 @@ if (showRestaurantLinks) {
         onDismiss = {
             if (!restaurantLinkLoading) showRestaurantLinks = false
         }
-    )
-        }
+        )
     }
+}
 
 if (showCustomerReservation) {
     CompositionLocalProvider(LocalRoyalAppearanceSettings provides (customerAppearanceOverride ?: appearanceSettings)) {
@@ -1557,7 +1555,8 @@ if (showCustomerReservation) {
             showCustomerReservation = false
             orderMessage = "تم إرسال طلب الحجز، بانتظار تأكيد المطعم."
         }
-    )
+        )
+    }
 }
 
 if (showCustomerOrders) {
@@ -1568,7 +1567,8 @@ if (showCustomerOrders) {
         onDismiss = {
             showCustomerOrders = false
         }
-    )
+        )
+    }
 }
 }
         }
