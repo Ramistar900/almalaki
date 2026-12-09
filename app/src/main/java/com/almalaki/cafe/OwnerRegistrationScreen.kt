@@ -143,6 +143,36 @@ fun OwnerRegistrationScreen(
             onClick = {
                 scope.launch {
                     busy = true
+                    message = "جارٍ طلب إعادة إرسال رسالة التأكيد..."
+                    try {
+                        RoyalSupabaseAuth.resendSignupConfirmation(email.trim())
+                        signupRequested = true
+                        message = "تم قبول طلب إعادة الإرسال. افحص الوارد والرسائل غير المرغوب فيها، وانتظر قليلاً قبل طلب رسالة أخرى."
+                    } catch (error: Exception) {
+                        val detail = error.message.orEmpty()
+                        message = when {
+                            detail.contains("rate", ignoreCase = true) || detail.contains("too many", ignoreCase = true) -> "تم تجاوز حد إرسال الرسائل مؤقتًا. انتظر قبل المحاولة مجددًا."
+                            detail.contains("already confirmed", ignoreCase = true) -> "هذا البريد مؤكّد بالفعل. استخدم تسجيل الدخول بدلاً من إعادة التأكيد."
+                            else -> "تعذرت إعادة إرسال رسالة التأكيد: ${detail.take(180)}"
+                        }
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            enabled = !busy && email.contains("@"),
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF254D43), contentColor = OwnerCream)
+        ) {
+            Text("إعادة إرسال رسالة تأكيد البريد")
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        Button(
+            onClick = {
+                scope.launch {
+                    busy = true
                     message = "جارٍ التحقق من البريد ورمز التفعيل..."
                     try {
                         val currentEmail = RoyalSupabaseAuth.currentEmail().orEmpty()
