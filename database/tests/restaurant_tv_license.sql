@@ -38,8 +38,10 @@ BEGIN
        OR has_function_privilege('authenticated', 'public.ensure_restaurant_license_code(uuid,uuid,text,text,text)', 'EXECUTE')
        OR has_function_privilege('authenticated', 'public.list_restaurant_royaltv_devices(uuid,uuid)', 'EXECUTE')
        OR has_function_privilege('anon', 'public.revoke_restaurant_royaltv_device(uuid,uuid,text)', 'EXECUTE')
-       OR has_function_privilege('anon', 'public.transfer_owner_almalaki_device(uuid,text,text)', 'EXECUTE')
-       OR has_function_privilege('authenticated', 'public.transfer_owner_almalaki_device(uuid,text,text)', 'EXECUTE') THEN
+       OR has_function_privilege('anon', 'public.register_almalaki_owner_session(uuid,uuid,text,text,uuid)', 'EXECUTE')
+       OR has_function_privilege('authenticated', 'public.register_almalaki_owner_session(uuid,uuid,text,text,uuid)', 'EXECUTE')
+       OR has_function_privilege('anon', 'public.transfer_owner_almalaki_device(uuid,text,text,uuid)', 'EXECUTE')
+       OR has_function_privilege('authenticated', 'public.transfer_owner_almalaki_device(uuid,text,text,uuid)', 'EXECUTE') THEN
         RAISE EXCEPTION 'Untrusted client roles must not execute service-only license RPCs';
     END IF;
 END;
@@ -77,10 +79,11 @@ END;
 $test_license_code$;
 
 -- Exactly one Almalaki installation is active at a time.
-SELECT * FROM public.register_restaurant_license_device(
+SELECT * FROM public.register_almalaki_owner_session(
     '11111111-1111-4111-8111-111111111131',
     '22222222-2222-4222-8222-222222222231',
-    'almalaki', 'almalaki-device-0001', 'Owner phone', null
+    'almalaki-device-0001', 'Owner phone',
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 );
 
 DO $test_almalaki_transfer$
@@ -90,10 +93,11 @@ DECLARE
     v_new_status text;
 BEGIN
     BEGIN
-        PERFORM * FROM public.register_restaurant_license_device(
+        PERFORM * FROM public.register_almalaki_owner_session(
             '11111111-1111-4111-8111-111111111131',
             '22222222-2222-4222-8222-222222222231',
-            'almalaki', 'almalaki-device-0002', 'Owner tablet', null
+            'almalaki-device-0002', 'Owner tablet',
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
         );
         RAISE EXCEPTION 'A second Almalaki device was unexpectedly accepted without transfer';
     EXCEPTION
@@ -105,7 +109,8 @@ BEGIN
     SELECT public.transfer_owner_almalaki_device(
         '11111111-1111-4111-8111-111111111131',
         'almalaki-device-0002',
-        'Owner tablet'
+        'Owner tablet',
+        'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
     ) INTO v_revoked;
     IF v_revoked <> 1 THEN RAISE EXCEPTION 'Transfer did not revoke exactly one old device'; END IF;
 
@@ -120,16 +125,37 @@ BEGIN
     IF v_old_status <> 'revoked' OR v_new_status <> 'active' THEN
         RAISE EXCEPTION 'Transfer did not atomically revoke old and activate new device';
     END IF;
+
+    PERFORM set_config(
+        'request.jwt.claims',
+        '{"sub":"11111111-1111-4111-8111-111111111131","role":"authenticated","session_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}',
+        true
+    );
+    IF private.is_restaurant_owner('22222222-2222-4222-8222-222222222231')
+       OR private.is_restaurant_member('22222222-2222-4222-8222-222222222231') THEN
+        RAISE EXCEPTION 'The old owner session retained tenant access after transfer';
+    END IF;
+
+    PERFORM set_config(
+        'request.jwt.claims',
+        '{"sub":"11111111-1111-4111-8111-111111111131","role":"authenticated","session_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"}',
+        true
+    );
+    IF NOT private.is_restaurant_owner('22222222-2222-4222-8222-222222222231')
+       OR NOT private.is_restaurant_member('22222222-2222-4222-8222-222222222231') THEN
+        RAISE EXCEPTION 'The new owner session did not receive tenant access';
+    END IF;
 END;
 $test_almalaki_transfer$;
 
 DO $test_almalaki_limit$
 BEGIN
     BEGIN
-        PERFORM * FROM public.register_restaurant_license_device(
+        PERFORM * FROM public.register_almalaki_owner_session(
             '11111111-1111-4111-8111-111111111131',
-            '22222222-2222-4222-8222-222222222231',
-            'almalaki', 'almalaki-device-0003', 'Extra device', null
+            '22222222-2222-4222-4222-222222222231',
+            'almalaki-device-0003', 'Extra device',
+            'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
         );
         RAISE EXCEPTION 'A third Almalaki device was unexpectedly accepted';
     EXCEPTION
