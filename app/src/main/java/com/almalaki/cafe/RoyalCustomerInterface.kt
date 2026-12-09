@@ -449,6 +449,7 @@ Box(
                     .fillMaxWidth()
                     .height(bottomBannerHeight)
                     .clipToBounds()
+                    .background(if (adaptiveProfile.isLandscape) Color(0xFF0B3D2E) else Color.Transparent)
                     .align(Alignment.BottomCenter)
             ) {
                 Image(
@@ -457,7 +458,8 @@ Box(
                     ),
                     contentDescription = null,
                     modifier = Modifier.matchParentSize(),
-                    contentScale = ContentScale.Crop
+                    // Landscape fits the whole bar by height so the ivory band stays small.
+                    contentScale = if (adaptiveProfile.isLandscape) ContentScale.Fit else ContentScale.Crop
                 )
 
                 // Navigation actions and the ticker/time row have separate lanes.
@@ -467,7 +469,11 @@ Box(
                     // different height on phone, tablet, TV and landscape. Work out where the band
                     // is for this box and put the navigation row exactly inside it.
                     // Image is 896x199; the ivory band spans 15.1% to 58.8% of its height.
-                    val bannerScale = maxOf(maxWidth / 896f, maxHeight / 199f)
+                    val bannerScale = if (adaptiveProfile.isLandscape) {
+                        minOf(maxWidth / 896f, maxHeight / 199f)
+                    } else {
+                        maxOf(maxWidth / 896f, maxHeight / 199f)
+                    }
                     val sceneHeight = bannerScale * 199f
                     val sceneOffsetY = (maxHeight - sceneHeight) / 2f
                     val bandTop = (sceneOffsetY + sceneHeight * 0.151f).coerceAtLeast(0.dp)
