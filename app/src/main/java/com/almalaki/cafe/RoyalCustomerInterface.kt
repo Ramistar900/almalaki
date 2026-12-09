@@ -142,7 +142,7 @@ onSearchQueryChange: (String) -> Unit = {},
     // Landscape and portrait use the same visual elements with different safe heights.
     val bottomBannerHeight = when {
         adaptiveProfile.isTelevision -> 136.dp
-        adaptiveProfile.isLandscape -> 104.dp
+        adaptiveProfile.isLandscape -> 96.dp
         adaptiveProfile.windowWidthDp >= 840.dp -> 124.dp
         screenWidthDp >= 600 -> 118.dp
         screenWidthDp < 360 -> 104.dp
@@ -449,6 +449,7 @@ Box(
                     .fillMaxWidth()
                     .height(bottomBannerHeight)
                     .clipToBounds()
+                    .background(if (adaptiveProfile.isLandscape) Color(0xFF0B3D2E) else Color.Transparent)
                     .align(Alignment.BottomCenter)
             ) {
                 Image(
@@ -457,7 +458,8 @@ Box(
                     ),
                     contentDescription = null,
                     modifier = Modifier.matchParentSize(),
-                    contentScale = ContentScale.Crop
+                    // Landscape fits the whole bar by height so the ivory band stays small.
+                    contentScale = if (adaptiveProfile.isLandscape) ContentScale.Fit else ContentScale.Crop
                 )
 
                 // Navigation actions and the ticker/time row have separate lanes.
@@ -467,7 +469,11 @@ Box(
                     // different height on phone, tablet, TV and landscape. Work out where the band
                     // is for this box and put the navigation row exactly inside it.
                     // Image is 896x199; the ivory band spans 15.1% to 58.8% of its height.
-                    val bannerScale = maxOf(maxWidth / 896f, maxHeight / 199f)
+                    val bannerScale = if (adaptiveProfile.isLandscape) {
+                        minOf(maxWidth / 896f, maxHeight / 199f)
+                    } else {
+                        maxOf(maxWidth / 896f, maxHeight / 199f)
+                    }
                     val sceneHeight = bannerScale * 199f
                     val sceneOffsetY = (maxHeight - sceneHeight) / 2f
                     val bandTop = (sceneOffsetY + sceneHeight * 0.151f).coerceAtLeast(0.dp)
@@ -918,7 +924,7 @@ fun RoyalTopBar(
         else -> 106.dp
     }
     val topBannerHeight = when {
-        adaptiveProfile.isLandscape -> 54.dp
+        adaptiveProfile.isLandscape -> 44.dp
         screenWidthDp < 360 -> 60.dp
         screenWidthDp >= 600 -> 74.dp
         else -> 68.dp
@@ -1004,6 +1010,7 @@ fun RoyalTopBar(
             Row(
                 modifier = Modifier
                     .align(Alignment.Center)
+                    .offset(x = if (LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp) (-22).dp else 0.dp)
                     .padding(start = 38.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1082,7 +1089,7 @@ private fun RoyalTitleFrame(
     // the height so the banner does not push the categories and products off screen.
     val maxBannerHeight = when {
         adaptiveProfile.isTelevision -> 150.dp
-        adaptiveProfile.isLandscape -> 108.dp
+        adaptiveProfile.isLandscape -> 56.dp
         else -> Dp.Infinity
     }
     val horizontalInset = if (screenWidthDp < 360) 10.dp else 16.dp
@@ -1117,6 +1124,7 @@ private fun RoyalTitleFrame(
                 text = appearance.menuTitle,
                 color = RoyalGoldLight,
                 fontSize = when {
+                    adaptiveProfile.isLandscape -> 20.sp
                     screenWidthDp < 360 -> 21.sp
                     screenWidthDp >= 840 -> 29.sp
                     screenWidthDp >= 600 -> 27.sp
@@ -1818,6 +1826,7 @@ fun RoyalBottomBar(
         }
     }
 
+    val isLandscapeBar = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
     Row(
         modifier =
             Modifier
@@ -1825,8 +1834,10 @@ fun RoyalBottomBar(
                 .clipToBounds()
                 .navigationBarsPadding()
                 .padding(
-                    horizontal = 8.dp,
-                    vertical = 2.dp
+                    start = if (isLandscapeBar) 34.dp else 8.dp,
+                    end = if (isLandscapeBar) 8.dp else 8.dp,
+                    top = 2.dp,
+                    bottom = 2.dp
                 ),
 
         verticalAlignment =
