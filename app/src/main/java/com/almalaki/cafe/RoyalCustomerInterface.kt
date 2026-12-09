@@ -991,6 +991,7 @@ fun RoyalTopBar(
             Row(
                 modifier = Modifier
                     .align(Alignment.Center)
+                    .offset(x = if (LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp) (-22).dp else 0.dp)
                     .padding(start = 38.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1805,6 +1806,7 @@ fun RoyalBottomBar(
         }
     }
 
+    val isLandscapeBar = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
     Row(
         modifier =
             Modifier
@@ -1812,8 +1814,10 @@ fun RoyalBottomBar(
                 .clipToBounds()
                 .navigationBarsPadding()
                 .padding(
-                    horizontal = 8.dp,
-                    vertical = 2.dp
+                    start = if (isLandscapeBar) 34.dp else 8.dp,
+                    end = if (isLandscapeBar) 8.dp else 8.dp,
+                    top = 2.dp,
+                    bottom = 2.dp
                 ),
 
         verticalAlignment =
