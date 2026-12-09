@@ -74,6 +74,18 @@ async function decryptCode(value: string, secret: string): Promise<string> {
   return new TextDecoder().decode(plain);
 }
 
+function sessionIdFromAccessToken(accessToken: string): string {
+  const payloadSegment = accessToken.split(".")[1];
+  if (!payloadSegment) throw new Error("Invalid owner session token");
+  const base64 = payloadSegment.replace(/-/g, "+").replace(/_/g, "/");
+  const payload = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "=")));
+  const sessionId = typeof payload.session_id === "string" ? payload.session_id : "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89abAB][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId)) {
+    throw new Error("Owner session identifier is missing");
+  }
+  return sessionId;
+}
+
 function deviceFields(body: Record<string, unknown>) {
   const deviceId = typeof body.device_id === "string" ? body.device_id.trim() : "";
   const deviceLabel = typeof body.device_label === "string" ? body.device_label.trim() : "Android device";
@@ -263,12 +275,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
       if (!devices?.length) {
         return respond(409, { error: "لا يوجد جهاز قديم نشط لتعطيله. لم يتم تفعيل الجهاز الجديد." });
       }
+      let sessionId: string;
+      try {
+        sessionId = sessionIdFromAccessToken(accessToken);
+      } catch {
+        return respond(401, { error: "تعذر التحقق من جلسة الجهاز الجديد. سجّل الدخول مجدداً." });
+      }
       const { data: revokedCount, error: transferError } = await adminClient.rpc(
         "transfer_owner_almalaki_device",
         {
           p_user_id: userData.user.id,
           p_new_device_id: fields!.deviceId,
           p_device_label: fields!.deviceLabel,
+          p_session_id: sessionId,
         },
       );
       if (transferError || typeof revokedCount !== "number" || revokedCount < 1) {
@@ -311,13 +330,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
       if (membershipsError || !memberships?.length) return respond(403, { error: "لا يوجد متجر مالك مرتبط بهذا الحساب." });
       const registered = [];
       for (const membership of memberships) {
-        const { data, error } = await adminClient.rpc("register_restaurant_license_device", {
+        let sessionId: string;
+        try {
+          sessionId = sessionIdFromAccessToken(accessToken);
+        } catch {
+          return respond(401, { error: "تعذر التحقق من جلسة الجهاز. سجّل الدخول مجدداً." });
+        }
+        const { data, error } = await adminClient.rpc("register_almalaki_owner_session", {
           p_user_id: userData.user.id,
           p_restaurant_id: membership.restaurant_id,
-          p_app_id: "almalaki",
           p_device_id: fields.deviceId,
           p_device_label: fields.deviceLabel,
-          p_code_hash: null,
+          p_session_id: sessionId,
         });
         if (error) {
           const message = error.message.includes("mandatory transfer") || error.message.includes("Device limit reached")
