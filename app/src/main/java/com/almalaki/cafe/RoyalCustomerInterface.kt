@@ -928,7 +928,8 @@ fun RoyalTopBar(
 
     val appearance = LocalRoyalAppearanceSettings.current
     val searchPalette = ThemeLibrary.paletteById(appearance.paletteId)
-    val searchFollowsTheme = appearance.searchFollowsTheme
+    // The existing search design always follows the selected tenant palette; legacy false values are ignored.
+    val searchFollowsTheme = true
     val searchFillColor = if (searchFollowsTheme) searchPalette.primary else Color(0xFF06452F)
     val searchBorderColor = if (searchFollowsTheme) Color(appearance.borderColor) else RoyalGold
     val searchCursorColor = if (searchFollowsTheme) searchPalette.accent else RoyalGold
