@@ -782,7 +782,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val columns = adaptiveProfile.customerProductColumns(maxWidth)
                     // احسب أبعاد كبسولات التصنيفات ضمن نطاق BoxWithConstraints.
-                    val compactCategories = maxWidth < 480.dp
+                    val compactCategories = maxWidth < 480.dp || adaptiveProfile.isLandscape
                     val categoryPillWidth = if (compactCategories) {
                         ((maxWidth - 36.dp) / 4f).coerceIn(78.dp, 118.dp)
                     } else {

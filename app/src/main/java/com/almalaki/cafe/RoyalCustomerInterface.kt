@@ -142,7 +142,7 @@ onSearchQueryChange: (String) -> Unit = {},
     // Landscape and portrait use the same visual elements with different safe heights.
     val bottomBannerHeight = when {
         adaptiveProfile.isTelevision -> 136.dp
-        adaptiveProfile.isLandscape -> 104.dp
+        adaptiveProfile.isLandscape -> 96.dp
         adaptiveProfile.windowWidthDp >= 840.dp -> 124.dp
         screenWidthDp >= 600 -> 118.dp
         screenWidthDp < 360 -> 104.dp
@@ -918,7 +918,7 @@ fun RoyalTopBar(
         else -> 106.dp
     }
     val topBannerHeight = when {
-        adaptiveProfile.isLandscape -> 54.dp
+        adaptiveProfile.isLandscape -> 44.dp
         screenWidthDp < 360 -> 60.dp
         screenWidthDp >= 600 -> 74.dp
         else -> 68.dp
@@ -1070,7 +1070,7 @@ private fun RoyalTitleFrame(
     // the height so the banner does not push the categories and products off screen.
     val maxBannerHeight = when {
         adaptiveProfile.isTelevision -> 150.dp
-        adaptiveProfile.isLandscape -> 108.dp
+        adaptiveProfile.isLandscape -> 56.dp
         else -> Dp.Infinity
     }
     val horizontalInset = if (screenWidthDp < 360) 10.dp else 16.dp
@@ -1105,6 +1105,7 @@ private fun RoyalTitleFrame(
                 text = appearance.menuTitle,
                 color = RoyalGoldLight,
                 fontSize = when {
+                    adaptiveProfile.isLandscape -> 20.sp
                     screenWidthDp < 360 -> 21.sp
                     screenWidthDp >= 840 -> 29.sp
                     screenWidthDp >= 600 -> 27.sp
