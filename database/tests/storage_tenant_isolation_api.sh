@@ -84,6 +84,23 @@ sign_in() {
   printf '%s' "$response" | jq -er '.access_token'
 }
 
+# Strict owner RLS binds each API JWT to the active Almalaki device session.
+# Read the session_id from the signed-in JWT so the fixture mirrors a real app session.
+jwt_session_id() {
+  local token="$1"
+  local payload
+  local remainder
+  payload="$(printf '%s' "$token" | cut -d '.' -f 2 | tr '_-' '/+')"
+  remainder=$((${#payload} % 4))
+  if [[ "$remainder" -eq 2 ]]; then payload+="=="
+  elif [[ "$remainder" -eq 3 ]]; then payload+="="
+  elif [[ "$remainder" -ne 0 ]]; then
+    echo "Invalid JWT payload encoding" >&2
+    return 1
+  fi
+  printf '%s' "$payload" | base64 -d 2>/dev/null | jq -er '.session_id'
+}
+
 http_status() {
   curl -sS -o "$body_file" -w '%{http_code}' "$@"
 }
@@ -128,9 +145,15 @@ owner_a_id="$(create_user "$owner_a_email")"
 owner_b_id="$(create_user "$owner_b_email")"
 owner_a_token="$(sign_in "$owner_a_email")"
 owner_b_token="$(sign_in "$owner_b_email")"
+owner_a_session="$(jwt_session_id "$owner_a_token")"
+owner_b_session="$(jwt_session_id "$owner_b_token")"
 
-# Owner A is the legacy restaurant owner; B is a separate tenant.
-psql "$DB_URL" -v ON_ERROR_STOP=1 -v owner_a="$owner_a_id" -v owner_b="$owner_b_id" <<SQL
+# Both owners receive one active Almalaki device bound to the exact session
+# represented by their Storage API bearer token. This preserves strict RLS;
+# the test does not bypass authorization or weaken the production policies.
+psql "$DB_URL" -v ON_ERROR_STOP=1 \
+  -v owner_a="$owner_a_id" -v owner_b="$owner_b_id" \
+  -v session_a="$owner_a_session" -v session_b="$owner_b_session" <<SQL
 INSERT INTO public.restaurants (id, name, status, created_at) VALUES
   ('$restaurant_a'::uuid, 'Storage Tenant A', 'active', '2020-01-01T00:00:00Z'),
   ('$restaurant_b'::uuid, 'Storage Tenant B', 'active', '2021-01-01T00:00:00Z');
@@ -138,6 +161,18 @@ INSERT INTO public.restaurants (id, name, status, created_at) VALUES
 INSERT INTO public.restaurant_members (restaurant_id, user_id, role, is_active) VALUES
   ('$restaurant_a'::uuid, :'owner_a'::uuid, 'owner', true),
   ('$restaurant_b'::uuid, :'owner_b'::uuid, 'owner', true);
+
+-- Register each test owner through the same service-role RPC used by the app.
+SELECT set_config('request.jwt.claim.role', 'service_role', false);
+SELECT set_config('request.jwt.claims', '{"role":"service_role"}', false);
+SELECT * FROM public.register_almalaki_owner_session(
+  :'owner_a'::uuid, '$restaurant_a'::uuid,
+  'storage-test-owner-a', 'Storage API test owner A', :'session_a'::uuid
+);
+SELECT * FROM public.register_almalaki_owner_session(
+  :'owner_b'::uuid, '$restaurant_b'::uuid,
+  'storage-test-owner-b', 'Storage API test owner B', :'session_b'::uuid
+);
 SQL
 
 # A tenant owner can upload and replace only objects under their own UUID folder.
