@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   build-almalaki:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/banner-spacing-and-pill-icons'
     runs-on: ubuntu-latest
 
     steps:

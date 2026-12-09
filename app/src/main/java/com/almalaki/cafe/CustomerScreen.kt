@@ -780,8 +780,6 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                     indicator = {}
                 ) {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
-                    // ارتفاع تقريبي مطابق لبنر الاسم، لتبقى التصنيفات تحته.
-                    val titleBannerHeight = if (adaptiveProfile.isLandscape) 122.dp else (maxWidth / 2.6f) + 6.dp
                     val columns = adaptiveProfile.customerProductColumns(maxWidth)
                     // احسب أبعاد كبسولات التصنيفات ضمن نطاق BoxWithConstraints.
                     val compactCategories = maxWidth < 480.dp
@@ -791,6 +789,8 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                         ((maxWidth - 40.dp) / 4.15f).coerceIn(150.dp, 320.dp)
                     }
 
+                    // Height of the category row (8dp padding + pill + 8dp padding).
+                    val categoryRowHeight = if (compactCategories) 58.dp else 72.dp
                     val groupedProducts = filteredProducts
                         .groupBy { it.category.trim() }
                         .toList()
@@ -801,7 +801,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(
-                                    top = titleBannerHeight + 62.dp,
+                                    top = 62.dp,
                                     bottom = 12.dp,
                                     start = 18.dp,
                                     end = 18.dp
@@ -872,7 +872,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                         columns = GridCells.Fixed(columns),
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
-                         top = titleBannerHeight + 62.dp,
+                         top = categoryRowHeight,
                          bottom = 120.dp
                      ),
                         horizontalArrangement = Arrangement.spacedBy(adaptiveProfile.itemSpacing),
@@ -901,7 +901,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                                             iconRes = royalFoodIconResource(category),
                                             contentDescription = category,
                                             modifier = Modifier.size(adaptiveProfile.iconSize(34.dp)),
-                                            royalIcon = royalFoodAppearanceIcon(category),
+                                            royalIcon = royalFoodTintIcon(category),
                                             useUnifiedVariant = false
                                         )
                                         Spacer(Modifier.width(8.dp))
@@ -950,7 +950,6 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                         modifier = Modifier
                             .fillMaxWidth()
                             .align(Alignment.TopCenter)
-                            .padding(top = titleBannerHeight)
                     ) {
                         Row(
                             modifier = Modifier
@@ -1575,10 +1574,12 @@ private fun RoyalCategoryPill(
     onClick: () -> Unit
 ) {
     val shape = RoundedCornerShape(50)
+    val pillHeight = if (compact) 42.dp else 56.dp
+    val pillInset = if (compact) 3.dp else 5.dp
     Row(
         modifier = Modifier
             .width(width)
-            .height(if (compact) 42.dp else 56.dp)
+            .height(pillHeight)
             .clip(shape)
             .background(Color(0xFFFFF5DF))
             .border(
@@ -1589,19 +1590,19 @@ private fun RoyalCategoryPill(
                 shape = shape
             )
             .clickable(onClick = onClick)
-            .padding(if (compact) 3.dp else 5.dp),
+            .padding(horizontal = pillInset, vertical = pillInset),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(if (compact) 25.dp else 38.dp),
+                .size(pillHeight - pillInset * 2),
             contentAlignment = Alignment.Center
         ) {
             RoyalAnimatedIcon(
                 iconRes = royalFoodIconResource(category),
                 contentDescription = category,
                 modifier = Modifier.size(if (compact) 21.dp else 32.dp),
-                royalIcon = royalFoodAppearanceIcon(category),
+                royalIcon = royalFoodTintIcon(category),
                 useUnifiedVariant = false
             )
         }

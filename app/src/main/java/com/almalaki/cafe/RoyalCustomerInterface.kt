@@ -29,6 +29,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -146,21 +147,6 @@ onSearchQueryChange: (String) -> Unit = {},
         screenWidthDp >= 600 -> 118.dp
         screenWidthDp < 360 -> 104.dp
         else -> 110.dp
-    }
-    val titleBannerHeight = when {
-        adaptiveProfile.isLandscape -> 108.dp
-        adaptiveProfile.isTelevision -> 150.dp
-        adaptiveProfile.windowWidthDp >= 840.dp -> 184.dp
-        screenWidthDp >= 600 -> 164.dp
-        screenWidthDp < 360 -> 116.dp
-        else -> 136.dp
-    }
-    val navigationActionsHeight = when {
-        adaptiveProfile.isLandscape -> 52.dp
-        adaptiveProfile.isTelevision -> 68.dp
-        screenWidthDp >= 600 -> 60.dp
-        screenWidthDp < 360 -> 48.dp
-        else -> 54.dp
     }
     val drawerWidth = when {
         adaptiveProfile.isTelevision -> 420.dp
@@ -418,10 +404,18 @@ Box(
             // The title banner owns its height; product content starts below it
             // instead of being painted underneath and hidden by an overlay.
             Column(modifier = Modifier.fillMaxSize()) {
-                RoyalTitleFrame(
-                    isDarkMode = activeDarkMode,
-                    bannerHeight = titleBannerHeight
-                )
+                // Same 8dp gap as between the top banner and the search box.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = if (screenWidthDp < 360) 10.dp else 16.dp,
+                            end = if (screenWidthDp < 360) 10.dp else 16.dp,
+                            top = 8.dp
+                        )
+                ) {
+                    RoyalTitleFrame(isDarkMode = activeDarkMode)
+                }
 
                 Box(
                     modifier = Modifier
@@ -463,34 +457,46 @@ Box(
                     ),
                     contentDescription = null,
                     modifier = Modifier.matchParentSize(),
-                    contentScale = ContentScale.FillBounds
+                    contentScale = ContentScale.Crop
                 )
 
                 // Navigation actions and the ticker/time row have separate lanes.
                 // This prevents the news ticker from colliding with cart/orders/account.
-                Column(modifier = Modifier.fillMaxSize()) {
-                    RoyalCustomerNavigationActions(
-                        cartCount = cartCount,
-                        onCartClick = onCartClick,
-                        onOrdersClick = onOrdersClick,
-                        onAccountClick = onAccountClick,
-                        onReservationClick = onReservationClick,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(navigationActionsHeight)
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        contentAlignment = Alignment.BottomCenter
-                    ) {
-                        RoyalBottomBar(
-                            newsText = newsText,
-                            restaurantId = restaurantId,
-                            brandingRevision = brandingRevision
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    // The image is cropped with ContentScale.Crop, so its ivory band lands at a
+                    // different height on phone, tablet, TV and landscape. Work out where the band
+                    // is for this box and put the navigation row exactly inside it.
+                    // Image is 896x199; the ivory band spans 15.1% to 58.8% of its height.
+                    val bannerScale = maxOf(maxWidth / 896f, maxHeight / 199f)
+                    val sceneHeight = bannerScale * 199f
+                    val sceneOffsetY = (maxHeight - sceneHeight) / 2f
+                    val bandTop = (sceneOffsetY + sceneHeight * 0.151f).coerceAtLeast(0.dp)
+                    val bandBottom = (sceneOffsetY + sceneHeight * 0.588f).coerceAtLeast(0.dp)
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Spacer(Modifier.height(bandTop))
+                        RoyalCustomerNavigationActions(
+                            cartCount = cartCount,
+                            onCartClick = onCartClick,
+                            onOrdersClick = onOrdersClick,
+                            onAccountClick = onAccountClick,
+                            onReservationClick = onReservationClick,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(bandBottom - bandTop)
                         )
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            contentAlignment = Alignment.BottomCenter
+                        ) {
+                            RoyalBottomBar(
+                                newsText = newsText,
+                                restaurantId = restaurantId,
+                                brandingRevision = brandingRevision
+                            )
+                        }
                     }
                 }
             }
@@ -946,7 +952,7 @@ fun RoyalTopBar(
                         id = R.drawable.royal_customer_top_banner
                     ),
                     sizeToIntrinsics = false,
-                    contentScale = ContentScale.FillBounds
+                    contentScale = ContentScale.Crop
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -1049,22 +1055,30 @@ fun RoyalTopBar(
  * ============================================================
  */
  
+// The PNG is cropped to its visible frame (2170x341), so its height follows its width.
+private const val ROYAL_TITLE_BANNER_RATIO = 2170f / 341f
+
 @Composable
 private fun RoyalTitleFrame(
-    isDarkMode: Boolean,
-    bannerHeight: Dp
+    isDarkMode: Boolean
 ) {
     val appearance = LocalRoyalAppearanceSettings.current
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val adaptiveProfile = LocalRoyalAdaptiveProfile.current
+    // Phone and tablet portrait follow the artwork's proportions. Landscape and TV cap
+    // the height so the banner does not push the categories and products off screen.
+    val maxBannerHeight = when {
+        adaptiveProfile.isTelevision -> 150.dp
+        adaptiveProfile.isLandscape -> 108.dp
+        else -> Dp.Infinity
+    }
+    val horizontalInset = if (screenWidthDp < 360) 10.dp else 16.dp
+    val bannerHeight = ((screenWidthDp.dp - horizontalInset * 2) / ROYAL_TITLE_BANNER_RATIO)
+        .coerceAtMost(maxBannerHeight)
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(bannerHeight)
-            .clipToBounds()
-            .padding(
-                horizontal = if (screenWidthDp < 360) 10.dp else 16.dp,
-                vertical = 3.dp
-            ),
+            .height(bannerHeight),
         contentAlignment = Alignment.Center
     ) {
         Image(
@@ -1073,7 +1087,7 @@ private fun RoyalTitleFrame(
             ),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.FillBounds
+            contentScale = ContentScale.Fit
         )
 
         Column(
@@ -1093,7 +1107,7 @@ private fun RoyalTitleFrame(
                     screenWidthDp < 360 -> 21.sp
                     screenWidthDp >= 840 -> 29.sp
                     screenWidthDp >= 600 -> 27.sp
-                    else -> 25.sp
+                    else -> 22.sp
                 },
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
@@ -1668,18 +1682,10 @@ private fun RoyalCustomerNavigationActions(
     modifier: Modifier = Modifier
 ) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val adaptiveProfile = LocalRoyalAdaptiveProfile.current
-    val navigationHeight = when {
-        adaptiveProfile.isLandscape -> 52.dp
-        screenWidthDp < 360 -> 52.dp
-        screenWidthDp >= 600 -> 64.dp
-        else -> 58.dp
-    }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
             modifier = modifier
                 .fillMaxWidth()
-                .height(navigationHeight)
                 .padding(horizontal = if (screenWidthDp < 360) 5.dp else 10.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
@@ -1721,20 +1727,17 @@ private fun RoyalCustomerNavigationAction(
     cartCount: Int = 0,
     onClick: () -> Unit
 ) {
-    val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val adaptiveProfile = LocalRoyalAdaptiveProfile.current
-    val navigationIconSize = when {
-        adaptiveProfile.isLandscape -> 28.dp
-        screenWidthDp < 360 -> 25.dp
-        screenWidthDp >= 600 -> 34.dp
-        else -> 30.dp
-    }
+    BoxWithConstraints(modifier = modifier) {
+    // The item fills the navigation band, so the icon and label scale with its height.
+    val navigationIconSize = (maxHeight * 0.5f).coerceIn(16.dp, 36.dp)
+    val labelFontSize = (maxHeight.value * 0.25f).coerceIn(9f, 14f).sp
     Column(
-        modifier = modifier
+        modifier = Modifier
+            .fillMaxSize()
             .clipToBounds()
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 3.dp),
+            .padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -1770,11 +1773,12 @@ private fun RoyalCustomerNavigationAction(
         Text(
             text = label,
             color = RoyalCustomerNavInk,
-            fontSize = if (screenWidthDp < 360) 10.sp else if (screenWidthDp >= 600) 13.sp else 12.sp,
+            fontSize = labelFontSize,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             textAlign = TextAlign.Center
         )
+    }
     }
 }
 
