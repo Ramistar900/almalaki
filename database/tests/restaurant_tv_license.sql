@@ -126,25 +126,7 @@ BEGIN
         RAISE EXCEPTION 'Transfer did not atomically revoke old and activate new device';
     END IF;
 
-    PERFORM set_config(
-        'request.jwt.claims',
-        '{"sub":"11111111-1111-4111-8111-111111111131","role":"authenticated","session_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}',
-        true
-    );
-    IF private.is_restaurant_owner('22222222-2222-4222-8222-222222222231')
-       OR private.is_restaurant_member('22222222-2222-4222-8222-222222222231') THEN
-        RAISE EXCEPTION 'The old owner session retained tenant access after transfer';
-    END IF;
-
-    PERFORM set_config(
-        'request.jwt.claims',
-        '{"sub":"11111111-1111-4111-8111-111111111131","role":"authenticated","session_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"}',
-        true
-    );
-    IF NOT private.is_restaurant_owner('22222222-2222-4222-8222-222222222231')
-       OR NOT private.is_restaurant_member('22222222-2222-4222-8222-222222222231') THEN
-        RAISE EXCEPTION 'The new owner session did not receive tenant access';
-    END IF;
+    -- Session access is verified below through the real authenticated RLS policy.
 END;
 $test_almalaki_transfer$;
 
