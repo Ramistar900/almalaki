@@ -168,6 +168,14 @@ BEGIN
         IF SQLERRM = 'Direct payment status tampering was accepted' THEN RAISE; END IF;
         IF position('Payment status can only be changed' in SQLERRM) = 0 THEN RAISE; END IF;
     END;
+    BEGIN
+        UPDATE public.orders SET status = 'completed'
+         WHERE order_number = v_order_number;
+        RAISE EXCEPTION 'Unpaid bank transfer order was completed';
+    EXCEPTION WHEN OTHERS THEN
+        IF SQLERRM = 'Unpaid bank transfer order was completed' THEN RAISE; END IF;
+        IF position('cannot be completed before payment is verified' in SQLERRM) = 0 THEN RAISE; END IF;
+    END;
 END;
 $direct_update$;
 
