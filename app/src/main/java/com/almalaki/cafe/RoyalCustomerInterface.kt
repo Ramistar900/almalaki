@@ -1087,7 +1087,7 @@ private fun RoyalTitleFrame(
     // the height so the banner does not push the categories and products off screen.
     val maxBannerHeight = when {
         adaptiveProfile.isTelevision -> 150.dp
-        adaptiveProfile.isLandscape -> 56.dp
+        adaptiveProfile.isLandscape -> 72.dp
         else -> Dp.Infinity
     }
     val horizontalInset = if (screenWidthDp < 360) 10.dp else 16.dp
@@ -1105,7 +1105,8 @@ private fun RoyalTitleFrame(
             ),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Fit
+            // Landscape fills the full width like the search bar, cropping the top and bottom.
+            contentScale = if (adaptiveProfile.isLandscape) ContentScale.Crop else ContentScale.Fit
         )
 
         Column(
