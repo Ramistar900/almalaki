@@ -95,6 +95,19 @@ SELECT set_config(
 );
 SELECT set_config('request.jwt.claim.role', 'authenticated', true);
 
+DO $bank_details$
+DECLARE
+    v_name text;
+    v_iban text;
+BEGIN
+    SELECT beneficiary_name, iban INTO v_name, v_iban
+      FROM public.get_bank_transfer_details('ROYAL-C1B2C3D4E5F6');
+    IF v_name <> 'Test Beneficiary' OR v_iban <> 'GB82WEST12345698765432' THEN
+        RAISE EXCEPTION 'Customer did not receive the correct store-specific IBAN';
+    END IF;
+END;
+$bank_details$;
+
 DO $wrong_phone$
 BEGIN
     BEGIN
