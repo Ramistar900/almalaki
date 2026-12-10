@@ -69,7 +69,7 @@ data class RoyalAppearanceSettings(
     val iconColors: Map<String, Int> = emptyMap(),
     val cardShape: String = "rounded",
     val cardMotion: String = "none",
-    val menuTitle: String = "القائمة",
+    val menuTitle: String = "الـــــــــــــقــــــــــائـــــــــــــــــمـة",
     val menuSubtitle: String = "طعمٌ يستحقُ التجربة",
     val buyButtonText: String = "شراء",
     val currencyLabel: String = "ل.س",
