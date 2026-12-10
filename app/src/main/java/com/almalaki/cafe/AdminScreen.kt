@@ -678,7 +678,7 @@ Column(
                     }
                 },
                 onCancelEdit = { editingProductId = null; name = ""; category = ""; price = ""; selectedImageUri = null; message = "" },
-                onRefresh = { refreshDashboard() }, onRefreshArchive = { refreshArchive() },
+                onRefresh = { refreshDashboard() }, onRefreshOrders = { refreshOrders() }, onRefreshArchive = { refreshArchive() },
                 onOrderStatus = { orderId, status ->
                     val requestedRestaurantId = ownerRestaurantId
                     if (requestedRestaurantId.isNotBlank()) Thread {
