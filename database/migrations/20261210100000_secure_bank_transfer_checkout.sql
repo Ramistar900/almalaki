@@ -186,7 +186,7 @@ BEGIN
         ELSE
             v_number := (ascii(v_char) - 55)::text;
         END IF;
-        FOR v_digit IN SELECT substr(v_number, i, 1) FROM generate_series(1, char_length(v_number)) AS i LOOP
+        FOR v_digit IN SELECT substr(v_number, digits.pos, 1) FROM generate_series(1, char_length(v_number)) AS digits(pos) LOOP
             v_mod := (v_mod * 10 + v_digit::integer) % 97;
         END LOOP;
     END LOOP;
