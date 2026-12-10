@@ -393,3 +393,110 @@ fun AccountSettingsScreen(
         }
     }
 }
+
+
+@Composable
+fun OwnerBankTransferSettings(
+    accessToken: String,
+    restaurantId: String,
+    restaurantName: String
+) {
+    var beneficiaryName by remember(restaurantId) { mutableStateOf("") }
+    var iban by remember(restaurantId) { mutableStateOf("") }
+    var loading by remember(restaurantId) { mutableStateOf(true) }
+    var saving by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+
+    androidx.compose.runtime.LaunchedEffect(accessToken, restaurantId) {
+        loading = true
+        message = ""
+        try {
+            val account = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                loadOwnerBankTransferAccount(accessToken, restaurantId)
+            }
+            beneficiaryName = account?.beneficiaryName.orEmpty()
+            iban = account?.iban.orEmpty()
+        } catch (error: Exception) {
+            message = error.message ?: "تعذر تحميل بيانات الحساب البنكي."
+        } finally {
+            loading = false
+        }
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = AdminPanel)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("حساب التحويل البنكي للمتجر", color = AdminGold, fontSize = 19.sp)
+            Text(
+                "المتجر: $restaurantName",
+                color = AdminCream,
+                fontSize = 13.sp
+            )
+            Text(
+                "أدخل حساب IBAN الخاص بهذا المتجر فقط. يمكن للعميل التحويل من أي بنك، ولا يتم تأكيد الدفع إلا بعد مراجعتك لوصول المبلغ.",
+                color = AdminCream,
+                fontSize = 12.sp
+            )
+            OutlinedTextField(
+                value = beneficiaryName,
+                onValueChange = { beneficiaryName = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("اسم صاحب الحساب كما يظهر في البنك") },
+                singleLine = true,
+                enabled = !loading && !saving,
+                colors = royalOutlinedTextFieldColors()
+            )
+            OutlinedTextField(
+                value = iban,
+                onValueChange = { iban = it.filterNot(Char::isWhitespace).uppercase() },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("رقم IBAN") },
+                singleLine = true,
+                enabled = !loading && !saving,
+                colors = royalOutlinedTextFieldColors()
+            )
+            Button(
+                onClick = {
+                    saving = true
+                    message = ""
+                    Thread {
+                        try {
+                            saveBankTransferAccount(
+                                accessToken,
+                                restaurantId,
+                                beneficiaryName,
+                                iban
+                            )
+                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                message = "تم حفظ حساب التحويل لهذا المتجر بأمان."
+                                saving = false
+                            }
+                        } catch (error: Exception) {
+                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                message = error.message ?: "تعذر حفظ الحساب البنكي."
+                                saving = false
+                            }
+                        }
+                    }.start()
+                },
+                enabled = !loading && !saving &&
+                    beneficiaryName.trim().length >= 2 && iban.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = AdminGold,
+                    contentColor = AdminBlack
+                )
+            ) {
+                Text(if (loading) "جاري التحميل..." else if (saving) "جاري الحفظ..." else "حفظ حساب التحويل")
+            }
+            if (message.isNotBlank()) {
+                Text(message, color = AdminGold, fontSize = 12.sp)
+            }
+        }
+    }
+}
