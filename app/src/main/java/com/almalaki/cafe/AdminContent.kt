@@ -200,7 +200,8 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
     restaurantId = restaurantId,
     onStatus = onOrderStatus,
     onDelete = onDeleteOrder,
-    openDetails = order.id == highlightedOrderId
+    openDetails = order.id == highlightedOrderId,
+    onPaymentReviewed = onRefresh
 )
                     }
                 }
