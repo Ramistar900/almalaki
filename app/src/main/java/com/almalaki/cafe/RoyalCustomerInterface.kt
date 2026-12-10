@@ -1110,6 +1110,22 @@ fun RoyalTopBar(
 // The PNG is cropped to its visible frame (2170x341), so its height follows its width.
 private const val ROYAL_TITLE_BANNER_RATIO = 2170f / 341f
 
+/**
+ * Stretches an Arabic title with tatweel (ـ) after letters that join to the left.
+ * Letters such as ا, د, ر, و, ة never join to the left, so no tatweel is added after them.
+ */
+private fun royalStretchedTitle(title: String): String {
+    val joinsToLeft = "بتثجحخسشصضطظعغفقكلمنهيئ"
+    return title.split(" ").joinToString("    ") { word ->
+        buildString {
+            word.forEachIndexed { index, char ->
+                append(char)
+                if (index < word.length - 1 && char in joinsToLeft) append('ـ')
+            }
+        }
+    }
+}
+
 @Composable
 private fun RoyalTitleFrame(
     isDarkMode: Boolean
@@ -1162,9 +1178,7 @@ private fun RoyalTitleFrame(
             Text(
                 // Landscape stretches the title with tatweel (ـ) between letters, like a long-drawn word.
                 text = if (adaptiveProfile.isLandscape) {
-                    appearance.menuTitle.split(" ").joinToString("    ") { word ->
-                        word.toList().joinToString("ـ")
-                    }
+                    royalStretchedTitle(appearance.menuTitle)
                 } else {
                     appearance.menuTitle
                 },
