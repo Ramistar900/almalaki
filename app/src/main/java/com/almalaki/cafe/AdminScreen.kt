@@ -41,7 +41,9 @@ val deliveryAddress: String,
 val fulfillmentType: String,
 val totalAmount: Double,
 val status: String,
-val createdAt: String = ""
+val createdAt: String = "",
+val paymentMethod: String = "cash",
+val paymentStatus: String = "unpaid"
 )
 
 data class AdminOrderItem(
