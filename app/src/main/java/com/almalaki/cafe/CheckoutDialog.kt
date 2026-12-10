@@ -240,7 +240,6 @@ fun CheckoutDialog(
                     onPaymentMethodChange = {
                         AppSounds.buttonClick(context)
                         paymentMethod = it
-                        showOnlinePaymentMessage = false
                     },
                     bankAccount = bankAccount,
                     bankAccountMessage = bankAccountMessage,
@@ -362,14 +361,14 @@ private fun CheckoutSuccessContent(
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "تم تأكيد الطلب",
+            text = "تم إرسال الطلب بنجاح",
             color = CheckoutGold,
             fontSize = 25.sp,
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "تم إرسال طلبك بنجاح",
+            text = "احتفظ برقم الطلب لمتابعته. حالة التحويل تتحدث بعد مراجعة المتجر.",
             color = CheckoutGoldLight.copy(alpha = 0.78f),
             fontSize = 14.sp
         )
