@@ -1,5 +1,8 @@
 package com.almalaki.cafe
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -66,13 +69,15 @@ fun CheckoutDialog(
     loading: Boolean,
     message: String,
     successOrderNumber: String,
+    restaurantCode: String,
     onClose: () -> Unit,
     onConfirm: (
         String,
         String,
         String,
         String,
-        String
+        String,
+        Uri?
     ) -> Unit
 ) {
     val context = LocalContext.current
@@ -96,7 +101,34 @@ fun CheckoutDialog(
         mutableStateOf(savedCustomerProfile.fulfillmentType)
     }
     var paymentMethod by remember { mutableStateOf("cash") }
-    var showOnlinePaymentMessage by remember { mutableStateOf(false) }
+    var bankAccount by remember(restaurantCode) { mutableStateOf<BankTransferAccount?>(null) }
+    var bankAccountMessage by remember { mutableStateOf("") }
+    var receiptUri by remember { mutableStateOf<Uri?>(null) }
+    val receiptPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri -> receiptUri = uri }
+
+    LaunchedEffect(paymentMethod, restaurantCode) {
+        if (paymentMethod == "bank_transfer") {
+            bankAccountMessage = ""
+            bankAccount = null
+            val token = RoyalSupabaseAuth.accessTokenOrNull()
+            if (token.isNullOrBlank()) {
+                bankAccountMessage = "سجّل الدخول إلى حساب العميل أولاً لإتمام التحويل البنكي."
+            } else {
+                try {
+                    bankAccount = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        loadBankTransferAccount(token, restaurantCode)
+                    }
+                } catch (error: Exception) {
+                    bankAccountMessage = error.message ?: "تعذر تحميل حساب التحويل لهذا المتجر."
+                }
+            }
+        } else {
+            receiptUri = null
+            bankAccountMessage = ""
+        }
+    }
 
     LaunchedEffect(successOrderNumber) {
         if (successOrderNumber.isNotEmpty()) {
@@ -210,10 +242,12 @@ fun CheckoutDialog(
                         paymentMethod = it
                         showOnlinePaymentMessage = false
                     },
-                    showOnlinePaymentMessage = showOnlinePaymentMessage,
-                    onOnlinePaymentClick = {
+                    bankAccount = bankAccount,
+                    bankAccountMessage = bankAccountMessage,
+                    receiptSelected = receiptUri != null,
+                    onPickReceipt = {
                         AppSounds.buttonClick(context)
-                        showOnlinePaymentMessage = true
+                        receiptPicker.launch("image/*")
                     },
                     totalAmount = totalAmount,
                     loading = loading,
@@ -230,7 +264,8 @@ fun CheckoutDialog(
                             customerPhone,
                             deliveryAddress,
                             fulfillmentType,
-                            paymentMethod
+                            paymentMethod,
+                            receiptUri
                         )
                     }
                 )
@@ -410,8 +445,10 @@ private fun CheckoutFormContent(
     onFulfillmentTypeChange: (String) -> Unit,
     paymentMethod: String,
     onPaymentMethodChange: (String) -> Unit,
-    showOnlinePaymentMessage: Boolean,
-    onOnlinePaymentClick: () -> Unit,
+    bankAccount: BankTransferAccount?,
+    bankAccountMessage: String,
+    receiptSelected: Boolean,
+    onPickReceipt: () -> Unit,
     totalAmount: Double,
     loading: Boolean,
     message: String,
@@ -463,7 +500,7 @@ private fun CheckoutFormContent(
         CheckoutField(
             value = customerPhone,
             onValueChange = onCustomerPhoneChange,
-            label = "رقم الهاتف (اختياري)",
+            label = if (paymentMethod == "bank_transfer") "رقم الهاتف (مطلوب)" else "رقم الهاتف (اختياري)",
             enabled = !loading,
             onFocus = { AppSounds.buttonClick(context) }
         )
@@ -498,12 +535,12 @@ private fun CheckoutFormContent(
             onClick = { onFulfillmentTypeChange("توصيل إلى المنزل") }
         )
 
-        if (fulfillmentType == "توصيل إلى المنزل") {
+        if (fulfillmentType == "توصيل إلى المنزل" || paymentMethod == "bank_transfer") {
             Spacer(Modifier.height(10.dp))
             CheckoutField(
                 value = deliveryAddress,
                 onValueChange = onDeliveryAddressChange,
-                label = "عنوان التوصيل",
+                label = if (paymentMethod == "bank_transfer") "العنوان الكامل (مطلوب للتحويل البنكي)" else "عنوان التوصيل",
                 enabled = !loading,
                 minLines = 2,
                 onFocus = { AppSounds.buttonClick(context) }
@@ -528,18 +565,41 @@ private fun CheckoutFormContent(
         )
         Spacer(Modifier.height(8.dp))
         CheckoutPaymentCard(
-            selected = false,
-            icon = "💳",
-            title = "الدفع الإلكتروني",
-            subtitle = "قريباً",
+            selected = paymentMethod == "bank_transfer",
+            icon = "🏦",
+            title = "تحويل بنكي إلى حساب المتجر",
+            subtitle = "حوّل من تطبيق أي بنك وارفع صورة الإيصال",
             enabled = !loading,
-            onClick = onOnlinePaymentClick
+            onClick = { onPaymentMethodChange("bank_transfer") }
         )
-        if (showOnlinePaymentMessage) {
-            Spacer(Modifier.height(6.dp))
+        if (paymentMethod == "bank_transfer") {
+            Spacer(Modifier.height(10.dp))
+            if (bankAccount != null) {
+                Column(
+                    modifier = Modifier.fillMaxWidth()
+                        .background(CheckoutGold.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
+                        .border(1.dp, CheckoutGold.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text("التحويل إلى حساب هذا المتجر", color = CheckoutGold, fontWeight = FontWeight.Bold)
+                    Text("صاحب الحساب: \${bankAccount.beneficiaryName}", color = Color.White, fontSize = 13.sp)
+                    Text("IBAN: \${bankAccount.iban}", color = CheckoutGoldLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+            } else if (bankAccountMessage.isNotBlank()) {
+                Text(bankAccountMessage, color = Color(0xFFFFB4A9), fontSize = 12.sp)
+            }
             Text(
-                text = "الدفع الإلكتروني قريباً، يمكنك إكمال طلبك بالدفع النقدي حالياً.",
-                color = CheckoutGoldLight.copy(alpha = 0.88f),
+                text = "اختر صورة الإيصال بعد تنفيذ التحويل. لا ترسل كلمة مرور البنك أو رمز التحقق لأي شخص.",
+                color = CheckoutGoldLight,
+                fontSize = 11.sp
+            )
+            TextButton(onClick = onPickReceipt, enabled = !loading) {
+                Text(if (receiptSelected) "✓ تم اختيار صورة الإيصال" else "إرفاق صورة إيصال التحويل", color = CheckoutGoldLight)
+            }
+            Text(
+                text = BANK_TRANSFER_CUSTOMER_REASSURANCE,
+                color = Color(0xFFBFE8D2),
                 fontSize = 11.sp
             )
         }
@@ -646,7 +706,7 @@ private fun CheckoutFormContent(
                 )
             ) {
                 Text(
-                    text = if (loading) "جاري إرسال الطلب..." else "تأكيد الطلب",
+                    text = if (loading) "جاري إرسال الطلب..." else if (paymentMethod == "bank_transfer") "إرسال الطلب والإيصال" else "تأكيد الطلب",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
                 )
