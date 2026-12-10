@@ -62,8 +62,20 @@ fun createOrder(
     if (cart.isEmpty() || cart.values.none { it > 0 }) {
         throw Exception("السلة فارغة.")
     }
-    if (paymentMethod != "cash") {
-        throw Exception("طريقة الدفع الإلكتروني غير متاحة حاليًا.")
+    if (paymentMethod !in setOf("cash", "bank_transfer")) {
+        throw Exception("طريقة الدفع المحددة غير مدعومة.")
+    }
+    if (paymentMethod == "bank_transfer") {
+        if (RoyalSupabaseAuth.currentUserId().isNullOrBlank() ||
+            RoyalSupabaseAuth.accessTokenOrNull().isNullOrBlank()) {
+            throw Exception("يجب تسجيل الدخول إلى حساب العميل قبل اختيار التحويل البنكي.")
+        }
+        if (normalizedPhone.length !in 7..MAX_CUSTOMER_PHONE_LENGTH) {
+            throw Exception("رقم الهاتف مطلوب للتحويل البنكي.")
+        }
+        if (normalizedAddress.isEmpty() || normalizedAddress.length > MAX_DELIVERY_ADDRESS_LENGTH) {
+            throw Exception("العنوان الكامل مطلوب للتحويل البنكي حتى عند الاستلام من المتجر.")
+        }
     }
     if (fulfillmentType != "داخل المحل" && fulfillmentType != "توصيل إلى المنزل") {
         throw Exception("نوع الطلب غير صحيح.")
