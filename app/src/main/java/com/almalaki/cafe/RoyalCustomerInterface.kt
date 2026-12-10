@@ -478,6 +478,17 @@ Box(
                     val sceneOffsetY = (maxHeight - sceneHeight) / 2f
                     val bandTop = (sceneOffsetY + sceneHeight * 0.151f).coerceAtLeast(0.dp)
                     val bandBottom = (sceneOffsetY + sceneHeight * 0.588f).coerceAtLeast(0.dp)
+                    // Landscape fits the image by height, so its ivory band does not reach the
+                    // sides. Fill the sides with the same cream colour inside the band.
+                    if (adaptiveProfile.isLandscape) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .offset(y = bandTop + 3.dp)
+                                .height((bandBottom - bandTop - 6.dp).coerceAtLeast(0.dp))
+                                .background(Color(0xFFFFF5DF))
+                        )
+                    }
                     Column(modifier = Modifier.fillMaxSize()) {
                         Spacer(Modifier.height(bandTop))
                         RoyalCustomerNavigationActions(
