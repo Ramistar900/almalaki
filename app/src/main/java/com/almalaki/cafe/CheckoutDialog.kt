@@ -489,7 +489,7 @@ private fun CheckoutFormContent(
         CheckoutField(
             value = customerName,
             onValueChange = onCustomerNameChange,
-            label = "الاسم",
+            label = "الاسم الكامل كما هو",
             enabled = !loading,
             onFocus = { AppSounds.buttonClick(context) }
         )
@@ -503,6 +503,15 @@ private fun CheckoutFormContent(
             enabled = !loading,
             onFocus = { AppSounds.buttonClick(context) }
         )
+
+        if (paymentMethod == "bank_transfer") {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "يجب أن يطابق رقم الهاتف الرقم الموثق في حسابك.",
+                color = CheckoutGoldLight.copy(alpha = 0.9f),
+                fontSize = 11.sp
+            )
+        }
 
         Spacer(Modifier.height(15.dp))
 
