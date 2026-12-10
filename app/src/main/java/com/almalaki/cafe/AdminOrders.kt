@@ -1,5 +1,9 @@
 package com.almalaki.cafe
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -40,8 +44,12 @@ fun AdminOrderCard(
     restaurantId: String,
     onStatus: (Long, String) -> Unit,
     onDelete: (Long) -> Unit,
-    openDetails: Boolean = false
+    openDetails: Boolean = false,
+    onPaymentReviewed: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    var paymentActionLoading by remember(order.id) { mutableStateOf(false) }
+    var paymentActionMessage by remember(order.id) { mutableStateOf("") }
     var expanded by remember(order.id) { mutableStateOf(false) }
 
 LaunchedEffect(openDetails) {
@@ -94,6 +102,119 @@ var showInvoice by remember(order.id) { mutableStateOf(false) }
 
                 Text("النوع: ${order.fulfillmentType}", color = AdminCream)
                 Text("المجموع: ${formatPrice(order.totalAmount)}", color = AdminGold)
+                if (order.paymentMethod == "bank_transfer") {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text("طريقة الدفع: تحويل بنكي", color = AdminGold, fontSize = 13.sp)
+                    Text(
+                        "حالة الدفع: " + when (order.paymentStatus) {
+                            "awaiting_receipt" -> "بانتظار الإيصال"
+                            "pending_review" -> "الإيصال بانتظار مراجعتك"
+                            "paid" -> "تم تأكيد وصول المبلغ"
+                            "failed" -> "الإيصال مرفوض / يحتاج إعادة إرسال"
+                            else -> order.paymentStatus
+                        },
+                        color = if (order.paymentStatus == "paid") Color(0xFF8CE99A) else AdminCream,
+                        fontSize = 13.sp
+                    )
+                    if (order.paymentStatus == "pending_review") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    if (!paymentActionLoading) {
+                                        paymentActionLoading = true
+                                        paymentActionMessage = ""
+                                        Thread {
+                                            try {
+                                                val path = loadBankTransferReceiptPath(accessToken, order.id)
+                                                    ?: throw Exception("لم يتم العثور على إيصال لهذا الطلب.")
+                                                val signed = createBankTransferReceiptSignedUrl(accessToken, path)
+                                                Handler(Looper.getMainLooper()).post {
+                                                    runCatching {
+                                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(signed)))
+                                                    }.onFailure {
+                                                        paymentActionMessage = "تعذر فتح صورة الإيصال على هذا الجهاز."
+                                                    }
+                                                    paymentActionLoading = false
+                                                }
+                                            } catch (error: Exception) {
+                                                Handler(Looper.getMainLooper()).post {
+                                                    paymentActionMessage = error.message ?: "تعذر تحميل الإيصال."
+                                                    paymentActionLoading = false
+                                                }
+                                            }
+                                        }.start()
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                                enabled = !paymentActionLoading
+                            ) { Text(if (paymentActionLoading) "جاري..." else "عرض الإيصال") }
+                            OutlinedButton(
+                                onClick = {
+                                    if (!paymentActionLoading) {
+                                        paymentActionLoading = true
+                                        paymentActionMessage = ""
+                                        Thread {
+                                            try {
+                                                reviewBankTransferReceipt(accessToken, order.id, true, "تم التحقق من وصول التحويل إلى الحساب البنكي.")
+                                                Handler(Looper.getMainLooper()).post {
+                                                    paymentActionMessage = "تم تأكيد الدفع بعد المراجعة."
+                                                    paymentActionLoading = false
+                                                    onPaymentReviewed()
+                                                }
+                                            } catch (error: Exception) {
+                                                Handler(Looper.getMainLooper()).post {
+                                                    paymentActionMessage = error.message ?: "تعذر تأكيد الدفع."
+                                                    paymentActionLoading = false
+                                                }
+                                            }
+                                        }.start()
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                                enabled = !paymentActionLoading,
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF8CE99A))
+                            ) { Text("تأكيد وصول المبلغ") }
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                if (!paymentActionLoading) {
+                                    paymentActionLoading = true
+                                    paymentActionMessage = ""
+                                    Thread {
+                                        try {
+                                            reviewBankTransferReceipt(accessToken, order.id, false, "لم يتم التحقق من وصول التحويل.")
+                                            Handler(Looper.getMainLooper()).post {
+                                                paymentActionMessage = "تم رفض الإيصال. يمكن للعميل إعادة إرساله."
+                                                paymentActionLoading = false
+                                                onPaymentReviewed()
+                                            }
+                                        } catch (error: Exception) {
+                                            Handler(Looper.getMainLooper()).post {
+                                                paymentActionMessage = error.message ?: "تعذر رفض الإيصال."
+                                                paymentActionLoading = false
+                                            }
+                                        }
+                                    }.start()
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !paymentActionLoading,
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF8A8A))
+                        ) { Text("رفض الإيصال") }
+                    }
+                    if (paymentActionMessage.isNotBlank()) {
+                        Text(paymentActionMessage, color = AdminGold, fontSize = 12.sp)
+                    }
+                    Text(
+                        "لا تؤكد الدفع إلا بعد التحقق من ظهور المبلغ فعلياً في حسابك البنكي.",
+                        color = Color(0xFFFFD6A5),
+                        fontSize = 11.sp
+                    )
+                }
+
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val statusIcon = royalOrderStatusIconResource(order.status)
                     if (statusIcon != null) {
