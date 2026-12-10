@@ -326,6 +326,7 @@ Row(
                             RoyalSoundManager.playSuccess()
                             onStatus(order.id, "completed")
                         },
+                        enabled = order.paymentMethod != "bank_transfer" || order.paymentStatus == "paid",
                         modifier = Modifier.weight(1f)
                     ) {
                         Text("مكتمل")
