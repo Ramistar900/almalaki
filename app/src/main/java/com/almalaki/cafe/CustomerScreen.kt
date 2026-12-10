@@ -790,7 +790,11 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                     }
 
                     // Height of the category row (8dp padding + pill + 8dp padding).
-                    val categoryRowHeight = if (compactCategories) 58.dp else 72.dp
+                    val categoryRowHeight = when {
+                        adaptiveProfile.isLandscape -> 46.dp
+                        compactCategories -> 58.dp
+                        else -> 72.dp
+                    }
                     val groupedProducts = filteredProducts
                         .groupBy { it.category.trim() }
                         .toList()
@@ -1574,7 +1578,8 @@ private fun RoyalCategoryPill(
     onClick: () -> Unit
 ) {
     val shape = RoundedCornerShape(50)
-    val pillHeight = if (compact) 42.dp else 56.dp
+    val isLandscapePill = LocalRoyalAdaptiveProfile.current.isLandscape
+    val pillHeight = if (isLandscapePill) 34.dp else if (compact) 42.dp else 56.dp
     val pillInset = if (compact) 3.dp else 5.dp
     Row(
         modifier = Modifier

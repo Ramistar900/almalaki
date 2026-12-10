@@ -142,7 +142,7 @@ onSearchQueryChange: (String) -> Unit = {},
     // Landscape and portrait use the same visual elements with different safe heights.
     val bottomBannerHeight = when {
         adaptiveProfile.isTelevision -> 136.dp
-        adaptiveProfile.isLandscape -> 96.dp
+        adaptiveProfile.isLandscape -> 72.dp
         adaptiveProfile.windowWidthDp >= 840.dp -> 124.dp
         screenWidthDp >= 600 -> 118.dp
         screenWidthDp < 360 -> 104.dp
@@ -1012,7 +1012,7 @@ fun RoyalTopBar(
                     .padding(start = 38.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                RoyalActiveLogo(size = if (screenWidthDp < 360) 28.dp else if (screenWidthDp >= 600) 36.dp else 32.dp, brandingRevision = brandingRevision)
+                RoyalActiveLogo(size = if (adaptiveProfile.isLandscape) 24.dp else if (screenWidthDp < 360) 28.dp else if (screenWidthDp >= 600) 36.dp else 32.dp, brandingRevision = brandingRevision)
                 Spacer(Modifier.width(6.dp))
                 RoyalShinyLogo(brandingRevision = brandingRevision)
             }
@@ -1087,7 +1087,7 @@ private fun RoyalTitleFrame(
     // the height so the banner does not push the categories and products off screen.
     val maxBannerHeight = when {
         adaptiveProfile.isTelevision -> 150.dp
-        adaptiveProfile.isLandscape -> 72.dp
+        adaptiveProfile.isLandscape -> 56.dp
         else -> Dp.Infinity
     }
     val horizontalInset = if (screenWidthDp < 360) 10.dp else 16.dp
@@ -1104,7 +1104,13 @@ private fun RoyalTitleFrame(
                 id = R.drawable.royal_customer_banner
             ),
             contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    // The artwork has transparent side margins; scale it so its frame lines up with the search bar.
+                    if (adaptiveProfile.isLandscape) Modifier.graphicsLayer(scaleX = 1.09f, scaleY = 1.09f)
+                    else Modifier
+                ),
             // Landscape fills the full width like the search bar, cropping the top and bottom.
             contentScale = if (adaptiveProfile.isLandscape) ContentScale.Crop else ContentScale.Fit
         )
@@ -1850,14 +1856,14 @@ fun RoyalBottomBar(
         Box(
             modifier =
                 Modifier
-                    .size(38.dp),
+                    .size(if (isLandscapeBar) 26.dp else 38.dp),
 
             contentAlignment =
                 Alignment.Center
         ) {
 
             RoyalActiveLogo(
-                size = 38.dp,
+                size = if (isLandscapeBar) 26.dp else 38.dp,
                 restaurantId = scopedRestaurantId,
                 brandingRevision = brandingRevision
             )
@@ -1870,8 +1876,8 @@ fun RoyalBottomBar(
         // الساعة فقط؛ حذف التاريخ نهائيًا مع الإبقاء على تحديث الوقت كل ثانية.
         RoyalShinyInfoBox(
             Modifier
-                .width(82.dp)
-                .height(30.dp),
+                .width(if (isLandscapeBar) 74.dp else 82.dp)
+                .height(if (isLandscapeBar) 24.dp else 30.dp),
             transparentBackground = true
         ) {
             RoyalLiveDateTime(now)
