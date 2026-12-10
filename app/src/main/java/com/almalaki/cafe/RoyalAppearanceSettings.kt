@@ -71,6 +71,7 @@ data class RoyalAppearanceSettings(
     val cardMotion: String = "none",
     val menuTitle: String = "القائمة",
     val menuSubtitle: String = "طعمٌ يستحقُ التجربة",
+    val clockLabel: String = "",
     val buyButtonText: String = "شراء",
     val currencyLabel: String = "ل.س",
     val backgroundImagePath: String = "",
@@ -98,6 +99,7 @@ data class RoyalAppearanceSettings(
         put("card_motion", cardMotion)
         put("menu_title", menuTitle.take(40))
         put("menu_subtitle", menuSubtitle.take(80))
+        put("clock_label", clockLabel.take(30))
         put("buy_button_text", buyButtonText.take(24))
         put("currency_label", currencyLabel.take(12))
         put("background_remote_path", backgroundRemotePath.take(220))
@@ -145,6 +147,7 @@ data class RoyalAppearanceSettings(
                 cardMotion = motion,
                 menuTitle = json.optString("menu_title", defaults.menuTitle).take(40),
                 menuSubtitle = json.optString("menu_subtitle", defaults.menuSubtitle).take(80),
+                clockLabel = json.optString("clock_label", defaults.clockLabel).take(30),
                 buyButtonText = json.optString("buy_button_text", defaults.buyButtonText).take(24),
                 currencyLabel = json.optString("currency_label", defaults.currencyLabel).take(12),
                 backgroundRemotePath = json.optString("background_remote_path", "").take(220),
@@ -574,6 +577,13 @@ fun AdminRoyalAppearanceSettings(
                 onValueChange = { onChange(settings.copy(menuSubtitle = it.take(80))) },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("النص أسفل العنوان") },
+                singleLine = true
+            )
+            OutlinedTextField(
+                value = settings.clockLabel,
+                onValueChange = { onChange(settings.copy(clockLabel = it.take(30))) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("اسم المنطقة فوق الوقت (للوضع العمودي)") },
                 singleLine = true
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

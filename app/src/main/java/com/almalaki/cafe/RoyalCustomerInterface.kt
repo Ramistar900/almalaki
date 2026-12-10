@@ -81,6 +81,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -1858,6 +1859,7 @@ fun RoyalBottomBar(
     brandingRevision: Int = 0
 ) {
     val scopedRestaurantId = restaurantId ?: LocalRoyalRestaurantId.current
+    val clockLabel = LocalRoyalAppearanceSettings.current.clockLabel
 
     var now by
         remember {
@@ -1917,13 +1919,28 @@ fun RoyalBottomBar(
         )
 
         // الساعة فقط؛ حذف التاريخ نهائيًا مع الإبقاء على تحديث الوقت كل ثانية.
-        RoyalShinyInfoBox(
-            Modifier
-                .width(if (isLandscapeBar) 74.dp else 78.dp)
-                .height(24.dp),
-            transparentBackground = true
-        ) {
-            RoyalLiveDateTime(now)
+        // الوضع العمودي فقط: اسم المنطقة فوق مستطيل الوقت، ويُعدَّل من شاشة المالك.
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (!isLandscapeBar && clockLabel.isNotBlank()) {
+                Text(
+                    text = clockLabel,
+                    color = RoyalGoldLight,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.width(if (isLandscapeBar) 74.dp else 78.dp)
+                )
+            }
+            RoyalShinyInfoBox(
+                Modifier
+                    .width(if (isLandscapeBar) 74.dp else 78.dp)
+                    .height(24.dp),
+                transparentBackground = true
+            ) {
+                RoyalLiveDateTime(now)
+            }
         }
 
         Spacer(
