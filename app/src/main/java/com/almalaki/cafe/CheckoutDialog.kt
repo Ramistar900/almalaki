@@ -582,8 +582,8 @@ private fun CheckoutFormContent(
                     verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Text("التحويل إلى حساب هذا المتجر", color = CheckoutGold, fontWeight = FontWeight.Bold)
-                    Text("صاحب الحساب: \${bankAccount.beneficiaryName}", color = Color.White, fontSize = 13.sp)
-                    Text("IBAN: \${bankAccount.iban}", color = CheckoutGoldLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("صاحب الحساب: ${bankAccount.beneficiaryName}", color = Color.White, fontSize = 13.sp)
+                    Text("IBAN: ${bankAccount.iban}", color = CheckoutGoldLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
             } else if (bankAccountMessage.isNotBlank()) {
                 Text(bankAccountMessage, color = Color(0xFFFFB4A9), fontSize = 12.sp)
