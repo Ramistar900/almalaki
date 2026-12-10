@@ -204,3 +204,19 @@ fun createBankTransferReceiptSignedUrl(
 
 const val BANK_TRANSFER_CUSTOMER_REASSURANCE =
     "بياناتك وصورة الإيصال محفوظة في مساحة خاصة ومحمية، ولا يمكن للعملاء الآخرين أو المتاجر الأخرى الاطلاع عليها. لن نعتبر التحويل مدفوعًا بمجرد رفع الصورة؛ سيبقى الطلب قيد المراجعة حتى يتحقق صاحب المتجر من وصول المبلغ إلى حسابه البنكي."
+
+fun loadOwnerBankTransferAccount(accessToken: String, restaurantId: String): BankTransferAccount? {
+    val encodedId = java.net.URLEncoder.encode(restaurantId, "UTF-8")
+    val response = bankTransferRequest(
+        accessToken,
+        "GET",
+        "rest/v1/restaurant_bank_accounts?select=beneficiary_name,iban&restaurant_id=eq.$encodedId"
+    )
+    val rows = JSONArray(response)
+    if (rows.length() == 0) return null
+    val row = rows.getJSONObject(0)
+    return BankTransferAccount(
+        row.optString("beneficiary_name"),
+        row.optString("iban")
+    )
+}
