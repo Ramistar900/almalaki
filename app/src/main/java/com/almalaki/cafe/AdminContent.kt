@@ -298,6 +298,12 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
                             accessToken = accessToken,
                             restaurantId = restaurantId
                         )
+                        Spacer(Modifier.height(12.dp))
+                        OwnerBankTransferSettings(
+                            accessToken = accessToken,
+                            restaurantId = restaurantId,
+                            restaurantName = restaurantName
+                        )
                     }
                 }
             }
