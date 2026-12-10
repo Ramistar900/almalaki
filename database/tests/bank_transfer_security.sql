@@ -38,8 +38,8 @@ INSERT INTO public.restaurant_members (restaurant_id, user_id, role, is_active) 
 ('72222222-2222-4222-8222-222222222202', '71111111-1111-4111-8111-111111111103', 'owner', true);
 
 INSERT INTO public.restaurant_join_codes (restaurant_id, join_code) VALUES
-('72222222-2222-4222-8222-222222222201', 'BANKTEST-A-123456'),
-('72222222-2222-4222-8222-222222222202', 'BANKTEST-B-123456');
+('72222222-2222-4222-8222-222222222201', 'ROYAL-C1B2C3D4E5F6'),
+('72222222-2222-4222-8222-222222222202', 'ROYAL-D1B2C3D4E5F6');
 
 INSERT INTO public.products (id, name, category, price, restaurant_id) VALUES
 (991000000000001, 'Bank Test Product', 'Test', 12.50, '72222222-2222-4222-8222-222222222201');
@@ -101,7 +101,7 @@ BEGIN
         INSERT INTO bank_test_order
         SELECT * FROM public.create_restaurant_order_with_payment_idempotent(
             '73333333-3333-4333-8333-333333333301',
-            'BANKTEST-A-123456',
+            'ROYAL-C1B2C3D4E5F6',
             'Test Customer',
             '+905551119999',
             'Test full address',
@@ -119,7 +119,7 @@ $wrong_phone$;
 INSERT INTO bank_test_order
 SELECT * FROM public.create_restaurant_order_with_payment_idempotent(
     '73333333-3333-4333-8333-333333333302',
-    'BANKTEST-A-123456',
+    'ROYAL-C1B2C3D4E5F6',
     'Test Customer',
     '+905551110002',
     'Test full address',
