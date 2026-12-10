@@ -219,6 +219,11 @@ BEGIN
     IF (OLD.payment_method IS DISTINCT FROM NEW.payment_method
         OR OLD.payment_status IS DISTINCT FROM NEW.payment_status)
        AND current_setting('royal.bank_transfer_review', true) IS DISTINCT FROM 'on'
+       AND NOT (
+           current_setting('royal.atomic_checkout', true) = 'on'
+           AND NEW.payment_method = 'cash'
+           AND NEW.payment_status = 'unpaid'
+       )
        THEN
         RAISE EXCEPTION 'Payment status can only be changed through the secure payment workflow';
     END IF;
