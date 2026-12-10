@@ -52,6 +52,7 @@ fun AdminContent(
     onSaveProduct: () -> Unit,
     onCancelEdit: () -> Unit,
     onRefresh: () -> Unit,
+    onRefreshOrders: () -> Unit,
     onRefreshArchive: () -> Unit,
     onOrderStatus: (Long, String) -> Unit,
     onDeleteOrder: (Long) -> Unit,
@@ -201,7 +202,7 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
     onStatus = onOrderStatus,
     onDelete = onDeleteOrder,
     openDetails = order.id == highlightedOrderId,
-    onPaymentReviewed = onRefresh
+    onPaymentReviewed = onRefreshOrders
 )
                     }
                 }
