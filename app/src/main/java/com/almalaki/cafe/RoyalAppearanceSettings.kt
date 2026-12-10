@@ -1,5 +1,7 @@
 package com.almalaki.cafe
 
+// Keep theme palette, background selection, and icon tint as independent saved settings.
+
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
