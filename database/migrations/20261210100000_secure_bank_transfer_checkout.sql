@@ -219,7 +219,7 @@ BEGIN
     IF (OLD.payment_method IS DISTINCT FROM NEW.payment_method
         OR OLD.payment_status IS DISTINCT FROM NEW.payment_status)
        AND current_setting('royal.bank_transfer_review', true) IS DISTINCT FROM 'on'
-       AND current_setting('royal.atomic_checkout', true) IS DISTINCT FROM 'on' THEN
+       THEN
         RAISE EXCEPTION 'Payment status can only be changed through the secure payment workflow';
     END IF;
     RETURN NEW;
@@ -254,6 +254,7 @@ DECLARE
     v_total_amount numeric(12,2);
     v_items jsonb;
     v_restaurant_id uuid;
+    v_verified_phone text;
 BEGIN
     IF p_idempotency_key IS NULL THEN RAISE EXCEPTION 'Idempotency key is required'; END IF;
     IF p_payment_method NOT IN ('cash', 'bank_transfer') THEN
@@ -276,6 +277,17 @@ BEGIN
     END IF;
     IF p_payment_method = 'bank_transfer' THEN
         IF (SELECT auth.uid()) IS NULL THEN RAISE EXCEPTION 'Sign in is required for bank transfer'; END IF;
+        SELECT regexp_replace(coalesce(u.phone, ''), '[^0-9]', '', 'g')
+          INTO v_verified_phone
+          FROM auth.users u
+         WHERE u.id = (SELECT auth.uid())
+           AND u.phone_confirmed_at IS NOT NULL;
+        IF v_verified_phone IS NULL OR v_verified_phone = '' THEN
+            RAISE EXCEPTION 'Verify your phone number on your account before bank transfer';
+        END IF;
+        IF v_verified_phone IS DISTINCT FROM regexp_replace(coalesce(p_customer_phone, ''), '[^0-9]', '', 'g') THEN
+            RAISE EXCEPTION 'The phone number must match the verified phone on your account';
+        END IF;
         IF nullif(btrim(coalesce(p_delivery_address, '')), '') IS NULL THEN
             RAISE EXCEPTION 'A complete address is required for bank transfer';
         END IF;
@@ -332,6 +344,7 @@ BEGIN
         RAISE EXCEPTION 'Checkout did not return a complete order';
     END IF;
 
+    PERFORM set_config('royal.bank_transfer_review', 'on', true);
     UPDATE public.orders
        SET payment_method = p_payment_method,
            payment_status = CASE WHEN p_payment_method = 'bank_transfer'
