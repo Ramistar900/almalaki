@@ -1533,7 +1533,8 @@ fun RoyalNewsTicker(
                             x = currentOffset,
                             y = 0
                         )
-                    },
+                    }
+                    .offset(y = if (LocalRoyalAdaptiveProfile.current.isLandscape) 0.dp else (-3).dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
 
@@ -1918,8 +1919,8 @@ fun RoyalBottomBar(
         // الساعة فقط؛ حذف التاريخ نهائيًا مع الإبقاء على تحديث الوقت كل ثانية.
         RoyalShinyInfoBox(
             Modifier
-                .width(if (isLandscapeBar) 74.dp else 82.dp)
-                .height(if (isLandscapeBar) 24.dp else 30.dp),
+                .width(if (isLandscapeBar) 74.dp else 78.dp)
+                .height(24.dp),
             transparentBackground = true
         ) {
             RoyalLiveDateTime(now)
