@@ -142,7 +142,7 @@ onSearchQueryChange: (String) -> Unit = {},
     // Landscape and portrait use the same visual elements with different safe heights.
     val bottomBannerHeight = when {
         adaptiveProfile.isTelevision -> 136.dp
-        adaptiveProfile.isLandscape -> 96.dp
+        adaptiveProfile.isLandscape -> 76.dp
         adaptiveProfile.windowWidthDp >= 840.dp -> 124.dp
         screenWidthDp >= 600 -> 118.dp
         screenWidthDp < 360 -> 104.dp
@@ -452,6 +452,39 @@ Box(
                     .background(if (adaptiveProfile.isLandscape) Color(0xFF0B3D2E) else Color.Transparent)
                     .align(Alignment.BottomCenter)
             ) {
+                if (adaptiveProfile.isLandscape) {
+                    // Landscape uses plain colours instead of the artwork: a cream strip for the
+                    // navigation items and a dark green row for the ticker and clock.
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .background(Color(0xFFFFF5DF))
+                        ) {
+                            RoyalCustomerNavigationActions(
+                                cartCount = cartCount,
+                                onCartClick = onCartClick,
+                                onOrdersClick = onOrdersClick,
+                                onAccountClick = onAccountClick,
+                                onReservationClick = onReservationClick,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(34.dp),
+                            contentAlignment = Alignment.BottomCenter
+                        ) {
+                            RoyalBottomBar(
+                                newsText = newsText,
+                                restaurantId = restaurantId,
+                                brandingRevision = brandingRevision
+                            )
+                        }
+                    }
+                } else {
                 Image(
                     painter = painterResource(
                         id = R.drawable.royal_bottom_banner
@@ -478,6 +511,17 @@ Box(
                     val sceneOffsetY = (maxHeight - sceneHeight) / 2f
                     val bandTop = (sceneOffsetY + sceneHeight * 0.151f).coerceAtLeast(0.dp)
                     val bandBottom = (sceneOffsetY + sceneHeight * 0.588f).coerceAtLeast(0.dp)
+                    // Landscape fits the image by height, so its ivory band does not reach the
+                    // sides. Fill the sides with the same cream colour inside the band.
+                    if (adaptiveProfile.isLandscape) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .offset(y = bandTop + 3.dp)
+                                .height((bandBottom - bandTop - 6.dp).coerceAtLeast(0.dp))
+                                .background(Color(0xFFFFF5DF))
+                        )
+                    }
                     Column(modifier = Modifier.fillMaxSize()) {
                         Spacer(Modifier.height(bandTop))
                         RoyalCustomerNavigationActions(
@@ -504,6 +548,7 @@ Box(
                             )
                         }
                     }
+                }
                 }
             }
         }  
@@ -1014,7 +1059,7 @@ fun RoyalTopBar(
                     .padding(start = 38.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                RoyalActiveLogo(size = if (screenWidthDp < 360) 28.dp else if (screenWidthDp >= 600) 36.dp else 32.dp, brandingRevision = brandingRevision)
+                RoyalActiveLogo(size = if (adaptiveProfile.isLandscape) 24.dp else if (screenWidthDp < 360) 28.dp else if (screenWidthDp >= 600) 36.dp else 32.dp, brandingRevision = brandingRevision)
                 Spacer(Modifier.width(6.dp))
                 RoyalShinyLogo(brandingRevision = brandingRevision)
             }
@@ -1078,6 +1123,9 @@ fun RoyalTopBar(
 // The PNG is cropped to its visible frame (2170x341), so its height follows its width.
 private const val ROYAL_TITLE_BANNER_RATIO = 2170f / 341f
 
+// Landscape shows the menu title stretched with tatweel; portrait keeps the plain title.
+private const val ROYAL_LANDSCAPE_MENU_TITLE = "الـــــــــــــقــــــــــائـــــــــــــــــمـة"
+
 @Composable
 private fun RoyalTitleFrame(
     isDarkMode: Boolean
@@ -1106,8 +1154,15 @@ private fun RoyalTitleFrame(
                 id = R.drawable.royal_customer_banner
             ),
             contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Fit
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    // The artwork has transparent side margins; scale it so its frame lines up with the search bar.
+                    if (adaptiveProfile.isLandscape) Modifier.graphicsLayer(scaleX = 1.09f, scaleY = 1.09f)
+                    else Modifier
+                ),
+            // Landscape fills the full width like the search bar, cropping the top and bottom.
+            contentScale = if (adaptiveProfile.isLandscape) ContentScale.Crop else ContentScale.Fit
         )
 
         Column(
@@ -1121,7 +1176,12 @@ private fun RoyalTitleFrame(
                 Arrangement.Center
         ) {
             Text(
-                text = appearance.menuTitle,
+                // Landscape uses the stretched title unless the admin set a custom title.
+                text = if (adaptiveProfile.isLandscape && appearance.menuTitle == "القائمة") {
+                    ROYAL_LANDSCAPE_MENU_TITLE
+                } else {
+                    appearance.menuTitle
+                },
                 color = RoyalGoldLight,
                 fontSize = when {
                     adaptiveProfile.isLandscape -> 20.sp
@@ -1851,14 +1911,14 @@ fun RoyalBottomBar(
         Box(
             modifier =
                 Modifier
-                    .size(38.dp),
+                    .size(if (isLandscapeBar) 26.dp else 38.dp),
 
             contentAlignment =
                 Alignment.Center
         ) {
 
             RoyalActiveLogo(
-                size = 38.dp,
+                size = if (isLandscapeBar) 26.dp else 38.dp,
                 restaurantId = scopedRestaurantId,
                 brandingRevision = brandingRevision
             )
@@ -1871,8 +1931,8 @@ fun RoyalBottomBar(
         // الساعة فقط؛ حذف التاريخ نهائيًا مع الإبقاء على تحديث الوقت كل ثانية.
         RoyalShinyInfoBox(
             Modifier
-                .width(82.dp)
-                .height(30.dp),
+                .width(if (isLandscapeBar) 74.dp else 82.dp)
+                .height(if (isLandscapeBar) 24.dp else 30.dp),
             transparentBackground = true
         ) {
             RoyalLiveDateTime(now)
