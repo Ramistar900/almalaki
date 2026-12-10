@@ -142,7 +142,7 @@ onSearchQueryChange: (String) -> Unit = {},
     // Landscape and portrait use the same visual elements with different safe heights.
     val bottomBannerHeight = when {
         adaptiveProfile.isTelevision -> 136.dp
-        adaptiveProfile.isLandscape -> 72.dp
+        adaptiveProfile.isLandscape -> 76.dp
         adaptiveProfile.windowWidthDp >= 840.dp -> 124.dp
         screenWidthDp >= 600 -> 118.dp
         screenWidthDp < 360 -> 104.dp
@@ -452,6 +452,39 @@ Box(
                     .background(if (adaptiveProfile.isLandscape) Color(0xFF0B3D2E) else Color.Transparent)
                     .align(Alignment.BottomCenter)
             ) {
+                if (adaptiveProfile.isLandscape) {
+                    // Landscape uses plain colours instead of the artwork: a cream strip for the
+                    // navigation items and a dark green row for the ticker and clock.
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .background(Color(0xFFFFF5DF))
+                        ) {
+                            RoyalCustomerNavigationActions(
+                                cartCount = cartCount,
+                                onCartClick = onCartClick,
+                                onOrdersClick = onOrdersClick,
+                                onAccountClick = onAccountClick,
+                                onReservationClick = onReservationClick,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(34.dp),
+                            contentAlignment = Alignment.BottomCenter
+                        ) {
+                            RoyalBottomBar(
+                                newsText = newsText,
+                                restaurantId = restaurantId,
+                                brandingRevision = brandingRevision
+                            )
+                        }
+                    }
+                } else {
                 Image(
                     painter = painterResource(
                         id = R.drawable.royal_bottom_banner
@@ -515,6 +548,7 @@ Box(
                             )
                         }
                     }
+                }
                 }
             }
         }  
@@ -1126,7 +1160,14 @@ private fun RoyalTitleFrame(
                 Arrangement.Center
         ) {
             Text(
-                text = appearance.menuTitle,
+                // Landscape stretches the title with tatweel (ـ) between letters, like a long-drawn word.
+                text = if (adaptiveProfile.isLandscape) {
+                    appearance.menuTitle.split(" ").joinToString("    ") { word ->
+                        word.toList().joinToString("ـ")
+                    }
+                } else {
+                    appearance.menuTitle
+                },
                 color = RoyalGoldLight,
                 fontSize = when {
                     adaptiveProfile.isLandscape -> 20.sp
