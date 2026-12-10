@@ -1211,6 +1211,8 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
 
             successOrderNumber =
                 orderSuccessNumber,
+            restaurantCode = activeRestaurant.joinCode
+                .ifBlank { ROYAL_DEFAULT_RESTAURANT_CODE },
 
             onClose = {
                 if (!orderLoading) {
@@ -1223,7 +1225,8 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                     phone,
                     address,
                     type,
-                    paymentMethod ->
+                    paymentMethod,
+                    receiptUri ->
 
                 when {
 
@@ -1239,6 +1242,26 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
 
                         orderMessage =
                             "اكتب عنوان التوصيل."
+                    }
+
+                    paymentMethod == "bank_transfer" &&
+                        RoyalSupabaseAuth.currentUserId().isNullOrBlank() -> {
+                        orderMessage = "يجب تسجيل الدخول إلى حساب العميل قبل الدفع بالتحويل البنكي."
+                    }
+
+                    paymentMethod == "bank_transfer" &&
+                        phone.trim().length !in 7..40 -> {
+                        orderMessage = "أدخل رقم هاتف صحيحاً للتحويل البنكي."
+                    }
+
+                    paymentMethod == "bank_transfer" &&
+                        address.trim().isEmpty() -> {
+                        orderMessage = "أدخل عنوانك الكامل لإتمام التحويل البنكي."
+                    }
+
+                    paymentMethod == "bank_transfer" &&
+                        receiptUri == null -> {
+                        orderMessage = "أرفق صورة إيصال التحويل قبل إرسال الطلب."
                     }
 
                     else -> {
@@ -1258,6 +1281,7 @@ val checkoutSignature = org.json.JSONObject()
     .put("phone", phone.trim())
     .put("address", address.trim())
     .put("type", type)
+    .put("payment_method", paymentMethod)
     .put("restaurant", selectedRestaurantCode.trim().uppercase())
     .put("cart", org.json.JSONArray().also { items ->
         cart.filterValues { it > 0 }.toSortedMap().forEach { (id, quantity) ->
@@ -1307,6 +1331,35 @@ val idempotencyKey = if (storedSignature == checkoutSignature && !existingKey.is
                                         paymentMethod = paymentMethod,
                                         idempotencyKey = idempotencyKey
                                     )
+
+                                if (paymentMethod == "bank_transfer") {
+                                    val userId = RoyalSupabaseAuth.currentUserId()
+                                        ?: throw Exception("انتهت جلسة تسجيل الدخول. سجّل الدخول ثم أعد إرسال الإيصال.")
+                                    val accessToken = RoyalSupabaseAuth.accessTokenOrNull()
+                                        ?: throw Exception("انتهت جلسة تسجيل الدخول. سجّل الدخول ثم أعد إرسال الإيصال.")
+                                    val selectedReceipt = receiptUri
+                                        ?: throw Exception("أرفق صورة إيصال التحويل.")
+                                    val receiptBytes = context.contentResolver
+                                        .openInputStream(selectedReceipt)
+                                        ?.use { it.readBytes() }
+                                        ?: throw Exception("تعذرت قراءة صورة الإيصال.")
+                                    val receiptMime = context.contentResolver.getType(selectedReceipt)
+                                        ?: "image/jpeg"
+                                    val target = loadBankTransferUploadTarget(
+                                        accessToken,
+                                        result.orderNumber,
+                                        userId
+                                    )
+                                    uploadBankTransferReceipt(
+                                        accessToken = accessToken,
+                                        orderNumber = result.orderNumber,
+                                        restaurantId = target.restaurantId,
+                                        orderId = target.orderId,
+                                        customerUserId = userId,
+                                        bytes = receiptBytes,
+                                        mimeType = receiptMime
+                                    )
+                                }
 
                                 invoiceOrderNumber = result.orderNumber
                                 invoiceCustomerName = name
