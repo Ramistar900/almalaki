@@ -134,7 +134,7 @@ fun loadAdminOrders(
         "$ADMIN_SUPABASE_URL/rest/v1/orders" +
                 "?select=id,order_number,customer_name," +
                 "customer_phone,delivery_address,fulfillment_type," +
-                "total_amount,status&restaurant_id=eq.$scopedRestaurantId&order=id.desc"
+                "total_amount,status,payment_method,payment_status&restaurant_id=eq.$scopedRestaurantId&order=id.desc"
     )
 
     val connection = url.openConnection() as HttpURLConnection
@@ -168,7 +168,9 @@ fun loadAdminOrders(
                     deliveryAddress = item.optString("delivery_address", ""),
                     fulfillmentType = item.optString("fulfillment_type", ""),
                     totalAmount = item.optDouble("total_amount", 0.0),
-                    status = item.optString("status", "new")
+                    status = item.optString("status", "new"),
+                    paymentMethod = item.optString("payment_method", "cash"),
+                    paymentStatus = item.optString("payment_status", "unpaid")
                 )
             )
         }
