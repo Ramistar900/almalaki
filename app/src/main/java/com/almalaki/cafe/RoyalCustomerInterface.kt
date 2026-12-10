@@ -1110,6 +1110,9 @@ fun RoyalTopBar(
 // The PNG is cropped to its visible frame (2170x341), so its height follows its width.
 private const val ROYAL_TITLE_BANNER_RATIO = 2170f / 341f
 
+// Landscape shows the menu title stretched with tatweel; portrait keeps the plain title.
+private const val ROYAL_LANDSCAPE_MENU_TITLE = "الـــــــــــــقــــــــــائـــــــــــــــــمـة"
+
 @Composable
 private fun RoyalTitleFrame(
     isDarkMode: Boolean
@@ -1160,8 +1163,12 @@ private fun RoyalTitleFrame(
                 Arrangement.Center
         ) {
             Text(
-                // The title is shown exactly as entered in the appearance settings.
-                text = appearance.menuTitle,
+                // Landscape uses the stretched title unless the admin set a custom title.
+                text = if (adaptiveProfile.isLandscape && appearance.menuTitle == "القائمة") {
+                    ROYAL_LANDSCAPE_MENU_TITLE
+                } else {
+                    appearance.menuTitle
+                },
                 color = RoyalGoldLight,
                 fontSize = when {
                     adaptiveProfile.isLandscape -> 20.sp
