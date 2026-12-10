@@ -227,13 +227,18 @@ BEGIN
        THEN
         RAISE EXCEPTION 'Payment status can only be changed through the secure payment workflow';
     END IF;
+    IF NEW.payment_method = 'bank_transfer'
+       AND NEW.status = 'completed'
+       AND NEW.payment_status IS DISTINCT FROM 'paid' THEN
+        RAISE EXCEPTION 'A bank-transfer order cannot be completed before payment is verified';
+    END IF;
     RETURN NEW;
 END;
 $function$;
 
 DROP TRIGGER IF EXISTS guard_bank_transfer_payment_state ON public.orders;
 CREATE TRIGGER guard_bank_transfer_payment_state
-BEFORE UPDATE OF payment_method, payment_status ON public.orders
+BEFORE UPDATE OF payment_method, payment_status, status ON public.orders
 FOR EACH ROW EXECUTE FUNCTION private.guard_bank_transfer_payment_state();
 
 -- Replace the current idempotent checkout RPC while preserving cash checkout.
