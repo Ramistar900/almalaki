@@ -247,3 +247,13 @@ fun loadBankTransferUploadTarget(
     }
     return BankTransferUploadTarget(orderId, restaurantId)
 }
+
+fun loadBankTransferReceiptPath(accessToken: String, orderId: Long): String? {
+    val response = bankTransferRequest(
+        accessToken,
+        "GET",
+        "rest/v1/bank_transfer_receipts?select=storage_path&order_id=eq.$orderId&limit=1"
+    )
+    return JSONArray(response).optJSONObject(0)?.optString("storage_path")
+        ?.takeIf { it.isNotBlank() }
+}
