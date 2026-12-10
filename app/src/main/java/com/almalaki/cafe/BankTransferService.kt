@@ -220,3 +220,30 @@ fun loadOwnerBankTransferAccount(accessToken: String, restaurantId: String): Ban
         row.optString("iban")
     )
 }
+
+data class BankTransferUploadTarget(
+    val orderId: Long,
+    val restaurantId: String
+)
+
+fun loadBankTransferUploadTarget(
+    accessToken: String,
+    orderNumber: String,
+    customerUserId: String
+): BankTransferUploadTarget {
+    val encodedOrder = java.net.URLEncoder.encode(orderNumber, "UTF-8")
+    val encodedUser = java.net.URLEncoder.encode(customerUserId, "UTF-8")
+    val response = bankTransferRequest(
+        accessToken,
+        "GET",
+        "rest/v1/orders?select=id,restaurant_id&order_number=eq.$encodedOrder&customer_user_id=eq.$encodedUser&payment_method=eq.bank_transfer"
+    )
+    val row = JSONArray(response).optJSONObject(0)
+        ?: throw Exception("تعذر العثور على الطلب المرتبط بحسابك.")
+    val orderId = row.optLong("id", 0L)
+    val restaurantId = row.optString("restaurant_id")
+    if (orderId <= 0 || restaurantId.isBlank()) {
+        throw Exception("بيانات الطلب غير مكتملة لرفع الإيصال.")
+    }
+    return BankTransferUploadTarget(orderId, restaurantId)
+}
