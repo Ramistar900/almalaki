@@ -1603,12 +1603,9 @@ private fun RoyalCategoryPill(
                 .size(pillHeight - pillInset * 2),
             contentAlignment = Alignment.Center
         ) {
-            RoyalAnimatedIcon(
-                iconRes = royalFoodIconResource(category),
-                contentDescription = category,
-                modifier = Modifier.size(if (compact) 21.dp else 32.dp),
-                royalIcon = royalFoodTintIcon(category),
-                useUnifiedVariant = false
+            RoyalCategoryGlyph(
+                category = category,
+                iconSize = if (compact) 21.dp else 32.dp
             )
         }
         Spacer(Modifier.width(if (compact) 2.dp else 4.dp))
