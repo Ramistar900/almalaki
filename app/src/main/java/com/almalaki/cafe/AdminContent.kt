@@ -316,19 +316,19 @@ AdminSection.INTERFACE_SETTINGS -> {
                     modifier = Modifier.fillMaxWidth().padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("ربط الزبائن بمتجرك", color = AdminGold, fontSize = 18.sp)
+                    Text("رمز ربط الزبائن", color = AdminGold, fontSize = 18.sp)
                     Text(restaurantName, color = AdminCream)
-                    Text("اعرض رمز QR أو شارك الرمز النصي ليتمكن الزبائن من الربط.", color = AdminCream, fontSize = 12.sp)
+                    Text("هذا هو الرمز المخصص للزبائن فقط، ويبدأ بـ ROYAL- ويتبعه 12 خانة. انسخه أو شارك QR ليُدخله الزبون في شاشة «يرجى الربط». لا تستخدم رمز ROYAL-STORE الخاص بترخيص التلفاز.", color = AdminCream, fontSize = 12.sp)
                     Button(
                         onClick = onShowRestaurantCode,
                         enabled = restaurantJoinCode.isNotBlank(),
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = AdminGold, contentColor = AdminBlack)
                     ) {
-                        Text("عرض رمز QR والرمز النصي")
+                        Text("عرض رمز ربط الزبائن وQR")
                     }
                     if (restaurantJoinCode.isBlank()) {
-                        Text("رمز الربط غير متاح حالياً؛ حدّث بيانات المطعم.", color = AdminGold, fontSize = 12.sp)
+                        Text("رمز ربط الزبائن غير متاح حالياً؛ لم يتم عرض رمز ترخيص التلفاز كبديل.", color = AdminGold, fontSize = 12.sp)
                     }
                 }
             }
