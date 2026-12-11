@@ -2,6 +2,10 @@
 -- permanent customer/ROYAL TV join code in the same transaction.
 -- Also backfill active owner restaurants created before this repair.
 
+-- The activation edge function uses service_role to read the generated code
+-- after redemption. RLS bypass does not replace SQL table privileges.
+grant select on table public.restaurant_join_codes to service_role;
+
 do $backfill_owner_join_codes$
 declare
     v_restaurant_id uuid;
