@@ -4,6 +4,8 @@ import com.almalaki.cafe.royaltv.RoyalTVControlScreen
 import com.almalaki.cafe.royaltv.identity.RoyalTVIdentitySettingsScreen
 import android.net.Uri
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -461,33 +463,46 @@ fun DashboardHeader(
 
 @Composable
 fun SalesCards(stats: AdminSalesStats) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        SalesCard("إجمالي مبيعات اليوم", stats.today)
-        SalesCard("إجمالي مبيعات هذا الأسبوع", stats.week)
-        SalesCard("إجمالي مبيعات هذا الشهر", stats.month)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("ملخص الإيرادات", color = AdminCream, fontSize = 14.sp)
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            SalesCard("اليوم", stats.today, RoyalIcon.SALES)
+            SalesCard("هذا الأسبوع", stats.week, RoyalIcon.TOP_PRODUCTS)
+            SalesCard("هذا الشهر", stats.month, RoyalIcon.ARCHIVE)
+        }
     }
 }
 
 @Composable
-fun SalesCard(title: String, amount: Double) {
+fun SalesCard(title: String, amount: Double, icon: RoyalIcon) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.width(184.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = AdminPanel)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = title,
-                color = AdminCream,
-                fontSize = 15.sp
-            )
-            Spacer(modifier = Modifier.height(5.dp))
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RoyalIconButton(
+                    icon = icon,
+                    contentDescription = title,
+                    size = 28.dp,
+                    onClick = {},
+                    interactive = false,
+                    tint = AdminGold
+                )
+                Spacer(Modifier.width(7.dp))
+                Text(title, color = AdminCream.copy(alpha = .78f), fontSize = 12.sp)
+            }
             Text(
                 text = formatPrice(amount),
                 color = AdminGold,
-                fontSize = 25.sp
+                fontSize = 21.sp
             )
         }
     }
@@ -500,18 +515,10 @@ fun QuickStats(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(9.dp)
     ) {
-        SmallStat(
-            title = "الطلبات",
-            value = ordersCount.toString(),
-            modifier = Modifier.weight(1f)
-        )
-        SmallStat(
-            title = "المنتجات",
-            value = productsCount.toString(),
-            modifier = Modifier.weight(1f)
-        )
+        SmallStat("الطلبات", ordersCount.toString(), RoyalIcon.ORDERS, Modifier.weight(1f))
+        SmallStat("المنتجات", productsCount.toString(), RoyalIcon.PRODUCTS, Modifier.weight(1f))
     }
 }
 
@@ -519,19 +526,31 @@ fun QuickStats(
 fun SmallStat(
     title: String,
     value: String,
+    icon: RoyalIcon,
     modifier: Modifier
 ) {
     Card(
         modifier = modifier,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = AdminPanel)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Text(text = title, color = AdminCream)
-            Text(
-                text = value,
-                color = AdminGold,
-                fontSize = 22.sp
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(13.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RoyalIconButton(
+                icon = icon,
+                contentDescription = title,
+                size = 32.dp,
+                onClick = {},
+                interactive = false,
+                tint = AdminGold
             )
+            Spacer(Modifier.width(9.dp))
+            Column {
+                Text(text = title, color = AdminCream.copy(alpha = .72f), fontSize = 11.sp)
+                Text(text = value, color = AdminGold, fontSize = 22.sp)
+            }
         }
     }
 }
