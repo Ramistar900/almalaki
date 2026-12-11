@@ -1222,8 +1222,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
                     name,
                     phone,
                     address,
-                    type,
-                    paymentMethod ->
+                    type ->
 
                 when {
 
@@ -1304,7 +1303,7 @@ val idempotencyKey = if (storedSignature == checkoutSignature && !existingKey.is
                                         cart = cart,
                                         restaurantId = selectedRestaurantId,
                                         restaurantCode = selectedRestaurantCode,
-                                        paymentMethod = paymentMethod,
+                                        paymentMethod = "cash",
                                         idempotencyKey = idempotencyKey
                                     )
 
