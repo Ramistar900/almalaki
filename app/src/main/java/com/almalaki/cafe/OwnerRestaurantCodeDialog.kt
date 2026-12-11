@@ -10,7 +10,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -60,7 +59,7 @@ fun OwnerRestaurantCodeDialog(
         onDismissRequest = onDismiss,
         containerColor = Color(0xFF111111),
         title = {
-            Text("رمز متجرك", color = gold, fontWeight = FontWeight.Bold)
+            Text("رمز ربط الزبائن", color = gold, fontWeight = FontWeight.Bold)
         },
         text = {
             Column(
@@ -72,22 +71,22 @@ fun OwnerRestaurantCodeDialog(
                 if (qrBitmap != null) {
                     Image(
                         bitmap = qrBitmap.asImageBitmap(),
-                        contentDescription = "رمز QR لربط متجر $restaurantName",
+                        contentDescription = "رمز QR لربط الزبائن بمتجر $restaurantName",
                         modifier = Modifier.size(220.dp).background(Color.White).padding(8.dp)
                     )
                 } else {
                     Text("تعذر إنشاء رمز QR", color = Color.White)
                 }
-                Text("الرمز النصي للمتجر", color = gold, fontWeight = FontWeight.Bold)
+                Text("هذا هو الرمز الذي ترسله للزبائن", color = gold, fontWeight = FontWeight.Bold)
                 Text(
-                    text = joinCode.ifBlank { "رمز المتجر غير متاح" },
+                    text = joinCode.ifBlank { "رمز ربط الزبائن غير متاح" },
                     color = Color.White,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    "يمكن للزبون مسح QR أو نسخ الرمز وإدخاله في حقل «يرجى الربط».",
+                    "يبدأ عادةً بـ ROYAL- ويتبعه 12 خانة. ينسخه الزبون في شاشة «يرجى الربط» أو يمسح QR. لا تستخدم رمز ROYAL-STORE الخاص بترخيص التلفاز هنا.",
                     color = Color(0xFFBDBDBD),
                     fontSize = 12.sp,
                     textAlign = TextAlign.Center
@@ -99,27 +98,27 @@ fun OwnerRestaurantCodeDialog(
                 Button(
                     onClick = {
                         val clipboard = context.getSystemService(ClipboardManager::class.java)
-                        clipboard?.setPrimaryClip(ClipData.newPlainText("رمز المتجر", joinCode))
-                        Toast.makeText(context, "تم نسخ رمز المتجر", Toast.LENGTH_SHORT).show()
+                        clipboard?.setPrimaryClip(ClipData.newPlainText("رمز ربط الزبائن", joinCode))
+                        Toast.makeText(context, "تم نسخ رمز ربط الزبائن", Toast.LENGTH_SHORT).show()
                     },
                     enabled = joinCode.isNotBlank(),
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = gold, contentColor = Color.Black)
                 ) {
-                    Text("نسخ الرمز", fontWeight = FontWeight.Bold)
+                    Text("نسخ رمز الزبائن", fontWeight = FontWeight.Bold)
                 }
                 OutlinedButton(
                     onClick = {
                         val sendIntent = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, "رمز ربط متجر $restaurantName:\n$joinCode")
+                            putExtra(Intent.EXTRA_TEXT, "رمز ربط الزبائن لمتجر $restaurantName:\n$joinCode")
                         }
-                        context.startActivity(Intent.createChooser(sendIntent, "مشاركة رمز المتجر"))
+                        context.startActivity(Intent.createChooser(sendIntent, "مشاركة رمز ربط الزبائن"))
                     },
                     enabled = joinCode.isNotBlank(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("مشاركة الرمز", color = gold)
+                    Text("مشاركة رمز الزبائن", color = gold)
                 }
                 Spacer(Modifier.height(2.dp))
                 androidx.compose.material3.TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
