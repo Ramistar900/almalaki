@@ -71,6 +71,7 @@ fun ProductCard(
     val appearance = LocalRoyalAppearanceSettings.current
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val productImageHeight = when {
+        adaptiveProfile.isLandscape -> 84.dp
         adaptiveProfile.isTelevision -> 180.dp
         screenWidthDp < 360 -> 84.dp
         screenWidthDp >= 840 -> 148.dp

@@ -791,7 +791,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
 
                     // Height of the category row (8dp padding + pill + 8dp padding).
                     val categoryRowHeight = when {
-                        adaptiveProfile.isLandscape -> 46.dp
+                        adaptiveProfile.isLandscape -> 56.dp
                         compactCategories -> 58.dp
                         else -> 72.dp
                     }
