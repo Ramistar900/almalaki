@@ -1603,10 +1603,22 @@ private fun RoyalCategoryPill(
                 .size(pillHeight - pillInset * 2),
             contentAlignment = Alignment.Center
         ) {
-            RoyalCategoryGlyph(
-                category = category,
-                iconSize = if (compact) 21.dp else 32.dp
-            )
+            if (royalIsStoreCategory(category)) {
+                // أيقونة المتجر صورة كاملة، تُقص دائرياً داخل الزر.
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(id = R.drawable.royal_category_store),
+                    contentDescription = category,
+                    modifier = Modifier
+                        .size(if (compact) 21.dp else 32.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                )
+            } else {
+                RoyalCategoryGlyph(
+                    category = category,
+                    iconSize = if (compact) 21.dp else 32.dp
+                )
+            }
         }
         Spacer(Modifier.width(if (compact) 2.dp else 4.dp))
         Box(

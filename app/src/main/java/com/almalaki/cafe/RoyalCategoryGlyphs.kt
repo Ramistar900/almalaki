@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Dp
+import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -39,6 +40,12 @@ import kotlin.math.sin
  *   الكل: المربعات الأربعة تتوهج بالتناوب.
  * ============================================================
  */
+
+/** تصنيف المتجر يستخدم صورة المتجر بدلاً من الرسم المتحرك. */
+fun royalIsStoreCategory(category: String): Boolean {
+    val value = category.trim().lowercase(Locale.ROOT)
+    return listOf("المتجر", "متجر", "store", "shop", "سوبرماركت", "supermarket").any { value.contains(it, ignoreCase = true) }
+}
 
 /** يختار أيقونة التصنيف الرسومية بحسب اسمه. */
 @Composable
