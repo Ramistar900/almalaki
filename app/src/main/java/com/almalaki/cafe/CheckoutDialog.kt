@@ -507,7 +507,7 @@ private fun CheckoutFormContent(
         if (paymentMethod == "bank_transfer") {
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "يجب أن يطابق رقم الهاتف الرقم الموثق في حسابك.",
+                text = "يجب أن يطابق رقم الهاتف الرقم المسجل في حسابك. لا نطلب تأكيد SMS، لذلك لا نتحقق من ملكية الرقم.",
                 color = CheckoutGoldLight.copy(alpha = 0.9f),
                 fontSize = 11.sp
             )
