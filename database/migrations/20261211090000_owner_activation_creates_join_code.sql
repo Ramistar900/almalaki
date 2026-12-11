@@ -19,7 +19,7 @@ begin
     loop
         loop
             v_join_code := 'ROYAL-' || pg_catalog.upper(
-                pg_catalog.substr(pg_catalog.md5(public.gen_random_uuid()::text), 1, 12)
+                pg_catalog.substr(pg_catalog.md5(pg_catalog.gen_random_uuid()::text), 1, 12)
             );
             begin
                 insert into public.restaurant_join_codes (restaurant_id, join_code)
@@ -118,7 +118,7 @@ begin
     -- The unique code constraint is retried without weakening tenant isolation.
     loop
         v_join_code := 'ROYAL-' || pg_catalog.upper(
-            pg_catalog.substr(pg_catalog.md5(public.gen_random_uuid()::text), 1, 12)
+            pg_catalog.substr(pg_catalog.md5(pg_catalog.gen_random_uuid()::text), 1, 12)
         );
         begin
             insert into public.restaurant_join_codes (restaurant_id, join_code)
