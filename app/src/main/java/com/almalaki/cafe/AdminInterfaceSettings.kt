@@ -39,8 +39,9 @@ private const val INTERFACE_PREFS = "royal_interface_settings"
 
 private fun interfacePrefsName(restaurantId: String): String {
     val safeId = restaurantId.trim().lowercase()
-        .takeIf { it.matches(Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")) }
-        ?: ROYAL_DEFAULT_RESTAURANT_ID
+    require(safeId.matches(Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"))) {
+        "معرّف المتجر غير صالح؛ أوقف الوصول إلى إعدادات الهوية لحماية بيانات المتاجر."
+    }
     return "${INTERFACE_PREFS}_${safeId}"
 }
 
@@ -1135,7 +1136,7 @@ Slider(
                     message = "جاري مزامنة التعديلات مع زبائن المطعم..."
                     saveScope.launch {
                         try {
-                            withContext(Dispatchers.IO) {
+                            val synced = withContext(Dispatchers.IO) {
                                 publishRoyalRestaurantBranding(
                                     context = context,
                                     accessToken = accessToken,
@@ -1145,7 +1146,11 @@ Slider(
                                     appearanceSettings = appearanceSettings
                                 )
                             }
-                            message = "تم الحفظ ومزامنة هوية المطعم مع الزبائن ✓"
+                            message = if (synced) {
+                                "تم حفظ الإعدادات ومزامنة المظهر والخلفية مع الزبائن ✓"
+                            } else {
+                                "تم الحفظ على الجهاز، لكن الخادم لم يؤكد مزامنة المظهر. أعد المحاولة بعد تحديث الاتصال."
+                            }
                         } catch (error: Exception) {
                             message = "حُفظت التعديلات محلياً، لكن تعذرت المزامنة: ${error.message ?: "خطأ اتصال"}"
                         } finally {
