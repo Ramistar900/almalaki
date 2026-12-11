@@ -71,7 +71,6 @@ fun CheckoutDialog(
         String,
         String,
         String,
-        String,
         String
     ) -> Unit
 ) {
@@ -95,8 +94,6 @@ fun CheckoutDialog(
     var fulfillmentType by remember(savedCustomerProfile) {
         mutableStateOf(savedCustomerProfile.fulfillmentType)
     }
-    var paymentMethod by remember { mutableStateOf("cash") }
-    var showOnlinePaymentMessage by remember { mutableStateOf(false) }
 
     LaunchedEffect(successOrderNumber) {
         if (successOrderNumber.isNotEmpty()) {
@@ -204,17 +201,6 @@ fun CheckoutDialog(
                         AppSounds.buttonClick(context)
                         fulfillmentType = it
                     },
-                    paymentMethod = paymentMethod,
-                    onPaymentMethodChange = {
-                        AppSounds.buttonClick(context)
-                        paymentMethod = it
-                        showOnlinePaymentMessage = false
-                    },
-                    showOnlinePaymentMessage = showOnlinePaymentMessage,
-                    onOnlinePaymentClick = {
-                        AppSounds.buttonClick(context)
-                        showOnlinePaymentMessage = true
-                    },
                     totalAmount = totalAmount,
                     loading = loading,
                     message = message,
@@ -229,8 +215,7 @@ fun CheckoutDialog(
                             customerName,
                             customerPhone,
                             deliveryAddress,
-                            fulfillmentType,
-                            paymentMethod
+                            fulfillmentType
                         )
                     }
                 )
@@ -408,10 +393,6 @@ private fun CheckoutFormContent(
     onDeliveryAddressChange: (String) -> Unit,
     fulfillmentType: String,
     onFulfillmentTypeChange: (String) -> Unit,
-    paymentMethod: String,
-    onPaymentMethodChange: (String) -> Unit,
-    showOnlinePaymentMessage: Boolean,
-    onOnlinePaymentClick: () -> Unit,
     totalAmount: Double,
     loading: Boolean,
     message: String,
@@ -519,30 +500,13 @@ private fun CheckoutFormContent(
         )
         Spacer(Modifier.height(8.dp))
         CheckoutPaymentCard(
-            selected = paymentMethod == "cash",
+            selected = true,
             icon = "💵",
             title = "الدفع نقداً",
             subtitle = "عند الاستلام أو داخل المطعم",
             enabled = !loading,
-            onClick = { onPaymentMethodChange("cash") }
+            onClick = {}
         )
-        Spacer(Modifier.height(8.dp))
-        CheckoutPaymentCard(
-            selected = false,
-            icon = "💳",
-            title = "الدفع الإلكتروني",
-            subtitle = "قريباً",
-            enabled = !loading,
-            onClick = onOnlinePaymentClick
-        )
-        if (showOnlinePaymentMessage) {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = "الدفع الإلكتروني قريباً، يمكنك إكمال طلبك بالدفع النقدي حالياً.",
-                color = CheckoutGoldLight.copy(alpha = 0.88f),
-                fontSize = 11.sp
-            )
-        }
 
         Spacer(Modifier.height(15.dp))
 
