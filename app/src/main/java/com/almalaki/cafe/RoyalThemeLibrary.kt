@@ -117,35 +117,8 @@ private fun Color.toThemeArgb(): Int = android.graphics.Color.argb(
     (alpha * 255).toInt(), (red * 255).toInt(), (green * 255).toInt(), (blue * 255).toInt()
 )
 
-fun RoyalAppearanceSettings.applyLibraryTheme(theme: AppTheme): RoyalAppearanceSettings {
-    val bg = theme.background
-    return when (bg) {
-        is AppBackground.Solid -> copy(
-            paletteId = theme.palette.id, backgroundLibraryId = bg.id, backgroundMode = "library_solid",
-            backgroundStart = bg.color.toThemeArgb(), backgroundEnd = bg.color.toThemeArgb(), isDarkTheme = theme.isDark,
-            cardColor = theme.palette.surface.toThemeArgb(), textColor = theme.palette.onSurface.toThemeArgb(),
-            buttonColor = theme.palette.primary.toThemeArgb(), borderColor = theme.palette.accent.toThemeArgb(),
-            iconColor = theme.palette.iconTint.toThemeArgb(),
-            searchFollowsTheme = true,
-        )
-        is AppBackground.Gradient -> copy(
-            paletteId = theme.palette.id, backgroundLibraryId = bg.id, backgroundMode = "library_gradient",
-            backgroundStart = bg.colors.first().toThemeArgb(), backgroundEnd = bg.colors.last().toThemeArgb(), isDarkTheme = theme.isDark,
-            cardColor = theme.palette.surface.toThemeArgb(), textColor = theme.palette.onSurface.toThemeArgb(),
-            buttonColor = theme.palette.primary.toThemeArgb(), borderColor = theme.palette.accent.toThemeArgb(),
-            iconColor = theme.palette.iconTint.toThemeArgb(),
-            searchFollowsTheme = true,
-        )
-        is AppBackground.Image -> copy(
-            paletteId = theme.palette.id, backgroundLibraryId = bg.id, backgroundMode = "library_image",
-            isDarkTheme = theme.isDark,
-            cardColor = theme.palette.surface.toThemeArgb(), textColor = theme.palette.onSurface.toThemeArgb(),
-            buttonColor = theme.palette.primary.toThemeArgb(), borderColor = theme.palette.accent.toThemeArgb(),
-            iconColor = theme.palette.iconTint.toThemeArgb(),
-            searchFollowsTheme = true,
-        )
-    }
-}
+fun RoyalAppearanceSettings.applyLibraryTheme(theme: AppTheme): RoyalAppearanceSettings =
+    applyLibraryPalette(theme.palette).copy(isDarkTheme = theme.isDark)
 
 fun RoyalAppearanceSettings.toLibraryTheme(): AppTheme {
     val palette = ThemeLibrary.paletteById(paletteId)
@@ -163,7 +136,6 @@ fun RoyalAppearanceSettings.applyLibraryPalette(palette: AppPalette): RoyalAppea
     textColor = palette.onSurface.toThemeArgb(),
     buttonColor = palette.primary.toThemeArgb(),
     borderColor = palette.accent.toThemeArgb(),
-    iconColor = palette.iconTint.toThemeArgb(),
     isDarkTheme = palette.id == "night_gold",
     searchFollowsTheme = true,
 )
