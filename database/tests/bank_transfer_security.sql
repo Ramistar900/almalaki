@@ -19,7 +19,7 @@ INSERT INTO auth.users (
 (
     '71111111-1111-4111-8111-111111111102',
     'authenticated', 'authenticated', 'bank-customer-a@example.invalid', '',
-    now(), '+905551110002', now(), '{}'::jsonb, '{}'::jsonb,
+    now(), '+905551110002', NULL, '{}'::jsonb, '{}'::jsonb,
     now(), now(), false, false
 ),
 (
@@ -85,7 +85,7 @@ $invalid_iban$;
 RESET ROLE;
 
 -- Customer must be authenticated and the submitted phone must match the
--- confirmed phone on the same Supabase Auth account.
+-- phone on the same Supabase Auth account, even when it has NOT been SMS-confirmed.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '71111111-1111-4111-8111-111111111102', true);
 SELECT set_config(
@@ -122,9 +122,9 @@ BEGIN
             '[{"product_id":991000000000001,"quantity":1}]'::jsonb,
             'bank_transfer'
         );
-        RAISE EXCEPTION 'Unverified/mismatched phone was accepted';
+        RAISE EXCEPTION 'Mismatched phone was accepted';
     EXCEPTION WHEN OTHERS THEN
-        IF SQLERRM = 'Unverified/mismatched phone was accepted' THEN RAISE; END IF;
+        IF SQLERRM = 'Mismatched phone was accepted' THEN RAISE; END IF;
     END;
 END;
 $wrong_phone$;
