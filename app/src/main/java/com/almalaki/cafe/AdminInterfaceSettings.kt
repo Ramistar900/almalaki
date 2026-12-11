@@ -694,6 +694,7 @@ fun AdminInterfaceSettings(
     }
     var saving by remember(restaurantId) { mutableStateOf(false) }
     val saveScope = rememberCoroutineScope()
+    var settingsTab by remember(restaurantId) { mutableStateOf(0) }
 
     /*
      * اختيار شعار PNG جديد.
@@ -812,10 +813,22 @@ fun AdminInterfaceSettings(
                 fontSize = 14.sp
             )
 
+            Text(
+                "إعدادات مرتبة في أقسام قصيرة — افتح القسم الذي تريد تعديله فقط.",
+                color = AdminCream.copy(alpha = .72f),
+                fontSize = 12.sp
+            )
+            TabRow(selectedTabIndex = settingsTab) {
+                Tab(selected = settingsTab == 0, onClick = { settingsTab = 0 }, text = { Text("المظهر والخلفية") })
+                Tab(selected = settingsTab == 1, onClick = { settingsTab = 1 }, text = { Text("الشعارات") })
+                Tab(selected = settingsTab == 2, onClick = { settingsTab = 2 }, text = { Text("النصوص") })
+            }
+
             Spacer(
                 Modifier.height(4.dp)
             )
 
+            if (settingsTab == 1) {
             Text(
                 text =
                     "👑 الشعار الأساسي محفوظ دائمًا ولا يتم حذفه",
@@ -982,6 +995,9 @@ fun AdminInterfaceSettings(
             }
             Spacer(Modifier.height(12.dp))
 
+            }
+
+            if (settingsTab == 0) {
             AdminRoyalAppearanceSettings(
                 settings = appearanceSettings,
                 onChange = { appearanceSettings = it }
@@ -989,6 +1005,9 @@ fun AdminInterfaceSettings(
 
             Spacer(Modifier.height(8.dp))
 
+            }
+
+            if (settingsTab == 2) {
 Text(
     text = "✨ إعدادات الشعار النصي المتحرك",
     color = AdminGold,
@@ -1085,6 +1104,8 @@ Slider(
             ,
                 colors = royalOutlinedTextFieldColors()
             )
+
+            }
 
             Button(
                 onClick = {
