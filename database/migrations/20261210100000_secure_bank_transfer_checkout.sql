@@ -264,7 +264,7 @@ DECLARE
     v_total_amount numeric(12,2);
     v_items jsonb;
     v_restaurant_id uuid;
-    v_verified_phone text;
+    v_account_phone text;
 BEGIN
     IF p_idempotency_key IS NULL THEN RAISE EXCEPTION 'Idempotency key is required'; END IF;
     IF p_payment_method NOT IN ('cash', 'bank_transfer') THEN
@@ -288,15 +288,14 @@ BEGIN
     IF p_payment_method = 'bank_transfer' THEN
         IF (SELECT auth.uid()) IS NULL THEN RAISE EXCEPTION 'Sign in is required for bank transfer'; END IF;
         SELECT regexp_replace(coalesce(u.phone, ''), '[^0-9]', '', 'g')
-          INTO v_verified_phone
+          INTO v_account_phone
           FROM auth.users u
-         WHERE u.id = (SELECT auth.uid())
-           AND u.phone_confirmed_at IS NOT NULL;
-        IF v_verified_phone IS NULL OR v_verified_phone = '' THEN
-            RAISE EXCEPTION 'Verify your phone number on your account before bank transfer';
+         WHERE u.id = (SELECT auth.uid());
+        IF v_account_phone IS NULL OR v_account_phone = '' THEN
+            RAISE EXCEPTION 'Add a phone number to your account before bank transfer';
         END IF;
-        IF v_verified_phone IS DISTINCT FROM regexp_replace(coalesce(p_customer_phone, ''), '[^0-9]', '', 'g') THEN
-            RAISE EXCEPTION 'The phone number must match the verified phone on your account';
+        IF v_account_phone IS DISTINCT FROM regexp_replace(coalesce(p_customer_phone, ''), '[^0-9]', '', 'g') THEN
+            RAISE EXCEPTION 'The phone number must match the phone number on your account';
         END IF;
         IF nullif(btrim(coalesce(p_delivery_address, '')), '') IS NULL THEN
             RAISE EXCEPTION 'A complete address is required for bank transfer';
