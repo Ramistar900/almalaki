@@ -84,6 +84,7 @@ val useWideAdminLayout = isLandscape &&
     (adaptiveProfile.isTelevision || adaptiveProfile.windowWidthDp >= 840.dp)
     var ownerRestaurantId by remember { mutableStateOf("") }
     var ownerRestaurants by remember { mutableStateOf<List<OwnerRestaurant>>(emptyList()) }
+    var ownerSessionToken by remember { mutableStateOf(accessToken) }
     var restaurantMenuExpanded by remember { mutableStateOf(false) }
     var isDeveloperAccount by remember { mutableStateOf<Boolean?>(null) }
     var showRestaurantCodeDialog by remember { mutableStateOf(false) }
@@ -114,6 +115,12 @@ var editingProductId by remember { mutableStateOf<Int?>(null) }
 var message by remember { mutableStateOf("") }
 
 LaunchedEffect(accessToken) {
+    if (ownerSessionToken != accessToken) {
+        // Never carry a previous account's tenant into a newly authenticated session.
+        ownerRestaurantId = ""
+        ownerRestaurants = emptyList()
+        ownerSessionToken = accessToken
+    }
     isDeveloperAccount = try {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             isRoyalDeveloperAccount(accessToken)
@@ -145,8 +152,8 @@ LaunchedEffect(accessToken) {
             ownerRestaurantId = loadedRestaurants.first().id
         }
     } catch (error: Exception) {
-        ownerRestaurants = emptyList()
-        ownerRestaurantId = ""
+        // A transient code/read failure must not erase the selected tenant ID.
+        // Keep the tenant selection intact; scoped queries will fail closed until recovery.
         message = error.message ?: "تعذر تحميل المطاعم المرتبطة بحساب المالك."
     }
 }
