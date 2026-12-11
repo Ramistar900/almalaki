@@ -267,13 +267,13 @@ fun AdminRoyalAppearanceSettings(
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Text("نظام مظهر المتجر", fontSize = 19.sp, color = AdminGold)
-            Text("هذه الإعدادات تخص هذا المتجر وتتم مز            if (appearanceTab == 0) {
-امنتها للزبائن.", color = AdminCream, fontSize = 12.sp)
+            Text("هذه الإعدادات تخص هذا المتجر وتتم مزامنتها للزبائن.", color = AdminCream, fontSize = 12.sp)
             TabRow(selectedTabIndex = appearanceTab) {
                 Tab(selected = appearanceTab == 0, onClick = { appearanceTab = 0 }, text = { Text("الخلفيات والألوان") })
                 Tab(selected = appearanceTab == 1, onClick = { appearanceTab = 1 }, text = { Text("الأيقونات") })
                 Tab(selected = appearanceTab == 2, onClick = { appearanceTab = 2 }, text = { Text("البطاقات والنصوص") })
             }
+            if (appearanceTab == 0) {
             Text("الثيمات الجاهزة المعتمدة", color = AdminGold)
             ThemeLibrary.themes.chunked(2).forEach { themePair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -401,10 +401,7 @@ fun AdminRoyalAppearanceSettings(
                     }
                 }
             }
-                   }
-
-            if (appearanceTab == 1) {
-     if (settings.backgroundMode == "gradient" || settings.backgroundMode == "custom_image" || settings.backgroundMode == "current_image") {
+            if (settings.backgroundMode == "gradient" || settings.backgroundMode == "custom_image" || settings.backgroundMode == "current_image") {
                 Text("شفافية طبقة التعتيم: ${(settings.overlayAlpha * 100).toInt()}%", color = AdminCream)
                 Slider(
                     value = settings.overlayAlpha,
@@ -412,6 +409,9 @@ fun AdminRoyalAppearanceSettings(
                     valueRange = 0f..0.55f
                 )
             }
+            }
+
+            if (appearanceTab == 1) {
             Spacer(Modifier.height(3.dp))
             Text("شكل البطاقات", color = AdminGold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -523,10 +523,7 @@ fun AdminRoyalAppearanceSettings(
                             customHex = raw.removePrefix("#").filter { it.isDigit() || it.lowercaseChar() in 'a'..'f' }.take(6).uppercase()
                             if (customHex.length == 6) {
                                 customHex.toLongOrNull(16)?.let { rgb ->
-                                    onChange(settings            }
-
-            if (appearanceTab == 2) {
-.copy(iconColors = settings.iconColors + (key to (0xFF000000L or rgb).toInt())))
+                                    onChange(settings.copy(iconColors = settings.iconColors + (key to (0xFF000000L or rgb).toInt())))
                                 }
                             }
                         },
@@ -538,6 +535,9 @@ fun AdminRoyalAppearanceSettings(
                     )
                 }
             }
+            }
+
+            if (appearanceTab == 2) {
             Text("شريط البحث", color = AdminGold)
             Text(
                 "يحافظ شريط البحث على تصميمه الأساسي، وتتغير ألوانه تلقائياً مع الثيم المختار.",
@@ -697,15 +697,15 @@ fun AdminRoyalAppearanceSettings(
                     Text(settings.menuTitle.ifBlank { "القائمة" }, color = Color(settings.textColor), fontSize = 15.sp)
                     Text(settings.menuSubtitle.ifBlank { "طعمٌ يستحق التجربة" }, color = Color(settings.textColor).copy(alpha = .75f), fontSize = 10.sp)
                     Spacer(Modifier.height(4.dp))
-                           }
-
-     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         ThemedIcon(R.drawable.ic_cart, "السلة", tint = Color(settings.iconColor))
                         ThemedIcon(R.drawable.ic_heart, "المفضلة", tint = BrandColors.Red)
                         Text(settings.buyButtonText.ifBlank { "شراء" }, color = Color(settings.buttonColor), fontSize = 12.sp)
                     }
                 }
             }
+            }
+
             Button(
                 onClick = { onChange(RoyalAppearanceSettings()) },
                 modifier = Modifier.fillMaxWidth(),
