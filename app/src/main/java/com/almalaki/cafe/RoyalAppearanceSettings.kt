@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -274,39 +275,41 @@ fun AdminRoyalAppearanceSettings(
                 Tab(selected = appearanceTab == 2, onClick = { appearanceTab = 2 }, text = { Text("البطاقات والنصوص") })
             }
             if (appearanceTab == 0) {
-            Text("الثيمات الجاهزة المعتمدة", color = AdminGold)
-            ThemeLibrary.themes.chunked(2).forEach { themePair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    themePair.forEach { theme ->
-                        val selected = settings.paletteId == theme.palette.id &&
-                            settings.backgroundLibraryId == theme.background.id
-                        Column(
-                            modifier = Modifier.weight(1f)
-                                .background(theme.palette.primary, RoundedCornerShape(10.dp))
-                                .border(if (selected) 3.dp else 1.dp, if (selected) AdminGold else Color.Gray, RoundedCornerShape(10.dp))
-                                .clickable { onChange(settings.applyLibraryTheme(theme)) }
-                                .padding(9.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(theme.palette.name, color = theme.palette.onPrimary, fontSize = 11.sp)
-                            Text(if (theme.isDark) "ليلي" else "نهاري", color = theme.palette.onPrimary.copy(alpha = .8f), fontSize = 9.sp)
-                        }
-                    }
-                }
-            }
-            Text("لوحات الألوان المعتمدة", color = AdminGold)
+            Text("لون الثيم", color = AdminGold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("اختر اللون العام للواجهة. هذا الاختيار لا يغيّر الخلفية أو لون الأيقونات.", color = AdminCream, fontSize = 11.sp)
             ThemeLibrary.palettes.chunked(4).forEach { paletteRow ->
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     paletteRow.forEach { palette ->
                         Column(
-                            modifier = Modifier.weight(1f)
-                                .background(palette.primary, RoundedCornerShape(9.dp))
-                                .border(if (settings.paletteId == palette.id) 3.dp else 1.dp, if (settings.paletteId == palette.id) AdminGold else Color.Gray, RoundedCornerShape(9.dp))
-                                .clickable { onChange(settings.applyLibraryPalette(palette)) }
-                                .padding(vertical = 8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Text(palette.name, color = palette.onPrimary, fontSize = 8.sp, maxLines = 2)
+                            Box(
+                                modifier = Modifier.size(42.dp)
+                                    .background(palette.primary, CircleShape)
+                                    .border(
+                                        if (settings.paletteId == palette.id) 3.dp else 1.dp,
+                                        if (settings.paletteId == palette.id) AdminGold else Color.Gray.copy(alpha = 0.65f),
+                                        CircleShape
+                                    )
+                                    .clickable { onChange(settings.applyLibraryPalette(palette)) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (settings.paletteId == palette.id) {
+                                    Text("✓", color = palette.onPrimary, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            Text(
+                                palette.name,
+                                color = AdminCream,
+                                fontSize = 10.sp,
+                                maxLines = 2,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
                         }
                     }
                     repeat(4 - paletteRow.size) { Spacer(Modifier.weight(1f)) }
