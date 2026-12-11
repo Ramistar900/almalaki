@@ -90,7 +90,7 @@ fun publishRoyalRestaurantBranding(
     newsText: String,
     textLogoConfig: RoyalTextLogoConfig,
     appearanceSettings: RoyalAppearanceSettings = loadRoyalAppearanceSettings(context, restaurantId)
-) {
+): Boolean {
     require(accessToken.isNotBlank()) { "جلسة المالك غير متوفرة." }
     require(restaurantId.matches(Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"))) {
         "معرّف المطعم غير صالح."
@@ -153,6 +153,7 @@ fun publishRoyalRestaurantBranding(
     } finally {
         connection.disconnect()
     }
+    return true
 }
 
 fun loadAndCacheRoyalRestaurantBranding(context: Context, restaurantId: String): RoyalRestaurantBranding? {
