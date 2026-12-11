@@ -20,10 +20,16 @@ data class Product(
 )
 
 fun loadProducts(accessToken: String? = null, restaurantId: String? = null): List<Product> {
-    val ownerToken = accessToken?.takeIf { it.isNotBlank() }
+    require(!accessToken.isNullOrBlank()) {
+        "جلسة المالك غير متوفرة. لا يمكن تحميل منتجات دون تحديد حساب ومطعم."
+    }
     val scopedRestaurantId = restaurantId?.takeIf { it.isNotBlank() }
-        ?: ownerToken?.let { resolveOwnerRestaurantId(it) }
-        ?: ROYAL_DEFAULT_RESTAURANT_ID
+        ?: resolveOwnerRestaurantId(accessToken)
+    require(
+        scopedRestaurantId.matches(
+            Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+        )
+    ) { "معرّف المطعم غير صالح؛ أوقف التحميل لحماية بيانات المتاجر." }
 
     val url = URL(
         "$SUPABASE_URL/rest/v1/products" +
