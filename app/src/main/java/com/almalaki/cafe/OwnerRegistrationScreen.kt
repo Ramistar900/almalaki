@@ -80,7 +80,7 @@ fun OwnerRegistrationScreen(
             value = restaurantName,
             onValueChange = { restaurantName = it.take(100) },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("اسم المطعم أو المقهى") },
+            label = { Text("اسم المتجر") },
             singleLine = true,
             enabled = !busy,
             colors = royalOutlinedTextFieldColors()
@@ -131,7 +131,7 @@ fun OwnerRegistrationScreen(
                         signupRequested = true
                         message = "تم إنشاء الحساب دون الحاجة إلى تأكيد البريد. أدخل رمز المالك واضغط تفعيل الحساب."
                     } catch (error: Exception) {
-                        message = error.message ?: "تعذر إنشاء الحساب."
+                        message = RoyalSupabaseAuth.readableAuthError(error)
                     } finally {
                         busy = false
                     }
@@ -169,7 +169,7 @@ fun OwnerRegistrationScreen(
                             code = activationCode,
                             restaurantName = restaurantName
                         )
-                        message = "تم تفعيل حساب المالك وإنشاء المطعم بنجاح."
+                        message = "تم تفعيل حساب المالك وإنشاء المتجر بنجاح."
                         onActivated(validAccessToken)
                     } catch (error: Exception) {
                         message = error.message ?: "تعذر تفعيل حساب المالك."
@@ -212,7 +212,7 @@ private suspend fun activateOwnerAccount(
     withContext(Dispatchers.IO) {
         require(accessToken.isNotBlank()) { "جلسة تسجيل الدخول غير متوفرة." }
         require(code.isNotBlank()) { "أدخل رمز تفعيل المالك." }
-        require(restaurantName.trim().length in 2..100) { "اسم المطعم يجب أن يتراوح بين حرفين و100 حرف." }
+        require(restaurantName.trim().length in 2..100) { "اسم المتجر يجب أن يتراوح بين حرفين و100 حرف." }
 
         val connection = URL(
             "${RoyalSupabaseAuth.PROJECT_URL}/functions/v1/owner-activation"

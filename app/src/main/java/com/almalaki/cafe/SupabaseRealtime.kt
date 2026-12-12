@@ -32,7 +32,7 @@ fun startRoyalOrderRealtime(
     context: android.content.Context,
     onNewOrder: () -> Unit
 ) {
-    require(restaurantId.isNotBlank()) { "معرّف المطعم غير متوفر لاتصال الطلبات." }
+    require(restaurantId.isNotBlank()) { "معرّف المتجر غير متوفر لاتصال الطلبات." }
     stopRoyalOrderRealtime()
 
     val scope = CoroutineScope(

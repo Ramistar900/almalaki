@@ -68,6 +68,8 @@ fun RoyalCustomerSettings(
     onAccountClick: () -> Unit = {},
     onOrdersClick: () -> Unit = {},
     onThemeToggle: () -> Unit = {},
+    customerId: String = "guest",
+    onAppearanceChanged: (RoyalCustomerAppearance) -> Unit = {},
     appearanceSettings: RoyalAppearanceSettings = RoyalAppearanceSettings(),
     customerAppearanceOverride: RoyalAppearanceSettings? = null,
     onAppearanceOverrideChange: (RoyalAppearanceSettings?) -> Unit = {}
@@ -250,7 +252,7 @@ fun RoyalCustomerSettings(
 
             Column {
 
-                Text(
+                RoyalCustomerText(
                     text = "إعدادات الملكي",
 
                     color = gold,
@@ -266,7 +268,7 @@ fun RoyalCustomerSettings(
                         Modifier.height(2.dp)
                 )
 
-                Text(
+                RoyalCustomerText(
                     text =
                         "حسابك وطلباتك وتفضيلاتك في مكان واحد",
 
@@ -288,6 +290,9 @@ fun RoyalCustomerSettings(
                 .padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
+            item {
+                RoyalCustomerLanguageSection(customerId = customerId)
+            }
             item {
                 RoyalSettingsCompactRow(
                     title = "حسابي",
@@ -496,7 +501,7 @@ fun RoyalCustomerSettings(
                     )
                 }
                 item {
-                    Text(
+                    RoyalCustomerText(
                         text = "الخط العربي",
                         modifier = Modifier.padding(top = 3.dp, bottom = 1.dp),
                         color = gold,
@@ -517,7 +522,7 @@ fun RoyalCustomerSettings(
                     )
                 }
                 item {
-                    Text(
+                    RoyalCustomerText(
                         text = "الخط الإنجليزي",
                         modifier = Modifier.padding(top = 5.dp, bottom = 1.dp),
                         color = gold,
@@ -540,8 +545,7 @@ fun RoyalCustomerSettings(
                 item {
                     Button(
                         onClick = {
-                            RoyalFontManager.setArabicFont(selectedArabicFont)
-                            RoyalFontManager.setEnglishFont(selectedEnglishFont)
+                            RoyalFontManager.saveCustomerFonts(context, customerId, selectedArabicFont, selectedEnglishFont)
                             expandedSection = null
                         },
                         modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -551,9 +555,16 @@ fun RoyalCustomerSettings(
                             contentColor = Color.Black
                         )
                     ) {
-                        Text("💾  حفظ الخطوط", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        RoyalCustomerText("💾  حفظ الخطوط", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
                 }
+            }
+            item {
+                RoyalCustomerAppearanceSection(
+                    customerId = customerId,
+                    isDarkMode = isDarkMode,
+                    onAppearanceChanged = onAppearanceChanged
+                )
             }
             item {
                 RoyalSettingsCompactRow(
@@ -570,8 +581,8 @@ fun RoyalCustomerSettings(
                 item {
                     RoyalSettingsInfoCard(
                         glyph = "🔔",
-                        title = "أخبار المطعم",
-                        message = "تظهر رسائل وأخبار المطعم عبر الشريط الإخباري في الواجهة الرئيسية.",
+                        title = "أخبار المتجر",
+                        message = "تظهر رسائل وأخبار المتجر عبر الشريط الإخباري في الواجهة الرئيسية.",
                         isDarkMode = isDarkMode
                     )
                 }
@@ -592,7 +603,7 @@ fun RoyalCustomerSettings(
                     RoyalSettingsInfoCard(
                         glyph = "ℹ️",
                         title = "تطبيق الملكي",
-                        message = "واجهة العميل لعرض قائمة المطعم وإرسال الطلبات ومتابعة سجلها.",
+                        message = "واجهة العميل لعرض قائمة المتجر وإرسال الطلبات ومتابعة سجلها.",
                         isDarkMode = isDarkMode
                     )
                 }
@@ -616,7 +627,7 @@ fun RoyalCustomerSettings(
                     RoyalSettingsInfoCard(
                         glyph = "👤",
                         title = "المعلومات التي قد نستخدمها",
-                        message = "قد نعالج بيانات الحساب التي تقدمها مثل الاسم ورقم الهاتف والعنوان، وبيانات المطعم الذي تختاره، ومعلومات الطلبات والفواتير اللازمة لتقديم الخدمة.",
+                        message = "قد نعالج بيانات الحساب التي تقدمها مثل الاسم ورقم الهاتف والعنوان، وبيانات المتجر الذي تختاره، ومعلومات الطلبات والفواتير اللازمة لتقديم الخدمة.",
                         isDarkMode = isDarkMode
                     )
                 }
@@ -624,7 +635,7 @@ fun RoyalCustomerSettings(
                     RoyalSettingsInfoCard(
                         glyph = "📋",
                         title = "لماذا نستخدم بياناتك؟",
-                        message = "نستخدمها لإنشاء الحساب وربطه بالمطعم، واستقبال الطلبات وتنفيذها ومتابعتها، وإظهار سجل الطلبات، وتقديم المساعدة عند الحاجة.",
+                        message = "نستخدمها لإنشاء الحساب وربطه بالمتجر، واستقبال الطلبات وتنفيذها ومتابعتها، وإظهار سجل الطلبات، وتقديم المساعدة عند الحاجة.",
                         isDarkMode = isDarkMode
                     )
                 }
@@ -632,7 +643,7 @@ fun RoyalCustomerSettings(
                     RoyalSettingsInfoCard(
                         glyph = "🤝",
                         title = "مشاركة المعلومات",
-                        message = "تُشارك تفاصيل الطلب مع المطعم الذي اخترته بالقدر اللازم لتنفيذه. وقد تُعالج بعض البيانات عبر مزودي الخدمات التقنية اللازمة لتشغيل التطبيق. لا نبيع بيانات المستخدمين ولا نؤجرها.",
+                        message = "تُشارك تفاصيل الطلب مع المتجر الذي اخترته بالقدر اللازم لتنفيذه. وقد تُعالج بعض البيانات عبر مزودي الخدمات التقنية اللازمة لتشغيل التطبيق. لا نبيع بيانات المستخدمين ولا نؤجرها.",
                         isDarkMode = isDarkMode
                     )
                 }
@@ -691,7 +702,7 @@ fun RoyalCustomerSettings(
             }
             item {
                 Spacer(Modifier.height(12.dp))
-                Text(
+                RoyalCustomerText(
                     text = "الملكي — تجربة تسوّق وطلب أكثر سهولة",
                     modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp),
                     color = secondaryText,
@@ -704,8 +715,8 @@ fun RoyalCustomerSettings(
     if (showContactInfo) {
         AlertDialog(
             onDismissRequest = { showContactInfo = false },
-            title = { Text("التواصل مع المطوّر", color = gold) },
-            text = { Text(contactInfoMessage, color = primaryText) },
+            title = { RoyalCustomerText("التواصل مع المطوّر", color = gold) },
+            text = { RoyalCustomerText(contactInfoMessage, color = primaryText) },
             confirmButton = {
                 Button(
                     onClick = { showContactInfo = false },
@@ -714,7 +725,7 @@ fun RoyalCustomerSettings(
                         contentColor = Color.Black
                     )
                 ) {
-                    Text("حسناً")
+                    RoyalCustomerText("حسناً")
                 }
             },
             containerColor = cardColor
@@ -756,7 +767,7 @@ private fun RoyalFontSettingsInfoCard(
                 .padding(16.dp)
     ) {
 
-        Text(
+        RoyalCustomerText(
             text = "خط النظام",
 
             color = gold,
@@ -772,7 +783,7 @@ private fun RoyalFontSettingsInfoCard(
                 Modifier.height(7.dp)
         )
 
-        Text(
+        RoyalCustomerText(
             text =
                 "اختر الخط الذي تريد استخدامه كخط افتراضي للتطبيق. " +
                     "يمكن إضافة خطوط جديدة لاحقًا إلى النظام.",
@@ -789,7 +800,7 @@ private fun RoyalFontSettingsInfoCard(
                 Modifier.height(10.dp)
         )
 
-        Text(
+        RoyalCustomerText(
             text =
                 "سيتم حفظ اختيارك على الجهاز.",
 
@@ -918,7 +929,7 @@ private fun RoyalFontChoiceCard(
 
             if (selected) {
 
-                Text(
+                RoyalCustomerText(
                     text = "✓",
 
                     color = Color.Black,
@@ -946,7 +957,7 @@ private fun RoyalFontChoiceCard(
                 Modifier.weight(1f)
         ) {
 
-            Text(
+            RoyalCustomerText(
                 text = font.name,
 
                 color =
@@ -967,7 +978,7 @@ private fun RoyalFontChoiceCard(
                     Modifier.height(5.dp)
             )
 
-            Text(
+            RoyalCustomerText(
     text =
         if (
             font.language ==
@@ -1025,7 +1036,7 @@ private fun RoyalSettingsCompactRow(
                 .background(Color(0xFF123529), RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Text(
+            RoyalCustomerText(
                 text = glyph,
                 color = Color(0xFFFFE9A3),
                 fontSize = if (glyph == "Aa") 16.sp else 20.sp,
@@ -1033,14 +1044,14 @@ private fun RoyalSettingsCompactRow(
             )
         }
         Spacer(Modifier.width(12.dp))
-        Text(
+        RoyalCustomerText(
             text = title,
             modifier = Modifier.weight(1f),
             color = primaryText,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold
         )
-        Text(
+        RoyalCustomerText(
             text = if (expanded) "⌃" else "‹",
             color = gold,
             fontSize = 25.sp,
@@ -1076,7 +1087,7 @@ private fun RoyalSettingsSectionHeading(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Text(
+            RoyalCustomerText(
                 text = glyph,
                 color = Color(0xFFFFE9A3),
                 fontSize = if (glyph == "Aa") 16.sp else 21.sp,
@@ -1085,14 +1096,14 @@ private fun RoyalSettingsSectionHeading(
         }
         Spacer(Modifier.width(11.dp))
         Column {
-            Text(
+            RoyalCustomerText(
                 text = title,
                 color = Color(0xFFD4AF37),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(2.dp))
-            Text(
+            RoyalCustomerText(
                 text = subtitle,
                 color = Color(0xFF8C877B),
                 fontSize = 11.sp
@@ -1133,7 +1144,7 @@ private fun RoyalSettingsActionCard(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Text(
+            RoyalCustomerText(
                 text = glyph,
                 color = gold,
                 fontSize = if (glyph == "Aa") 17.sp else 22.sp,
@@ -1142,14 +1153,14 @@ private fun RoyalSettingsActionCard(
         }
         Spacer(Modifier.width(13.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            RoyalCustomerText(
                 text = title,
                 color = primaryText,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(4.dp))
-            Text(
+            RoyalCustomerText(
                 text = subtitle,
                 color = secondaryText,
                 fontSize = 11.sp,
@@ -1157,7 +1168,7 @@ private fun RoyalSettingsActionCard(
             )
         }
         Spacer(Modifier.width(8.dp))
-        Text(
+        RoyalCustomerText(
             text = "‹",
             color = gold,
             fontSize = 29.sp,
@@ -1196,7 +1207,7 @@ private fun RoyalSettingsInfoCard(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Text(
+            RoyalCustomerText(
                 text = glyph,
                 color = gold,
                 fontSize = 20.sp,
@@ -1205,14 +1216,14 @@ private fun RoyalSettingsInfoCard(
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            RoyalCustomerText(
                 text = title,
                 color = primaryText,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(5.dp))
-            Text(
+            RoyalCustomerText(
                 text = message,
                 color = secondaryText,
                 fontSize = 12.sp,

@@ -112,7 +112,7 @@ private const val KEY_LOGO_LIBRARY = "logo_library"
 private const val KEY_ACTIVE_LOGO_ID = "active_logo_id"
 
 private const val DEFAULT_NEWS_TEXT =
-    "أهلاً بكم في Royal Coffee ☕"
+    "أهلاً بكم في المتجر"
 
 /*
  * المعرّف الثابت للشعار الأساسي.
@@ -804,7 +804,7 @@ fun AdminInterfaceSettings(
 
             Text(
                 text =
-                    "إعدادات واجهة الكافيه",
+                    "إعدادات واجهة المتجر",
                 color = AdminGold,
                 fontSize = 22.sp
             )
@@ -1087,6 +1087,12 @@ Slider(
     steps = 39
 )
 
+            RoyalStoreAppearanceEditor(
+                context = context,
+                restaurantId = restaurantId,
+                onChanged = { /* saved locally; published with the main save action */ }
+            )
+
             OutlinedTextField(
                 value = newsText,
 
@@ -1133,23 +1139,23 @@ Slider(
                     logoLibrary = loadRoyalLogoLibrary(context, restaurantId)
                     activeLogoId = loadActiveRoyalLogoId(context, restaurantId)
                     saving = true
-                    message = "جاري مزامنة التعديلات مع زبائن المطعم..."
+                    message = "جاري مزامنة مظهر المتجر مع العملاء..."
                     saveScope.launch {
                         try {
-                            val synced = withContext(Dispatchers.IO) {
+                            val appearanceSynced = withContext(Dispatchers.IO) {
                                 publishRoyalRestaurantBranding(
                                     context = context,
                                     accessToken = accessToken,
                                     restaurantId = restaurantId,
                                     newsText = newsText,
                                     textLogoConfig = textLogoConfig,
-                                    appearanceSettings = appearanceSettings
+                                    appearanceSettings = loadRoyalStoreAppearance(context, restaurantId)
                                 )
                             }
                             message = if (synced) {
-                                "تم حفظ الإعدادات ومزامنة المظهر والخلفية مع الزبائن ✓"
+                                "تم حفظ الإعدادات ومزامنة مظهر المتجر مع العملاء ✓"
                             } else {
-                                "تم الحفظ على الجهاز، لكن الخادم لم يؤكد مزامنة المظهر. أعد المحاولة بعد تحديث الاتصال."
+                                "تمت مزامنة الشعار والأخبار؛ مزامنة المظهر الجديد تنتظر تحديث قاعدة البيانات."
                             }
                         } catch (error: Exception) {
                             message = "حُفظت التعديلات محلياً، لكن تعذرت المزامنة: ${error.message ?: "خطأ اتصال"}"

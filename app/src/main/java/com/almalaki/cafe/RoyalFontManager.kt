@@ -89,6 +89,38 @@ object RoyalFontManager {
     }
 
     /**
+     * Load font choices scoped to the signed-in customer. Preferences for
+     * separate accounts remain isolated even when the device is shared.
+     */
+    fun loadCustomerFonts(context: Context, customerId: String?) {
+        val key = customerId?.takeIf { it.isNotBlank() } ?: "guest"
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(key.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        val prefs = context.getSharedPreferences("royal_customer_fonts_${digest.take(32)}", Context.MODE_PRIVATE)
+        val arabic = parseFont(prefs.getString(KEY_ARABIC_FONT, null), RoyalFontId.NOTO_NASKH_ARABIC)
+        val english = parseFont(prefs.getString(KEY_ENGLISH_FONT, null), RoyalFontId.NOTO_SERIF)
+        _arabicFont.value = if (getFont(arabic).language == RoyalFontLanguage.ARABIC) arabic else RoyalFontId.NOTO_NASKH_ARABIC
+        _englishFont.value = if (getFont(english).language == RoyalFontLanguage.ENGLISH) english else RoyalFontId.NOTO_SERIF
+    }
+
+    fun saveCustomerFonts(context: Context, customerId: String?, arabic: RoyalFontId, english: RoyalFontId) {
+        if (getFont(arabic).language != RoyalFontLanguage.ARABIC ||
+            getFont(english).language != RoyalFontLanguage.ENGLISH) return
+        val key = customerId?.takeIf { it.isNotBlank() } ?: "guest"
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(key.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        context.getSharedPreferences("royal_customer_fonts_${digest.take(32)}", Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_ARABIC_FONT, arabic.name)
+            .putString(KEY_ENGLISH_FONT, english.name)
+            .apply()
+        _arabicFont.value = arabic
+        _englishFont.value = english
+    }
+
+    /**
      * تعيين الخط العربي الافتراضي.
      */
     fun setArabicFont(fontId: RoyalFontId) {

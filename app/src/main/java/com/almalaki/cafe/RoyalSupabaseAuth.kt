@@ -54,6 +54,18 @@ object RoyalSupabaseAuth {
         }
     }
 
+    fun readableAuthError(error: Throwable): String {
+        val message = error.message.orEmpty()
+        val normalized = message.lowercase()
+        return when {
+            normalized.contains("email not confirmed") ||
+                normalized.contains("confirm your email") ||
+                normalized.contains("email confirmation") ->
+                "تأكيد البريد الإلكتروني ما زال مفعّلاً في إعدادات Supabase. يجب تعطيل Confirm email حتى يتمكن المالك والعميل من التسجيل والدخول دون رسالة تأكيد."
+            else -> message.ifBlank { "تعذر إكمال المصادقة. تحقق من البيانات والاتصال." }
+        }
+    }
+
     suspend fun signInWithFacebook() {
         client.auth.signInWith(Facebook)
     }

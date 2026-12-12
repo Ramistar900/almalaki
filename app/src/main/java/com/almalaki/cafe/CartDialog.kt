@@ -162,7 +162,7 @@ fun CartDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
+                    RoyalCustomerText(
                         text = "♛",
                         color = goldLight,
                         fontSize = 31.sp,
@@ -178,7 +178,7 @@ fun CartDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        Text(
+                        RoyalCustomerText(
                             text = "━━━━",
                             color = gold.copy(alpha = 0.55f),
                             fontSize = 9.sp
@@ -188,7 +188,7 @@ fun CartDialog(
                             modifier = Modifier.size(6.dp)
                         )
 
-                        Text(
+                        RoyalCustomerText(
                             text = "🛒 سلة المشتريات",
                             color = gold,
                             fontSize = 22.sp,
@@ -199,7 +199,7 @@ fun CartDialog(
                             modifier = Modifier.size(6.dp)
                         )
 
-                        Text(
+                        RoyalCustomerText(
                             text = "━━━━",
                             color = gold.copy(alpha = 0.55f),
                             fontSize = 9.sp
@@ -210,7 +210,7 @@ fun CartDialog(
                         modifier = Modifier.height(3.dp)
                     )
 
-                    Text(
+                    RoyalCustomerText(
                         text = "اختياراتك الملكية",
                         color = goldLight.copy(alpha = 0.68f),
                         fontSize = 11.sp
@@ -243,7 +243,7 @@ fun CartDialog(
                             horizontalAlignment =
                                 Alignment.CenterHorizontally
                         ) {
-                            Text(
+                            RoyalCustomerText(
                                 text = "🛒",
                                 fontSize = 38.sp
                             )
@@ -252,7 +252,7 @@ fun CartDialog(
                                 modifier = Modifier.height(8.dp)
                             )
 
-                            Text(
+                            RoyalCustomerText(
                                 text = "السلة فارغة",
                                 color = gold,
                                 fontSize = 18.sp,
@@ -263,7 +263,7 @@ fun CartDialog(
                                 modifier = Modifier.height(4.dp)
                             )
 
-                            Text(
+                            RoyalCustomerText(
                                 text = "أضف منتجاتك المفضلة للمتابعة",
                                 color = goldLight.copy(alpha = 0.65f),
                                 fontSize = 12.sp
@@ -303,7 +303,7 @@ fun CartDialog(
                                     modifier =
                                         Modifier.weight(1f)
                                 ) {
-                                    Text(
+                                    RoyalCustomerText(
                                         text = product.name,
                                         color = Color.White,
                                         fontSize = if (screenWidthDp < 360) 13.sp else 15.sp,
@@ -316,7 +316,7 @@ fun CartDialog(
                                             Modifier.height(2.dp)
                                     )
 
-                                    Text(
+                                    RoyalCustomerText(
                                         text =
                                             "$quantity × ${
                                                 formatPrice(
@@ -335,7 +335,7 @@ fun CartDialog(
                                             Modifier.height(2.dp)
                                     )
 
-                                    Text(
+                                    RoyalCustomerText(
                                         text =
                                             formatPrice(
                                                 itemTotal
@@ -361,7 +361,7 @@ fun CartDialog(
                                         }
                                     )
 
-                                    Text(
+                                    RoyalCustomerText(
                                         text =
                                             quantity.toString(),
                                         color = Color.White,
@@ -441,7 +441,7 @@ fun CartDialog(
                             modifier =
                                 Modifier.weight(1f)
                         ) {
-                            Text(
+                            RoyalCustomerText(
                                 text = "المبلغ المطلوب",
                                 color =
                                     goldLight.copy(
@@ -455,7 +455,7 @@ fun CartDialog(
                                     Modifier.height(2.dp)
                             )
 
-                            Text(
+                            RoyalCustomerText(
                                 text = "الإجمالي",
                                 color = gold,
                                 fontSize = 15.sp,
@@ -464,7 +464,7 @@ fun CartDialog(
                             )
                         }
 
-                        Text(
+                        RoyalCustomerText(
                             text =
                                 formatPrice(
                                     totalAmount
@@ -495,7 +495,7 @@ fun CartDialog(
                         modifier =
                             Modifier.weight(1f)
                     ) {
-                        Text(
+                        RoyalCustomerText(
                             text = "متابعة التسوق",
                             color = gold,
                             fontSize = 13.sp
@@ -527,7 +527,7 @@ fun CartDialog(
                                     )
                             )
                     ) {
-                        Text(
+                        RoyalCustomerText(
                             text = "متابعة الطلب",
                             fontSize = 13.sp,
                             fontWeight =
@@ -562,7 +562,7 @@ private fun CartQuantityButton(
                     Color(0xFF050505)
             )
     ) {
-        Text(
+        RoyalCustomerText(
             text = text,
             fontSize = 21.sp,
             fontWeight = FontWeight.Bold
