@@ -15,6 +15,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,8 +39,9 @@ private const val INTERFACE_PREFS = "royal_interface_settings"
 
 private fun interfacePrefsName(restaurantId: String): String {
     val safeId = restaurantId.trim().lowercase()
-        .takeIf { it.matches(Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")) }
-        ?: ROYAL_DEFAULT_RESTAURANT_ID
+    require(safeId.matches(Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"))) {
+        "معرّف المتجر غير صالح؛ أوقف الوصول إلى إعدادات الهوية لحماية بيانات المتاجر."
+    }
     return "${INTERFACE_PREFS}_${safeId}"
 }
 
@@ -694,6 +697,7 @@ fun AdminInterfaceSettings(
     }
     var saving by remember(restaurantId) { mutableStateOf(false) }
     val saveScope = rememberCoroutineScope()
+    var settingsTab by remember(restaurantId) { mutableStateOf(0) }
 
     /*
      * اختيار شعار PNG جديد.
@@ -812,10 +816,22 @@ fun AdminInterfaceSettings(
                 fontSize = 14.sp
             )
 
+            Text(
+                "إعدادات مرتبة في أقسام قصيرة — افتح القسم الذي تريد تعديله فقط.",
+                color = AdminCream.copy(alpha = .72f),
+                fontSize = 12.sp
+            )
+            TabRow(selectedTabIndex = settingsTab) {
+                Tab(selected = settingsTab == 0, onClick = { settingsTab = 0 }, text = { Text("المظهر والخلفية") })
+                Tab(selected = settingsTab == 1, onClick = { settingsTab = 1 }, text = { Text("الشعارات") })
+                Tab(selected = settingsTab == 2, onClick = { settingsTab = 2 }, text = { Text("النصوص") })
+            }
+
             Spacer(
                 Modifier.height(4.dp)
             )
 
+            if (settingsTab == 1) {
             Text(
                 text =
                     "👑 الشعار الأساسي محفوظ دائمًا ولا يتم حذفه",
@@ -982,6 +998,9 @@ fun AdminInterfaceSettings(
             }
             Spacer(Modifier.height(12.dp))
 
+            }
+
+            if (settingsTab == 0) {
             AdminRoyalAppearanceSettings(
                 settings = appearanceSettings,
                 onChange = { appearanceSettings = it }
@@ -989,6 +1008,9 @@ fun AdminInterfaceSettings(
 
             Spacer(Modifier.height(8.dp))
 
+            }
+
+            if (settingsTab == 2) {
 Text(
     text = "✨ إعدادات الشعار النصي المتحرك",
     color = AdminGold,
@@ -1086,6 +1108,8 @@ Slider(
                 colors = royalOutlinedTextFieldColors()
             )
 
+            }
+
             Button(
                 onClick = {
                     if (saving) return@Button
@@ -1112,7 +1136,7 @@ Slider(
                     message = "جاري مزامنة التعديلات مع زبائن المطعم..."
                     saveScope.launch {
                         try {
-                            withContext(Dispatchers.IO) {
+                            val synced = withContext(Dispatchers.IO) {
                                 publishRoyalRestaurantBranding(
                                     context = context,
                                     accessToken = accessToken,
@@ -1122,7 +1146,11 @@ Slider(
                                     appearanceSettings = appearanceSettings
                                 )
                             }
-                            message = "تم الحفظ ومزامنة هوية المطعم مع الزبائن ✓"
+                            message = if (synced) {
+                                "تم حفظ الإعدادات ومزامنة المظهر والخلفية مع الزبائن ✓"
+                            } else {
+                                "تم الحفظ على الجهاز، لكن الخادم لم يؤكد مزامنة المظهر. أعد المحاولة بعد تحديث الاتصال."
+                            }
                         } catch (error: Exception) {
                             message = "حُفظت التعديلات محلياً، لكن تعذرت المزامنة: ${error.message ?: "خطأ اتصال"}"
                         } finally {

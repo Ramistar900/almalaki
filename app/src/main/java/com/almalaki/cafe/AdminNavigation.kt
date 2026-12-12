@@ -3,17 +3,42 @@ package com.almalaki.cafe
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.focus.onFocusChanged
+
+private data class OwnerNavigationEntry(
+    val section: AdminSection,
+    val title: String,
+    val icon: RoyalIcon,
+    val group: String
+)
+
+private val ownerNavigationEntries = listOf(
+    OwnerNavigationEntry(AdminSection.HOME, "الرئيسية", RoyalIcon.HOME, "الرئيسية"),
+    OwnerNavigationEntry(AdminSection.PRODUCTS, "المنتجات", RoyalIcon.PRODUCTS, "إدارة المتجر"),
+    OwnerNavigationEntry(AdminSection.ORDERS, "الطلبات", RoyalIcon.ORDERS, "إدارة المتجر"),
+    OwnerNavigationEntry(AdminSection.RESERVATIONS, "الحجوزات", RoyalIcon.RESERVATIONS, "إدارة المتجر"),
+    OwnerNavigationEntry(AdminSection.ARCHIVE, "الأرشيف", RoyalIcon.ARCHIVE, "إدارة المتجر"),
+    OwnerNavigationEntry(AdminSection.SALES, "المبيعات", RoyalIcon.SALES, "التقارير"),
+    OwnerNavigationEntry(AdminSection.TOP_PRODUCTS, "الأكثر طلباً", RoyalIcon.TOP_PRODUCTS, "التقارير"),
+    OwnerNavigationEntry(AdminSection.ACCOUNT_SETTINGS, "الحساب والأمان", RoyalIcon.PROFILE, "الإعدادات"),
+    OwnerNavigationEntry(AdminSection.INTERFACE_SETTINGS, "مظهر المتجر", RoyalIcon.PALETTE, "الإعدادات"),
+    OwnerNavigationEntry(AdminSection.ROYAL_TV_CONTROL, "تحكم ROYAL TV", RoyalIcon.TV, "ROYAL TV"),
+    OwnerNavigationEntry(AdminSection.ROYAL_TV_DEVICES, "أجهزة ROYAL TV", RoyalIcon.STORE, "ROYAL TV")
+)
 
 @Composable
 fun AdminSidebar(
@@ -25,125 +50,58 @@ fun AdminSidebar(
     Column(
         modifier = modifier
             .background(AdminPanel)
-            .padding(12.dp)
+            .padding(horizontal = 10.dp, vertical = 14.dp)
     ) {
-        Text(
-            text = "الملكي 👑",
-            color = AdminGold,
-            fontSize = 25.sp,
-            modifier = Modifier.padding(8.dp)
-        )
-
-        Text(
-            text = "لوحة المالك",
-            color = AdminCream,
-            fontSize = 15.sp,
-            modifier = Modifier.padding(horizontal = 8.dp)
-        )
-
-        Spacer(modifier = Modifier.height(18.dp))
-
-        AdminMenuItem(
-            RoyalIcon.HOME,
-            "الرئيسية",
-            section == AdminSection.HOME
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            onSectionSelected(AdminSection.HOME)
+            Royal3DAnimatedLogo(size = 42.dp)
+            Spacer(Modifier.width(9.dp))
+            Column {
+                Text("الملكي", color = AdminGold, fontSize = 21.sp)
+                Text("مركز إدارة المتجر", color = AdminCream.copy(alpha = .72f), fontSize = 11.sp)
+            }
         }
-
-        AdminMenuItem(
-            RoyalIcon.PRODUCTS,
-            "تعديل المنتجات",
-            section == AdminSection.PRODUCTS
+        Spacer(Modifier.height(10.dp))
+        androidx.compose.foundation.lazy.LazyColumn(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            onSectionSelected(AdminSection.PRODUCTS)
+            val groups = ownerNavigationEntries.groupBy { it.group }
+            groups.forEach { (group, entries) ->
+                item(key = "group_$group") {
+                    Text(
+                        group,
+                        color = AdminGold.copy(alpha = .78f),
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(start = 10.dp, top = 12.dp, bottom = 3.dp)
+                    )
+                }
+                items(entries.size, key = { entries[it].section.name }) { index ->
+                    val entry = entries[index]
+                    AdminMenuItem(entry.icon, entry.title, section == entry.section) {
+                        onSectionSelected(entry.section)
+                    }
+                }
+            }
         }
-
-        AdminMenuItem(
-            RoyalIcon.ORDERS,
-            "الطلبات",
-            section == AdminSection.ORDERS
-        ) {
-            onSectionSelected(AdminSection.ORDERS)
-        }
-
-        AdminMenuItem(
-            RoyalIcon.RESERVATIONS,
-            "الحجوزات",
-            section == AdminSection.RESERVATIONS
-        ) {
-            onSectionSelected(AdminSection.RESERVATIONS)
-        }
-
-        AdminMenuItem(
-            RoyalIcon.ARCHIVE,
-            "الأرشيف",
-            section == AdminSection.ARCHIVE
-        ) {
-            onSectionSelected(AdminSection.ARCHIVE)
-        }
-
-        AdminMenuItem(
-            RoyalIcon.SALES,
-            "المبيعات",
-            section == AdminSection.SALES
-        ) {
-            onSectionSelected(AdminSection.SALES)
-        }
-
-        AdminMenuItem(
-            RoyalIcon.TOP_PRODUCTS,
-            "الأكثر طلبًا",
-            section == AdminSection.TOP_PRODUCTS
-        ) {
-            onSectionSelected(AdminSection.TOP_PRODUCTS)
-        }
-
-        AdminMenuItem(
-            RoyalIcon.SETTINGS,
-            "إعدادات الحساب",
-            section == AdminSection.ACCOUNT_SETTINGS
-        ) {
-            onSectionSelected(AdminSection.ACCOUNT_SETTINGS)
-        }
-        
-        AdminMenuItem(
-            RoyalIcon.TV,
-            "مركز تحكم ROYAL TV",
-            section == AdminSection.ROYAL_TV_CONTROL
-        ) {
-            onSectionSelected(AdminSection.ROYAL_TV_CONTROL)
-        }
-
-        AdminMenuItem(
-            RoyalIcon.TV,
-            "أجهزة ROYAL TV",
-            section == AdminSection.ROYAL_TV_DEVICES
-        ) {
-            onSectionSelected(AdminSection.ROYAL_TV_DEVICES)
-        }
-        
-
-        AdminMenuItem(
-            RoyalIcon.PALETTE,
-            "تحرير الواجهة",
-            section == AdminSection.INTERFACE_SETTINGS
-        ) {
-            onSectionSelected(AdminSection.INTERFACE_SETTINGS)
-        }
-
-        Spacer(modifier = Modifier.weight(1f))
-
         OutlinedButton(
             onClick = onLogout,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = AdminGold)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RoyalIconButton(icon = RoyalIcon.LOGOUT, contentDescription = "تسجيل الخروج",
-                    size = 22.dp, onClick = {}, interactive = false, tint = AdminGold)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("تسجيل الخروج")
-            }
+            RoyalIconButton(
+                icon = RoyalIcon.LOGOUT,
+                contentDescription = "تسجيل الخروج",
+                size = 22.dp,
+                onClick = {},
+                interactive = false,
+                tint = AdminGold
+            )
+            Spacer(Modifier.width(8.dp))
+            Text("تسجيل الخروج")
         }
     }
 }
@@ -156,48 +114,60 @@ fun AdminMenuItem(
     onClick: () -> Unit
 ) {
     val focused = remember { mutableStateOf(false) }
-
-    val container =
-        if (selected) AdminGold
-        else Color.Transparent
-
-    val textColor =
-        if (selected) AdminBlack
-        else AdminCream
-
-    val focusBorder =
-        if (focused.value) AdminGold
-        else Color.Transparent
-
-    Button(
+    val container = if (selected) AdminGold.copy(alpha = .16f) else Color.Transparent
+    val borderColor = when {
+        focused.value -> AdminGold
+        selected -> AdminGold.copy(alpha = .65f)
+        else -> Color.Transparent
+    }
+    Surface(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 3.dp)
-            .onFocusChanged {
-                focused.value = it.isFocused
-            }
-            .border(
-                width = if (focused.value) 2.dp else 0.dp,
-                color = focusBorder,
-                shape = MaterialTheme.shapes.medium
-            ),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = container,
-            contentColor = textColor
+            .padding(vertical = 2.dp)
+            .onFocusChanged { focused.value = it.isFocused },
+        color = container,
+        contentColor = AdminCream,
+        shape = RoundedCornerShape(13.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            if (focused.value || selected) 1.dp else 0.dp,
+            borderColor
         )
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            RoyalIconButton(
-                icon = icon,
-                contentDescription = title,
-                size = 27.dp,
-                onClick = {},
-                interactive = false,
-                tint = if (selected) AdminBlack else AdminGold
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                color = if (selected) AdminGold else AdminGold.copy(alpha = .10f),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.size(36.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    RoyalIconButton(
+                        icon = icon,
+                        contentDescription = title,
+                        size = 27.dp,
+                        onClick = {},
+                        interactive = false,
+                        tint = if (selected) AdminBlack else AdminGold
+                    )
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+            Text(
+                title,
+                color = if (selected) AdminGold else AdminCream,
+                fontSize = 13.sp,
+                modifier = Modifier.weight(1f)
             )
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(title, modifier = Modifier.weight(1f))
+            if (selected) {
+                Surface(
+                    color = AdminGold,
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier.size(6.dp)
+                ) {}
+            }
         }
     }
 }
@@ -210,46 +180,36 @@ fun AdminTopBar(
     onLogout: () -> Unit
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = Modifier.fillMaxWidth()
             .background(AdminPanel)
-            .padding(
-                horizontal = 10.dp,
-                vertical = 8.dp
-            ),
+            .padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         RoyalIconButton(
             icon = if (menuOpen) RoyalIcon.CLOSE else RoyalIcon.MENU,
             contentDescription = if (menuOpen) "إغلاق القائمة" else "فتح القائمة",
-            size = 28.dp,
+            size = 30.dp,
             onClick = onMenuClick,
             tint = AdminGold
         )
-
-        Text(
-            text = title,
-            color = AdminGold,
-            fontSize = 21.sp,
-            modifier = Modifier.weight(1f)
-        )
-
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, color = AdminGold, fontSize = 18.sp)
+            Text("مساحة إدارة متجرك", color = AdminCream.copy(alpha = .65f), fontSize = 10.sp)
+        }
         RoyalDateTime(
             language = "ar",
-            style = androidx.compose.ui.text.TextStyle(
-                color = AdminGold,
-                fontSize = 11.sp
-            )
+            style = androidx.compose.ui.text.TextStyle(color = AdminGold, fontSize = 10.sp)
         )
-
         TextButton(onClick = onLogout) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RoyalIconButton(icon = RoyalIcon.LOGOUT, contentDescription = "خروج",
-                    size = 20.dp, onClick = {}, interactive = false, tint = AdminGold)
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("خروج", color = AdminGold)
-            }
+            RoyalIconButton(
+                icon = RoyalIcon.LOGOUT,
+                contentDescription = "خروج",
+                size = 19.dp,
+                onClick = {},
+                interactive = false,
+                tint = AdminGold
+            )
         }
     }
 }
@@ -259,126 +219,45 @@ fun AdminHorizontalMenu(
     section: AdminSection,
     onSectionSelected: (AdminSection) -> Unit
 ) {
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxWidth()
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        modifier = Modifier.fillMaxWidth()
             .background(AdminPanel)
-            .heightIn(max = 350.dp)
-            .padding(horizontal = 8.dp)
+            .heightIn(max = 270.dp)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        item {
-            AdminMenuItem(
-                RoyalIcon.HOME,
-                "الرئيسية",
-                section == AdminSection.HOME
-            ) {
-                onSectionSelected(AdminSection.HOME)
-            }
-        }
-
-        item {
-            AdminMenuItem(
-                RoyalIcon.PRODUCTS,
-                "تعديل المنتجات",
-                section == AdminSection.PRODUCTS
-            ) {
-                onSectionSelected(AdminSection.PRODUCTS)
-            }
-        }
-
-        item {
-            AdminMenuItem(
-                RoyalIcon.ORDERS,
-                "الطلبات",
-                section == AdminSection.ORDERS
-            ) {
-                onSectionSelected(AdminSection.ORDERS)
-            }
-        }
-
-        item {
-            AdminMenuItem(
-                RoyalIcon.RESERVATIONS,
-                "الحجوزات",
-                section == AdminSection.RESERVATIONS
-            ) {
-                onSectionSelected(AdminSection.RESERVATIONS)
-            }
-        }
-
-        item {
-            AdminMenuItem(
-                RoyalIcon.ARCHIVE,
-                "الأرشيف",
-                section == AdminSection.ARCHIVE
-            ) {
-                onSectionSelected(AdminSection.ARCHIVE)
-            }
-        }
-
-        item {
-            AdminMenuItem(
-                RoyalIcon.SALES,
-                "المبيعات",
-                section == AdminSection.SALES
-            ) {
-                onSectionSelected(AdminSection.SALES)
-            }
-        }
-
-        item {
-            AdminMenuItem(
-                RoyalIcon.PALETTE,
-                "تحرير الواجهة",
-                section == AdminSection.INTERFACE_SETTINGS
-            ) {
-                onSectionSelected(
-                    AdminSection.INTERFACE_SETTINGS
+        items(ownerNavigationEntries, key = { it.section.name }) { entry ->
+            val selected = section == entry.section
+            Surface(
+                onClick = { onSectionSelected(entry.section) },
+                color = if (selected) AdminGold.copy(alpha = .18f) else Color(0xFF1A1A1A),
+                shape = RoundedCornerShape(14.dp),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    if (selected) AdminGold else AdminGold.copy(alpha = .18f)
                 )
-            }
-        }
-
-        item {
-            AdminMenuItem(
-                RoyalIcon.TOP_PRODUCTS,
-                "الأكثر طلبًا",
-                section == AdminSection.TOP_PRODUCTS
             ) {
-                onSectionSelected(AdminSection.TOP_PRODUCTS)
-            }
-        }
-        
-        item {
-            AdminMenuItem(
-                RoyalIcon.SETTINGS,
-                "إعدادات الحساب",
-                section == AdminSection.ACCOUNT_SETTINGS
-            ) {
-                onSectionSelected(
-                    AdminSection.ACCOUNT_SETTINGS
-                )
-            }
-        }
-
-        item {
-            AdminMenuItem(
-                RoyalIcon.TV,
-                "مركز تحكم ROYAL TV",
-                section == AdminSection.ROYAL_TV_CONTROL
-            ) {
-                onSectionSelected(
-                    AdminSection.ROYAL_TV_CONTROL
-                )
-            }
-        }
-
-        item {
-            AdminMenuItem(
-                RoyalIcon.TV,
-                "أجهزة ROYAL TV",
-                section == AdminSection.ROYAL_TV_DEVICES
-            ) {
-                onSectionSelected(AdminSection.ROYAL_TV_DEVICES)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RoyalIconButton(
+                        icon = entry.icon,
+                        contentDescription = entry.title,
+                        size = 32.dp,
+                        onClick = {},
+                        interactive = false,
+                        tint = AdminGold
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        entry.title,
+                        color = if (selected) AdminGold else AdminCream,
+                        fontSize = 12.sp
+                    )
+                }
             }
         }
     }
