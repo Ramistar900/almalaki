@@ -1,4 +1,5 @@
 -- Execute only in the isolated local Supabase integration database.
+-- This regression protects the cash-only payment contract without touching production data.
 -- Confirms that the database rejects the retired online payment method while
 -- retaining cash invoice collection status (unpaid -> paid).
 BEGIN;
