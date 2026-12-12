@@ -139,19 +139,24 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
 
             AdminSection.PRODUCTS -> {
                 item {
-                    ProductEditor(
+                    OwnerProductEditorDesign(
+                        restaurantName = restaurantName,
                         name = name,
                         category = category,
                         price = price,
                         selectedImageUri = selectedImageUri,
-                        editingProductId = editingProductId,
+                        editingProduct = products.firstOrNull { it.id == editingProductId },
+                        categories = products.map { it.category.trim() }.filter { it.isNotEmpty() }.distinct(),
                         loading = loading,
                         onNameChange = onNameChange,
                         onCategoryChange = onCategoryChange,
                         onPriceChange = onPriceChange,
                         onPickImage = onPickImage,
                         onSaveProduct = onSaveProduct,
-                        onCancelEdit = onCancelEdit
+                        onCancelEdit = onCancelEdit,
+                        onDeleteProduct = {
+                            products.firstOrNull { it.id == editingProductId }?.let(onDeleteProduct)
+                        }
                     )
                 }
                 item { SectionTitle("المنتجات الحالية") }
