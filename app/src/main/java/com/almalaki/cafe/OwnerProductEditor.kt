@@ -369,13 +369,23 @@ private fun CategoryPicker(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
+        // حقل قابل للكتابة: يمكن كتابة تصنيف جديد، وزر السهم يعرض التصنيفات الموجودة.
         OutlinedTextField(
             value = selected,
-            onValueChange = {},
-            readOnly = true,
+            onValueChange = onSelect,
             label = { Text("التصنيف") },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth().clickable { expanded = true }
+            trailingIcon = {
+                Text(
+                    text = "▼",
+                    color = EditMuted,
+                    fontSize = 12.sp,
+                    modifier = Modifier
+                        .clickable { expanded = !expanded }
+                        .padding(horizontal = 8.dp)
+                )
+            },
+            modifier = Modifier.fillMaxWidth()
         )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->

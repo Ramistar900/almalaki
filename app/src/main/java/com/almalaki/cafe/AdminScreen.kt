@@ -513,11 +513,12 @@ if (section == AdminSection.ROYAL_TV) {
 Column(
     modifier = Modifier
         .fillMaxSize()
-        .background(AdminBlack)
+        .background(OwnerIvory)
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .background(Color.White)
             .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -527,14 +528,14 @@ Column(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = if (isDeveloperAccount == true) "المطور الملكي" else "مالك المطعم",
-                color = AdminGold,
+                color = OwnerShellInk,
                 fontSize = 12.sp
             )
         }
 
         if (ownerRestaurants.size > 1) {
             Box {
-                TextButton(onClick = { restaurantMenuExpanded = true }, colors = ButtonDefaults.textButtonColors(contentColor = AdminGold)) {
+                TextButton(onClick = { restaurantMenuExpanded = true }, colors = ButtonDefaults.textButtonColors(contentColor = OwnerShellInk)) {
                     Text(ownerRestaurants.firstOrNull { it.id == ownerRestaurantId }?.name ?: "اختر المطعم")
                     Text("⌄")
                 }
@@ -554,14 +555,14 @@ Column(
                 }
             }
         } else if (ownerRestaurants.isNotEmpty()) {
-            Text(text = ownerRestaurants.first().name, color = AdminGold, fontSize = 12.sp)
+            Text(text = ownerRestaurants.first().name, color = OwnerShellInk, fontSize = 12.sp)
         }
         Spacer(modifier = Modifier.weight(1f))
 
         RoyalShinyLogo(restaurantId = ownerRestaurantId)
     }
     val selectedOwnerRestaurant = ownerRestaurants.firstOrNull { it.id == ownerRestaurantId }
-    if (selectedOwnerRestaurant != null) {
+    if (selectedOwnerRestaurant != null && section in listOf(AdminSection.ROYAL_TV_CONTROL, AdminSection.ROYAL_TV_IDENTITY, AdminSection.ROYAL_TV_DEVICES)) {
         OwnerStoreLicenseCard(
             accessToken = accessToken,
             restaurantId = selectedOwnerRestaurant.id,
