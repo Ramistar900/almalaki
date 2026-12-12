@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,22 +32,85 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /*
- * شاشة إضافة / تعديل المنتج بالتصميم الجديد.
- * الحقول المحفوظة الآن: الاسم، السعر، التصنيف، الصورة، الحذف، الحفظ.
- * الوصف والتوفر والكمية والشارات والخصومات معروضة للتصميم، ولن تُحفظ قبل المرحلة الثانية.
+ * حالة شاشة تعديل المنتج (الحقول الإضافية). كل القيم هنا تُحفظ فعلياً مع المنتج.
  */
+class ProductDraft {
+    var description by mutableStateOf("")
+    var availability by mutableStateOf("available")
+    var stockText by mutableStateOf("")
+    var newEnabled by mutableStateOf(false)
+    var newDaysText by mutableStateOf("14")
+    var discountEnabled by mutableStateOf(false)
+    var discountText by mutableStateOf("0")
+
+    private var loadedUntilMs: Long? = null
+    private var loadedDays: Int = 14
+
+    fun loadFrom(product: Product) {
+        description = product.description
+        availability = product.availability
+        stockText = product.stockQuantity?.toString().orEmpty()
+        newEnabled = product.isNewNow
+        loadedUntilMs = product.newBadgeUntilMs
+        loadedDays = 14
+        newDaysText = "14"
+        discountEnabled = product.discountEnabled
+        discountText = product.discountPercent.toString()
+    }
+
+    fun reset() {
+        description = ""
+        availability = "available"
+        stockText = ""
+        newEnabled = false
+        newDaysText = "14"
+        discountEnabled = false
+        discountText = "0"
+        loadedUntilMs = null
+        loadedDays = 14
+    }
+
+    fun stockValue(): Int? = stockText.trim().toIntOrNull()?.coerceAtLeast(0)
+
+    fun newDaysValue(): Int = (newDaysText.trim().toIntOrNull() ?: 14).coerceIn(1, 365)
+
+    fun discountValue(): Int = (discountText.trim().toIntOrNull() ?: 0).coerceIn(0, 90)
+
+    fun toExtras(): ProductEditorExtras {
+        val days = newDaysValue()
+        val now = System.currentTimeMillis()
+        val previous = loadedUntilMs
+        val until: Long? = when {
+            !newEnabled -> null
+            previous != null && previous > now && days == loadedDays -> previous
+            else -> now + days * 86_400_000L
+        }
+        val discount = discountValue()
+        val discountOn = discountEnabled && discount in 1..90
+        return ProductEditorExtras(
+            description = description.trim(),
+            availability = availability,
+            stockQuantity = stockValue(),
+            newBadgeUntilMs = until,
+            discountEnabled = discountOn,
+            discountPercent = if (discountOn) discount else 0
+        )
+    }
+}
 
 private val EditInk = Color(0xFF1F2A24)
 private val EditMuted = Color(0xFF6B756F)
 private val EditGreen = Color(0xFF13805F)
-private val EditCard = Color(0xFFFFFFFF)
+private val EditCardBg = Color(0xFFFFFFFF)
 private val EditLine = Color(0xFFE6E9E4)
 private val EditRed = Color(0xFFC0392B)
+private val EditChip = Color(0xFFEEF0EE)
 
 @Composable
 fun OwnerProductEditorDesign(
@@ -57,6 +122,7 @@ fun OwnerProductEditorDesign(
     editingProduct: Product?,
     categories: List<String>,
     loading: Boolean,
+    draft: ProductDraft,
     onNameChange: (String) -> Unit,
     onCategoryChange: (String) -> Unit,
     onPriceChange: (String) -> Unit,
@@ -66,6 +132,8 @@ fun OwnerProductEditorDesign(
     onDeleteProduct: () -> Unit
 ) {
     val canSave = !loading && name.isNotBlank() && price.isNotBlank() && category.isNotBlank()
+    val basePrice = price.replace(",", ".").toDoubleOrNull()
+    val discount = draft.discountValue()
 
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -84,7 +152,7 @@ fun OwnerProductEditorDesign(
                 filled = true,
                 onClick = { if (canSave) onSaveProduct() }
             )
-            Column(horizontalAlignment = Alignment.End, modifier = Modifier.weight(1f).padding(start = 10.dp)) {
+            Column(horizontalAlignment = Alignment.End, modifier = Modifier.weight(1f).padding(horizontal = 10.dp)) {
                 Text(
                     if (editingProduct == null) "إضافة منتج" else "تعديل المنتج",
                     color = EditInk, fontSize = 17.sp, fontWeight = FontWeight.Bold
@@ -133,6 +201,7 @@ fun OwnerProductEditorDesign(
                     onValueChange = onPriceChange,
                     label = { Text("السعر (ل.س)") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.weight(1f)
                 )
                 CategoryPicker(
@@ -143,30 +212,111 @@ fun OwnerProductEditorDesign(
                 )
             }
             Spacer(Modifier.height(10.dp))
-            EditCaption("وصف المنتج (قريباً)")
+            OutlinedTextField(
+                value = draft.description,
+                onValueChange = { draft.description = it },
+                label = { Text("وصف المنتج") },
+                minLines = 2,
+                maxLines = 4,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
-        // حالة التوفر والكمية (للتصميم)
+        // حالة التوفر والكمية
         EditSectionTitle("حالة التوفر والكمية")
-        EditCaption("تُحفظ في المرحلة الثانية")
         EditCard {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                EditPill(text = "غير متوفر", onClick = {}, modifier = Modifier.weight(1f))
-                EditPill(text = "محدود", onClick = {}, modifier = Modifier.weight(1f))
-                EditPill(text = "متوفر", filled = true, onClick = {}, modifier = Modifier.weight(1f))
+                AvailabilityPill("غير متوفر", "unavailable", draft, Modifier.weight(1f))
+                AvailabilityPill("محدود", "limited", draft, Modifier.weight(1f))
+                AvailabilityPill("متوفر", "available", draft, Modifier.weight(1f))
             }
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = draft.stockText,
+                onValueChange = { value -> draft.stockText = value.filter { it.isDigit() }.take(6) },
+                label = { Text("الكمية المتوفرة (اتركها فارغة = غير محدودة)") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(6.dp))
+            EditCaption(
+                if (draft.stockValue() == 0) "الكمية صفر: سيظهر المنتج غير متوفر للزبون."
+                else "تنقص الكمية تلقائياً مع كل طلب، وعند الوصول للصفر يصبح غير متوفر."
+            )
         }
 
-        // الشارات والعروض (للتصميم)
+        // الشارات والعروض
         EditSectionTitle("الشارات والعروض")
-        EditCaption("تُحفظ في المرحلة الثانية")
         EditCard {
-            EditToggleRow("شارة منتج جديد (New)", "تفعيل شارة «جديد»", "مدة الظهور: 14 يوماً")
-            Spacer(Modifier.height(12.dp))
-            EditToggleRow("تخفيضات وعروض الخصم", "تفعيل عرض خصم", "نسبة الخصم: 20%")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Switch(
+                    checked = draft.newEnabled,
+                    onCheckedChange = { draft.newEnabled = it },
+                    colors = greenSwitchColors()
+                )
+                Text("شارة منتج جديد (New)", color = EditInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+            if (draft.newEnabled) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = draft.newDaysText,
+                    onValueChange = { value -> draft.newDaysText = value.filter { it.isDigit() }.take(3) },
+                    label = { Text("مدة ظهور الشارة (يوم)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            Spacer(Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Switch(
+                    checked = draft.discountEnabled,
+                    onCheckedChange = { draft.discountEnabled = it },
+                    colors = greenSwitchColors()
+                )
+                Text("تخفيض وعرض خصم", color = EditInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+            if (draft.discountEnabled) {
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    EditPill(text = "+5", onClick = { draft.discountText = (discount + 5).coerceAtMost(90).toString() })
+                    EditPill(text = "−5", onClick = { draft.discountText = (discount - 5).coerceAtLeast(0).toString() })
+                    OutlinedTextField(
+                        value = draft.discountText,
+                        onValueChange = { value -> draft.discountText = value.filter { it.isDigit() }.take(2) },
+                        label = { Text("نسبة الخصم %") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                val discountOk = discount in 1..90
+                EditCaption(
+                    when {
+                        !discountOk -> "أدخل نسبة بين 1 و90 ليُطبّق الخصم."
+                        basePrice == null -> "أدخل السعر لعرض السعر بعد الخصم."
+                        else -> "السعر بعد الخصم: ${"%,.0f".format(Math.round(basePrice * (100 - discount)) / 100.0)} ل.س"
+                    }
+                )
+            }
         }
 
         // الإجراءات
@@ -189,6 +339,26 @@ fun OwnerProductEditorDesign(
         Spacer(Modifier.height(24.dp))
     }
 }
+
+@Composable
+private fun AvailabilityPill(label: String, value: String, draft: ProductDraft, modifier: Modifier) {
+    EditPill(
+        text = label,
+        filled = draft.availability == value,
+        modifier = modifier,
+        onClick = { draft.availability = value }
+    )
+}
+
+@Composable
+private fun greenSwitchColors() = SwitchDefaults.colors(
+    checkedThumbColor = Color.White,
+    checkedTrackColor = EditGreen,
+    checkedBorderColor = Color.Transparent,
+    uncheckedThumbColor = Color.White,
+    uncheckedTrackColor = Color(0xFFD5DAD6),
+    uncheckedBorderColor = Color.Transparent
+)
 
 @Composable
 private fun CategoryPicker(
@@ -222,29 +392,12 @@ private fun CategoryPicker(
 }
 
 @Composable
-private fun EditToggleRow(title: String, subtitle: String, detail: String) {
-    var enabled by remember { mutableStateOf(true) }
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Switch(checked = enabled, onCheckedChange = { enabled = it })
-            Text(title, color = EditInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        }
-        Text(subtitle, color = EditMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-        Text(detail, color = EditMuted, fontSize = 12.sp)
-    }
-}
-
-@Composable
 private fun EditCard(content: @Composable () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(EditCard)
+            .background(EditCardBg)
             .border(1.dp, EditLine, RoundedCornerShape(18.dp))
             .padding(16.dp)
     ) {
@@ -277,7 +430,7 @@ private fun EditPill(
         textAlign = TextAlign.Center,
         modifier = modifier
             .clip(RoundedCornerShape(50))
-            .background(if (filled) EditGreen else Color(0xFFEEF0EE))
+            .background(if (filled) EditGreen else EditChip)
             .clickable { onClick() }
             .padding(horizontal = 14.dp, vertical = 8.dp)
     )

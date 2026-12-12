@@ -16,8 +16,47 @@ data class Product(
     val name: String,
     val category: String,
     val price: Double,
-    val imageUrl: String
-)
+    val imageUrl: String,
+    val description: String = "",
+    val availability: String = "available",
+    val stockQuantity: Int? = null,
+    val newBadgeUntilMs: Long? = null,
+    val discountEnabled: Boolean = false,
+    val discountPercent: Int = 0
+) {
+    /** السعر الذي يدفعه الزبون بعد الخصم (إن وُجد). */
+    val effectivePrice: Double
+        get() = if (discountEnabled && discountPercent in 1..90) {
+            Math.round(price * (100 - discountPercent)) / 100.0
+        } else {
+            price
+        }
+
+    val isNewNow: Boolean
+        get() = newBadgeUntilMs != null && newBadgeUntilMs > System.currentTimeMillis()
+
+    val isUnavailable: Boolean
+        get() = availability == "unavailable" || stockQuantity == 0
+}
+
+/** الحقول الإضافية لشاشة تعديل المنتج، تُرسل مع الحفظ. */
+data class ProductEditorExtras(
+    val description: String,
+    val availability: String,
+    val stockQuantity: Int?,
+    val newBadgeUntilMs: Long?,
+    val discountEnabled: Boolean,
+    val discountPercent: Int
+) {
+    fun applyTo(body: JSONObject) {
+        body.put("description", description)
+        body.put("availability_status", availability)
+        body.put("stock_quantity", stockQuantity ?: JSONObject.NULL)
+        body.put("new_badge_until_ms", newBadgeUntilMs ?: JSONObject.NULL)
+        body.put("discount_enabled", discountEnabled)
+        body.put("discount_percent", discountPercent)
+    }
+}
 
 fun loadProducts(accessToken: String? = null, restaurantId: String? = null): List<Product> {
     require(!accessToken.isNullOrBlank()) {
@@ -33,7 +72,7 @@ fun loadProducts(accessToken: String? = null, restaurantId: String? = null): Lis
 
     val url = URL(
         "$SUPABASE_URL/rest/v1/products" +
-                "?select=id,name,category,price,image_url" +
+                "?select=id,name,category,price,image_url,description,availability_status,stock_quantity,new_badge_until_ms,discount_enabled,discount_percent" +
                 "&restaurant_id=eq.$scopedRestaurantId&order=id.asc"
     )
 
@@ -101,7 +140,13 @@ fun loadProducts(accessToken: String? = null, restaurantId: String? = null): Lis
                     item.optString(
                         "image_url",
                         ""
-                    )
+                    ),
+                description = item.optString("description", ""),
+                availability = item.optString("availability_status", "available"),
+                stockQuantity = if (item.isNull("stock_quantity")) null else item.optInt("stock_quantity"),
+                newBadgeUntilMs = if (item.isNull("new_badge_until_ms")) null else item.optLong("new_badge_until_ms"),
+                discountEnabled = item.optBoolean("discount_enabled", false),
+                discountPercent = item.optInt("discount_percent", 0)
             )
         )
     }
@@ -115,7 +160,8 @@ fun addProduct(
     category: String,
     price: Double,
     imageUrl: String,
-    restaurantId: String? = null
+    restaurantId: String? = null,
+    extras: ProductEditorExtras? = null
 ) {
 
     val scopedRestaurantId = restaurantId?.takeIf { it.isNotBlank() }
@@ -177,6 +223,8 @@ fun addProduct(
                 "description",
                 name.trim()
             )
+
+            extras?.applyTo(this)
 
             put(
                 "restaurant_id",

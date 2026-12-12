@@ -112,6 +112,7 @@ var category by remember { mutableStateOf("") }
 var price by remember { mutableStateOf("") }
 var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
 var editingProductId by remember { mutableStateOf<Int?>(null) }
+val productDraft = remember { ProductDraft() }
 var message by remember { mutableStateOf("") }
 
 LaunchedEffect(accessToken) {
@@ -614,12 +615,12 @@ Column(
                 isDeveloperAccount = isDeveloperAccount,
                 onRefreshAccount = ::refreshAccount, onChangeEmail = ::changeEmail, onChangePassword = ::changePassword,
                 message = message, name = name, category = category, price = price,
-                selectedImageUri = selectedImageUri, editingProductId = editingProductId, loading = loading,
+                selectedImageUri = selectedImageUri, editingProductId = editingProductId, loading = loading, productDraft = productDraft,
                 accessToken = accessToken, context = context, restaurantId = ownerRestaurantId, restaurantName = selectedOwnerRestaurant?.name.orEmpty(), restaurantJoinCode = selectedOwnerRestaurant?.joinCode.orEmpty(), onShowRestaurantCode = { showRestaurantCodeDialog = true }, onNameChange = { name = it },
                 onCategoryChange = { category = it }, onPriceChange = { price = it },
                 onPickImage = { imagePicker.launch("image/*") },
                 onEditProduct = {
-                    editingProductId = it.id; name = it.name; category = it.category; price = it.price.toString()
+                    editingProductId = it.id; name = it.name; category = it.category; price = it.price.toString(); productDraft.loadFrom(it)
                     selectedImageUri = null; message = "يمكنك تعديل بيانات المنتج الآن."; section = AdminSection.PRODUCTS
                 },
                 onDeleteProduct = { product ->
@@ -678,13 +679,15 @@ Column(
                                         price = ""
                                         selectedImageUri = null
                                         editingProductId = null
+                                        productDraft.reset()
                                     }
                                 }
-                            }
+                            },
+                            productDraft.toExtras()
                         )
                     }
                 },
-                onCancelEdit = { editingProductId = null; name = ""; category = ""; price = ""; selectedImageUri = null; message = "" },
+                onCancelEdit = { editingProductId = null; name = ""; category = ""; price = ""; selectedImageUri = null; message = ""; productDraft.reset() },
                 onRefresh = { refreshDashboard() }, onRefreshArchive = { refreshArchive() },
                 onOrderStatus = { orderId, status ->
                     val requestedRestaurantId = ownerRestaurantId
@@ -775,12 +778,12 @@ Column(
                 isDeveloperAccount = isDeveloperAccount,
                 onRefreshAccount = ::refreshAccount, onChangeEmail = ::changeEmail, onChangePassword = ::changePassword,
                 message = message, name = name, category = category, price = price,
-                selectedImageUri = selectedImageUri, editingProductId = editingProductId, loading = loading,
+                selectedImageUri = selectedImageUri, editingProductId = editingProductId, loading = loading, productDraft = productDraft,
                 accessToken = accessToken, context = context, restaurantId = ownerRestaurantId, restaurantName = selectedOwnerRestaurant?.name.orEmpty(), restaurantJoinCode = selectedOwnerRestaurant?.joinCode.orEmpty(), onShowRestaurantCode = { showRestaurantCodeDialog = true }, onNameChange = { name = it },
                 onCategoryChange = { category = it }, onPriceChange = { price = it },
                 onPickImage = { imagePicker.launch("image/*") },
                 onEditProduct = {
-                    editingProductId = it.id; name = it.name; category = it.category; price = it.price.toString()
+                    editingProductId = it.id; name = it.name; category = it.category; price = it.price.toString(); productDraft.loadFrom(it)
                     selectedImageUri = null; message = "يمكنك تعديل بيانات المنتج الآن."; section = AdminSection.PRODUCTS
                 },
                 onDeleteProduct = { product ->
@@ -839,13 +842,15 @@ Column(
                                         price = ""
                                         selectedImageUri = null
                                         editingProductId = null
+                                        productDraft.reset()
                                     }
                                 }
-                            }
+                            },
+                            productDraft.toExtras()
                         )
                     }
                 },
-                onCancelEdit = { editingProductId = null; name = ""; category = ""; price = ""; selectedImageUri = null; message = "" },
+                onCancelEdit = { editingProductId = null; name = ""; category = ""; price = ""; selectedImageUri = null; message = ""; productDraft.reset() },
                 onRefresh = { refreshDashboard() }, onRefreshArchive = { refreshArchive() },
                 onOrderStatus = { orderId, status ->
                     val requestedRestaurantId = ownerRestaurantId

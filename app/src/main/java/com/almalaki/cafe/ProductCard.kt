@@ -58,6 +58,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextDecoration
 
 @Composable
 fun ProductCard(
@@ -159,7 +160,7 @@ fun ProductCard(
                     )
                 ) {
                     AppSounds.productAdded(context)
-                    onAdd()
+                    if (product.isUnavailable.not()) onAdd()
                     true
                 } else {
                     false
@@ -244,6 +245,30 @@ fun ProductCard(
                     verticalArrangement =
                         Arrangement.spacedBy(3.dp)
                 ) {
+                    if (product.isNewNow) {
+                        Text(
+                            text = "جديد",
+                            color = Color.White,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Color(0xFFE0A526))
+                                .padding(horizontal = 6.dp, vertical = 1.dp)
+                        )
+                    }
+
+                    if (product.isUnavailable) {
+                        Text(
+                            text = "غير متوفر",
+                            color = Color(0xFFC0392B),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+
                     Text(
                         text = product.name,
                         color = productGreen,
@@ -259,8 +284,18 @@ fun ProductCard(
                         horizontalArrangement =
                             Arrangement.spacedBy(3.dp)
                     ) {
+                        if (product.discountEnabled && product.discountPercent in 1..90) {
+                            Text(
+                                text = "%,.0f".format(product.price),
+                                color = Color(0xFF8A8F8B),
+                                fontSize = 10.sp,
+                                textDecoration = TextDecoration.LineThrough,
+                                maxLines = 1
+                            )
+                        }
+
                         Text(
-                            text = "%,.0f".format(product.price),
+                            text = "%,.0f".format(product.effectivePrice),
                             color = priceText,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -343,7 +378,7 @@ fun ProductCard(
                             size = cartButtonSize,
                             onClick = {
                                 AppSounds.productAdded(context)
-                                onAdd()
+                                if (product.isUnavailable.not()) onAdd()
                             }
                         )
                     }

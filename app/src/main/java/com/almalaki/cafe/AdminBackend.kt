@@ -55,7 +55,8 @@ fun saveProduct(
     onLoading: (Boolean) -> Unit,
     onMessage: (String) -> Unit,
     onProductsLoaded: (List<Product>) -> Unit,
-    onClear: () -> Unit
+    onClear: () -> Unit,
+    extras: ProductEditorExtras? = null
 ) {
     if (name.isBlank()) {
         onMessage("اكتب اسم المنتج.")
@@ -98,7 +99,8 @@ fun saveProduct(
                     category = category.trim(),
                     price = priceValue,
                     imageUrl = imageUrl,
-                    restaurantId = restaurantId
+                    restaurantId = restaurantId,
+                    extras = extras
                 )
                 onMessage("تمت إضافة المنتج بنجاح ✅")
             } else {
@@ -109,7 +111,8 @@ fun saveProduct(
                     category = category.trim(),
                     price = priceValue,
                     imageUrl = imageUrl,
-                    restaurantId = restaurantId
+                    restaurantId = restaurantId,
+                    extras = extras
                 )
                 onMessage("تم تعديل المنتج بنجاح ✅")
             }
@@ -431,7 +434,8 @@ fun updateAdminProduct(
     category: String,
     price: Double,
     imageUrl: String,
-    restaurantId: String? = null
+    restaurantId: String? = null,
+    extras: ProductEditorExtras? = null
 ) {
     val scopedRestaurantId = restaurantId?.takeIf { it.isNotBlank() }
         ?: resolveOwnerRestaurantId(accessToken)
@@ -453,6 +457,7 @@ fun updateAdminProduct(
             put("price", price)
             put("description", name)
             if (imageUrl.isNotBlank()) put("image_url", imageUrl)
+            extras?.applyTo(this)
         }.toString()
 
         connection.outputStream.use {
