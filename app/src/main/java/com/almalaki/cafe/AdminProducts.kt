@@ -144,6 +144,7 @@ fun ProductRow(
             Text(
                 when {
                     !product.isAvailable -> "غير متوفر"
+                    product.availabilityStatus == "limited" -> "توفر محدود • المخزون: ${product.stockQuantity}"
                     product.stockQuantity == null -> "المخزون: غير محدود"
                     else -> "المخزون: ${product.stockQuantity}"
                 },
@@ -303,8 +304,7 @@ private fun ProductControlsDialog(
                                     availabilityStatus = status,
                                     stockQuantity = stockValue,
                                     newBadgeUntilMs = if (isNew) {
-                                        product.newBadgeUntilMs?.takeIf { it > System.currentTimeMillis() }
-                                            ?: System.currentTimeMillis() + 7L * 24 * 60 * 60 * 1000
+                                        System.currentTimeMillis() + 7L * 24 * 60 * 60 * 1000
                                     } else null,
                                     discountEnabled = discountEnabled,
                                     discountPercent = discountValue
