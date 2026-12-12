@@ -166,6 +166,9 @@ jobs:
       - name: Verify permanent store codes and strict owner device transfer
         run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/restaurant_tv_license.sql
 
+      - name: Enforce cash-only order payment method
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261212050000_cash_only_payment_method.sql
+
       - name: Install app Storage policies as the Storage table owner
         env:
           PGHOST: 127.0.0.1
@@ -177,6 +180,9 @@ jobs:
 
       - name: Run tenant, customer, reservation and checkout regression fixture
         run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/tenant_isolation_and_checkout.sql
+
+      - name: Verify online payment method is rejected
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/cash_only_payment_method.sql
 
       - name: Run tenant-scoped Storage API tests
         run: bash database/tests/storage_tenant_isolation_api.sh

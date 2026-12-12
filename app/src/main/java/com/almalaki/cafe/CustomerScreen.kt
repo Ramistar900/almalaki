@@ -1303,7 +1303,6 @@ val idempotencyKey = if (storedSignature == checkoutSignature && !existingKey.is
                                         cart = cart,
                                         restaurantId = selectedRestaurantId,
                                         restaurantCode = selectedRestaurantCode,
-                                        paymentMethod = "cash",
                                         idempotencyKey = idempotencyKey
                                     )
 

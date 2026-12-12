@@ -112,3 +112,8 @@ The 23 applied migration source files listed above are now present in the reposi
 ## Current tenant domains
 
 The live application/database currently implements restaurant/café tenants. No `stores`, `store_members`, `store_products`, or `store_orders` domain exists yet, so store-to-store isolation is not claimed as implemented. Do not create placeholder store tables without the product requirements; when the store feature is designed, give it its own tenant ownership, RLS, storage namespace, and cross-tenant tests before exposing it.
+
+
+## Cash-only checkout enforcement
+
+`20261212050000_cash_only_payment_method.sql` removes the legacy `online` value from `orders.payment_method`. Existing order rows are preserved; the migration stops with an error instead of rewriting any historical non-cash order. `payment_status` remains available for cash invoice collection (`unpaid` / `paid`). The isolated regression test verifies that the database rejects `online` and continues to permit cash invoice settlement.
