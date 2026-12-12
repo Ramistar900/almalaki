@@ -290,3 +290,61 @@ fun formatPrice(
 
     return "%,.0f ل.س".format(price)
 }
+
+
+/**
+ * Updates only product controls for the explicitly selected tenant.
+ * The server-side RLS policy remains authoritative; an empty PATCH result is
+ * treated as a failed authorization/not-found operation, never as success.
+ */
+fun updateProductControls(
+    accessToken: String,
+    restaurantId: String,
+    productId: Int,
+    description: String,
+    availabilityStatus: String,
+    stockQuantity: Int?,
+    newBadgeUntilMs: Long?,
+    discountEnabled: Boolean,
+    discountPercent: Double
+) {
+    require(accessToken.isNotBlank()) { "جلسة المالك غير متوفرة." }
+    require(restaurantId.matches(Regex("^[0-9a-fA-F-]{36}$"))) { "معرّف المتجر غير صالح." }
+    require(availabilityStatus in setOf("available", "limited", "unavailable")) { "حالة التوفر غير صحيحة." }
+    require(stockQuantity == null || stockQuantity >= 0) { "الكمية لا يمكن أن تكون سالبة." }
+    require(discountPercent.isFinite() && discountPercent in 0.0..90.0) { "نسبة الخصم يجب أن تكون بين 0 و90." }
+
+    val url = URL(
+        "$SUPABASE_URL/rest/v1/products?id=eq.$productId&restaurant_id=eq.$restaurantId"
+    )
+    val connection = url.openConnection() as HttpURLConnection
+    try {
+        connection.requestMethod = "PATCH"
+        connection.doOutput = true
+        connection.setRequestProperty("apikey", SUPABASE_KEY)
+        connection.setRequestProperty("Authorization", "Bearer $accessToken")
+        connection.setRequestProperty("Content-Type", "application/json")
+        connection.setRequestProperty("Prefer", "return=representation")
+        val body = JSONObject().apply {
+            put("description", description.trim())
+            put("availability_status", availabilityStatus)
+            if (stockQuantity == null) put("stock_quantity", JSONObject.NULL) else put("stock_quantity", stockQuantity)
+            if (newBadgeUntilMs == null) put("new_badge_until_ms", JSONObject.NULL) else put("new_badge_until_ms", newBadgeUntilMs)
+            put("discount_enabled", discountEnabled)
+            put("discount_percent", if (discountEnabled) discountPercent else 0.0)
+        }.toString()
+        connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+        val code = connection.responseCode
+        val response = if (code in 200..299) {
+            connection.inputStream.bufferedReader().use { it.readText() }
+        } else {
+            connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        }
+        if (code !in 200..299) throw Exception("HTTP $code: $response")
+        if (JSONArray(response).length() != 1) {
+            throw Exception("لم يتم تعديل المنتج؛ تحقق من صلاحية المالك والمتجر المحدد.")
+        }
+    } finally {
+        connection.disconnect()
+    }
+}
