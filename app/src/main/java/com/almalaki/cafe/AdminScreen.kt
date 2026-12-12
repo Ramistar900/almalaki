@@ -743,8 +743,8 @@ Column(
         .fillMaxWidth()
         .weight(1f)
 ) {
-            AdminTopBar(title = adminSectionTitle(section), menuOpen = menuOpen,
-                onMenuClick = { menuOpen = !menuOpen }, onLogout = onLogout)
+            OwnerTopHeader(title = adminSectionTitle(section), subtitle = "مساحة إدارة متجرك",
+                onMore = { menuOpen = !menuOpen }, onLogout = onLogout)
             if (menuOpen) AdminHorizontalMenu(section = section, onSectionSelected = ::openSection)
             if (orderAlertVisible) {
     RoyalOrderAlertBanner(
@@ -895,7 +895,7 @@ Column(
             )
                         }
             if (section != AdminSection.ROYAL_TV) {
-            RoyalBottomBar(newsText = interfaceSettings.newsText, restaurantId = ownerRestaurantId)
+            OwnerBottomNav(selected = section, onSelect = ::openSection, onMore = { menuOpen = !menuOpen })
             }
         }
     }
