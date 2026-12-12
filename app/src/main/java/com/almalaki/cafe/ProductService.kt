@@ -198,7 +198,7 @@ fun addProduct(
 
             put(
                 "description",
-                name.trim()
+                ""
             )
 
             put(
@@ -312,6 +312,7 @@ fun updateProductControls(
     require(restaurantId.matches(Regex("^[0-9a-fA-F-]{36}$"))) { "معرّف المتجر غير صالح." }
     require(availabilityStatus in setOf("available", "limited", "unavailable")) { "حالة التوفر غير صحيحة." }
     require(stockQuantity == null || stockQuantity >= 0) { "الكمية لا يمكن أن تكون سالبة." }
+    require(availabilityStatus != "limited" || stockQuantity != null) { "حدد كمية فعلية عند اختيار توفر محدود." }
     require(discountPercent.isFinite() && discountPercent in 0.0..90.0) { "نسبة الخصم يجب أن تكون بين 0 و90." }
 
     val url = URL(
