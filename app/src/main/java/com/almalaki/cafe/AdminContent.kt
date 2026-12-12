@@ -19,6 +19,10 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun AdminContent(
     section: AdminSection,
+    restaurantName: String = "",
+    joinCode: String = "",
+    onOpenSection: (AdminSection) -> Unit = {},
+    onCopyJoinCode: () -> Unit = {},
     products: List<Product>,
     orders: List<AdminOrder>,
     archivedOrders: List<AdminArchivedOrder>,
@@ -121,24 +125,17 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
         when (section) {
             AdminSection.HOME -> {
                 item {
-                    DashboardHeader(
-                        loading = loadingDashboard,
-                        onRefresh = onRefresh
+                    OwnerHomeDesign(
+                        restaurantName = restaurantName,
+                        ownerName = accountEmail,
+                        joinCode = joinCode,
+                        salesStats = salesStats,
+                        products = products,
+                        onOpenSection = onOpenSection,
+                        onAddProduct = { onOpenSection(AdminSection.PRODUCTS) },
+                        onShowRestaurantCode = onShowRestaurantCode,
+                        onCopyCode = onCopyJoinCode
                     )
-                }
-                item { SalesCards(salesStats) }
-                item {
-                    QuickStats(
-                        ordersCount = orders.size,
-                        productsCount = products.size
-                    )
-                }
-                item { SectionTitle("الأكثر طلبًا 🔥") }
-                items(
-                    topProducts.take(5),
-                    key = { it.productId }
-                ) { product ->
-                    TopProductRow(product)
                 }
             }
 
