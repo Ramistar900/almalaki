@@ -313,7 +313,7 @@ fun updateProductControls(
     require(availabilityStatus in setOf("available", "limited", "unavailable")) { "حالة التوفر غير صحيحة." }
     require(stockQuantity == null || stockQuantity >= 0) { "الكمية لا يمكن أن تكون سالبة." }
     require(availabilityStatus != "limited" || stockQuantity != null) { "حدد كمية فعلية عند اختيار توفر محدود." }
-    require(discountPercent.isFinite() && discountPercent in 0.0..90.0) { "نسبة الخصم يجب أن تكون بين 0 و90." }
+    require(discountPercent.isFinite() && discountPercent in 0.0..90.0 && discountPercent % 1.0 == 0.0) { "نسبة الخصم يجب أن تكون عددًا صحيحًا بين 0 و90." }
 
     val url = URL(
         "$SUPABASE_URL/rest/v1/products?id=eq.$productId&restaurant_id=eq.$restaurantId"
@@ -332,7 +332,7 @@ fun updateProductControls(
             if (stockQuantity == null) put("stock_quantity", JSONObject.NULL) else put("stock_quantity", stockQuantity)
             if (newBadgeUntilMs == null) put("new_badge_until_ms", JSONObject.NULL) else put("new_badge_until_ms", newBadgeUntilMs)
             put("discount_enabled", discountEnabled)
-            put("discount_percent", if (discountEnabled) discountPercent else 0.0)
+            put("discount_percent", if (discountEnabled) discountPercent.toInt() else 0)
         }.toString()
         connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
         val code = connection.responseCode
