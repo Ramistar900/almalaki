@@ -4,6 +4,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 private const val SUPABASE_URL =
     "https://duvxxskgdmgrtaleedqu.supabase.co"
@@ -16,8 +18,28 @@ data class Product(
     val name: String,
     val category: String,
     val price: Double,
-    val imageUrl: String
-)
+    val imageUrl: String,
+    val description: String = "",
+    val availabilityStatus: String = "available",
+    val stockQuantity: Int? = null,
+    val newBadgeUntilMs: Long? = null,
+    val discountEnabled: Boolean = false,
+    val discountPercent: Double = 0.0
+) {
+    val isAvailable: Boolean
+        get() = availabilityStatus != "unavailable" && (stockQuantity == null || stockQuantity > 0)
+
+    val effectivePrice: Double
+        get() = if (discountEnabled && discountPercent in 0.0..90.0) {
+            BigDecimal.valueOf(price)
+                .multiply(BigDecimal.valueOf(100L - discountPercent.toLong()))
+                .divide(BigDecimal.valueOf(100L), 2, RoundingMode.HALF_UP)
+                .toDouble()
+        } else price
+
+    val isNew: Boolean
+        get() = (newBadgeUntilMs ?: 0L) > System.currentTimeMillis()
+}
 
 fun loadProducts(accessToken: String? = null, restaurantId: String? = null): List<Product> {
     require(!accessToken.isNullOrBlank()) {
@@ -33,7 +55,7 @@ fun loadProducts(accessToken: String? = null, restaurantId: String? = null): Lis
 
     val url = URL(
         "$SUPABASE_URL/rest/v1/products" +
-                "?select=id,name,category,price,image_url" +
+                "?select=id,name,category,price,image_url,description,availability_status,stock_quantity,new_badge_until_ms,discount_enabled,discount_percent" +
                 "&restaurant_id=eq.$scopedRestaurantId&order=id.asc"
     )
 
@@ -101,7 +123,13 @@ fun loadProducts(accessToken: String? = null, restaurantId: String? = null): Lis
                     item.optString(
                         "image_url",
                         ""
-                    )
+                    ),
+                description = item.optString("description", ""),
+                availabilityStatus = item.optString("availability_status", "available"),
+                stockQuantity = if (item.isNull("stock_quantity")) null else item.optInt("stock_quantity"),
+                newBadgeUntilMs = if (item.isNull("new_badge_until_ms")) null else item.optLong("new_badge_until_ms"),
+                discountEnabled = item.optBoolean("discount_enabled", false),
+                discountPercent = item.optDouble("discount_percent", 0.0)
             )
         )
     }
@@ -175,7 +203,7 @@ fun addProduct(
 
             put(
                 "description",
-                name.trim()
+                ""
             )
 
             put(
@@ -266,4 +294,63 @@ fun formatPrice(
 ): String {
 
     return "%,.0f ل.س".format(price)
+}
+
+
+/**
+ * Updates only product controls for the explicitly selected tenant.
+ * The server-side RLS policy remains authoritative; an empty PATCH result is
+ * treated as a failed authorization/not-found operation, never as success.
+ */
+fun updateProductControls(
+    accessToken: String,
+    restaurantId: String,
+    productId: Int,
+    description: String,
+    availabilityStatus: String,
+    stockQuantity: Int?,
+    newBadgeUntilMs: Long?,
+    discountEnabled: Boolean,
+    discountPercent: Double
+) {
+    require(accessToken.isNotBlank()) { "جلسة المالك غير متوفرة." }
+    require(restaurantId.matches(Regex("^[0-9a-fA-F-]{36}$"))) { "معرّف المتجر غير صالح." }
+    require(availabilityStatus in setOf("available", "limited", "unavailable")) { "حالة التوفر غير صحيحة." }
+    require(stockQuantity == null || stockQuantity >= 0) { "الكمية لا يمكن أن تكون سالبة." }
+    require(availabilityStatus != "limited" || stockQuantity != null) { "حدد كمية فعلية عند اختيار توفر محدود." }
+    require(discountPercent.isFinite() && discountPercent in 0.0..90.0 && discountPercent % 1.0 == 0.0) { "نسبة الخصم يجب أن تكون عددًا صحيحًا بين 0 و90." }
+
+    val url = URL(
+        "$SUPABASE_URL/rest/v1/products?id=eq.$productId&restaurant_id=eq.$restaurantId"
+    )
+    val connection = url.openConnection() as HttpURLConnection
+    try {
+        connection.requestMethod = "PATCH"
+        connection.doOutput = true
+        connection.setRequestProperty("apikey", SUPABASE_KEY)
+        connection.setRequestProperty("Authorization", "Bearer $accessToken")
+        connection.setRequestProperty("Content-Type", "application/json")
+        connection.setRequestProperty("Prefer", "return=representation")
+        val body = JSONObject().apply {
+            put("description", description.trim())
+            put("availability_status", availabilityStatus)
+            if (stockQuantity == null) put("stock_quantity", JSONObject.NULL) else put("stock_quantity", stockQuantity)
+            if (newBadgeUntilMs == null) put("new_badge_until_ms", JSONObject.NULL) else put("new_badge_until_ms", newBadgeUntilMs)
+            put("discount_enabled", discountEnabled)
+            put("discount_percent", if (discountEnabled) discountPercent.toInt() else 0)
+        }.toString()
+        connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+        val code = connection.responseCode
+        val response = if (code in 200..299) {
+            connection.inputStream.bufferedReader().use { it.readText() }
+        } else {
+            connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        }
+        if (code !in 200..299) throw Exception("HTTP $code: $response")
+        if (JSONArray(response).length() != 1) {
+            throw Exception("لم يتم تعديل المنتج؛ تحقق من صلاحية المالك والمتجر المحدد.")
+        }
+    } finally {
+        connection.disconnect()
+    }
 }

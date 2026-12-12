@@ -451,7 +451,6 @@ fun updateAdminProduct(
             put("name", name)
             put("category", category)
             put("price", price)
-            put("description", name)
             if (imageUrl.isNotBlank()) put("image_url", imageUrl)
         }.toString()
 
