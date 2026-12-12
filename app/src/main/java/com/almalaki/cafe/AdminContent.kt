@@ -19,8 +19,6 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun AdminContent(
     section: AdminSection,
-    restaurantName: String = "",
-    joinCode: String = "",
     onOpenSection: (AdminSection) -> Unit = {},
     onCopyJoinCode: () -> Unit = {},
     products: List<Product>,
@@ -128,7 +126,7 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
                     OwnerHomeDesign(
                         restaurantName = restaurantName,
                         ownerName = accountEmail,
-                        joinCode = joinCode,
+                        joinCode = restaurantJoinCode,
                         salesStats = salesStats,
                         products = products,
                         onOpenSection = onOpenSection,

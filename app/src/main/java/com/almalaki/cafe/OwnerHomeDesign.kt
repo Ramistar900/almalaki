@@ -135,7 +135,7 @@ fun OwnerHomeDesign(
             Text("المنتجات والتصنيفات", color = OwnerInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             OwnerPill(text = "إضافة منتج جديد +", filled = true, onClick = onAddProduct)
         }
-        OwnerPanel(padding = 0) {
+        OwnerPanel(padding = 0.dp) {
             if (grouped.isEmpty()) {
                 Text(
                     "لا توجد منتجات بعد. أضف أول منتج ليظهر هنا.",
