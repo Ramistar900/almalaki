@@ -158,8 +158,10 @@ fun ProductCard(
                         key.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
                     )
                 ) {
-                    AppSounds.productAdded(context)
-                    onAdd()
+                    if (product.isAvailable && (product.stockQuantity == null || quantity < product.stockQuantity)) {
+                        AppSounds.productAdded(context)
+                        onAdd()
+                    }
                     true
                 } else {
                     false
@@ -253,13 +255,14 @@ fun ProductCard(
                         overflow = TextOverflow.Ellipsis
                     )
 
-                    if (product.isNew || product.discountEnabled || !product.isAvailable) {
+                    if (product.isNew || product.discountEnabled || !product.isAvailable || product.availabilityStatus == "limited") {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (product.isNew) Text("جديد", color = Color(0xFF087A45), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             if (product.discountEnabled && product.discountPercent > 0.0) Text("خصم ${product.discountPercent.toInt()}%", color = Color(0xFFB3261E), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            if (product.availabilityStatus == "limited" && product.isAvailable) Text("كمية محدودة", color = Color(0xFF9A6700), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             if (!product.isAvailable) Text("غير متوفر", color = Color(0xFFB3261E), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                     }
