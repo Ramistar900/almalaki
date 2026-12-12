@@ -51,15 +51,15 @@ fun RoyalRestaurantLinksDialog(
         onDismissRequest = { if (!loading) onDismiss() },
         containerColor = panelColor,
         title = {
-            Text("مطاعمي المرتبطة", color = Color(0xFFD4AF37), fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            RoyalCustomerText("مطاعمي المرتبطة", color = Color(0xFFD4AF37), fontSize = 21.sp, fontWeight = FontWeight.Bold)
         },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 500.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    "اختر مطعمًا لعرض قائمته، أو أدخل رمزًا دائمًا لربط مطعم جديد.",
+                RoyalCustomerText(
+                    "اختر متجرًا لعرض قائمته، أو أدخل رمزًا دائمًا لربط متجر جديد.",
                     color = secondaryText,
                     fontSize = 13.sp
                 )
@@ -68,7 +68,7 @@ fun RoyalRestaurantLinksDialog(
                     onValueChange = { code = it.uppercase(); },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("رمز المطعم، مثل ROYAL-…", color = Color.White) },
+                    label = { RoyalCustomerText("رمز المتجر، مثل ROYAL-…") },
                     textStyle = androidx.compose.ui.text.TextStyle(color = Color.White),
                     colors = royalOutlinedTextFieldColors())
                 TextButton(
@@ -83,13 +83,13 @@ fun RoyalRestaurantLinksDialog(
                             strokeWidth = 2.dp
                         )
                     } else {
-                        Text("التحقق والربط", color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold)
+                        RoyalCustomerText("التحقق والربط", color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold)
                     }
                 }
                 if (message.isNotBlank()) {
-                    Text(message, color = if (message.contains("نجاح")) Color(0xFF2E9D65) else Color(0xFFD32F2F), fontSize = 12.sp)
+                    RoyalCustomerText(message, color = if (message.contains("نجاح")) Color(0xFF2E9D65) else Color(0xFFD32F2F), fontSize = 12.sp)
                 }
-                Text("اختر المطعم الحالي", color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold)
+                RoyalCustomerText("اختر المتجر الحالي", color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold)
                 restaurants.forEach { restaurant ->
                     val selected = restaurant.id == activeRestaurant.id
                     Row(
@@ -110,17 +110,17 @@ fun RoyalRestaurantLinksDialog(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(restaurant.name, color = if (selected) Color(0xFFD4AF37) else primaryText, fontWeight = FontWeight.SemiBold)
-                            if (selected) Text("المطعم المعروض الآن", color = secondaryText, fontSize = 11.sp)
+                            if (selected) RoyalCustomerText("المتجر المعروض الآن", color = secondaryText, fontSize = 11.sp)
                         }
-                        if (selected) Text("✓", color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold)
-                        else Text("عرض", color = Color(0xFFD4AF37), fontSize = 12.sp)
+                        if (selected) RoyalCustomerText("✓", color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold)
+                        else RoyalCustomerText("عرض", color = Color(0xFFD4AF37), fontSize = 12.sp)
                     }
                 }
             }
         },
         confirmButton = {
             TextButton(onClick = onDismiss, enabled = !loading) {
-                Text("إغلاق", color = Color(0xFFD4AF37))
+                RoyalCustomerText("إغلاق", color = Color(0xFFD4AF37))
             }
         }
     )

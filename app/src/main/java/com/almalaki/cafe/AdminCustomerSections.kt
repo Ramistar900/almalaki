@@ -51,7 +51,7 @@ fun AdminCustomerSections(
         if (restaurantId.isBlank()) {
             sections = emptyList()
             loading = false
-            errorMessage = "اختر مطعمًا قبل إدارة أقسام واجهة العميل."
+            errorMessage = "اختر متجرًا قبل إدارة أقسام واجهة العميل."
             return@LaunchedEffect
         }
 
@@ -63,7 +63,7 @@ fun AdminCustomerSections(
             }
         } catch (error: Exception) {
             sections = emptyList()
-            errorMessage = error.message ?: "تعذر تحميل أقسام هذا المطعم."
+            errorMessage = error.message ?: "تعذر تحميل أقسام هذا المتجر."
         } finally {
             loading = false
         }
@@ -74,7 +74,7 @@ fun AdminCustomerSections(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("إدارة أقسام واجهة العميل", fontSize = 21.sp)
-        Text("يتم حفظ الأقسام وإظهارها لهذا المطعم المحدد فقط.", fontSize = 14.sp)
+        Text("يتم حفظ الأقسام وإظهارها لهذا المتجر المحدد فقط.", fontSize = 14.sp)
 
         if (errorMessage.isNotBlank()) Text(errorMessage, fontSize = 13.sp)
         if (infoMessage.isNotBlank()) Text(infoMessage, fontSize = 13.sp)
@@ -123,7 +123,7 @@ fun AdminCustomerSections(
                                                         restaurantId = restaurantId
                                                     )
                                                 }
-                                                infoMessage = "تم تحديث القسم في المطعم المحدد."
+                                                infoMessage = "تم تحديث القسم في المتجر المحدد."
                                                 reloadKey++
                                             } catch (error: Exception) {
                                                 errorMessage = error.message ?: "تعذر تحديث القسم."
@@ -165,7 +165,7 @@ fun AdminCustomerSections(
         ,
             colors = royalOutlinedTextFieldColors()
         )
-        Text("اكتب أسماء التصنيفات كما تظهر في منتجات هذا المطعم.", fontSize = 12.sp)
+        Text("اكتب أسماء التصنيفات كما تظهر في منتجات هذا المتجر.", fontSize = 12.sp)
 
         Button(
             enabled = !saving && !loading && restaurantId.isNotBlank() && newTitle.trim().isNotEmpty(),
@@ -200,7 +200,7 @@ fun AdminCustomerSections(
                         }
                         newTitle = ""
                         newCategories = ""
-                        infoMessage = "تم حفظ القسم الجديد لهذا المطعم."
+                        infoMessage = "تم حفظ القسم الجديد لهذا المتجر."
                         reloadKey++
                     } catch (error: Exception) {
                         errorMessage = error.message ?: "تعذر حفظ القسم."

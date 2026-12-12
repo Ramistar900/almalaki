@@ -153,29 +153,29 @@ fun CustomerReservationDialog(
     AlertDialog(
         onDismissRequest = { if (!loading) onDismiss() },
         containerColor = Color(0xFF111111),
-        title = { Text("حجز طاولة", color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold) },
+        title = { RoyalCustomerText("حجز طاولة", color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("أرسل طلب الحجز إلى المطعم، وسيؤكد المالك الموعد.", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
-                OutlinedTextField(name, { name = it }, label = { Text("الاسم") }, singleLine = true,
+                RoyalCustomerText("أرسل طلب الحجز إلى المتجر، وسيؤكد المالك الموعد.", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+                OutlinedTextField(name, { name = it }, label = { RoyalCustomerText("الاسم") }, singleLine = true,
                     colors = royalOutlinedTextFieldColors()
                 )
-                OutlinedTextField(phone, { phone = it }, label = { Text("رقم الهاتف") }, singleLine = true,
+                OutlinedTextField(phone, { phone = it }, label = { RoyalCustomerText("رقم الهاتف") }, singleLine = true,
                     colors = royalOutlinedTextFieldColors()
                 )
-                OutlinedTextField(date, { date = it }, label = { Text("التاريخ (YYYY-MM-DD)") }, singleLine = true,
+                OutlinedTextField(date, { date = it }, label = { RoyalCustomerText("التاريخ (YYYY-MM-DD)") }, singleLine = true,
                     colors = royalOutlinedTextFieldColors()
                 )
-                OutlinedTextField(time, { time = it }, label = { Text("الوقت (HH:MM)") }, singleLine = true,
+                OutlinedTextField(time, { time = it }, label = { RoyalCustomerText("الوقت (HH:MM)") }, singleLine = true,
                     colors = royalOutlinedTextFieldColors()
                 )
-                OutlinedTextField(party, { party = it.filter(Char::isDigit).take(2) }, label = { Text("عدد الأشخاص (1–20)") }, singleLine = true,
+                OutlinedTextField(party, { party = it.filter(Char::isDigit).take(2) }, label = { RoyalCustomerText("عدد الأشخاص (1–20)") }, singleLine = true,
                     colors = royalOutlinedTextFieldColors()
                 )
-                OutlinedTextField(note, { note = it.take(500) }, label = { Text("ملاحظة (اختياري)") }, minLines = 2,
+                OutlinedTextField(note, { note = it.take(500) }, label = { RoyalCustomerText("ملاحظة (اختياري)") }, minLines = 2,
                     colors = royalOutlinedTextFieldColors()
                 )
-                if (message.isNotBlank()) Text(message, color = Color(0xFFFFD36A), fontSize = 12.sp)
+                if (message.isNotBlank()) RoyalCustomerText(message, color = Color(0xFFFFD36A), fontSize = 12.sp)
             }
         },
         confirmButton = {
@@ -198,10 +198,10 @@ fun CustomerReservationDialog(
                         }
                     }
                 }
-            ) { Text(if (loading) "جارٍ الإرسال..." else "إرسال طلب الحجز") }
+            ) { RoyalCustomerText(if (loading) "جارٍ الإرسال..." else "إرسال طلب الحجز") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !loading) { Text("إلغاء", color = Color.White) }
+            TextButton(onClick = onDismiss, enabled = !loading) { RoyalCustomerText("إلغاء", color = Color.White) }
         }
     )
 }
@@ -246,7 +246,7 @@ fun OwnerReservationsSection(
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row {
-            Text("حجوزات المطعم", color = Color(0xFFD4AF37), fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("حجوزات المتجر", color = Color(0xFFD4AF37), fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             OutlinedButton(onClick = ::refresh, enabled = !loading) { Text(if (loading) "..." else "تحديث") }
         }
         if (message.isNotBlank()) Text(message, color = Color(0xFFFFD36A))

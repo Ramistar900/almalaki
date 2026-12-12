@@ -46,7 +46,7 @@ fun loadOwnerRestaurants(accessToken: String): List<OwnerRestaurant> {
     } finally {
         membershipConnection.disconnect()
     }
-    if (restaurantIds.isEmpty()) throw Exception("لا يوجد مطعم نشط مرتبط بحساب المالك.")
+    if (restaurantIds.isEmpty()) throw Exception("لا يوجد متجر نشط مرتبط بحساب المالك.")
 
     val idFilter = restaurantIds.joinToString(",")
     val restaurantsConnection = URL(
@@ -61,7 +61,7 @@ fun loadOwnerRestaurants(accessToken: String): List<OwnerRestaurant> {
         val code = restaurantsConnection.responseCode
         val response = (if (code in 200..299) restaurantsConnection.inputStream else restaurantsConnection.errorStream)
             ?.bufferedReader()?.use { it.readText() }.orEmpty()
-        if (code !in 200..299) throw Exception("تعذر تحميل أسماء المطاعم (HTTP $code): ${response.take(180)}")
+        if (code !in 200..299) throw Exception("تعذر تحميل أسماء المتاجر (HTTP $code): ${response.take(180)}")
         val rows = JSONArray(response)
         buildMap<String, OwnerRestaurant> {
             for (i in 0 until rows.length()) {
@@ -71,7 +71,7 @@ fun loadOwnerRestaurants(accessToken: String): List<OwnerRestaurant> {
                     id,
                     OwnerRestaurant(
                         id = id,
-                        name = row.optString("name", "مطعم"),
+                        name = row.optString("name", "متجر"),
                         status = row.optString("status", ""),
                         joinCode = ""
                     )
@@ -142,12 +142,12 @@ fun resolveOwnerRestaurantId(accessToken: String): String {
         val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
             ?.bufferedReader()?.use { it.readText() }.orEmpty()
         if (code !in 200..299) {
-            throw Exception("تعذر تحديد مطعم المالك (HTTP $code).")
+            throw Exception("تعذر تحديد متجر المالك (HTTP $code).")
         }
 
         val rows = JSONArray(response)
         if (rows.length() == 0) {
-            throw Exception("لا يوجد مطعم نشط مرتبط بحساب المالك.")
+            throw Exception("لا يوجد متجر نشط مرتبط بحساب المالك.")
         }
 
         val restaurantId = rows.getJSONObject(0).optString("restaurant_id").trim()
@@ -155,7 +155,7 @@ fun resolveOwnerRestaurantId(accessToken: String): String {
                 Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
             )
         ) {
-            throw Exception("تعذر التحقق من معرّف المطعم.")
+            throw Exception("تعذر التحقق من معرّف المتجر.")
         }
         return restaurantId
     } finally {
@@ -208,7 +208,7 @@ fun uploadProductImage(
         val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
             ?.bufferedReader()?.use { it.readText() }.orEmpty()
         if (code !in 200..299) {
-            throw Exception("فشل رفع صورة المطعم (HTTP $code): " + response.take(240))
+            throw Exception("فشل رفع صورة المتجر (HTTP $code): " + response.take(240))
         }
     } finally {
         connection.disconnect()

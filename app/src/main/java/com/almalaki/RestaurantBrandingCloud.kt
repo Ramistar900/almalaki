@@ -29,7 +29,7 @@ data class RoyalRestaurantBranding(
     val activeLogoPath: String?,
     val activeLogoAnimation: String,
     val textLogoConfig: RoyalTextLogoConfig,
-    val appearanceSettings: RoyalAppearanceSettings = RoyalAppearanceSettings()
+    val appearanceSettings: RoyalStoreAppearance = RoyalStoreAppearance()
 )
 
 private fun encodeBrandingPath(path: String): String =
@@ -55,7 +55,7 @@ fun uploadRestaurantBrandingLogo(
     mimeType: String
 ): String {
     require(restaurantId.matches(Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"))) {
-        "معرّف المطعم غير صالح."
+        "معرّف المتجر غير صالح."
     }
     val extension = when (mimeType.lowercase()) {
         "image/png" -> "png"
@@ -76,7 +76,7 @@ fun uploadRestaurantBrandingLogo(
         val code = connection.responseCode
         val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
             ?.bufferedReader()?.use { it.readText() }.orEmpty()
-        if (code !in 200..299) throw Exception("تعذر رفع شعار المطعم (HTTP $code): ${response.take(180)}")
+        if (code !in 200..299) throw Exception("تعذر رفع شعار المتجر (HTTP $code): ${response.take(180)}")
     } finally {
         connection.disconnect()
     }
@@ -89,33 +89,15 @@ fun publishRoyalRestaurantBranding(
     restaurantId: String,
     newsText: String,
     textLogoConfig: RoyalTextLogoConfig,
-    appearanceSettings: RoyalAppearanceSettings = loadRoyalAppearanceSettings(context, restaurantId)
+    appearanceSettings: RoyalStoreAppearance = RoyalStoreAppearance()
 ): Boolean {
     require(accessToken.isNotBlank()) { "جلسة المالك غير متوفرة." }
     require(restaurantId.matches(Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"))) {
-        "معرّف المطعم غير صالح."
+        "معرّف المتجر غير صالح."
     }
     val activeLogo = loadActiveRoyalLogo(context, restaurantId)
     var remoteLogoPath: String? = null
-    var remoteBackgroundPath: String? = null
-    if (appearanceSettings.backgroundMode == "custom_image") {
-        val backgroundFile = File(appearanceSettings.backgroundImagePath)
-        if (!backgroundFile.isFile || !backgroundFile.canRead()) {
-            throw Exception("اختر صورة خلفية صالحة قبل المزامنة.")
-        }
-        if (backgroundFile.length() !in 1..(10L * 1024 * 1024)) {
-            throw Exception("حجم صورة الخلفية يجب ألا يتجاوز 10 ميغابايت.")
-        }
-        val mimeType = when (backgroundFile.extension.lowercase()) {
-            "png" -> "image/png"
-            "webp" -> "image/webp"
-            "jpg", "jpeg" -> "image/jpeg"
-            else -> throw Exception("صيغة صورة الخلفية غير مدعومة.")
-        }
-        remoteBackgroundPath = uploadRestaurantBrandingLogo(
-            accessToken, restaurantId, backgroundFile.readBytes(), mimeType
-        )
-    }
+    var remoteBackgroundPath = appearanceSettings.backgroundStoragePath
     if (activeLogo.id != ROYAL_DEFAULT_LOGO_ID) {
         val file = File(activeLogo.filePath)
         if (!file.isFile || !file.canRead()) throw Exception("ملف الشعار النشط غير موجود على هذا الجهاز.")
@@ -127,17 +109,50 @@ fun publishRoyalRestaurantBranding(
         }
         remoteLogoPath = uploadRestaurantBrandingLogo(accessToken, restaurantId, file.readBytes(), mimeType)
     }
+    if (appearanceSettings.backgroundPath.isNotBlank() && remoteBackgroundPath.isBlank()) {
+        val backgroundFile = File(appearanceSettings.backgroundPath)
+        require(backgroundFile.isFile && backgroundFile.canRead()) { "ملف خلفية المتجر غير موجود." }
+        require(backgroundFile.length() in 1..(12L * 1024 * 1024)) { "حجم خلفية المتجر غير صالح." }
+        val backgroundExtension = when (backgroundFile.extension.lowercase()) {
+            "png" -> "png"
+            "webp" -> "webp"
+            "jpg", "jpeg" -> "jpg"
+            else -> throw Exception("صيغة خلفية المتجر غير مدعومة.")
+        }
+        val backgroundMimeType = when (backgroundExtension) {
+            "png" -> "image/png"
+            "webp" -> "image/webp"
+            else -> "image/jpeg"
+        }
+        remoteBackgroundPath = "$restaurantId/backgrounds/${UUID.randomUUID()}.$backgroundExtension"
+        val uploadUrl = "$BRANDING_URL/storage/v1/object/$BRANDING_BUCKET/${encodeBrandingPath(remoteBackgroundPath)}"
+        val upload = brandingConnection(uploadUrl, "POST", accessToken)
+        try {
+            upload.doOutput = true
+            upload.setRequestProperty("Content-Type", backgroundMimeType)
+            upload.outputStream.use { it.write(backgroundFile.readBytes()) }
+            val code = upload.responseCode
+            val response = (if (code in 200..299) upload.inputStream else upload.errorStream)
+                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) throw Exception("تعذر رفع خلفية المتجر (HTTP $code): ${response.take(180)}")
+        } finally { upload.disconnect() }
+        saveRoyalStoreAppearance(
+            context,
+            restaurantId,
+            appearanceSettings.copy(backgroundStoragePath = remoteBackgroundPath)
+        )
+    }
     val payload = JSONObject().apply {
         put("restaurant_id", restaurantId)
-        put("news_text", newsText.trim().take(240).ifEmpty { "أهلاً بكم في Royal Coffee ☕" })
+        put("news_text", newsText.trim().take(240).ifEmpty { "أهلاً بكم في المتجر" })
         put("active_logo_id", if (remoteLogoPath == null) ROYAL_DEFAULT_LOGO_ID else activeLogo.id)
         put("active_logo_name", if (remoteLogoPath == null) "الشعار الأساسي" else activeLogo.name.take(100))
         put("active_logo_path", remoteLogoPath ?: JSONObject.NULL)
         put("active_logo_animation", if (remoteLogoPath == null) ROYAL_ANIMATION_LAYERED else activeLogo.animationType)
-        put("text_logo_text", textLogoConfig.text.trim().ifEmpty { "Royal Coffee" }.take(120))
+        put("text_logo_text", textLogoConfig.text.trim().ifEmpty { "المتجر" }.take(120))
         put("text_logo_style", textLogoConfig.style.name)
         put("text_logo_font_size", textLogoConfig.fontSizeSp.coerceIn(16, 56))
-        put("appearance_settings", appearanceSettings.copy(backgroundRemotePath = remoteBackgroundPath ?: appearanceSettings.backgroundRemotePath).toJson())
+        put("appearance_settings", appearanceSettings.toJson(remoteBackgroundPath))
     }
     val url = "$BRANDING_URL/rest/v1/restaurant_interface_settings?on_conflict=restaurant_id"
     val connection = brandingConnection(url, "POST", accessToken)
@@ -149,7 +164,33 @@ fun publishRoyalRestaurantBranding(
         val code = connection.responseCode
         val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
             ?.bufferedReader()?.use { it.readText() }.orEmpty()
-        if (code !in 200..299) throw Exception("تعذر مزامنة هوية المطعم (HTTP $code): ${response.take(220)}")
+        if (code !in 200..299) {
+            val appearanceColumnMissing =
+                response.contains("appearance_settings", ignoreCase = true) &&
+                    (response.contains("PGRST204", ignoreCase = true) ||
+                        response.contains("column", ignoreCase = true) ||
+                        response.contains("schema cache", ignoreCase = true))
+            if (!appearanceColumnMissing) {
+                throw Exception("تعذر مزامنة هوية المتجر (HTTP $code): ${response.take(220)}")
+            }
+            // Keep existing logo/news publishing functional until the owner-approved
+            // appearance migration is applied to production.
+            val legacyPayload = JSONObject(payload.toString()).apply { remove("appearance_settings") }
+            val fallback = brandingConnection(url, "POST", accessToken)
+            try {
+                fallback.doOutput = true
+                fallback.setRequestProperty("Content-Type", "application/json")
+                fallback.setRequestProperty("Prefer", "resolution=merge-duplicates,return=minimal")
+                fallback.outputStream.use { it.write(legacyPayload.toString().toByteArray(Charsets.UTF_8)) }
+                val fallbackCode = fallback.responseCode
+                val fallbackResponse = (if (fallbackCode in 200..299) fallback.inputStream else fallback.errorStream)
+                    ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                if (fallbackCode !in 200..299) {
+                    throw Exception("تعذر مزامنة هوية المتجر (HTTP $fallbackCode): ${fallbackResponse.take(220)}")
+                }
+            } finally { fallback.disconnect() }
+            return false
+        }
     } finally {
         connection.disconnect()
     }
@@ -165,7 +206,7 @@ fun loadAndCacheRoyalRestaurantBranding(context: Context, restaurantId: String):
         val code = connection.responseCode
         body = (if (code in 200..299) connection.inputStream else connection.errorStream)
             ?.bufferedReader()?.use { it.readText() }.orEmpty()
-        if (code !in 200..299) throw Exception("تعذر تحميل هوية المطعم (HTTP $code).")
+        if (code !in 200..299) throw Exception("تعذر تحميل هوية المتجر (HTTP $code).")
     } finally { connection.disconnect() }
     val rows = JSONArray(body)
     if (rows.length() == 0) return null
@@ -204,7 +245,7 @@ fun loadAndCacheRoyalRestaurantBranding(context: Context, restaurantId: String):
         RoyalTextLogoStyle.valueOf(row.optString("text_logo_style", "MODERN_SIGNATURE"))
     }.getOrDefault(RoyalTextLogoStyle.MODERN_SIGNATURE)
     val config = RoyalTextLogoConfig(
-        text = row.optString("text_logo_text", "Royal Coffee").ifBlank { "Royal Coffee" }.take(120),
+        text = row.optString("text_logo_text", "المتجر").ifBlank { "المتجر" }.take(120),
         style = style,
         fontSizeSp = row.optInt("text_logo_font_size", 27).coerceIn(16, 56)
     )
@@ -215,7 +256,7 @@ fun loadAndCacheRoyalRestaurantBranding(context: Context, restaurantId: String):
         else -> ROYAL_DEFAULT_LOGO_ID
     }
     val activeName = when {
-        localPath != null -> row.optString("active_logo_name").ifBlank { "شعار المطعم" }
+        localPath != null -> row.optString("active_logo_name").ifBlank { "شعار المتجر" }
         keepPreviousLogo -> previouslyActiveLogo.name
         else -> "الشعار الأساسي"
     }
@@ -226,34 +267,31 @@ fun loadAndCacheRoyalRestaurantBranding(context: Context, restaurantId: String):
         else -> ROYAL_ANIMATION_LAYERED
     }
     val news = row.optString("news_text", "").take(240)
-    var appearance = RoyalAppearanceSettings.fromJson(row.optJSONObject("appearance_settings"))
-    val rawBackgroundPath = appearance.backgroundRemotePath
-    if (
-        appearance.backgroundMode == "custom_image" &&
-        rawBackgroundPath.startsWith("$restaurantId/branding/") &&
-        rawBackgroundPath.matches(Regex("^[0-9a-fA-F-]{36}/branding/[A-Za-z0-9._-]{1,140}$"))
-    ) {
-        val ext = rawBackgroundPath.substringAfterLast('.', "jpg").lowercase()
+    var appearance = RoyalStoreAppearance.fromJson(row.optJSONObject("appearance_settings"))
+    val remoteBackground = appearance.backgroundStoragePath.takeIf {
+        it.startsWith("$restaurantId/backgrounds/") &&
+            it.matches(Regex("^[0-9a-fA-F-]{36}/backgrounds/[A-Za-z0-9._-]{1,140}$"))
+    }
+    if (remoteBackground != null) {
+        val backgroundExtension = remoteBackground.substringAfterLast('.', "jpg").lowercase()
             .takeIf { it in setOf("png", "jpg", "jpeg", "webp") } ?: "jpg"
-        val cachedBackground = File(context.filesDir, "royal_remote_background_${restaurantId}_${rawBackgroundPath.hashCode()}.$ext")
-        if (cachedBackground.exists() && cachedBackground.length() !in 1..(10L * 1024 * 1024)) cachedBackground.delete()
-        if (!cachedBackground.isFile) {
-            val download = brandingConnection(
-                "$BRANDING_URL/storage/v1/object/public/$BRANDING_BUCKET/${encodeBrandingPath(rawBackgroundPath)}", "GET"
-            )
+        val backgroundFile = File(context.filesDir, "royal_store_background_${restaurantId}_${remoteBackground.hashCode()}.$backgroundExtension")
+        if (backgroundFile.exists() && backgroundFile.length() !in 1..(12L * 1024 * 1024)) backgroundFile.delete()
+        if (!backgroundFile.isFile) {
+            val download = brandingConnection("$BRANDING_URL/storage/v1/object/public/$BRANDING_BUCKET/${encodeBrandingPath(remoteBackground)}", "GET")
             try {
                 if (download.responseCode in 200..299) {
                     val bytes = download.inputStream.use { it.readBytes() }
-                    if (bytes.isNotEmpty() && bytes.size <= 10 * 1024 * 1024) cachedBackground.writeBytes(bytes)
+                    if (bytes.isNotEmpty() && bytes.size <= 12 * 1024 * 1024) backgroundFile.writeBytes(bytes)
                 }
             } finally { download.disconnect() }
         }
-        if (cachedBackground.isFile && cachedBackground.length() in 1..(10L * 1024 * 1024)) {
-            appearance = appearance.copy(backgroundImagePath = cachedBackground.absolutePath)
+        if (backgroundFile.isFile && backgroundFile.length() in 1..(12L * 1024 * 1024)) {
+            appearance = appearance.copy(backgroundPath = backgroundFile.absolutePath)
         }
     }
+    saveRoyalStoreAppearance(context, restaurantId, appearance)
     cacheRemoteRoyalInterfaceSettings(context, restaurantId, news, activeId, activeName, activePath, animation, config)
-    cacheRemoteRoyalAppearanceSettings(context, restaurantId, appearance)
     return RoyalRestaurantBranding(news, activeId, activeName, activePath, animation, config, appearance)
 }
 

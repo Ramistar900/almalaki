@@ -525,7 +525,7 @@ Column(
         if (isDeveloperAccount != null) {
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = if (isDeveloperAccount == true) "المطور الملكي" else "مالك المطعم",
+                text = if (isDeveloperAccount == true) "المطور الملكي" else "مالك المتجر",
                 color = AdminGold,
                 fontSize = 12.sp
             )
@@ -534,7 +534,7 @@ Column(
         if (ownerRestaurants.size > 1) {
             Box {
                 TextButton(onClick = { restaurantMenuExpanded = true }, colors = ButtonDefaults.textButtonColors(contentColor = AdminGold)) {
-                    Text(ownerRestaurants.firstOrNull { it.id == ownerRestaurantId }?.name ?: "اختر المطعم")
+                    Text(ownerRestaurants.firstOrNull { it.id == ownerRestaurantId }?.name ?: "اختر المتجر")
                     Text("⌄")
                 }
                 DropdownMenu(expanded = restaurantMenuExpanded, onDismissRequest = { restaurantMenuExpanded = false }) {
@@ -545,7 +545,7 @@ Column(
                                 restaurantMenuExpanded = false
                                 if (ownerRestaurantId != restaurant.id) {
                                     ownerRestaurantId = restaurant.id
-                                    message = "تم اختيار المطعم"
+                                    message = "تم اختيار المتجر"
                                 }
                             }
                         )
