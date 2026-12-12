@@ -4,6 +4,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 private const val SUPABASE_URL =
     "https://duvxxskgdmgrtaleedqu.supabase.co"
@@ -29,7 +31,10 @@ data class Product(
 
     val effectivePrice: Double
         get() = if (discountEnabled && discountPercent in 0.0..90.0) {
-            kotlin.math.round(price * (1.0 - discountPercent / 100.0))
+            BigDecimal.valueOf(price)
+                .multiply(BigDecimal.valueOf(100L - discountPercent.toLong()))
+                .divide(BigDecimal.valueOf(100L), 2, RoundingMode.HALF_UP)
+                .toDouble()
         } else price
 
     val isNew: Boolean
