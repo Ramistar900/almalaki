@@ -167,7 +167,10 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
                     ProductRow(
                         product = product,
                         onEdit = { onEditProduct(product) },
-                        onDelete = { onDeleteProduct(product) }
+                        onDelete = { onDeleteProduct(product) },
+                        accessToken = accessToken,
+                        restaurantId = restaurantId,
+                        onControlsSaved = onRefresh
                     )
                 }
             }
