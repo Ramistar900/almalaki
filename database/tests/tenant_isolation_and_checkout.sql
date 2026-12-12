@@ -53,13 +53,13 @@ VALUES
 -- Product controls are deliberately different per tenant and are exposed only
 -- through the matching permanent customer join code.
 UPDATE public.products
-   SET description = 'A product description',
+   SET description = 'B product description',
        availability_status = 'limited',
        stock_quantity = 5,
        new_badge_until_ms = 1999999999999,
        discount_enabled = true,
        discount_percent = 15
- WHERE id = 990000000000001;
+ WHERE id = 990000000000002;
 
 -- Register one active Almalaki device/session for each owner fixture.
 -- Strict owner RLS now requires the JWT session_id to match that active device.
@@ -391,15 +391,15 @@ BEGIN
     IF v_count <> 1 THEN RAISE EXCEPTION 'Restaurant B menu RPC returned the wrong product'; END IF;
 
     SELECT count(*) INTO v_count
-      FROM public.get_restaurant_products('ROYAL-A1B2C3D4E5F6')
-     WHERE id = 990000000000001
-       AND description = 'A product description'
+      FROM public.get_restaurant_products('ROYAL-B1B2C3D4E5F6')
+     WHERE id = 990000000000002
+       AND description = 'B product description'
        AND availability_status = 'limited'
        AND stock_quantity = 5
        AND new_badge_until_ms = 1999999999999
        AND discount_enabled = true
        AND discount_percent = 15;
-    IF v_count <> 1 THEN RAISE EXCEPTION 'Restaurant A menu RPC did not return all product controls'; END IF;
+    IF v_count <> 1 THEN RAISE EXCEPTION 'Restaurant B menu RPC did not return all product controls'; END IF;
 
     SELECT count(*) INTO v_count
       FROM public.get_restaurant_products('ROYAL-A1B2C3D4E5F6')
