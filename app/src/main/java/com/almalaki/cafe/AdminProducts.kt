@@ -269,8 +269,8 @@ private fun ProductControlsDialog(
                 if (discountEnabled) {
                     OutlinedTextField(
                         value = discount,
-                        onValueChange = { discount = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' } },
-                        label = { Text("نسبة الخصم (0–90%)") },
+                        onValueChange = { discount = it.filter(Char::isDigit) },
+                        label = { Text("نسبة الخصم (عدد صحيح من 0 إلى 90%)") },
                         modifier = Modifier.fillMaxWidth(),
                         colors = royalOutlinedTextFieldColors()
                     )
@@ -286,8 +286,10 @@ private fun ProductControlsDialog(
                     val discountValue = discount.replace(',', '.').toDoubleOrNull() ?: 0.0
                     if (stock.isNotBlank() && stockValue == null) {
                         error = "أدخل كمية صحيحة."
-                    } else if (discountEnabled && (discountValue !in 0.0..90.0)) {
-                        error = "نسبة الخصم يجب أن تكون بين 0 و90."
+                    } else if (status == "limited" && stockValue == null) {
+                        error = "حدد كمية فعلية عند اختيار توفر محدود."
+                    } else if (discountEnabled && (discountValue !in 0.0..90.0 || discountValue % 1.0 != 0.0)) {
+                        error = "نسبة الخصم يجب أن تكون عددًا صحيحًا بين 0 و90."
                     } else {
                         loading = true
                         error = ""
