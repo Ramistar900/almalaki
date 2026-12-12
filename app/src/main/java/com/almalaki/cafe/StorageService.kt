@@ -112,7 +112,7 @@ fun loadOwnerRestaurants(accessToken: String): List<OwnerRestaurant> {
         restaurants[id]?.copy(joinCode = codes[id].orEmpty())
     }
     if (result.isEmpty()) throw Exception("تعذر العثور على المطاعم المرتبطة بحسابك.")
-    if (result.any { it.joinCode.isBlank() }) throw Exception("لم يتم العثور على رمز ربط دائم لأحد متاجرك.")
+    // A restaurant without a join code still loads; the owner screen shows the code as unavailable.
     return result
 }
 
