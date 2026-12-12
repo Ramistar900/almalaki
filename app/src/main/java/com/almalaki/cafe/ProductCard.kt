@@ -255,7 +255,7 @@ fun ProductCard(
                         overflow = TextOverflow.Ellipsis
                     )
 
-                    if (product.isNew || product.discountEnabled || !product.isAvailable || product.availabilityStatus == "limited") {
+                    if (product.isNew || (product.discountEnabled && product.discountPercent > 0.0) || !product.isAvailable || product.availabilityStatus == "limited") {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically
