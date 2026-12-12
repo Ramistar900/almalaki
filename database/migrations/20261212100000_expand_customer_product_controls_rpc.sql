@@ -40,6 +40,15 @@ begin
             add constraint products_discount_percent_check
             check (discount_percent between 0 and 90);
     end if;
+    if not exists (
+        select 1 from pg_constraint
+        where conrelid = 'public.products'::regclass
+          and conname = 'products_limited_requires_stock_check'
+    ) then
+        alter table public.products
+            add constraint products_limited_requires_stock_check
+            check (availability_status <> 'limited' or stock_quantity is not null);
+    end if;
 end;
 $constraints$;
 
