@@ -109,18 +109,6 @@ fun ProductEditor(
             }
         }
     }
-    if (showControls) {
-        ProductControlsDialog(
-            product = product,
-            accessToken = accessToken,
-            restaurantId = restaurantId,
-            onDismiss = { showControls = false },
-            onSaved = {
-                showControls = false
-                onControlsSaved()
-            }
-        )
-    }
 }
 
 @Composable
@@ -201,6 +189,18 @@ fun ProductRow(
                 }
             }
         }
+    }
+    if (showControls) {
+        ProductControlsDialog(
+            product = product,
+            accessToken = accessToken,
+            restaurantId = restaurantId,
+            onDismiss = { showControls = false },
+            onSaved = {
+                showControls = false
+                onControlsSaved()
+            }
+        )
     }
 }
 
