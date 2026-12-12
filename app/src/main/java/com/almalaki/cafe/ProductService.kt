@@ -16,8 +16,25 @@ data class Product(
     val name: String,
     val category: String,
     val price: Double,
-    val imageUrl: String
-)
+    val imageUrl: String,
+    val description: String = "",
+    val availabilityStatus: String = "available",
+    val stockQuantity: Int? = null,
+    val newBadgeUntilMs: Long? = null,
+    val discountEnabled: Boolean = false,
+    val discountPercent: Double = 0.0
+) {
+    val isAvailable: Boolean
+        get() = availabilityStatus != "unavailable" && (stockQuantity == null || stockQuantity > 0)
+
+    val effectivePrice: Double
+        get() = if (discountEnabled && discountPercent in 0.0..90.0) {
+            kotlin.math.round(price * (1.0 - discountPercent / 100.0))
+        } else price
+
+    val isNew: Boolean
+        get() = (newBadgeUntilMs ?: 0L) > System.currentTimeMillis()
+}
 
 fun loadProducts(accessToken: String? = null, restaurantId: String? = null): List<Product> {
     require(!accessToken.isNullOrBlank()) {
@@ -33,7 +50,7 @@ fun loadProducts(accessToken: String? = null, restaurantId: String? = null): Lis
 
     val url = URL(
         "$SUPABASE_URL/rest/v1/products" +
-                "?select=id,name,category,price,image_url" +
+                "?select=id,name,category,price,image_url,description,availability_status,stock_quantity,new_badge_until_ms,discount_enabled,discount_percent" +
                 "&restaurant_id=eq.$scopedRestaurantId&order=id.asc"
     )
 
@@ -101,7 +118,13 @@ fun loadProducts(accessToken: String? = null, restaurantId: String? = null): Lis
                     item.optString(
                         "image_url",
                         ""
-                    )
+                    ),
+                description = item.optString("description", ""),
+                availabilityStatus = item.optString("availability_status", "available"),
+                stockQuantity = if (item.isNull("stock_quantity")) null else item.optInt("stock_quantity"),
+                newBadgeUntilMs = if (item.isNull("new_badge_until_ms")) null else item.optLong("new_badge_until_ms"),
+                discountEnabled = item.optBoolean("discount_enabled", false),
+                discountPercent = item.optDouble("discount_percent", 0.0)
             )
         )
     }
