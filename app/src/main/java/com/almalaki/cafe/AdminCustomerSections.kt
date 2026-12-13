@@ -48,10 +48,18 @@ fun AdminCustomerSections(
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(accessToken, restaurantId, reloadKey) {
-        if (restaurantId.isBlank()) {
+        val selectedRestaurantId = restaurantId.trim()
+        val isValidRestaurantId = selectedRestaurantId.matches(
+            Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+        )
+        if (!isValidRestaurantId) {
             sections = emptyList()
             loading = false
-            errorMessage = "اختر مطعمًا قبل إدارة أقسام واجهة العميل."
+            errorMessage = if (selectedRestaurantId.isBlank()) {
+                "اختر متجرًا صالحًا قبل إدارة أقسام واجهة العميل."
+            } else {
+                "معرّف المتجر المحدد غير صالح؛ أعد اختيار المتجر. لم يتم إرسال أي طلب إلى الخادم."
+            }
             return@LaunchedEffect
         }
 
@@ -59,7 +67,7 @@ fun AdminCustomerSections(
         errorMessage = ""
         try {
             sections = withContext(Dispatchers.IO) {
-                loadCustomerSections(accessToken, restaurantId)
+                loadCustomerSections(accessToken, selectedRestaurantId)
             }
         } catch (error: Exception) {
             sections = emptyList()
