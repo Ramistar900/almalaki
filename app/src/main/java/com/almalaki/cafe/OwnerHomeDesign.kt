@@ -4,16 +4,23 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,12 +29,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 /*
- * واجهة المالك الرئيسية بالتصميم الجديد.
- * الأزرار المرتبطة بوظائف موجودة تفتح الشاشة المناسبة. ما لم يُربط بعد
- * (مفاتيح التصنيفات، الشارات، زر تشغيل المتجر، الحاسبة) معروض للتصميم فقط.
+ * الرئيسية للمالك بالتصميم المعتمد. كل عنصر يعرض بيانات حقيقية أو يفتح الشاشة المرتبطة به.
  */
 
 private val OwnerInk = Color(0xFF1F2A24)
@@ -35,10 +42,15 @@ private val OwnerMuted = Color(0xFF6B756F)
 private val OwnerGreen = Color(0xFF13805F)
 private val OwnerCard = Color(0xFFFFFFFF)
 private val OwnerLine = Color(0xFFE6E9E4)
-private val OwnerChipGreen = Color(0xFFE3F4EC)
-private val OwnerChipAmber = Color(0xFFFFF1D6)
-private val OwnerChipRed = Color(0xFFFDE4E1)
-private val OwnerChipGray = Color(0xFFEEF0EE)
+private val OwnerChipBg = Color(0xFFF1F3F1)
+private val OwnerChipGreenBg = Color(0xFFE3F4EC)
+private val OwnerChipGreenText = Color(0xFF13805F)
+private val OwnerChipAmberBg = Color(0xFFFFF1D6)
+private val OwnerChipAmberText = Color(0xFFB7791F)
+private val OwnerChipRedBg = Color(0xFFFDE4E1)
+private val OwnerChipRedText = Color(0xFFC0392B)
+private val OwnerNewBg = Color(0xFFE6F0FB)
+private val OwnerNewText = Color(0xFF2B6CB0)
 
 private fun ownerMoney(value: Double): String =
     String.format(Locale.US, "%,.0f", value)
@@ -55,196 +67,156 @@ fun OwnerHomeDesign(
     onShowRestaurantCode: () -> Unit,
     onCopyCode: () -> Unit
 ) {
+    var calculatorOpen by remember { mutableStateOf(false) }
     val grouped = products.groupBy { it.category.trim() }.filterKeys { it.isNotEmpty() }
+    val todayDate = SimpleDateFormat("EEEE d MMMM", Locale("ar")).format(Date())
+    val average = if (salesStats.todayOrders > 0) salesStats.today / salesStats.todayOrders else 0.0
 
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(4.dp))
 
         // بطاقة المتجر
         OwnerPanel {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(horizontalAlignment = Alignment.End, modifier = Modifier.weight(1f)) {
-                    Text(restaurantName.ifBlank { "المتجر" }, color = OwnerInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Text(ownerName, color = OwnerMuted, fontSize = 12.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(50)).background(OwnerChipBg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(ownerInitial(restaurantName), color = OwnerInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
-                Spacer(Modifier.width(10.dp))
-                OwnerPill(text = "الحساب", onClick = { onOpenSection(AdminSection.ACCOUNT_SETTINGS) })
+                Column(horizontalAlignment = Alignment.End, modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text(restaurantName, color = OwnerInk, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(ownerName, color = OwnerMuted, fontSize = 12.sp, maxLines = 1)
+                }
             }
-            Spacer(Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+            OwnerDivider()
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 OwnerPill(text = "QR", onClick = onShowRestaurantCode)
+                Spacer(Modifier.weight(1f))
                 Text(
-                    text = "رمز المتجر: ${joinCode.ifBlank { "غير متاح" }}",
-                    color = OwnerInk,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                    textAlign = TextAlign.End
+                    text = if (joinCode.isBlank()) "رمز المتجر: غير متوفر" else "رمز المتجر: $joinCode",
+                    color = OwnerInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1
                 )
+                Spacer(Modifier.width(8.dp))
                 OwnerPill(text = "نسخ", onClick = onCopyCode)
             }
         }
 
         // لوحة اليوم
-        Text("لوحة اليوم", color = OwnerInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        Text("ماذا يحدث الآن؟", color = OwnerMuted, fontSize = 12.sp)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            OwnerStat(
-                title = "إجمالي المبيعات",
-                value = "${ownerMoney(salesStats.today)} ل.س",
-                footer = "",
-                modifier = Modifier.weight(1f),
-                onClick = { onOpenSection(AdminSection.SALES) }
-            )
-            OwnerStat(
-                title = "عدد الطلبات",
-                value = salesStats.todayOrders.toString(),
-                footer = "طلبات اليوم",
-                modifier = Modifier.weight(1f),
-                onClick = { onOpenSection(AdminSection.ORDERS) }
-            )
-            OwnerStat(
-                title = "الحجوزات القادمة",
-                value = "—",
-                footer = "اليوم",
-                modifier = Modifier.weight(1f),
-                onClick = { onOpenSection(AdminSection.RESERVATIONS) }
-            )
+        Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+            Text("لوحة اليوم ($todayDate)", color = OwnerInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("ماذا يحدث الآن؟", color = OwnerMuted, fontSize = 12.sp)
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OwnerStat("إجمالي المبيعات", "${ownerMoney(salesStats.today)} ل.س", Modifier.weight(1f)) { onOpenSection(AdminSection.SALES) }
+            OwnerStat("عدد الطلبات", salesStats.todayOrders.toString(), Modifier.weight(1f)) { onOpenSection(AdminSection.ORDERS) }
+            OwnerStat("متوسط الطلب", "${ownerMoney(average)} ل.س", Modifier.weight(1f)) { onOpenSection(AdminSection.SALES) }
         }
 
         // المنتجات والتصنيفات
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text("المنتجات والتصنيفات", color = OwnerInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            OwnerPill(text = "إضافة منتج جديد +", filled = true, onClick = onAddProduct)
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("المنتجات والتصنيفات", color = OwnerInk, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            OwnerFilledPill(text = "+ إضافة منتج جديد", onClick = onAddProduct)
         }
-        OwnerPanel(padding = 0.dp) {
+        OwnerPanel {
             if (grouped.isEmpty()) {
-                Text(
-                    "لا توجد منتجات بعد. أضف أول منتج ليظهر هنا.",
-                    color = OwnerMuted,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(16.dp)
-                )
+                Text("لا توجد منتجات بعد. أضف أول منتج لتظهر التصنيفات هنا.", color = OwnerMuted, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
             grouped.entries.forEachIndexed { index, entry ->
                 if (index > 0) OwnerDivider()
                 OwnerCategoryRow(
-                    name = entry.key,
-                    count = entry.value.size,
+                    category = entry.key,
+                    items = entry.value,
                     onClick = { onOpenSection(AdminSection.PRODUCTS) }
                 )
             }
         }
 
         // الواجهة والمظهر
-        Text("الواجهة والمظهر", color = OwnerInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text("الواجهة والمظهر", color = OwnerInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         OwnerPanel {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 OwnerPill(text = "معاينة للزبون", onClick = { onOpenSection(AdminSection.INTERFACE_SETTINGS) })
-                Column(horizontalAlignment = Alignment.End, modifier = Modifier.weight(1f).padding(start = 10.dp)) {
-                    Text("تصميم ومظهر المتجر", color = OwnerInk, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text("الثيم والخلفية والأيقونات والبنرات", color = OwnerMuted, fontSize = 12.sp)
+                Spacer(Modifier.weight(1f))
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("تصميم ومظهر المتجر", color = OwnerInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("الألوان والخلفيات والشعار", color = OwnerMuted, fontSize = 12.sp)
                 }
             }
         }
 
         // التشغيل والعمليات
-        Text("التشغيل والعمليات", color = OwnerInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            OwnerOperation("الحجوزات", "المواعيد القادمة", Modifier.weight(1f)) { onOpenSection(AdminSection.RESERVATIONS) }
-            OwnerOperation("الطلبات الحية", "مباشر", Modifier.weight(1f)) { onOpenSection(AdminSection.ORDERS) }
+        Text("التشغيل والعمليات", color = OwnerInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OwnerOperation("الحجوزات", "إدارة الحجوزات", Modifier.weight(1f)) { onOpenSection(AdminSection.RESERVATIONS) }
+            OwnerOperation("الطلبات الحية", "${salesStats.todayOrders} اليوم", Modifier.weight(1f)) { onOpenSection(AdminSection.ORDERS) }
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            OwnerOperation("أرشيف الطلبات والمبيعات", "السجل", Modifier.weight(1f)) { onOpenSection(AdminSection.ARCHIVE) }
-            OwnerOperation("الأجهزة المرتبطة", "التلفاز", Modifier.weight(1f)) { onOpenSection(AdminSection.ROYAL_TV_DEVICES) }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OwnerOperation("أرشيف الطلبات والمبيعات", "السجل الكامل", Modifier.weight(1f)) { onOpenSection(AdminSection.ARCHIVE) }
+            OwnerOperation("الأجهزة المرتبطة", "شاشة ROYAL TV", Modifier.weight(1f)) { onOpenSection(AdminSection.ROYAL_TV_DEVICES) }
         }
+        OwnerOperation("الحاسبة السريعة", "حساب سريع للفواتير", Modifier.fillMaxWidth()) { calculatorOpen = true }
 
-        // معلومات المتجر
-        Text("الإعدادات", color = OwnerInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        OwnerPanel(modifier = Modifier.clickable { onOpenSection(AdminSection.ACCOUNT_SETTINGS) }) {
-            Column(horizontalAlignment = Alignment.End, modifier = Modifier.fillMaxWidth()) {
-                Text("معلومات المتجر", color = OwnerInk, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text("اسم المتجر، الحساب، وتغيير كلمة المرور", color = OwnerMuted, fontSize = 12.sp)
+        // الإعدادات
+        Text("الإعدادات", color = OwnerInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        OwnerPanel {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                OwnerPill(text = "فتح", onClick = { onOpenSection(AdminSection.ACCOUNT_SETTINGS) })
+                Spacer(Modifier.weight(1f))
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("معلومات المتجر", color = OwnerInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("الاسم، الحساب، وكلمة المرور", color = OwnerMuted, fontSize = 12.sp)
+                }
             }
         }
         Spacer(Modifier.height(24.dp))
     }
+
+    if (calculatorOpen) {
+        OwnerCalculatorDialog(onDismiss = { calculatorOpen = false })
+    }
 }
 
+private fun ownerInitial(name: String): String = name.trim().firstOrNull()?.toString() ?: "م"
+
 @Composable
-private fun OwnerPanel(
-    modifier: Modifier = Modifier,
-    padding: androidx.compose.ui.unit.Dp = 16.dp,
-    content: @Composable () -> Unit
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(OwnerCard)
-            .border(1.dp, OwnerLine, RoundedCornerShape(18.dp))
-            .padding(padding)
+private fun OwnerCategoryRow(category: String, items: List<Product>, onClick: () -> Unit) {
+    val allUnavailable = items.all { it.isUnavailable }
+    val anyLimited = items.any { it.availability == "limited" && !it.isUnavailable }
+    val anyNew = items.any { it.isNewNow }
+    val maxDiscount = items.filter { it.discountEnabled && it.discountPercent in 1..90 }.maxOfOrNull { it.discountPercent }
+
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable { onClick() },
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        content()
+        Box(
+            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(OwnerChipBg),
+            contentAlignment = Alignment.Center
+        ) {
+            RoyalCategoryGlyph(category = category, iconSize = 26.dp)
+        }
+        Column(horizontalAlignment = Alignment.End, modifier = Modifier.weight(1f).padding(horizontal = 10.dp)) {
+            Text(category, color = OwnerInk, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text("${items.size} منتجاً", color = OwnerMuted, fontSize = 12.sp)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (anyNew) OwnerChip("جديد", OwnerNewBg, OwnerNewText)
+            if (maxDiscount != null) OwnerChip("خصم $maxDiscount%", OwnerChipRedBg, OwnerChipRedText)
+            when {
+                allUnavailable -> OwnerChip("غير متوفر", OwnerChipRedBg, OwnerChipRedText)
+                anyLimited -> OwnerChip("محدود", OwnerChipAmberBg, OwnerChipAmberText)
+                else -> OwnerChip("متوفر", OwnerChipGreenBg, OwnerChipGreenText)
+            }
+        }
     }
 }
 
 @Composable
-private fun OwnerDivider() {
-    Spacer(Modifier.fillMaxWidth().height(1.dp).background(OwnerLine))
-}
-
-@Composable
-private fun OwnerPill(text: String, filled: Boolean = false, onClick: () -> Unit) {
-    Text(
-        text = text,
-        color = if (filled) Color.White else OwnerInk,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (filled) OwnerGreen else OwnerChipGray)
-            .clickable { onClick() }
-            .padding(horizontal = 14.dp, vertical = 8.dp)
-    )
-}
-
-@Composable
-private fun OwnerStat(
-    title: String,
-    value: String,
-    footer: String,
-    modifier: Modifier,
-    onClick: () -> Unit
-) {
+private fun OwnerStat(label: String, value: String, modifier: Modifier, onClick: () -> Unit) {
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
@@ -254,37 +226,9 @@ private fun OwnerStat(
             .padding(12.dp),
         horizontalAlignment = Alignment.End
     ) {
-        Text(title, color = OwnerMuted, fontSize = 11.sp)
+        Text(label, color = OwnerMuted, fontSize = 11.sp, maxLines = 1)
         Spacer(Modifier.height(6.dp))
-        Text(value, color = OwnerInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        if (footer.isNotBlank()) Text(footer, color = OwnerMuted, fontSize = 11.sp)
-    }
-}
-
-@Composable
-private fun OwnerCategoryRow(name: String, count: Int, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column(horizontalAlignment = Alignment.End) {
-            Text(name, color = OwnerInk, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Text("$count منتجاً", color = OwnerMuted, fontSize = 12.sp)
-        }
-        Text(
-            text = "متوفر",
-            color = Color(0xFF0E6B4F),
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background(OwnerChipGreen)
-                .padding(horizontal = 10.dp, vertical = 4.dp)
-        )
+        Text(value, color = OwnerInk, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -299,15 +243,176 @@ private fun OwnerOperation(title: String, subtitle: String, modifier: Modifier, 
             .padding(14.dp),
         horizontalAlignment = Alignment.End
     ) {
-        Text(title, color = OwnerInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        Text(subtitle, color = OwnerMuted, fontSize = 11.sp)
+        Text(title, color = OwnerInk, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(subtitle, color = OwnerMuted, fontSize = 12.sp, maxLines = 1)
     }
 }
 
-/** ينسخ رمز ربط المتجر إلى الحافظة. */
-fun copyJoinCodeToClipboard(context: android.content.Context, code: String) {
-    if (code.isBlank()) return
-    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
-        as android.content.ClipboardManager
-    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("join_code", code))
+@Composable
+private fun OwnerPanel(content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(OwnerCard)
+            .border(1.dp, OwnerLine, RoundedCornerShape(18.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        content()
+    }
 }
+
+@Composable
+private fun OwnerDivider() {
+    Spacer(Modifier.fillMaxWidth().height(1.dp).background(OwnerLine))
+}
+
+@Composable
+private fun OwnerChip(text: String, bg: Color, fg: Color) {
+    Text(
+        text = text,
+        color = fg,
+        fontSize = 10.sp,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(bg).padding(horizontal = 8.dp, vertical = 3.dp)
+    )
+}
+
+@Composable
+private fun OwnerPill(text: String, onClick: () -> Unit) {
+    Text(
+        text = text,
+        color = OwnerInk,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(OwnerChipBg).clickable { onClick() }.padding(horizontal = 12.dp, vertical = 7.dp)
+    )
+}
+
+@Composable
+private fun OwnerFilledPill(text: String, onClick: () -> Unit) {
+    Text(
+        text = text,
+        color = Color.White,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(OwnerGreen).clickable { onClick() }.padding(horizontal = 12.dp, vertical = 8.dp)
+    )
+}
+
+/* حاسبة بسيطة: + − × ÷ = و C */
+@Composable
+private fun OwnerCalculatorDialog(onDismiss: () -> Unit) {
+    var display by remember { mutableStateOf("0") }
+    var accumulator by remember { mutableStateOf<Double?>(null) }
+    var pendingOp by remember { mutableStateOf<String?>(null) }
+    var resetNext by remember { mutableStateOf(false) }
+
+    fun apply(a: Double, b: Double, op: String): Double = when (op) {
+        "+" -> a + b
+        "−" -> a - b
+        "×" -> a * b
+        "÷" -> if (b == 0.0) 0.0 else a / b
+        else -> b
+    }
+
+    fun press(key: String) {
+        when (key) {
+            "C" -> {
+                display = "0"; accumulator = null; pendingOp = null; resetNext = false
+            }
+            "=" -> {
+                val a = accumulator
+                val op = pendingOp
+                if (a != null && op != null) {
+                    display = formatCalc(apply(a, display.toDoubleOrNull() ?: 0.0, op))
+                }
+                accumulator = null; pendingOp = null; resetNext = true
+            }
+            "+", "−", "×", "÷" -> {
+                val current = display.toDoubleOrNull() ?: 0.0
+                val a = accumulator
+                val op = pendingOp
+                val result = if (a != null && op != null && !resetNext) apply(a, current, op) else current
+                accumulator = result
+                display = formatCalc(result)
+                pendingOp = key
+                resetNext = true
+            }
+            "." -> {
+                if (resetNext) { display = "0."; resetNext = false }
+                else if (!display.contains('.')) display += "."
+            }
+            else -> {
+                display = if (resetNext || display == "0") key else display + key
+                resetNext = false
+            }
+        }
+    }
+
+    val operators = listOf("+", "−", "×", "÷", "=")
+    val rows = listOf(
+        listOf("C", "÷", "×", "−"),
+        listOf("7", "8", "9", "+"),
+        listOf("4", "5", "6", "="),
+        listOf("1", "2", "3", ""),
+        listOf("0", ".", "", "")
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            Text("إغلاق", color = OwnerGreen, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onDismiss() }.padding(8.dp))
+        },
+        title = { Text("الحاسبة السريعة", color = OwnerInk, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    display,
+                    color = OwnerInk,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                rows.forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        row.forEach { key ->
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(
+                                        when {
+                                            key.isEmpty() -> Color.Transparent
+                                            key in operators -> OwnerGreen
+                                            else -> OwnerChipBg
+                                        }
+                                    )
+                                    .clickable(enabled = key.isNotEmpty()) { press(key) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (key.isNotEmpty()) {
+                                    Text(
+                                        key,
+                                        color = if (key in operators) Color.White else OwnerInk,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 16.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    )
+}
+
+private fun formatCalc(value: Double): String =
+    if (value == value.toLong().toDouble()) value.toLong().toString()
+    else String.format(Locale.US, "%.4f", value).trimEnd('0').trimEnd('.')
