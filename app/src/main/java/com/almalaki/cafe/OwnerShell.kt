@@ -72,7 +72,7 @@ fun OwnerBottomNav(
             horizontalArrangement = Arrangement.SpaceAround
         ) {
             OwnerNavItem(RoyalIcon.MENU, "المزيد", false) { onMore() }
-            OwnerNavItem(RoyalIcon.PROFILE, "العملاء", false) { /* قريباً */ }
+            OwnerNavItem(RoyalIcon.PROFILE, "العملاء", selected == AdminSection.CUSTOMERS) { onSelect(AdminSection.CUSTOMERS) }
             OwnerNavItem(RoyalIcon.PRODUCTS, "المنتجات", selected == AdminSection.PRODUCTS || selected == AdminSection.INTERFACE_SETTINGS) {
                 onSelect(AdminSection.PRODUCTS)
             }

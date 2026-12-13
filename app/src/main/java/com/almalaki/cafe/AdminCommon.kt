@@ -20,6 +20,7 @@ val OwnerCard = Color(0xFFFFFFFF)
 
 enum class AdminSection {
     HOME,
+    CUSTOMERS,
     PRODUCTS,
     ORDERS,
     RESERVATIONS,

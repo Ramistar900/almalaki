@@ -46,6 +46,7 @@ fun AdminContent(
     storeOpen: Boolean = true,
     onToggleStore: (Boolean) -> Unit = {},
     newOrdersCount: Int = 0,
+    customerOrders: List<AdminOrder> = emptyList(),
     hiddenCategories: Set<String> = emptySet(),
     onToggleCategory: (String, Boolean) -> Unit = { _, _ -> },
     showBadges: Boolean = true,
@@ -421,6 +422,11 @@ AdminSection.SALES -> {
     }
 }
 
+            AdminSection.CUSTOMERS -> {
+                item {
+                    OwnerCustomersPanel(orders = customerOrders)
+                }
+            }
             AdminSection.TOP_PRODUCTS -> {
                 item {
                     DashboardHeader(

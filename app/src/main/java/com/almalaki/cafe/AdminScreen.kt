@@ -488,6 +488,7 @@ fun openSection(target: AdminSection) {
         AdminSection.HOME, AdminSection.SALES, AdminSection.TOP_PRODUCTS -> refreshDashboard()
         AdminSection.PRODUCTS -> refreshProducts()
         AdminSection.ORDERS -> refreshOrders()
+        AdminSection.CUSTOMERS -> refreshOrders()
         AdminSection.RESERVATIONS -> Unit
         AdminSection.ARCHIVE -> refreshArchive()
         AdminSection.ACCOUNT_SETTINGS -> refreshAccount()
@@ -662,6 +663,7 @@ Column(
                 storeOpen = selectedOwnerRestaurant?.acceptsOrders ?: true,
                 onToggleStore = toggleStore,
                 newOrdersCount = orders.count { it.status == "new" },
+                customerOrders = orders,
                 hiddenCategories = ownerAppearance.hiddenCategories.toSet(),
                 onToggleCategory = { category, visible ->
                     setOwnerAppearance { s -> s.copy(hiddenCategories = if (visible) s.hiddenCategories - category else (s.hiddenCategories + category).distinct()) }
@@ -835,6 +837,7 @@ Column(
                 storeOpen = selectedOwnerRestaurant?.acceptsOrders ?: true,
                 onToggleStore = toggleStore,
                 newOrdersCount = orders.count { it.status == "new" },
+                customerOrders = orders,
                 hiddenCategories = ownerAppearance.hiddenCategories.toSet(),
                 onToggleCategory = { category, visible ->
                     setOwnerAppearance { s -> s.copy(hiddenCategories = if (visible) s.hiddenCategories - category else (s.hiddenCategories + category).distinct()) }
