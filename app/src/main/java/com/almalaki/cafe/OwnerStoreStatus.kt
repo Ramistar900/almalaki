@@ -14,12 +14,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -91,6 +93,7 @@ fun OwnerStoreStatusScreen(
     var saving by remember(restaurantId) { mutableStateOf(false) }
     var error by remember(restaurantId) { mutableStateOf("") }
     var notice by remember(restaurantId) { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(accessToken, restaurantId) {
         if (restaurantId.isBlank()) return@LaunchedEffect
