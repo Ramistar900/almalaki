@@ -361,7 +361,7 @@ AdminSection.INTERFACE_SETTINGS -> {
 }
 
             
-            AdminSection.TV_SETTINGS -> Unit
+            AdminSection.STORE_STATUS -> {\n                item {\n                    OwnerStoreStatusScreen(\n                        accessToken = accessToken,\n                        restaurantId = restaurantId,\n                        restaurantName = restaurantName,\n                        modifier = Modifier.fillMaxWidth()\n                    )\n                }\n            }\n\n            AdminSection.TV_SETTINGS -> Unit
 
             AdminSection.ROYAL_TV -> {
     item {
