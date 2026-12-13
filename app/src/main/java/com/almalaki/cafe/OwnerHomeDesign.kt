@@ -197,7 +197,13 @@ private fun OwnerCategoryRow(category: String, items: List<Product>, onClick: ()
             modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(OwnerChipBg),
             contentAlignment = Alignment.Center
         ) {
-            RoyalCategoryGlyph(category = category, iconSize = 26.dp)
+            RoyalAnimatedIcon(
+                iconRes = royalFoodIconResource(category),
+                contentDescription = category,
+                modifier = Modifier.size(26.dp),
+                royalIcon = royalFoodTintIcon(category),
+                useUnifiedVariant = false
+            )
         }
         Column(horizontalAlignment = Alignment.End, modifier = Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Text(category, color = OwnerInk, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -416,3 +422,10 @@ private fun OwnerCalculatorDialog(onDismiss: () -> Unit) {
 private fun formatCalc(value: Double): String =
     if (value == value.toLong().toDouble()) value.toLong().toString()
     else String.format(Locale.US, "%.4f", value).trimEnd('0').trimEnd('.')
+
+fun copyJoinCodeToClipboard(context: android.content.Context, code: String) {
+    if (code.isBlank()) return
+    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+        as android.content.ClipboardManager
+    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("join_code", code))
+}
