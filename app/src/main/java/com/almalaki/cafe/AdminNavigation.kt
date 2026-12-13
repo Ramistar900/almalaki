@@ -28,6 +28,18 @@ private data class OwnerNavigationEntry(
     val group: String
 )
 
+// أقسام "المزيد" في الشريط السفلي: الإعدادات ومظهر المتجر والحساب والأجهزة والتقارير
+val ownerMoreSections = setOf(
+    AdminSection.ACCOUNT_SETTINGS,
+    AdminSection.INTERFACE_SETTINGS,
+    AdminSection.ROYAL_TV_CONTROL,
+    AdminSection.ROYAL_TV_DEVICES,
+    AdminSection.RESERVATIONS,
+    AdminSection.ARCHIVE,
+    AdminSection.SALES,
+    AdminSection.TOP_PRODUCTS
+)
+
 private val ownerNavigationEntries = listOf(
     OwnerNavigationEntry(AdminSection.HOME, "الرئيسية", RoyalIcon.HOME, "الرئيسية"),
     OwnerNavigationEntry(AdminSection.PRODUCTS, "المنتجات", RoyalIcon.PRODUCTS, "إدارة المتجر"),
@@ -218,6 +230,7 @@ fun AdminTopBar(
 
 @Composable
 fun AdminHorizontalMenu(
+    onlySections: Set<AdminSection>? = null,
     section: AdminSection,
     onSectionSelected: (AdminSection) -> Unit
 ) {
@@ -230,7 +243,7 @@ fun AdminHorizontalMenu(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items(ownerNavigationEntries, key = { it.section.name }) { entry ->
+        items(ownerNavigationEntries.filter { onlySections == null || it.section in onlySections }, key = { it.section.name }) { entry ->
             val selected = section == entry.section
             Surface(
                 onClick = { onSectionSelected(entry.section) },

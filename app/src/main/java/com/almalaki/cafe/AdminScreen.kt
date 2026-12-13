@@ -97,6 +97,7 @@ val useWideAdminLayout = isLandscape &&
 
 var section by remember { mutableStateOf(AdminSection.HOME) }
 var menuOpen by remember { mutableStateOf(false) }
+var moreOpen by remember { mutableStateOf(false) }
 val sectionHistory = remember { mutableStateListOf<AdminSection>() }
 BackHandler {
     if (menuOpen) {
@@ -805,6 +806,7 @@ Column(
             OwnerTopHeader(title = adminSectionTitle(section), subtitle = "مساحة إدارة متجرك",
                 onMore = { menuOpen = !menuOpen }, onLogout = onLogout)
             if (menuOpen) AdminHorizontalMenu(section = section, onSectionSelected = ::openSection)
+            if (moreOpen) AdminHorizontalMenu(section = section, onlySections = ownerMoreSections, onSectionSelected = { moreOpen = false; openSection(it) })
             if (orderAlertVisible) {
     RoyalOrderAlertBanner(
         visible = true,
@@ -965,7 +967,7 @@ Column(
             )
                         }
             if (section != AdminSection.ROYAL_TV) {
-            OwnerBottomNav(selected = section, onSelect = ::openSection, onMore = { menuOpen = !menuOpen })
+            OwnerBottomNav(selected = section, onSelect = { moreOpen = false; openSection(it) }, onMore = { moreOpen = !moreOpen; menuOpen = false })
             }
         }
     }

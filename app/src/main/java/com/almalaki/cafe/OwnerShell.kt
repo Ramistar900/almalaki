@@ -68,37 +68,47 @@ fun OwnerBottomNav(
     Column(modifier = Modifier.fillMaxWidth().background(Color.White)) {
         Spacer(Modifier.fillMaxWidth().height(1.dp).background(OwnerShellLine))
         Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceAround
         ) {
-            OwnerNavItem("المزيد", false) { onMore() }
-            OwnerNavItem("العملاء", false) { /* قريباً */ }
-            OwnerNavItem("المنتجات", selected == AdminSection.PRODUCTS || selected == AdminSection.INTERFACE_SETTINGS) {
+            OwnerNavItem(RoyalIcon.MENU, "المزيد", false) { onMore() }
+            OwnerNavItem(RoyalIcon.PROFILE, "العملاء", false) { /* قريباً */ }
+            OwnerNavItem(RoyalIcon.PRODUCTS, "المنتجات", selected == AdminSection.PRODUCTS || selected == AdminSection.INTERFACE_SETTINGS) {
                 onSelect(AdminSection.PRODUCTS)
             }
-            OwnerNavItem("الطلبات", selected == AdminSection.ORDERS) { onSelect(AdminSection.ORDERS) }
-            OwnerNavItem("الرئيسية", selected == AdminSection.HOME) { onSelect(AdminSection.HOME) }
+            OwnerNavItem(RoyalIcon.ORDERS, "الطلبات", selected == AdminSection.ORDERS) { onSelect(AdminSection.ORDERS) }
+            OwnerNavItem(RoyalIcon.HOME, "الرئيسية", selected == AdminSection.HOME) { onSelect(AdminSection.HOME) }
         }
     }
 }
 
 @Composable
-private fun OwnerNavItem(label: String, active: Boolean, onClick: () -> Unit) {
+private fun OwnerNavItem(icon: RoyalIcon, label: String, active: Boolean, onClick: () -> Unit) {
+    val tint = if (active) OwnerShellGreen else OwnerShellMuted
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.clickable { onClick() }.padding(horizontal = 10.dp, vertical = 4.dp)
+        modifier = Modifier.clickable { onClick() }.padding(horizontal = 10.dp, vertical = 2.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(width = 40.dp, height = 4.dp)
+                .size(width = 28.dp, height = 3.dp)
                 .clip(RoundedCornerShape(50))
                 .background(if (active) OwnerShellGreen else Color.Transparent)
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
+        RoyalIconButton(
+            icon = icon,
+            contentDescription = label,
+            size = 24.dp,
+            onClick = {},
+            interactive = false,
+            tint = tint
+        )
+        Spacer(Modifier.height(2.dp))
         Text(
             label,
-            color = if (active) OwnerShellGreen else OwnerShellMuted,
-            fontSize = 12.sp,
+            color = tint,
+            fontSize = 11.sp,
             fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
             textAlign = TextAlign.Center
         )

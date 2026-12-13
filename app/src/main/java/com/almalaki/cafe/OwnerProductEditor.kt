@@ -186,7 +186,8 @@ fun OwnerProductEditorDesign(
                     modifier = Modifier
                         .size(120.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFFF4F1EA)),
+                        .background(Color(0xFFF4F1EA))
+                        .clickable { onPickImage() },
                     contentAlignment = Alignment.Center
                 ) {
                     when {

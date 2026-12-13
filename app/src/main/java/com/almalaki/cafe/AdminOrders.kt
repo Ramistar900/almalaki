@@ -63,11 +63,11 @@ var showInvoice by remember(order.id) { mutableStateOf(false) }
         .padding(vertical = 6.dp),
     shape = RoundedCornerShape(18.dp),
     colors = CardDefaults.cardColors(
-        containerColor = Color(0xFF111111)
+        containerColor = OwnerCard
     ),
     border = BorderStroke(
     width = 1.dp,
-    color = Color(0xFFD4AF37).copy(alpha = 0.65f)
+    color = OwnerLine
 )
 ) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -75,7 +75,14 @@ var showInvoice by remember(order.id) { mutableStateOf(false) }
     modifier = Modifier.fillMaxWidth(),
     verticalAlignment = Alignment.CenterVertically
 ) {
-    RoyalCustomerStarIcon()
+    RoyalIconButton(
+        icon = RoyalIcon.ORDERS,
+        contentDescription = "طلب",
+        size = 44.dp,
+        onClick = {},
+        interactive = false,
+        tint = OwnerGreen
+    )
 
     Spacer(modifier = Modifier.width(10.dp))
 
@@ -436,7 +443,7 @@ fun RoyalCustomerStarIcon(
         )
 
         drawCircle(
-            color = Color(0xFFD4AF37),
+            color = OwnerGreen,
             radius = headRadius,
             center = headCenter
         )
@@ -467,7 +474,7 @@ fun RoyalCustomerStarIcon(
 
         drawPath(
             path = bodyPath,
-            color = Color(0xFFD4AF37)
+            color = OwnerGreen
         )
     }
 }
@@ -536,7 +543,7 @@ fun RoyalActionButton(
             )
 
             drawRoundRect(
-                color = Color(0xFFD4AF37),
+                color = OwnerGreen,
                 topLeft = Offset(2.dp.toPx(), 2.dp.toPx()),
                 size = androidx.compose.ui.geometry.Size(
                     size.width - 4.dp.toPx(),
