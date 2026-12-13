@@ -492,7 +492,8 @@ fun openSection(target: AdminSection) {
         AdminSection.RESERVATIONS -> Unit
         AdminSection.ARCHIVE -> refreshArchive()
         AdminSection.ACCOUNT_SETTINGS -> refreshAccount()
-        AdminSection.INTERFACE_SETTINGS -> Unit\n        AdminSection.STORE_STATUS -> Unit
+        AdminSection.INTERFACE_SETTINGS -> Unit
+        AdminSection.STORE_STATUS -> Unit
         AdminSection.TV_SETTINGS -> Unit
         AdminSection.ROYAL_TV -> Unit
         AdminSection.ROYAL_TV_CONTROL -> Unit
