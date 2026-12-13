@@ -43,6 +43,9 @@ fun AdminContent(
     selectedImageUri: Uri?,
     editingProductId: Int?,
     productDraft: ProductDraft,
+    storeOpen: Boolean = true,
+    onToggleStore: (Boolean) -> Unit = {},
+    newOrdersCount: Int = 0,
     loading: Boolean,
     accessToken: String,
     context: android.content.Context,
@@ -136,7 +139,10 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
                         onOpenSection = onOpenSection,
                         onAddProduct = { onOpenSection(AdminSection.PRODUCTS) },
                         onShowRestaurantCode = onShowRestaurantCode,
-                        onCopyCode = onCopyJoinCode
+                        onCopyCode = onCopyJoinCode,
+                        storeOpen = storeOpen,
+                        onToggleStore = onToggleStore,
+                        newOrdersCount = newOrdersCount
                     )
                 }
             }

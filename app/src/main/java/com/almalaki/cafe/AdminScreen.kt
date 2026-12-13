@@ -562,6 +562,22 @@ Column(
         RoyalShinyLogo(restaurantId = ownerRestaurantId)
     }
     val selectedOwnerRestaurant = ownerRestaurants.firstOrNull { it.id == ownerRestaurantId }
+    val toggleStore: (Boolean) -> Unit = { value ->
+        val requestedRestaurantId = ownerRestaurantId
+        if (requestedRestaurantId.isNotBlank()) Thread {
+            try {
+                setStoreAcceptsOrders(accessToken, requestedRestaurantId, value)
+                Handler(Looper.getMainLooper()).post {
+                    ownerRestaurants = ownerRestaurants.map {
+                        if (it.id == requestedRestaurantId) it.copy(acceptsOrders = value) else it
+                    }
+                    message = if (value) "المتجر مفتوح للطلبات" else "المتجر مغلق للطلبات"
+                }
+            } catch (e: Exception) {
+                Handler(Looper.getMainLooper()).post { message = e.message ?: "تعذر تغيير حالة المتجر." }
+            }
+        }.start()
+    }
     if (selectedOwnerRestaurant != null && section in listOf(AdminSection.ROYAL_TV_CONTROL, AdminSection.ROYAL_TV_IDENTITY, AdminSection.ROYAL_TV_DEVICES)) {
         OwnerStoreLicenseCard(
             accessToken = accessToken,
@@ -612,6 +628,9 @@ Column(
                 loadingArchive = loadingArchive, salesStats = salesStats, topProducts = topProducts,
                 loadingDashboard = loadingDashboard, accountEmail = accountEmail, loadingAccount = loadingAccount,
                 onOpenSection = ::openSection,
+                storeOpen = selectedOwnerRestaurant?.acceptsOrders ?: true,
+                onToggleStore = toggleStore,
+                newOrdersCount = orders.count { it.status == "new" },
                 onCopyJoinCode = { copyJoinCodeToClipboard(context, ownerRestaurants.firstOrNull { it.id == ownerRestaurantId }?.joinCode.orEmpty()) },
                 isDeveloperAccount = isDeveloperAccount,
                 onRefreshAccount = ::refreshAccount, onChangeEmail = ::changeEmail, onChangePassword = ::changePassword,
@@ -775,6 +794,9 @@ Column(
                 loadingArchive = loadingArchive, salesStats = salesStats, topProducts = topProducts,
                 loadingDashboard = loadingDashboard, accountEmail = accountEmail, loadingAccount = loadingAccount,
                 onOpenSection = ::openSection,
+                storeOpen = selectedOwnerRestaurant?.acceptsOrders ?: true,
+                onToggleStore = toggleStore,
+                newOrdersCount = orders.count { it.status == "new" },
                 onCopyJoinCode = { copyJoinCodeToClipboard(context, ownerRestaurants.firstOrNull { it.id == ownerRestaurantId }?.joinCode.orEmpty()) },
                 isDeveloperAccount = isDeveloperAccount,
                 onRefreshAccount = ::refreshAccount, onChangeEmail = ::changeEmail, onChangePassword = ::changePassword,

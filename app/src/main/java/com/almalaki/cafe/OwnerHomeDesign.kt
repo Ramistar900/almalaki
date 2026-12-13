@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -62,7 +64,10 @@ fun OwnerHomeDesign(
     onOpenSection: (AdminSection) -> Unit,
     onAddProduct: () -> Unit,
     onShowRestaurantCode: () -> Unit,
-    onCopyCode: () -> Unit
+    onCopyCode: () -> Unit,
+    storeOpen: Boolean = true,
+    onToggleStore: (Boolean) -> Unit = {},
+    newOrdersCount: Int = 0
 ) {
     var calculatorOpen by remember { mutableStateOf(false) }
     val grouped = products.groupBy { it.category.trim() }.filterKeys { it.isNotEmpty() }
@@ -88,6 +93,29 @@ fun OwnerHomeDesign(
                     Text(restaurantName, color = OwnerInk, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(ownerName, color = OwnerMuted, fontSize = 12.sp, maxLines = 1)
                 }
+                OwnerPill(text = if (newOrdersCount > 0) "الطلبات الجديدة ($newOrdersCount)" else "الطلبات", onClick = { onOpenSection(AdminSection.ORDERS) })
+            }
+            OwnerDivider()
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Switch(
+                    checked = storeOpen,
+                    onCheckedChange = onToggleStore,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = OwnerGreen,
+                        checkedBorderColor = Color.Transparent,
+                        uncheckedThumbColor = Color.White,
+                        uncheckedTrackColor = Color(0xFFD5DAD6),
+                        uncheckedBorderColor = Color.Transparent
+                    )
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (storeOpen) "المتجر مفتوح للطلبات" else "المتجر مغلق للطلبات",
+                    color = if (storeOpen) OwnerGreen else OwnerChipRedText,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
             OwnerDivider()
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
