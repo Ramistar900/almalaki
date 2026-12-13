@@ -131,10 +131,24 @@ fun OwnerStoreStatusScreen(
                         checked = acceptsOrders == true,
                         enabled = !saving && !loading,
                         onCheckedChange = { newValue ->
-                            saving = true
-                            error = ""
-                            notice = ""
-                            kotlinx.coroutines.GlobalScope // placeholder
+                            if (!saving) {
+                                saving = true
+                                error = ""
+                                notice = ""
+                                scope.launch {
+                                    try {
+                                        withContext(Dispatchers.IO) {
+                                            writeStoreAcceptsOrders(accessToken, restaurantId, newValue)
+                                        }
+                                        acceptsOrders = newValue
+                                        notice = if (newValue) "تم فتح المتجر واستقبال الطلبات." else "تم إغلاق استقبال الطلبات."
+                                    } catch (e: Exception) {
+                                        error = e.message ?: "تعذر حفظ الحالة."
+                                    } finally {
+                                        saving = false
+                                    }
+                                }
+                            }
                         }
                     )
                 }
