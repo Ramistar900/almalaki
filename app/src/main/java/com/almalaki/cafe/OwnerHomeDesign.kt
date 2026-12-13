@@ -67,7 +67,11 @@ fun OwnerHomeDesign(
     onCopyCode: () -> Unit,
     storeOpen: Boolean = true,
     onToggleStore: (Boolean) -> Unit = {},
-    newOrdersCount: Int = 0
+    newOrdersCount: Int = 0,
+    hiddenCategories: Set<String> = emptySet(),
+    onToggleCategory: (String, Boolean) -> Unit = { _, _ -> },
+    showBadges: Boolean = true,
+    onToggleBadges: (Boolean) -> Unit = {}
 ) {
     var calculatorOpen by remember { mutableStateOf(false) }
     val grouped = products.groupBy { it.category.trim() }.filterKeys { it.isNotEmpty() }
@@ -146,6 +150,17 @@ fun OwnerHomeDesign(
             Text("المنتجات والتصنيفات", color = OwnerInk, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             OwnerFilledPill(text = "+ إضافة منتج جديد", onClick = onAddProduct)
         }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Switch(checked = showBadges, onCheckedChange = onToggleBadges, colors = ownerSwitchColors())
+            Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(horizontal = 8.dp)) {
+                Text("إدارة الشارات", color = OwnerInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text("إظهار شارتي «جديد» و«خصم» للزبائن", color = OwnerMuted, fontSize = 12.sp)
+            }
+        }
         OwnerPanel {
             if (grouped.isEmpty()) {
                 Text("لا توجد منتجات بعد. أضف أول منتج لتظهر التصنيفات هنا.", color = OwnerMuted, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
@@ -155,6 +170,8 @@ fun OwnerHomeDesign(
                 OwnerCategoryRow(
                     category = entry.key,
                     items = entry.value,
+                    visible = entry.key !in hiddenCategories,
+                    onToggleVisible = { onToggleCategory(entry.key, it) },
                     onClick = { onOpenSection(AdminSection.PRODUCTS) }
                 )
             }
@@ -205,10 +222,20 @@ fun OwnerHomeDesign(
     }
 }
 
+@Composable
+private fun ownerSwitchColors() = SwitchDefaults.colors(
+    checkedThumbColor = Color.White,
+    checkedTrackColor = OwnerGreen,
+    checkedBorderColor = Color.Transparent,
+    uncheckedThumbColor = Color.White,
+    uncheckedTrackColor = Color(0xFFD5DAD6),
+    uncheckedBorderColor = Color.Transparent
+)
+
 private fun ownerInitial(name: String): String = name.trim().firstOrNull()?.toString() ?: "م"
 
 @Composable
-private fun OwnerCategoryRow(category: String, items: List<Product>, onClick: () -> Unit) {
+private fun OwnerCategoryRow(category: String, items: List<Product>, visible: Boolean, onToggleVisible: (Boolean) -> Unit, onClick: () -> Unit) {
     val allUnavailable = items.all { it.isUnavailable }
     val anyLimited = items.any { it.availability == "limited" && !it.isUnavailable }
     val anyNew = items.any { it.isNewNow }
@@ -243,6 +270,8 @@ private fun OwnerCategoryRow(category: String, items: List<Product>, onClick: ()
                 else -> OwnerChip("متوفر", OwnerChipGreenBg, OwnerChipGreenText)
             }
         }
+        Spacer(Modifier.width(6.dp))
+        Switch(checked = visible, onCheckedChange = onToggleVisible, colors = ownerSwitchColors())
     }
 }
 

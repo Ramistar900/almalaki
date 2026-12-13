@@ -83,7 +83,9 @@ data class RoyalAppearanceSettings(
     val paletteId: String = "gold_ivory",
     val backgroundLibraryId: String = "ivory",
     val isDarkTheme: Boolean = false,
-    val searchFollowsTheme: Boolean = true
+    val searchFollowsTheme: Boolean = true,
+    val hiddenCategories: List<String> = emptyList(),
+    val showBadges: Boolean = true
 ) {
     fun toJson(includeLocalPath: Boolean = false): JSONObject = JSONObject().apply {
         put("background_mode", backgroundMode)
@@ -113,6 +115,8 @@ data class RoyalAppearanceSettings(
         put("background_library_id", backgroundLibraryId)
         put("is_dark_theme", isDarkTheme)
         put("search_follows_theme", searchFollowsTheme)
+        put("hidden_categories", org.json.JSONArray(hiddenCategories))
+        put("show_badges", showBadges)
     }
 
     companion object {
@@ -161,7 +165,11 @@ data class RoyalAppearanceSettings(
                 paletteId = json.optString("palette_id", defaults.paletteId).takeIf { ThemeLibrary.palettes.any { palette -> palette.id == it } } ?: defaults.paletteId,
                 backgroundLibraryId = json.optString("background_library_id", defaults.backgroundLibraryId).takeIf { ThemeLibrary.backgrounds.any { background -> background.id == it } } ?: defaults.backgroundLibraryId,
                 isDarkTheme = json.optBoolean("is_dark_theme", defaults.isDarkTheme),
-                searchFollowsTheme = json.optBoolean("search_follows_theme", defaults.searchFollowsTheme)
+                searchFollowsTheme = json.optBoolean("search_follows_theme", defaults.searchFollowsTheme),
+                hiddenCategories = json.optJSONArray("hidden_categories")?.let { arr ->
+                    (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotBlank() }
+                } ?: emptyList(),
+                showBadges = json.optBoolean("show_badges", true)
             )
         }
     }

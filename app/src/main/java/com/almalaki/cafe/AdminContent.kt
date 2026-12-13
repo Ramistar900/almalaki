@@ -46,6 +46,10 @@ fun AdminContent(
     storeOpen: Boolean = true,
     onToggleStore: (Boolean) -> Unit = {},
     newOrdersCount: Int = 0,
+    hiddenCategories: Set<String> = emptySet(),
+    onToggleCategory: (String, Boolean) -> Unit = { _, _ -> },
+    showBadges: Boolean = true,
+    onToggleBadges: (Boolean) -> Unit = {},
     loading: Boolean,
     accessToken: String,
     context: android.content.Context,
@@ -142,7 +146,11 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
                         onCopyCode = onCopyJoinCode,
                         storeOpen = storeOpen,
                         onToggleStore = onToggleStore,
-                        newOrdersCount = newOrdersCount
+                        newOrdersCount = newOrdersCount,
+                        hiddenCategories = hiddenCategories,
+                        onToggleCategory = onToggleCategory,
+                        showBadges = showBadges,
+                        onToggleBadges = onToggleBadges
                     )
                 }
             }

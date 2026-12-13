@@ -562,6 +562,26 @@ Column(
         RoyalShinyLogo(restaurantId = ownerRestaurantId)
     }
     val selectedOwnerRestaurant = ownerRestaurants.firstOrNull { it.id == ownerRestaurantId }
+    var appearanceTick by remember { mutableStateOf(0) }
+    val ownerAppearance = remember(ownerRestaurantId, appearanceTick) { loadRoyalAppearanceSettings(context, ownerRestaurantId) }
+    val setOwnerAppearance: ((RoyalAppearanceSettings) -> RoyalAppearanceSettings) -> Unit = { transform ->
+        val requestedRestaurantId = ownerRestaurantId
+        if (requestedRestaurantId.isNotBlank()) {
+            val next = transform(loadRoyalAppearanceSettings(context, requestedRestaurantId))
+            saveRoyalAppearanceSettings(context, requestedRestaurantId, next)
+            appearanceTick++
+            Thread {
+                try {
+                    val published = publishOwnerAppearance(context, accessToken, requestedRestaurantId, next)
+                    Handler(Looper.getMainLooper()).post {
+                        message = if (published) "تم تحديث الواجهة للزبائن" else "تم الحفظ محلياً، وتعذر إرسال التحديث للزبائن."
+                    }
+                } catch (e: Exception) {
+                    Handler(Looper.getMainLooper()).post { message = e.message ?: "تعذر تحديث الواجهة للزبائن." }
+                }
+            }.start()
+        }
+    }
     val toggleStore: (Boolean) -> Unit = { value ->
         val requestedRestaurantId = ownerRestaurantId
         if (requestedRestaurantId.isNotBlank()) Thread {
@@ -631,6 +651,12 @@ Column(
                 storeOpen = selectedOwnerRestaurant?.acceptsOrders ?: true,
                 onToggleStore = toggleStore,
                 newOrdersCount = orders.count { it.status == "new" },
+                hiddenCategories = ownerAppearance.hiddenCategories.toSet(),
+                onToggleCategory = { category, visible ->
+                    setOwnerAppearance { s -> s.copy(hiddenCategories = if (visible) s.hiddenCategories - category else (s.hiddenCategories + category).distinct()) }
+                },
+                showBadges = ownerAppearance.showBadges,
+                onToggleBadges = { value -> setOwnerAppearance { s -> s.copy(showBadges = value) } },
                 onCopyJoinCode = { copyJoinCodeToClipboard(context, ownerRestaurants.firstOrNull { it.id == ownerRestaurantId }?.joinCode.orEmpty()) },
                 isDeveloperAccount = isDeveloperAccount,
                 onRefreshAccount = ::refreshAccount, onChangeEmail = ::changeEmail, onChangePassword = ::changePassword,
@@ -797,6 +823,12 @@ Column(
                 storeOpen = selectedOwnerRestaurant?.acceptsOrders ?: true,
                 onToggleStore = toggleStore,
                 newOrdersCount = orders.count { it.status == "new" },
+                hiddenCategories = ownerAppearance.hiddenCategories.toSet(),
+                onToggleCategory = { category, visible ->
+                    setOwnerAppearance { s -> s.copy(hiddenCategories = if (visible) s.hiddenCategories - category else (s.hiddenCategories + category).distinct()) }
+                },
+                showBadges = ownerAppearance.showBadges,
+                onToggleBadges = { value -> setOwnerAppearance { s -> s.copy(showBadges = value) } },
                 onCopyJoinCode = { copyJoinCodeToClipboard(context, ownerRestaurants.firstOrNull { it.id == ownerRestaurantId }?.joinCode.orEmpty()) },
                 isDeveloperAccount = isDeveloperAccount,
                 onRefreshAccount = ::refreshAccount, onChangeEmail = ::changeEmail, onChangePassword = ::changePassword,

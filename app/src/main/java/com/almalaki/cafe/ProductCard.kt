@@ -245,7 +245,7 @@ fun ProductCard(
                     verticalArrangement =
                         Arrangement.spacedBy(3.dp)
                 ) {
-                    if (product.isNewNow) {
+                    if (product.isNewNow && appearance.showBadges) {
                         Text(
                             text = "جديد",
                             color = Color.White,
