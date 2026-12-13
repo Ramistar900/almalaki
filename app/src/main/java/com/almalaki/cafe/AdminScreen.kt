@@ -1,5 +1,8 @@
 package com.almalaki.cafe
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.royal.adaptive.LocalRoyalAdaptiveProfile
 
 import android.content.res.Configuration
@@ -559,7 +562,14 @@ Column(
         }
         Spacer(modifier = Modifier.weight(1f))
 
-        RoyalShinyLogo(restaurantId = ownerRestaurantId)
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(AdminBlack)
+                .padding(horizontal = 10.dp, vertical = 4.dp)
+        ) {
+            RoyalShinyLogo(restaurantId = ownerRestaurantId)
+        }
     }
     val selectedOwnerRestaurant = ownerRestaurants.firstOrNull { it.id == ownerRestaurantId }
     var appearanceTick by remember { mutableStateOf(0) }

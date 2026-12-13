@@ -1,5 +1,7 @@
 package com.almalaki.cafe
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -232,7 +234,7 @@ fun AdminHorizontalMenu(
             val selected = section == entry.section
             Surface(
                 onClick = { onSectionSelected(entry.section) },
-                color = if (selected) OwnerGreen.copy(alpha = .18f) else Color(0xFF1A1A1A),
+                color = if (selected) OwnerGreen.copy(alpha = .14f) else OwnerCard,
                 shape = RoundedCornerShape(14.dp),
                 border = androidx.compose.foundation.BorderStroke(
                     1.dp,
