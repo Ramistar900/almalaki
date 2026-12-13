@@ -40,7 +40,7 @@ import java.util.Locale
  */
 
 private val OwnerMuted = Color(0xFF6B756F)
-private val OwnerLine = Color(0xFFE6E9E4)
+val OwnerLine = Color(0xFFE6E9E4)
 private val OwnerChipBg = Color(0xFFF1F3F1)
 private val OwnerChipGreenBg = Color(0xFFE3F4EC)
 private val OwnerChipGreenText = Color(0xFF13805F)
