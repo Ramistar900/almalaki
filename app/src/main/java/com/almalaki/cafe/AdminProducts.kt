@@ -88,8 +88,7 @@ fun ProductEditor(
                 enabled = !loading,
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = AdminGold,
-                    contentColor = AdminBlack
+                    containerColor = OwnerGreen, contentColor = Color.White
                 )
             ) {
                 Text(
@@ -119,26 +118,26 @@ fun ProductRow(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = AdminPanel)
+        colors = CardDefaults.cardColors(containerColor = OwnerCard)
     ) {
         Column(
             modifier = Modifier.padding(12.dp)
         ) {
             Text(
                 product.name,
-                color = AdminCream,
+                color = OwnerInk,
                 fontSize = 18.sp
             )
 
             Text(
                 "${product.category} • ${formatPrice(product.price)}",
-                color = AdminGold
+                color = OwnerGreen
             )
 
             if (product.imageUrl.isNotEmpty()) {
                 Text(
                     "📷 توجد صورة للمنتج",
-                    color = AdminCream,
+                    color = OwnerInk,
                     fontSize = 13.sp
                 )
             }

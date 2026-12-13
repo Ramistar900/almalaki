@@ -43,26 +43,26 @@ internal fun OwnerStoreLicenseCard(accessToken: String, restaurantId: String, re
             message = if (code.isNotBlank()) "رمز ترخيص التلفاز جاهز. هذا الرمز ليس مخصصاً لربط الزبائن." else "لم يصل رمز ترخيص التلفاز."
         } catch (error: Exception) { message = error.message ?: "تعذر تحميل رمز ترخيص ROYAL TV." }
     }
-    Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF171717))) {
+    Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = OwnerCard)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("رمز ترخيص ROYAL TV", color = Color(0xFFD4AF37), fontSize = 19.sp)
-            Text(restaurantName, color = Color(0xFFF5F0E5), fontSize = 13.sp)
+            Text("رمز ترخيص ROYAL TV", color = OwnerGreen, fontSize = 19.sp)
+            Text(restaurantName, color = OwnerInk, fontSize = 13.sp)
             OutlinedTextField(
                 value = code,
                 onValueChange = {},
                 modifier = Modifier.fillMaxWidth(),
                 readOnly = true,
                 singleLine = true,
-                label = { Text("رمز تفعيل شاشة ROYAL TV فقط", color = Color.White) },
-                textStyle = androidx.compose.ui.text.TextStyle(color = Color.White),
+                label = { Text("رمز تفعيل شاشة ROYAL TV فقط", color = OwnerInk) },
+                textStyle = androidx.compose.ui.text.TextStyle(color = OwnerInk),
                 colors = royalOutlinedTextFieldColors(),
                 trailingIcon = {
-                    Button(onClick = { clipboard.setText(AnnotatedString(code)) }, enabled = code.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD4AF37), contentColor = Color.Black)) { Text("نسخ ترخيص التلفاز") }
+                    Button(onClick = { clipboard.setText(AnnotatedString(code)) }, enabled = code.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = OwnerGreen, contentColor = Color.White)) { Text("نسخ ترخيص التلفاز") }
                 }
             )
-            Text("يبدأ هذا الرمز بـ ROYAL-STORE-. استخدمه لتفعيل جهاز ROYAL TV فقط. لا ترسله للزبائن ولا تدخله في شاشة «يرجى الربط».", color = Color(0xFFFFD78A), fontSize = 12.sp, lineHeight = 18.sp)
-            Text("ترخيص حساب المالك في تطبيق الملكي يسمح بجهاز نشط واحد في كل مرة، ولا ينتقل إلى جهاز جديد إلا بعد تعطيل الجهاز السابق.", color = Color(0xFFF5F0E5), fontSize = 12.sp, lineHeight = 18.sp)
-            Text(message, color = if (code.isNotBlank()) Color(0xFF72C89A) else Color(0xFFD4AF37), fontSize = 11.sp)
+            Text("يبدأ هذا الرمز بـ ROYAL-STORE-. استخدمه لتفعيل جهاز ROYAL TV فقط. لا ترسله للزبائن ولا تدخله في شاشة «يرجى الربط».", color = Color(0xFFB7791F), fontSize = 12.sp, lineHeight = 18.sp)
+            Text("ترخيص حساب المالك في تطبيق الملكي يسمح بجهاز نشط واحد في كل مرة، ولا ينتقل إلى جهاز جديد إلا بعد تعطيل الجهاز السابق.", color = OwnerInk, fontSize = 12.sp, lineHeight = 18.sp)
+            Text(message, color = if (code.isNotBlank()) OwnerGreen else Color(0xFFB7791F), fontSize = 11.sp)
         }
     }
 }

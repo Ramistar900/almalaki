@@ -606,7 +606,7 @@ Column(
         ) {
             AdminSidebar(section = section, onSectionSelected = ::openSection, onLogout = onLogout,
                 modifier = Modifier.fillMaxHeight().width(220.dp))
-            VerticalDivider(color = AdminGold.copy(alpha = 0.35f))
+            VerticalDivider(color = OwnerGreen.copy(alpha = 0.35f))
             AdminContent(
                 section = section, products = products, orders = orders, archivedOrders = archivedOrders,
                 loadingArchive = loadingArchive, salesStats = salesStats, topProducts = topProducts,

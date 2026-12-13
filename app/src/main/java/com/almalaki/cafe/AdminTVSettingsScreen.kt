@@ -78,13 +78,13 @@ fun AdminTVSettingsScreen(
         Column(
             modifier = modifier
                 .fillMaxSize()
-                .background(AdminBlack),
+                .background(OwnerIvory),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Text(
                 text = "📺 إعدادات التلفزيون متاحة على Android TV فقط",
-                color = AdminGold,
+                color = OwnerGreen,
                 fontSize = 20.sp
             )
         }
@@ -274,7 +274,7 @@ fun AdminTVSettingsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(AdminBlack)
+            .background(OwnerIvory)
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -282,17 +282,17 @@ fun AdminTVSettingsScreen(
 
         Text(
             text = "📺 إعدادات التلفزيون",
-            color = AdminGold,
+            color = OwnerGreen,
             fontSize = 30.sp
         )
 
         Text(
             text = "تحرير واجهة التلفزيون وإعداداتها",
-            color = AdminCream,
+            color = OwnerInk,
             fontSize = 16.sp
         )
 
-        Divider(color = AdminGold)
+        Divider(color = OwnerGreen)
 
         // =====================================================
         // تحرير الواجهة
@@ -300,7 +300,7 @@ fun AdminTVSettingsScreen(
 
         Text(
             text = "📺 تحرير واجهة التلفزيون",
-            color = AdminGold,
+            color = OwnerGreen,
             fontSize = 24.sp
         )
 
@@ -371,7 +371,7 @@ fun AdminTVSettingsScreen(
 
         Text(
             text = "📝 النص أسفل الوقت",
-            color = AdminGold,
+            color = OwnerGreen,
             fontSize = 22.sp
         )
 
@@ -398,7 +398,7 @@ fun AdminTVSettingsScreen(
 
         Text(
             text = "🪩 اللوجو",
-            color = AdminGold,
+            color = OwnerGreen,
             fontSize = 22.sp
         )
 
@@ -418,7 +418,7 @@ fun AdminTVSettingsScreen(
         if (logoUri.isNotBlank()) {
             Text(
                 text = "✅ تم اختيار اللوجو",
-                color = AdminGold,
+                color = OwnerGreen,
                 fontSize = 15.sp
             )
 
@@ -430,12 +430,12 @@ fun AdminTVSettingsScreen(
             ) {
                 Text(
                     text = "إزالة اللوجو المختار",
-                    color = AdminCream
+                    color = OwnerInk
                 )
             }
         }
 
-        Divider(color = AdminGold)
+        Divider(color = OwnerGreen)
 
         // =====================================================
         // الوقت والتاريخ
@@ -443,7 +443,7 @@ fun AdminTVSettingsScreen(
 
         Text(
             text = "🕐 الوقت والتاريخ",
-            color = AdminGold,
+            color = OwnerGreen,
             fontSize = 24.sp
         )
 
@@ -486,7 +486,7 @@ fun AdminTVSettingsScreen(
 
         Text(
             text = "📝 حجم النص أسفل الوقت",
-            color = AdminGold,
+            color = OwnerGreen,
             fontSize = 22.sp
         )
 
@@ -518,13 +518,13 @@ fun AdminTVSettingsScreen(
 
         Text(
             text = "📰 إعدادات الشريط الإخباري",
-            color = AdminGold,
+            color = OwnerGreen,
             fontSize = 24.sp
         )
 
         Text(
             text = "عرض الشريط يمتد تلقائيًا حسب مساحة شاشة التلفزيون.",
-            color = AdminCream,
+            color = OwnerInk,
             fontSize = 15.sp
         )
 
@@ -552,7 +552,7 @@ fun AdminTVSettingsScreen(
 
         Text(
             text = "سرعة الشريط",
-            color = AdminCream,
+            color = OwnerInk,
             fontSize = 18.sp
         )
 
@@ -575,7 +575,7 @@ fun AdminTVSettingsScreen(
 
         Text(
             text = "🌠 حجم اللوجو السفلي",
-            color = AdminGold,
+            color = OwnerGreen,
             fontSize = 22.sp
         )
 
@@ -596,7 +596,7 @@ fun AdminTVSettingsScreen(
 
         Text(
             text = "✨ مستوى اللمعان",
-            color = AdminGold,
+            color = OwnerGreen,
             fontSize = 22.sp
         )
 
@@ -620,7 +620,7 @@ fun AdminTVSettingsScreen(
 
         Text(
             text = "🎯 إعدادات التركيز Focus",
-            color = AdminGold,
+            color = OwnerGreen,
             fontSize = 22.sp
         )
 
@@ -657,13 +657,13 @@ fun AdminTVSettingsScreen(
 
         Text(
             text = "🎮 الريموت والتنقل",
-            color = AdminGold,
+            color = OwnerGreen,
             fontSize = 24.sp
         )
 
         Text(
             text = "↑ ↓ ← → للتنقل • OK للاختيار • Back / Exit للرجوع",
-            color = AdminCream,
+            color = OwnerInk,
             fontSize = 15.sp
         )
 
@@ -686,7 +686,7 @@ fun AdminTVSettingsScreen(
 
         Text(
             text = "🚀 أداء التلفزيون",
-            color = AdminGold,
+            color = OwnerGreen,
             fontSize = 24.sp
         )
 
@@ -750,7 +750,7 @@ Button(
             ) {
                 Text(
                     text = "✅ تم حفظ التعديلات بنجاح",
-                    color = AdminGold,
+                    color = OwnerGreen,
                     fontSize = 18.sp,
                     modifier = Modifier.padding(16.dp)
                 )
@@ -774,7 +774,7 @@ private fun RoyalTVScaleSetting(
     ) {
         Text(
             text = "$title  ${"%.2f".format(value)}×",
-            color = AdminCream,
+            color = OwnerInk,
             fontSize = 16.sp
         )
 

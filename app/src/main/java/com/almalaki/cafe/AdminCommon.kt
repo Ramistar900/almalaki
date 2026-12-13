@@ -13,6 +13,11 @@ val AdminBlack = Color(0xFF050505)
 val AdminCream = Color(0xFFF5F0E5)
 val AdminPanel = Color(0xFF111111)
 
+// ألوان الواجهة الفاتحة للمالك وأقسام الإدارة
+val OwnerGreen = Color(0xFF13805F)
+val OwnerInk = Color(0xFF1F2A24)
+val OwnerCard = Color(0xFFFFFFFF)
+
 enum class AdminSection {
     HOME,
     PRODUCTS,

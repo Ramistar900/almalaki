@@ -225,7 +225,7 @@ fun AccountSettingsScreen(
         ) {
             Text(
                 text = "إعدادات الحساب ⚙",
-                color = AdminGold,
+                color = OwnerGreen,
                 fontSize = 24.sp
             )
 
@@ -239,17 +239,17 @@ fun AccountSettingsScreen(
 
         Card(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = AdminPanel)
+            colors = CardDefaults.cardColors(containerColor = OwnerCard)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("البريد الحالي", color = AdminCream)
+                Text("البريد الحالي", color = OwnerInk)
 
                 Text(
                     text = if (currentEmail.isBlank()) "غير متوفر" else currentEmail,
-                    color = AdminGold,
+                    color = OwnerGreen,
                     fontSize = 17.sp
                 )
 
@@ -271,8 +271,7 @@ fun AccountSettingsScreen(
                     enabled = !loading && newEmail.isNotBlank(),
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = AdminGold,
-                        contentColor = AdminBlack
+                        containerColor = OwnerGreen, contentColor = Color.White
                     )
                 ) {
                     Text("تغيير البريد الإلكتروني")
@@ -280,7 +279,7 @@ fun AccountSettingsScreen(
 
                 Text(
                     text = "قد يرسل Supabase رسالة تأكيد إلى البريد الجديد قبل اعتماده.",
-                    color = AdminCream,
+                    color = OwnerInk,
                     fontSize = 13.sp
                 )
             }
@@ -288,7 +287,7 @@ fun AccountSettingsScreen(
 
         Card(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = AdminPanel)
+            colors = CardDefaults.cardColors(containerColor = OwnerCard)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -296,7 +295,7 @@ fun AccountSettingsScreen(
             ) {
                 Text(
                     text = "تغيير كلمة المرور 🔐",
-                    color = AdminGold,
+                    color = OwnerGreen,
                     fontSize = 19.sp
                 )
 
@@ -375,8 +374,7 @@ fun AccountSettingsScreen(
                     enabled = !loading && newPassword.isNotBlank(),
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = AdminGold,
-                        contentColor = AdminBlack
+                        containerColor = OwnerGreen, contentColor = Color.White
                     )
                 ) {
                     Text("تغيير كلمة المرور")
@@ -386,7 +384,7 @@ fun AccountSettingsScreen(
 
                 Text(
                     text = "استخدم كلمة مرور قوية من 8 أحرف أو أكثر.",
-                    color = AdminCream,
+                    color = OwnerInk,
                     fontSize = 13.sp
                 )
             }

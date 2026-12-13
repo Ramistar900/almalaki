@@ -37,10 +37,7 @@ import java.util.Locale
  * الرئيسية للمالك بالتصميم المعتمد. كل عنصر يعرض بيانات حقيقية أو يفتح الشاشة المرتبطة به.
  */
 
-private val OwnerInk = Color(0xFF1F2A24)
 private val OwnerMuted = Color(0xFF6B756F)
-private val OwnerGreen = Color(0xFF13805F)
-private val OwnerCard = Color(0xFFFFFFFF)
 private val OwnerLine = Color(0xFFE6E9E4)
 private val OwnerChipBg = Color(0xFFF1F3F1)
 private val OwnerChipGreenBg = Color(0xFFE3F4EC)

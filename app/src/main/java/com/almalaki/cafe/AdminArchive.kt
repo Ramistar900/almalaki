@@ -99,7 +99,7 @@ fun ArchiveScreen(
             ) {
                 Text(
                     text = "الأرشيف 📦",
-                    color = AdminGold,
+                    color = OwnerGreen,
                     fontSize = 24.sp,
                     modifier = Modifier.weight(1f)
                 )
@@ -123,7 +123,7 @@ fun ArchiveScreen(
                         "جاري تحميل الأرشيف..."
                     else
                         "لا توجد طلبات مؤرشفة.",
-                    color = AdminCream
+                    color = OwnerInk
                 )
             }
         } else {
@@ -144,7 +144,7 @@ fun ArchivedOrderCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = AdminPanel
+            containerColor = OwnerCard
         )
     ) {
         Column(
@@ -154,50 +154,50 @@ fun ArchivedOrderCard(
 
             Text(
                 text = "طلب ${order.orderNumber}",
-                color = AdminGold,
+                color = OwnerGreen,
                 fontSize = 18.sp
             )
 
             Text(
                 text = "العميل: ${order.customerName}",
-                color = AdminCream
+                color = OwnerInk
             )
 
             Text(
                 text = "الهاتف: ${order.customerPhone}",
-                color = AdminCream
+                color = OwnerInk
             )
 
             if (order.deliveryAddress.isNotBlank()) {
                 Text(
                     text = "العنوان: ${order.deliveryAddress}",
-                    color = AdminCream
+                    color = OwnerInk
                 )
             }
 
             Text(
                 text = "النوع: ${order.fulfillmentType}",
-                color = AdminCream
+                color = OwnerInk
             )
 
             Text(
                 text = "المبلغ: ${formatPrice(order.totalAmount)}",
-                color = AdminGold
+                color = OwnerGreen
             )
 
             Text(
                 text = "الحالة: ${adminStatusText(order.status)}",
-                color = AdminCream
+                color = OwnerInk
             )
 
             Text(
                 text = "سبب الأرشفة: ${archiveReasonText(order.archiveReason)}",
-                color = AdminCream
+                color = OwnerInk
             )
 
             Text(
                 text = "تاريخ الأرشفة: ${formatArchiveDate(order.archivedAt)}",
-                color = AdminCream,
+                color = OwnerInk,
                 fontSize = 13.sp
             )
         }

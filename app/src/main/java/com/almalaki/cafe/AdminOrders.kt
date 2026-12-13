@@ -81,19 +81,19 @@ var showInvoice by remember(order.id) { mutableStateOf(false) }
 
     Text(
         text = order.customerName,
-        color = AdminGold,
+        color = OwnerGreen,
         fontSize = 18.sp
     )
             }
                         if (expanded) {
-                Text("الهاتف: ${order.customerPhone}", color = AdminCream)
+                Text("الهاتف: ${order.customerPhone}", color = OwnerInk)
 
                 if (order.deliveryAddress.isNotBlank()) {
-                    Text("العنوان: ${order.deliveryAddress}", color = AdminCream)
+                    Text("العنوان: ${order.deliveryAddress}", color = OwnerInk)
                 }
 
-                Text("النوع: ${order.fulfillmentType}", color = AdminCream)
-                Text("المجموع: ${formatPrice(order.totalAmount)}", color = AdminGold)
+                Text("النوع: ${order.fulfillmentType}", color = OwnerInk)
+                Text("المجموع: ${formatPrice(order.totalAmount)}", color = OwnerGreen)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val statusIcon = royalOrderStatusIconResource(order.status)
                     if (statusIcon != null) {
@@ -106,7 +106,7 @@ var showInvoice by remember(order.id) { mutableStateOf(false) }
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                     }
-                    Text("الحالة: ${adminStatusText(order.status)}", color = AdminCream)
+                    Text("الحالة: ${adminStatusText(order.status)}", color = OwnerInk)
                 }
             }
 
@@ -238,16 +238,16 @@ Row(
                 if (loadingItems) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(24.dp),
-                        color = AdminGold
+                        color = OwnerGreen
                     )
                 } else if (detailsError.isNotBlank()) {
                     Text(detailsError, color = Color.Red, fontSize = 14.sp)
                 } else if (orderItems.isEmpty()) {
-                    Text("لا توجد تفاصيل للطلب", color = AdminCream)
+                    Text("لا توجد تفاصيل للطلب", color = OwnerInk)
                 } else {
                     Text(
                         "تفاصيل الطلب",
-                        color = AdminGold,
+                        color = OwnerGreen,
                         fontSize = 16.sp
                     )
 
@@ -259,13 +259,13 @@ Row(
                                 .fillMaxWidth()
                                 .padding(vertical = 3.dp),
                             colors = CardDefaults.cardColors(
-                                containerColor = AdminBlack
+                                containerColor = OwnerInk
                             )
                         ) {
                             Column(modifier = Modifier.padding(10.dp)) {
                                 Text(
                                     item.productName,
-                                    color = AdminCream,
+                                    color = OwnerInk,
                                     fontSize = 16.sp
                                 )
 
@@ -273,19 +273,19 @@ Row(
 
                                 Text(
                                     "الكمية: ${item.quantity}",
-                                    color = AdminCream,
+                                    color = OwnerInk,
                                     fontSize = 14.sp
                                 )
 
                                 Text(
                                     "سعر القطعة: ${formatPrice(item.unitPrice)}",
-                                    color = AdminGold,
+                                    color = OwnerGreen,
                                     fontSize = 14.sp
                                 )
 
                                 Text(
                                     "إجمالي المنتج: ${formatPrice(item.subtotal)}",
-                                    color = AdminGold,
+                                    color = OwnerGreen,
                                     fontSize = 14.sp
                                 )
                             }

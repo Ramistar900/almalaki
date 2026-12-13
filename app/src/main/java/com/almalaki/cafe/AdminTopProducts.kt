@@ -13,7 +13,7 @@ fun TopProductRow(product: AdminTopProduct) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = AdminPanel
+            containerColor = OwnerCard
         )
     ) {
         Row(
@@ -22,7 +22,7 @@ fun TopProductRow(product: AdminTopProduct) {
         ) {
             Text(
                 "${product.quantity}×",
-                color = AdminGold,
+                color = OwnerGreen,
                 fontSize = 20.sp
             )
 
@@ -33,13 +33,13 @@ fun TopProductRow(product: AdminTopProduct) {
             ) {
                 Text(
                     product.name,
-                    color = AdminCream,
+                    color = OwnerInk,
                     fontSize = 17.sp
                 )
 
                 Text(
                     "مبيعات: ${formatPrice(product.revenue)}",
-                    color = AdminGold,
+                    color = OwnerGreen,
                     fontSize = 13.sp
                 )
             }
