@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -155,32 +153,7 @@ fun OwnerStoreStatusScreen(
                 if (saving) CircularProgressIndicator(color = AdminGold)
                 if (notice.isNotBlank()) Text(notice, color = AdminGold)
                 if (error.isNotBlank()) Text(error, color = AdminGold)
-                Button(
-                    onClick = {
-                        if (acceptsOrders != null && !saving) {
-                            saving = true
-                            error = ""
-                            notice = ""
-                            kotlinx.coroutines.MainScope().launch {
-                                try {
-                                    withContext(Dispatchers.IO) {
-                                        writeStoreAcceptsOrders(accessToken, restaurantId, acceptsOrders == false)
-                                    }
-                                    acceptsOrders = acceptsOrders == false
-                                    notice = if (acceptsOrders == true) "تم فتح المتجر واستقبال الطلبات." else "تم إغلاق استقبال الطلبات."
-                                } catch (e: Exception) {
-                                    error = e.message ?: "تعذر حفظ الحالة."
-                                } finally {
-                                    saving = false
-                                }
-                            }
-                        }
-                    },
-                    enabled = acceptsOrders != null && !saving && !loading,
-                    colors = ButtonDefaults.buttonColors(containerColor = AdminGold, contentColor = AdminBlack)
-                ) {
-                    Text(if (acceptsOrders == true) "إغلاق استقبال الطلبات" else "فتح استقبال الطلبات")
-                }
+
             }
         }
     }
