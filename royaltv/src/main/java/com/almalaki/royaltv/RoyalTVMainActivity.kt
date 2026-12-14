@@ -1161,14 +1161,16 @@ modifier = Modifier.fillMaxSize()
                             .weight(2.2f)
                             .fillMaxWidth()
                     ) {
-                        NewProductsPanel(
-                            productIndex = productIndex,
-                            imageUri = productImageUris.getOrNull(productImageIndex),
-                            onChooseImage = {
-                                productImagePicker.launch(arrayOf("image/*"))
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        if (storeActivated) {
+                            NewProductsPanel(
+                                productIndex = productIndex,
+                                imageUri = productImageUris.getOrNull(productImageIndex),
+                                onChooseImage = { productImagePicker.launch(arrayOf("image/*")) },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            RoyalTVStoreLockedTile(title = "جديدنا")
+                        }
                     
                     }
 
@@ -1179,16 +1181,18 @@ modifier = Modifier.fillMaxSize()
                             .weight(1f)
                             .fillMaxWidth()
                     ) {
-                        InfoPanel(
-                            title = "العروض",
-                            subtitle = "عروض الملكي",
-                            accent = RoyalBurgundy,
-                            imageUri = adsImageUris.getOrNull(adsImageIndex),
-                            onChooseImage = {
-                                adsImagePicker.launch(arrayOf("image/*"))
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        if (storeActivated) {
+                            InfoPanel(
+                                title = "العروض",
+                                subtitle = "عروض الملكي",
+                                accent = RoyalBurgundy,
+                                imageUri = adsImageUris.getOrNull(adsImageIndex),
+                                onChooseImage = { adsImagePicker.launch(arrayOf("image/*")) },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            RoyalTVStoreLockedTile(title = "العروض")
+                        }
                         
                     }
 
@@ -1199,10 +1203,14 @@ modifier = Modifier.fillMaxSize()
                             .weight(1f)
                             .fillMaxWidth()
                     ) {
-                        RoyalTVOrdersEntryPanel(
-                            onOpen = { showOrdersOverlay = true },
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        if (storeActivated) {
+                            RoyalTVOrdersEntryPanel(
+                                onOpen = { showOrdersOverlay = true },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            RoyalTVStoreLockedTile(title = "الطلبات")
+                        }
                         
                     }
                     
