@@ -90,3 +90,30 @@ internal fun RoyalTVStoreActivationDialog(
         }
     )
 }
+
+@Composable
+internal fun RoyalTVStoreLockedTile(title: String) {
+    androidx.compose.foundation.layout.Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(Modifier)
+            .background(Color(0xD90A1016), androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+            .border(1.dp, StoreActivationGold.copy(alpha = 0.72f), androidx.compose.foundation.shape.RoundedCornerShape(16.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(title, color = StoreActivationGold, fontWeight = FontWeight.Bold)
+            Text(
+                "يرجى تنشيط المتجر أولاً",
+                color = StoreActivationText,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                fontSize = 13.sp
+            )
+        }
+    }
+}
