@@ -470,18 +470,48 @@ fun AdminRoyalAppearanceSettings(
                     }
                 }
             }
-            Text("لون الأيقونات", color = AdminCream, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(0xFFD4AF37.toInt() to "ذهبي", 0xFF20A889.toInt() to "فيروزي", 0xFF3979C8.toInt() to "أزرق", 0xFF8B55B8.toInt() to "بنفسجي", 0xFFF5F0E5.toInt() to "لؤلؤي", 0xFFEF5350.toInt() to "أحمر").forEach { (value, label) ->
-                    Column(
-                        modifier = Modifier.weight(1f).background(Color(value), RoundedCornerShape(8.dp))
-                            .border(if (settings.iconColor == value) 3.dp else 1.dp, AdminGold, RoundedCornerShape(8.dp))
-                            .clickable { onChange(settings.copy(iconColor = value)) }
-                            .padding(vertical = 7.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(if (settings.iconColor == value) "✓" else label, color = if (value == 0xFFF5F0E5.toInt() || value == 0xFFD4AF37.toInt()) Color.Black else Color.White, fontSize = 9.sp)
+            Text("لون الأيقونات", color = AdminGold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("لون مستقل عن الثيم والخلفية، ويُطبّق على الأيقونات التي لا تملك لوناً مخصصاً.", color = AdminCream, fontSize = 11.sp)
+            val iconColorChoices = listOf(
+                0xFFD4AF37.toInt() to "ذهبي",
+                0xFF20A889.toInt() to "فيروزي",
+                0xFF3979C8.toInt() to "أزرق",
+                0xFF8B55B8.toInt() to "بنفسجي",
+                0xFFF5F0E5.toInt() to "لؤلؤي",
+                0xFFEF5350.toInt() to "أحمر",
+                0xFF1B5E20.toInt() to "أخضر",
+                0xFF808080.toInt() to "رمادي"
+            )
+            iconColorChoices.chunked(4).forEach { colorRow ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    colorRow.forEach { (value, label) ->
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier.size(42.dp)
+                                    .background(Color(value), CircleShape)
+                                    .border(
+                                        if (settings.iconColor == value) 3.dp else 1.dp,
+                                        if (settings.iconColor == value) AdminGold else Color.Gray.copy(alpha = 0.65f),
+                                        CircleShape
+                                    )
+                                    .clickable { onChange(settings.copy(iconColor = value)) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (settings.iconColor == value) {
+                                    Text("✓", color = if (value == 0xFFF5F0E5.toInt()) Color.Black else Color.White, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            Text(label, color = AdminCream, fontSize = 10.sp)
+                        }
                     }
+                    repeat(4 - colorRow.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
             Text("تخصيص كل أيقونة على حدة", color = AdminGold)
