@@ -144,6 +144,11 @@ RoyalOption(
     description = "بث الشاشة مباشرة إلى شاشة ROYAL TV المتصلة عبر Wi-Fi Direct"
 ),
 RoyalOption(
+    icon = "store",
+    title = "تنشيط المتجر وربط التلفاز",
+    description = "أدخل رمز المالك لفتح الطلبات والعروض وجديدنا"
+),
+RoyalOption(
     icon = "share",
     title = "مشاركة التطبيق",
     description = "شارك رابط تنزيل ROYAL TV الرسمي"
@@ -154,6 +159,8 @@ RoyalOption(
 fun RoyalTVOptionsOverlay(
 modifier: Modifier = Modifier,
 onRequestHomeScreenBroadcast: () -> Unit = {},
+onRequestStoreActivation: () -> Unit = {},
+storeActivated: Boolean = false,
 onStartSleepTimer: (Long) -> Unit = {},
 onCancelSleepTimer: () -> Unit = {},
 onRequestExit: () -> Unit = {}
@@ -358,6 +365,7 @@ Box(
                                 menuOpen = false
                                 when (option.title) {
                                     HOME_SCREEN_BROADCAST_TITLE -> onRequestHomeScreenBroadcast()
+                                     "تنشيط المتجر وربط التلفاز" -> onRequestStoreActivation()
                                     "إعدادات القناة" -> showBroadcastSettings = true
                                     "البلوتوث" -> openRoyalSystemSettings(context, Settings.ACTION_BLUETOOTH_SETTINGS)
                                     "Wi-Fi و Wi-Fi Direct" -> openRoyalSystemSettings(context, Settings.ACTION_WIFI_SETTINGS)
