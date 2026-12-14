@@ -3,6 +3,10 @@ package com.almalaki.royaltv
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -95,8 +99,7 @@ internal fun RoyalTVStoreActivationDialog(
 internal fun RoyalTVStoreLockedTile(title: String) {
     androidx.compose.foundation.layout.Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .then(Modifier)
+            .fillMaxSize()
             .background(Color(0xD90A1016), androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
             .border(1.dp, StoreActivationGold.copy(alpha = 0.72f), androidx.compose.foundation.shape.RoundedCornerShape(16.dp)),
         contentAlignment = Alignment.Center
