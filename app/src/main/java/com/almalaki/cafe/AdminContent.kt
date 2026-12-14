@@ -1,5 +1,6 @@
 package com.almalaki.cafe
 
+import androidx.compose.ui.graphics.Color
 import com.almalaki.cafe.royaltv.RoyalTVControlScreen
 import com.almalaki.cafe.royaltv.identity.RoyalTVIdentitySettingsScreen
 import android.net.Uri
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -19,6 +21,8 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun AdminContent(
     section: AdminSection,
+    onOpenSection: (AdminSection) -> Unit = {},
+    onCopyJoinCode: () -> Unit = {},
     products: List<Product>,
     orders: List<AdminOrder>,
     archivedOrders: List<AdminArchivedOrder>,
@@ -38,6 +42,15 @@ fun AdminContent(
     price: String,
     selectedImageUri: Uri?,
     editingProductId: Int?,
+    productDraft: ProductDraft,
+    storeOpen: Boolean = true,
+    onToggleStore: (Boolean) -> Unit = {},
+    newOrdersCount: Int = 0,
+    customerOrders: List<AdminOrder> = emptyList(),
+    hiddenCategories: Set<String> = emptySet(),
+    onToggleCategory: (String, Boolean) -> Unit = { _, _ -> },
+    showBadges: Boolean = true,
+    onToggleBadges: (Boolean) -> Unit = {},
     loading: Boolean,
     accessToken: String,
     context: android.content.Context,
@@ -97,6 +110,7 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
+            .background(OwnerIvory)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -105,12 +119,12 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
-                        containerColor = AdminPanel
+                        containerColor = OwnerCard
                     )
                 ) {
                     Text(
                         text = message,
-                        color = AdminGold,
+                        color = OwnerGreen,
                         fontSize = 16.sp,
                         modifier = Modifier.padding(14.dp)
                     )
@@ -121,42 +135,48 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
         when (section) {
             AdminSection.HOME -> {
                 item {
-                    DashboardHeader(
-                        loading = loadingDashboard,
-                        onRefresh = onRefresh
+                    OwnerHomeDesign(
+                        restaurantName = restaurantName,
+                        ownerName = accountEmail,
+                        joinCode = restaurantJoinCode,
+                        salesStats = salesStats,
+                        products = products,
+                        onOpenSection = onOpenSection,
+                        onAddProduct = { onOpenSection(AdminSection.PRODUCTS) },
+                        onShowRestaurantCode = onShowRestaurantCode,
+                        onCopyCode = onCopyJoinCode,
+                        storeOpen = storeOpen,
+                        onToggleStore = onToggleStore,
+                        newOrdersCount = newOrdersCount,
+                        hiddenCategories = hiddenCategories,
+                        onToggleCategory = onToggleCategory,
+                        showBadges = showBadges,
+                        onToggleBadges = onToggleBadges
                     )
-                }
-                item { SalesCards(salesStats) }
-                item {
-                    QuickStats(
-                        ordersCount = orders.size,
-                        productsCount = products.size
-                    )
-                }
-                item { SectionTitle("الأكثر طلبًا 🔥") }
-                items(
-                    topProducts.take(5),
-                    key = { it.productId }
-                ) { product ->
-                    TopProductRow(product)
                 }
             }
 
             AdminSection.PRODUCTS -> {
                 item {
-                    ProductEditor(
+                    OwnerProductEditorDesign(
+                        restaurantName = restaurantName,
                         name = name,
                         category = category,
                         price = price,
                         selectedImageUri = selectedImageUri,
-                        editingProductId = editingProductId,
+                        editingProduct = products.firstOrNull { it.id == editingProductId },
+                        categories = products.map { it.category.trim() }.filter { it.isNotEmpty() }.distinct(),
                         loading = loading,
+                        draft = productDraft,
                         onNameChange = onNameChange,
                         onCategoryChange = onCategoryChange,
                         onPriceChange = onPriceChange,
                         onPickImage = onPickImage,
                         onSaveProduct = onSaveProduct,
-                        onCancelEdit = onCancelEdit
+                        onCancelEdit = onCancelEdit,
+                        onDeleteProduct = {
+                            products.firstOrNull { it.id == editingProductId }?.let(onDeleteProduct)
+                        }
                     )
                 }
                 item { SectionTitle("المنتجات الحالية") }
@@ -188,7 +208,7 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
                     item {
                         Text(
                             text = "لا توجد طلبات حاليًا.",
-                            color = AdminCream
+                            color = OwnerInk
                         )
                     }
                 } else {
@@ -216,7 +236,7 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
                     ) {
                         Text(
                             text = "الأرشيف 📦",
-                            color = AdminGold,
+                            color = OwnerGreen,
                             fontSize = 24.sp,
                             modifier = Modifier.weight(1f)
                         )
@@ -240,7 +260,7 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
                             } else {
                                 "لا توجد طلبات مؤرشفة."
                             },
-                            color = AdminCream
+                            color = OwnerInk
                         )
                     }
                 } else {
@@ -257,20 +277,20 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = AdminPanel)
+                        colors = CardDefaults.cardColors(containerColor = OwnerCard)
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text("نوع الحساب", color = AdminCream, fontSize = 14.sp)
+                            Text("نوع الحساب", color = OwnerInk, fontSize = 14.sp)
                             Text(
                                 text = when (isDeveloperAccount) {
                                     true -> "المطور الملكي 🔐"
                                     false -> "حساب مالك مطعم 👑"
                                     null -> "جارٍ التحقق من نوع الحساب..."
                                 },
-                                color = AdminGold,
+                                color = OwnerGreen,
                                 fontSize = 20.sp
                             )
                             Text(
@@ -281,7 +301,7 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
                                 } else {
                                     "لا يتم تحديد الصلاحيات من بيانات محفوظة داخل التطبيق."
                                 },
-                                color = AdminCream,
+                                color = OwnerInk,
                                 fontSize = 12.sp
                             )
                         }
@@ -312,25 +332,25 @@ AdminSection.INTERFACE_SETTINGS -> {
         ) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = AdminPanel)
+                colors = CardDefaults.cardColors(containerColor = OwnerCard)
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("رمز ربط الزبائن", color = AdminGold, fontSize = 18.sp)
-                    Text(restaurantName, color = AdminCream)
-                    Text("هذا هو الرمز المخصص للزبائن فقط، ويبدأ بـ ROYAL- ويتبعه 12 خانة. انسخه أو شارك QR ليُدخله الزبون في شاشة «يرجى الربط». لا تستخدم رمز ROYAL-STORE الخاص بترخيص التلفاز.", color = AdminCream, fontSize = 12.sp)
+                    Text("رمز ربط الزبائن", color = OwnerGreen, fontSize = 18.sp)
+                    Text(restaurantName, color = OwnerInk)
+                    Text("هذا هو الرمز المخصص للزبائن فقط، ويبدأ بـ ROYAL- ويتبعه 12 خانة. انسخه أو شارك QR ليُدخله الزبون في شاشة «يرجى الربط». لا تستخدم رمز ROYAL-STORE الخاص بترخيص التلفاز.", color = OwnerInk, fontSize = 12.sp)
                     Button(
                         onClick = onShowRestaurantCode,
                         enabled = restaurantJoinCode.isNotBlank(),
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = AdminGold, contentColor = AdminBlack)
+                        colors = ButtonDefaults.buttonColors(containerColor = OwnerGreen, contentColor = Color.White)
                     ) {
                         Text("عرض رمز ربط الزبائن وQR")
                     }
                     if (restaurantJoinCode.isBlank()) {
-                        Text("رمز ربط الزبائن غير متاح حالياً؛ لم يتم عرض رمز ترخيص التلفاز كبديل.", color = AdminGold, fontSize = 12.sp)
+                        Text("رمز ربط الزبائن غير متاح حالياً؛ لم يتم عرض رمز ترخيص التلفاز كبديل.", color = OwnerGreen, fontSize = 12.sp)
                     }
                 }
             }
@@ -345,7 +365,7 @@ AdminSection.INTERFACE_SETTINGS -> {
             } else {
                 Text(
                     text = "تعذر تحميل هوية المطعم؛ لم يتم فتح إعدادات الهوية لتجنب حفظها في نطاق خاطئ.",
-                    color = AdminGold
+                    color = OwnerGreen
                 )
             }
 
@@ -402,6 +422,11 @@ AdminSection.SALES -> {
     }
 }
 
+            AdminSection.CUSTOMERS -> {
+                item {
+                    OwnerCustomersPanel(orders = customerOrders)
+                }
+            }
             AdminSection.TOP_PRODUCTS -> {
                 item {
                     DashboardHeader(
@@ -414,7 +439,7 @@ AdminSection.SALES -> {
                     item {
                         Text(
                             text = "لا توجد مبيعات مكتملة لعرض الترتيب بعد.",
-                            color = AdminCream
+                            color = OwnerInk
                         )
                     }
                 } else {
@@ -443,12 +468,12 @@ fun DashboardHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "لوحة المالك 👑",
-                color = AdminGold,
+                color = OwnerGreen,
                 fontSize = 25.sp
             )
             Text(
                 text = "ملخص نشاط الكافيه",
-                color = AdminCream,
+                color = OwnerInk,
                 fontSize = 14.sp
             )
         }
@@ -464,7 +489,7 @@ fun DashboardHeader(
 @Composable
 fun SalesCards(stats: AdminSalesStats) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("ملخص الإيرادات", color = AdminCream, fontSize = 14.sp)
+        Text("ملخص الإيرادات", color = OwnerInk, fontSize = 14.sp)
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(9.dp)
@@ -481,7 +506,7 @@ fun SalesCard(title: String, amount: Double, icon: RoyalIcon) {
     Card(
         modifier = Modifier.width(184.dp),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = AdminPanel)
+        colors = CardDefaults.cardColors(containerColor = OwnerCard)
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -494,14 +519,14 @@ fun SalesCard(title: String, amount: Double, icon: RoyalIcon) {
                     size = 28.dp,
                     onClick = {},
                     interactive = false,
-                    tint = AdminGold
+                    tint = OwnerGreen
                 )
                 Spacer(Modifier.width(7.dp))
-                Text(title, color = AdminCream.copy(alpha = .78f), fontSize = 12.sp)
+                Text(title, color = OwnerInk.copy(alpha = .78f), fontSize = 12.sp)
             }
             Text(
                 text = formatPrice(amount),
-                color = AdminGold,
+                color = OwnerGreen,
                 fontSize = 21.sp
             )
         }
@@ -532,7 +557,7 @@ fun SmallStat(
     Card(
         modifier = modifier,
         shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = AdminPanel)
+        colors = CardDefaults.cardColors(containerColor = OwnerCard)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(13.dp),
@@ -544,12 +569,12 @@ fun SmallStat(
                 size = 32.dp,
                 onClick = {},
                 interactive = false,
-                tint = AdminGold
+                tint = OwnerGreen
             )
             Spacer(Modifier.width(9.dp))
             Column {
-                Text(text = title, color = AdminCream.copy(alpha = .72f), fontSize = 11.sp)
-                Text(text = value, color = AdminGold, fontSize = 22.sp)
+                Text(text = title, color = OwnerInk.copy(alpha = .72f), fontSize = 11.sp)
+                Text(text = value, color = OwnerGreen, fontSize = 22.sp)
             }
         }
     }
@@ -565,9 +590,9 @@ fun SalesInfo(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text("طلبات اليوم: $todayOrders", color = AdminCream)
-        Text("طلبات هذا الأسبوع: $weekOrders", color = AdminCream)
-        Text("طلبات هذا الشهر: $monthOrders", color = AdminCream)
+        Text("طلبات اليوم: $todayOrders", color = OwnerInk)
+        Text("طلبات هذا الأسبوع: $weekOrders", color = OwnerInk)
+        Text("طلبات هذا الشهر: $monthOrders", color = OwnerInk)
     }
 }
 
@@ -575,7 +600,7 @@ fun SalesInfo(
 fun SectionTitle(title: String) {
     Text(
         text = title,
-        color = AdminGold,
+        color = OwnerGreen,
         fontSize = 22.sp,
         modifier = Modifier.padding(vertical = 6.dp)
     )

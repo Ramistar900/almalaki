@@ -1,5 +1,8 @@
 package com.almalaki.cafe
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.royal.adaptive.LocalRoyalAdaptiveProfile
 
 import android.content.res.Configuration
@@ -94,6 +97,7 @@ val useWideAdminLayout = isLandscape &&
 
 var section by remember { mutableStateOf(AdminSection.HOME) }
 var menuOpen by remember { mutableStateOf(false) }
+var moreOpen by remember { mutableStateOf(false) }
 val sectionHistory = remember { mutableStateListOf<AdminSection>() }
 BackHandler {
     if (menuOpen) {
@@ -112,6 +116,7 @@ var category by remember { mutableStateOf("") }
 var price by remember { mutableStateOf("") }
 var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
 var editingProductId by remember { mutableStateOf<Int?>(null) }
+val productDraft = remember { ProductDraft() }
 var message by remember { mutableStateOf("") }
 
 LaunchedEffect(accessToken) {
@@ -483,6 +488,7 @@ fun openSection(target: AdminSection) {
         AdminSection.HOME, AdminSection.SALES, AdminSection.TOP_PRODUCTS -> refreshDashboard()
         AdminSection.PRODUCTS -> refreshProducts()
         AdminSection.ORDERS -> refreshOrders()
+        AdminSection.CUSTOMERS -> refreshOrders()
         AdminSection.RESERVATIONS -> Unit
         AdminSection.ARCHIVE -> refreshArchive()
         AdminSection.ACCOUNT_SETTINGS -> refreshAccount()
@@ -512,11 +518,12 @@ if (section == AdminSection.ROYAL_TV) {
 Column(
     modifier = Modifier
         .fillMaxSize()
-        .background(AdminBlack)
+        .background(OwnerIvory)
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .background(Color.White)
             .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -526,14 +533,14 @@ Column(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = if (isDeveloperAccount == true) "المطور الملكي" else "مالك المطعم",
-                color = AdminGold,
+                color = OwnerShellInk,
                 fontSize = 12.sp
             )
         }
 
         if (ownerRestaurants.size > 1) {
             Box {
-                TextButton(onClick = { restaurantMenuExpanded = true }, colors = ButtonDefaults.textButtonColors(contentColor = AdminGold)) {
+                TextButton(onClick = { restaurantMenuExpanded = true }, colors = ButtonDefaults.textButtonColors(contentColor = OwnerShellInk)) {
                     Text(ownerRestaurants.firstOrNull { it.id == ownerRestaurantId }?.name ?: "اختر المطعم")
                     Text("⌄")
                 }
@@ -553,14 +560,57 @@ Column(
                 }
             }
         } else if (ownerRestaurants.isNotEmpty()) {
-            Text(text = ownerRestaurants.first().name, color = AdminGold, fontSize = 12.sp)
+            Text(text = ownerRestaurants.first().name, color = OwnerShellInk, fontSize = 12.sp)
         }
         Spacer(modifier = Modifier.weight(1f))
 
-        RoyalShinyLogo(restaurantId = ownerRestaurantId)
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(AdminBlack)
+                .padding(horizontal = 10.dp, vertical = 4.dp)
+        ) {
+            RoyalShinyLogo(restaurantId = ownerRestaurantId)
+        }
     }
     val selectedOwnerRestaurant = ownerRestaurants.firstOrNull { it.id == ownerRestaurantId }
-    if (selectedOwnerRestaurant != null) {
+    var appearanceTick by remember { mutableStateOf(0) }
+    val ownerAppearance = remember(ownerRestaurantId, appearanceTick) { loadRoyalAppearanceSettings(context, ownerRestaurantId) }
+    val setOwnerAppearance: ((RoyalAppearanceSettings) -> RoyalAppearanceSettings) -> Unit = { transform ->
+        val requestedRestaurantId = ownerRestaurantId
+        if (requestedRestaurantId.isNotBlank()) {
+            val next = transform(loadRoyalAppearanceSettings(context, requestedRestaurantId))
+            saveRoyalAppearanceSettings(context, requestedRestaurantId, next)
+            appearanceTick++
+            Thread {
+                try {
+                    val published = publishOwnerAppearance(context, accessToken, requestedRestaurantId, next)
+                    Handler(Looper.getMainLooper()).post {
+                        message = if (published) "تم تحديث الواجهة للزبائن" else "تم الحفظ محلياً، وتعذر إرسال التحديث للزبائن."
+                    }
+                } catch (e: Exception) {
+                    Handler(Looper.getMainLooper()).post { message = e.message ?: "تعذر تحديث الواجهة للزبائن." }
+                }
+            }.start()
+        }
+    }
+    val toggleStore: (Boolean) -> Unit = { value ->
+        val requestedRestaurantId = ownerRestaurantId
+        if (requestedRestaurantId.isNotBlank()) Thread {
+            try {
+                setStoreAcceptsOrders(accessToken, requestedRestaurantId, value)
+                Handler(Looper.getMainLooper()).post {
+                    ownerRestaurants = ownerRestaurants.map {
+                        if (it.id == requestedRestaurantId) it.copy(acceptsOrders = value) else it
+                    }
+                    message = if (value) "المتجر مفتوح للطلبات" else "المتجر مغلق للطلبات"
+                }
+            } catch (e: Exception) {
+                Handler(Looper.getMainLooper()).post { message = e.message ?: "تعذر تغيير حالة المتجر." }
+            }
+        }.start()
+    }
+    if (selectedOwnerRestaurant != null && section in listOf(AdminSection.ROYAL_TV_CONTROL, AdminSection.ROYAL_TV_IDENTITY, AdminSection.ROYAL_TV_DEVICES)) {
         OwnerStoreLicenseCard(
             accessToken = accessToken,
             restaurantId = selectedOwnerRestaurant.id,
@@ -604,20 +654,32 @@ Column(
         ) {
             AdminSidebar(section = section, onSectionSelected = ::openSection, onLogout = onLogout,
                 modifier = Modifier.fillMaxHeight().width(220.dp))
-            VerticalDivider(color = AdminGold.copy(alpha = 0.35f))
+            VerticalDivider(color = OwnerGreen.copy(alpha = 0.35f))
             AdminContent(
                 section = section, products = products, orders = orders, archivedOrders = archivedOrders,
                 loadingArchive = loadingArchive, salesStats = salesStats, topProducts = topProducts,
                 loadingDashboard = loadingDashboard, accountEmail = accountEmail, loadingAccount = loadingAccount,
+                onOpenSection = ::openSection,
+                storeOpen = selectedOwnerRestaurant?.acceptsOrders ?: true,
+                onToggleStore = toggleStore,
+                newOrdersCount = orders.count { it.status == "new" },
+                customerOrders = orders,
+                hiddenCategories = ownerAppearance.hiddenCategories.toSet(),
+                onToggleCategory = { category, visible ->
+                    setOwnerAppearance { s -> s.copy(hiddenCategories = if (visible) s.hiddenCategories - category else (s.hiddenCategories + category).distinct()) }
+                },
+                showBadges = ownerAppearance.showBadges,
+                onToggleBadges = { value -> setOwnerAppearance { s -> s.copy(showBadges = value) } },
+                onCopyJoinCode = { copyJoinCodeToClipboard(context, ownerRestaurants.firstOrNull { it.id == ownerRestaurantId }?.joinCode.orEmpty()) },
                 isDeveloperAccount = isDeveloperAccount,
                 onRefreshAccount = ::refreshAccount, onChangeEmail = ::changeEmail, onChangePassword = ::changePassword,
                 message = message, name = name, category = category, price = price,
-                selectedImageUri = selectedImageUri, editingProductId = editingProductId, loading = loading,
+                selectedImageUri = selectedImageUri, editingProductId = editingProductId, loading = loading, productDraft = productDraft,
                 accessToken = accessToken, context = context, restaurantId = selectedOwnerRestaurant?.id.orEmpty(), restaurantName = selectedOwnerRestaurant?.name.orEmpty(), restaurantJoinCode = selectedOwnerRestaurant?.joinCode.orEmpty(), onShowRestaurantCode = { showRestaurantCodeDialog = true }, onNameChange = { name = it },
                 onCategoryChange = { category = it }, onPriceChange = { price = it },
                 onPickImage = { imagePicker.launch("image/*") },
                 onEditProduct = {
-                    editingProductId = it.id; name = it.name; category = it.category; price = it.price.toString()
+                    editingProductId = it.id; name = it.name; category = it.category; price = it.price.toString(); productDraft.loadFrom(it)
                     selectedImageUri = null; message = "يمكنك تعديل بيانات المنتج الآن."; section = AdminSection.PRODUCTS
                 },
                 onDeleteProduct = { product ->
@@ -676,13 +738,15 @@ Column(
                                         price = ""
                                         selectedImageUri = null
                                         editingProductId = null
+                                        productDraft.reset()
                                     }
                                 }
-                            }
+                            },
+                            productDraft.toExtras()
                         )
                     }
                 },
-                onCancelEdit = { editingProductId = null; name = ""; category = ""; price = ""; selectedImageUri = null; message = "" },
+                onCancelEdit = { editingProductId = null; name = ""; category = ""; price = ""; selectedImageUri = null; message = ""; productDraft.reset() },
                 onRefresh = { refreshDashboard() }, onRefreshArchive = { refreshArchive() },
                 onOrderStatus = { orderId, status ->
                     val requestedRestaurantId = ownerRestaurantId
@@ -741,9 +805,10 @@ Column(
         .fillMaxWidth()
         .weight(1f)
 ) {
-            AdminTopBar(title = adminSectionTitle(section), menuOpen = menuOpen,
-                onMenuClick = { menuOpen = !menuOpen }, onLogout = onLogout)
+            OwnerTopHeader(title = adminSectionTitle(section), subtitle = "مساحة إدارة متجرك",
+                onMore = { menuOpen = !menuOpen }, onLogout = onLogout)
             if (menuOpen) AdminHorizontalMenu(section = section, onSectionSelected = ::openSection)
+            if (moreOpen) AdminHorizontalMenu(section = section, onlySections = ownerMoreSections, onSectionSelected = { moreOpen = false; openSection(it) })
             if (orderAlertVisible) {
     RoyalOrderAlertBanner(
         visible = true,
@@ -768,15 +833,27 @@ Column(
                 section = section, products = products, orders = orders, archivedOrders = archivedOrders,
                 loadingArchive = loadingArchive, salesStats = salesStats, topProducts = topProducts,
                 loadingDashboard = loadingDashboard, accountEmail = accountEmail, loadingAccount = loadingAccount,
+                onOpenSection = ::openSection,
+                storeOpen = selectedOwnerRestaurant?.acceptsOrders ?: true,
+                onToggleStore = toggleStore,
+                newOrdersCount = orders.count { it.status == "new" },
+                customerOrders = orders,
+                hiddenCategories = ownerAppearance.hiddenCategories.toSet(),
+                onToggleCategory = { category, visible ->
+                    setOwnerAppearance { s -> s.copy(hiddenCategories = if (visible) s.hiddenCategories - category else (s.hiddenCategories + category).distinct()) }
+                },
+                showBadges = ownerAppearance.showBadges,
+                onToggleBadges = { value -> setOwnerAppearance { s -> s.copy(showBadges = value) } },
+                onCopyJoinCode = { copyJoinCodeToClipboard(context, ownerRestaurants.firstOrNull { it.id == ownerRestaurantId }?.joinCode.orEmpty()) },
                 isDeveloperAccount = isDeveloperAccount,
                 onRefreshAccount = ::refreshAccount, onChangeEmail = ::changeEmail, onChangePassword = ::changePassword,
                 message = message, name = name, category = category, price = price,
-                selectedImageUri = selectedImageUri, editingProductId = editingProductId, loading = loading,
+                selectedImageUri = selectedImageUri, editingProductId = editingProductId, loading = loading, productDraft = productDraft,
                 accessToken = accessToken, context = context, restaurantId = selectedOwnerRestaurant?.id.orEmpty(), restaurantName = selectedOwnerRestaurant?.name.orEmpty(), restaurantJoinCode = selectedOwnerRestaurant?.joinCode.orEmpty(), onShowRestaurantCode = { showRestaurantCodeDialog = true }, onNameChange = { name = it },
                 onCategoryChange = { category = it }, onPriceChange = { price = it },
                 onPickImage = { imagePicker.launch("image/*") },
                 onEditProduct = {
-                    editingProductId = it.id; name = it.name; category = it.category; price = it.price.toString()
+                    editingProductId = it.id; name = it.name; category = it.category; price = it.price.toString(); productDraft.loadFrom(it)
                     selectedImageUri = null; message = "يمكنك تعديل بيانات المنتج الآن."; section = AdminSection.PRODUCTS
                 },
                 onDeleteProduct = { product ->
@@ -835,13 +912,15 @@ Column(
                                         price = ""
                                         selectedImageUri = null
                                         editingProductId = null
+                                        productDraft.reset()
                                     }
                                 }
-                            }
+                            },
+                            productDraft.toExtras()
                         )
                     }
                 },
-                onCancelEdit = { editingProductId = null; name = ""; category = ""; price = ""; selectedImageUri = null; message = "" },
+                onCancelEdit = { editingProductId = null; name = ""; category = ""; price = ""; selectedImageUri = null; message = ""; productDraft.reset() },
                 onRefresh = { refreshDashboard() }, onRefreshArchive = { refreshArchive() },
                 onOrderStatus = { orderId, status ->
                     val requestedRestaurantId = ownerRestaurantId
@@ -891,7 +970,7 @@ Column(
             )
                         }
             if (section != AdminSection.ROYAL_TV) {
-            RoyalBottomBar(newsText = interfaceSettings.newsText, restaurantId = ownerRestaurantId)
+            OwnerBottomNav(selected = section, onSelect = { moreOpen = false; openSection(it) }, onMore = { moreOpen = !moreOpen; menuOpen = false })
             }
         }
     }

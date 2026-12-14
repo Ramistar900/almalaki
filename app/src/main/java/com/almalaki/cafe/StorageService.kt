@@ -1,6 +1,7 @@
 package com.almalaki.cafe
 
 import org.json.JSONArray
+import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
@@ -15,7 +16,8 @@ data class OwnerRestaurant(
     val id: String,
     val name: String,
     val status: String,
-    val joinCode: String = ""
+    val joinCode: String = "",
+    val acceptsOrders: Boolean = true
 )
 
 /** Load active owner restaurants and their permanent codes from the protected code table. */
@@ -50,7 +52,7 @@ fun loadOwnerRestaurants(accessToken: String): List<OwnerRestaurant> {
 
     val idFilter = restaurantIds.joinToString(",")
     val restaurantsConnection = URL(
-        "$STORAGE_URL/rest/v1/restaurants?select=id,name,status&id=in.($idFilter)&order=created_at.asc"
+        "$STORAGE_URL/rest/v1/restaurants?select=id,name,status,accepts_orders&id=in.($idFilter)&order=created_at.asc"
     ).openConnection() as HttpURLConnection
     val restaurants = try {
         restaurantsConnection.requestMethod = "GET"
@@ -73,7 +75,8 @@ fun loadOwnerRestaurants(accessToken: String): List<OwnerRestaurant> {
                         id = id,
                         name = row.optString("name", "مطعم"),
                         status = row.optString("status", ""),
-                        joinCode = ""
+                        joinCode = "",
+                        acceptsOrders = row.optBoolean("accepts_orders", true)
                     )
                 )
             }
@@ -215,4 +218,29 @@ fun uploadProductImage(
     }
 
     return "$STORAGE_URL/storage/v1/object/public/product-images/$encodedPath"
+}
+
+
+/** Open or close the store for new orders (owner only; enforced by the database trigger). */
+fun setStoreAcceptsOrders(accessToken: String, restaurantId: String, acceptsOrders: Boolean) {
+    val connection = URL("$STORAGE_URL/rest/v1/restaurants?id=eq.$restaurantId").openConnection() as HttpURLConnection
+    try {
+        connection.requestMethod = "PATCH"
+        connection.doOutput = true
+        connection.connectTimeout = 15000
+        connection.readTimeout = 15000
+        connection.setRequestProperty("apikey", STORAGE_KEY)
+        connection.setRequestProperty("Authorization", "Bearer $accessToken")
+        connection.setRequestProperty("Content-Type", "application/json")
+        connection.setRequestProperty("Prefer", "return=minimal")
+        val body = JSONObject().put("accepts_orders", acceptsOrders).toString()
+        connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+        val code = connection.responseCode
+        if (code !in 200..299) {
+            val response = (connection.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            throw Exception("تعذر تغيير حالة المتجر (HTTP $code): ${response.take(180)}")
+        }
+    } finally {
+        connection.disconnect()
+    }
 }

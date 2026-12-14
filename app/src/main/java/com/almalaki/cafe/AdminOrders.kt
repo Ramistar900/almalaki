@@ -63,11 +63,11 @@ var showInvoice by remember(order.id) { mutableStateOf(false) }
         .padding(vertical = 6.dp),
     shape = RoundedCornerShape(18.dp),
     colors = CardDefaults.cardColors(
-        containerColor = Color(0xFF111111)
+        containerColor = OwnerCard
     ),
     border = BorderStroke(
     width = 1.dp,
-    color = Color(0xFFD4AF37).copy(alpha = 0.65f)
+    color = OwnerLine
 )
 ) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -75,25 +75,32 @@ var showInvoice by remember(order.id) { mutableStateOf(false) }
     modifier = Modifier.fillMaxWidth(),
     verticalAlignment = Alignment.CenterVertically
 ) {
-    RoyalCustomerStarIcon()
+    RoyalIconButton(
+        icon = RoyalIcon.ORDERS,
+        contentDescription = "طلب",
+        size = 44.dp,
+        onClick = {},
+        interactive = false,
+        tint = OwnerGreen
+    )
 
     Spacer(modifier = Modifier.width(10.dp))
 
     Text(
         text = order.customerName,
-        color = AdminGold,
+        color = OwnerGreen,
         fontSize = 18.sp
     )
             }
                         if (expanded) {
-                Text("الهاتف: ${order.customerPhone}", color = AdminCream)
+                Text("الهاتف: ${order.customerPhone}", color = OwnerInk)
 
                 if (order.deliveryAddress.isNotBlank()) {
-                    Text("العنوان: ${order.deliveryAddress}", color = AdminCream)
+                    Text("العنوان: ${order.deliveryAddress}", color = OwnerInk)
                 }
 
-                Text("النوع: ${order.fulfillmentType}", color = AdminCream)
-                Text("المجموع: ${formatPrice(order.totalAmount)}", color = AdminGold)
+                Text("النوع: ${order.fulfillmentType}", color = OwnerInk)
+                Text("المجموع: ${formatPrice(order.totalAmount)}", color = OwnerGreen)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val statusIcon = royalOrderStatusIconResource(order.status)
                     if (statusIcon != null) {
@@ -106,7 +113,7 @@ var showInvoice by remember(order.id) { mutableStateOf(false) }
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                     }
-                    Text("الحالة: ${adminStatusText(order.status)}", color = AdminCream)
+                    Text("الحالة: ${adminStatusText(order.status)}", color = OwnerInk)
                 }
             }
 
@@ -238,16 +245,16 @@ Row(
                 if (loadingItems) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(24.dp),
-                        color = AdminGold
+                        color = OwnerGreen
                     )
                 } else if (detailsError.isNotBlank()) {
                     Text(detailsError, color = Color.Red, fontSize = 14.sp)
                 } else if (orderItems.isEmpty()) {
-                    Text("لا توجد تفاصيل للطلب", color = AdminCream)
+                    Text("لا توجد تفاصيل للطلب", color = OwnerInk)
                 } else {
                     Text(
                         "تفاصيل الطلب",
-                        color = AdminGold,
+                        color = OwnerGreen,
                         fontSize = 16.sp
                     )
 
@@ -259,13 +266,13 @@ Row(
                                 .fillMaxWidth()
                                 .padding(vertical = 3.dp),
                             colors = CardDefaults.cardColors(
-                                containerColor = AdminBlack
+                                containerColor = OwnerInk
                             )
                         ) {
                             Column(modifier = Modifier.padding(10.dp)) {
                                 Text(
                                     item.productName,
-                                    color = AdminCream,
+                                    color = OwnerInk,
                                     fontSize = 16.sp
                                 )
 
@@ -273,19 +280,19 @@ Row(
 
                                 Text(
                                     "الكمية: ${item.quantity}",
-                                    color = AdminCream,
+                                    color = OwnerInk,
                                     fontSize = 14.sp
                                 )
 
                                 Text(
                                     "سعر القطعة: ${formatPrice(item.unitPrice)}",
-                                    color = AdminGold,
+                                    color = OwnerGreen,
                                     fontSize = 14.sp
                                 )
 
                                 Text(
                                     "إجمالي المنتج: ${formatPrice(item.subtotal)}",
-                                    color = AdminGold,
+                                    color = OwnerGreen,
                                     fontSize = 14.sp
                                 )
                             }
@@ -436,7 +443,7 @@ fun RoyalCustomerStarIcon(
         )
 
         drawCircle(
-            color = Color(0xFFD4AF37),
+            color = OwnerGreen,
             radius = headRadius,
             center = headCenter
         )
@@ -467,7 +474,7 @@ fun RoyalCustomerStarIcon(
 
         drawPath(
             path = bodyPath,
-            color = Color(0xFFD4AF37)
+            color = OwnerGreen
         )
     }
 }
@@ -536,7 +543,7 @@ fun RoyalActionButton(
             )
 
             drawRoundRect(
-                color = Color(0xFFD4AF37),
+                color = OwnerGreen,
                 topLeft = Offset(2.dp.toPx(), 2.dp.toPx()),
                 size = androidx.compose.ui.geometry.Size(
                     size.width - 4.dp.toPx(),

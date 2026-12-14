@@ -92,12 +92,14 @@ private fun customerSectionsRequest(
     }
 }
 
-private fun requireValidSectionRestaurantId(restaurantId: String) {
+/** Validates a tenant id and returns it, so callers never receive Unit by mistake. */
+private fun requireValidSectionRestaurantId(restaurantId: String): String {
     require(
         restaurantId.matches(
             Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
         )
     ) { "معرّف المطعم غير صالح." }
+    return restaurantId
 }
 
 /**
@@ -179,7 +181,7 @@ fun saveCustomerSection(
 
     val scopedRestaurantId = restaurantId
         ?.takeIf { it.isNotBlank() }
-        ?.also(::requireValidSectionRestaurantId)
+        ?.let(::requireValidSectionRestaurantId)
         ?: resolveOwnerRestaurantId(accessToken)
     val body = JSONObject().apply {
         put("restaurant_id", scopedRestaurantId)
@@ -212,7 +214,7 @@ fun setCustomerSectionEnabled(
 
     val scopedRestaurantId = restaurantId
         ?.takeIf { it.isNotBlank() }
-        ?.also(::requireValidSectionRestaurantId)
+        ?.let(::requireValidSectionRestaurantId)
         ?: resolveOwnerRestaurantId(accessToken)
     val encodedKey = URLEncoder.encode(
         sectionKey,

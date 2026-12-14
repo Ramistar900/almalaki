@@ -383,6 +383,7 @@ DisposableEffect(activeRestaurant.id, customerIdentityReady) {
     onDispose { stopRoyalRestaurantBrandingRealtime() }
 }
 
+    val customerHiddenCategories = LocalRoyalAppearanceSettings.current.hiddenCategories.toSet()
     var products by remember {
         mutableStateOf<List<Product>>(emptyList())
     }
@@ -555,7 +556,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
 
             // LaunchedEffect cancels the previous load when the active restaurant changes.
             // Publish results only if this effect is still the active, non-cancelled request.
-            products = loadedProducts
+            products = loadedProducts.filter { it.category !in customerHiddenCategories }
             customerSections = loadedSections
             cart = emptyMap()
         } catch (e: CancellationException) {
@@ -585,7 +586,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
 
     val totalAmount =
         products.sumOf { product ->
-            product.price * (cart[product.id] ?: 0)
+            product.effectivePrice * (cart[product.id] ?: 0)
         }
 
     val totalItems =

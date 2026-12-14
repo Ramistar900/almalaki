@@ -286,7 +286,7 @@ fun CartDialog(
                                 cart[product.id] ?: 0
 
                             val itemTotal =
-                                product.price * quantity
+                                product.effectivePrice * quantity
 
                             Row(
                                 modifier =
@@ -320,7 +320,7 @@ fun CartDialog(
                                         text =
                                             "$quantity × ${
                                                 formatPrice(
-                                                    product.price
+                                                    product.effectivePrice
                                                 )
                                             }",
                                         color =

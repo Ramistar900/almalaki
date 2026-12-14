@@ -135,9 +135,10 @@ fun createOrder(
         )?.bufferedReader()?.use { it.readText() }.orEmpty()
 
         if (responseCode !in 200..299) {
-            throw Exception(
-                "تعذر إرسال الطلب (رمز $responseCode). تحقق من البيانات والاتصال ثم حاول مجددًا."
-            )
+            val serverMessage = runCatching { JSONObject(responseBody).optString("message") }
+                .getOrDefault("")
+                .trim()
+            throw Exception(explainOrderError(serverMessage, responseCode))
         }
 
         val rows = try {
@@ -197,5 +198,23 @@ fun createOrder(
         )
     } finally {
         connection.disconnect()
+    }
+}
+
+
+/** يحوّل رسالة الخادم إلى نص واضح للزبون، ويُظهر الرسالة الأصلية عند الحاجة. */
+private fun explainOrderError(serverMessage: String, responseCode: Int): String {
+    val text = serverMessage.lowercase()
+    return when {
+        "unavailable or out of stock" in text ->
+            "أحد المنتجات غير متوفر أو تجاوز الكمية المتاحة. حدّث السلة وحاول مجدداً."
+        "not accepting orders" in text ->
+            "المتجر غير مفتوح للطلبات حالياً."
+        "do not belong" in text ->
+            "بعض المنتجات لم تعد متوفرة في هذا المتجر. حدّث السلة وحاول مجدداً."
+        serverMessage.isNotBlank() ->
+            "تعذر إرسال الطلب: $serverMessage"
+        else ->
+            "تعذر إرسال الطلب (رمز $responseCode). تحقق من البيانات والاتصال ثم حاول مجددًا."
     }
 }

@@ -805,20 +805,20 @@ fun AdminInterfaceSettings(
             Text(
                 text =
                     "إعدادات واجهة الكافيه",
-                color = AdminGold,
+                color = OwnerGreen,
                 fontSize = 22.sp
             )
 
             Text(
                 text =
                     "إدارة الشعارات ونص الشريط الإخباري",
-                color = AdminCream,
+                color = OwnerInk,
                 fontSize = 14.sp
             )
 
             Text(
                 "إعدادات مرتبة في أقسام قصيرة — افتح القسم الذي تريد تعديله فقط.",
-                color = AdminCream.copy(alpha = .72f),
+                color = OwnerInk.copy(alpha = .72f),
                 fontSize = 12.sp
             )
             TabRow(selectedTabIndex = settingsTab) {
@@ -835,14 +835,14 @@ fun AdminInterfaceSettings(
             Text(
                 text =
                     "👑 الشعار الأساسي محفوظ دائمًا ولا يتم حذفه",
-                color = AdminGold,
+                color = OwnerGreen,
                 fontSize = 14.sp
             )
 
             Text(
                 text =
                     "عدد الشعارات المحفوظة: ${logoLibrary.size}",
-                color = AdminCream,
+                color = OwnerInk,
                 fontSize = 13.sp
             )
 
@@ -856,7 +856,7 @@ fun AdminInterfaceSettings(
                             ?.name
                             ?: "الشعار الأساسي"
                     }",
-                color = AdminGold,
+                color = OwnerGreen,
                 fontSize = 15.sp
             )
 
@@ -907,7 +907,7 @@ fun AdminInterfaceSettings(
             Text(
                 text =
                     "📚 مكتبة الشعارات",
-                color = AdminGold,
+                color = OwnerGreen,
                 fontSize = 17.sp
             )
 
@@ -944,9 +944,9 @@ fun AdminInterfaceSettings(
 
                         color =
                             if (isActive) {
-                                AdminGold
+                                OwnerGreen
                             } else {
-                                AdminCream
+                                OwnerInk
                             },
 
                         fontSize = 13.sp
@@ -1013,7 +1013,7 @@ fun AdminInterfaceSettings(
             if (settingsTab == 2) {
 Text(
     text = "✨ إعدادات الشعار النصي المتحرك",
-    color = AdminGold,
+    color = OwnerGreen,
     fontSize = 18.sp
 )
 
@@ -1031,7 +1031,7 @@ OutlinedTextField(
 
 Text(
     text = "اختر نمط الخط",
-    color = AdminCream,
+    color = OwnerInk,
     fontSize = 14.sp
 )
 
@@ -1072,7 +1072,7 @@ Row(
 
 Text(
     text = "حجم الخط: ${textLogoConfig.fontSizeSp}",
-    color = AdminCream,
+    color = OwnerInk,
     fontSize = 14.sp
 )
 
@@ -1171,7 +1171,7 @@ Slider(
 
                 Text(
                     text = message,
-                    color = AdminGold,
+                    color = OwnerGreen,
                     fontSize = 14.sp
                 )
             }

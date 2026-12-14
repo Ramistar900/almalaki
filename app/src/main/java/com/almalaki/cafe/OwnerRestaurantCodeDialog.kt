@@ -42,7 +42,7 @@ fun OwnerRestaurantCodeDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val gold = Color(0xFFD4AF37)
+    val gold = OwnerGreen
     val qrBitmap = remember(joinCode) {
         runCatching {
             val matrix = QRCodeWriter().encode(joinCode, BarcodeFormat.QR_CODE, 640, 640)
@@ -57,7 +57,7 @@ fun OwnerRestaurantCodeDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF111111),
+        containerColor = OwnerCard,
         title = {
             Text("رمز ربط الزبائن", color = gold, fontWeight = FontWeight.Bold)
         },
@@ -67,7 +67,7 @@ fun OwnerRestaurantCodeDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(restaurantName, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(restaurantName, color = OwnerInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 if (qrBitmap != null) {
                     Image(
                         bitmap = qrBitmap.asImageBitmap(),
@@ -75,19 +75,19 @@ fun OwnerRestaurantCodeDialog(
                         modifier = Modifier.size(220.dp).background(Color.White).padding(8.dp)
                     )
                 } else {
-                    Text("تعذر إنشاء رمز QR", color = Color.White)
+                    Text("تعذر إنشاء رمز QR", color = OwnerInk)
                 }
                 Text("هذا هو الرمز الذي ترسله للزبائن", color = gold, fontWeight = FontWeight.Bold)
                 Text(
                     text = joinCode.ifBlank { "رمز ربط الزبائن غير متاح" },
-                    color = Color.White,
+                    color = OwnerInk,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
                 )
                 Text(
                     "يبدأ عادةً بـ ROYAL- ويتبعه 12 خانة. ينسخه الزبون في شاشة «يرجى الربط» أو يمسح QR. لا تستخدم رمز ROYAL-STORE الخاص بترخيص التلفاز هنا.",
-                    color = Color(0xFFBDBDBD),
+                    color = Color(0xFF6B756F),
                     fontSize = 12.sp,
                     textAlign = TextAlign.Center
                 )

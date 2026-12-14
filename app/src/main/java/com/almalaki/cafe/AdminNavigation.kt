@@ -1,5 +1,7 @@
 package com.almalaki.cafe
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -26,6 +28,18 @@ private data class OwnerNavigationEntry(
     val group: String
 )
 
+// أقسام "المزيد" في الشريط السفلي: الإعدادات ومظهر المتجر والحساب والأجهزة والتقارير
+val ownerMoreSections = setOf(
+    AdminSection.ACCOUNT_SETTINGS,
+    AdminSection.INTERFACE_SETTINGS,
+    AdminSection.ROYAL_TV_CONTROL,
+    AdminSection.ROYAL_TV_DEVICES,
+    AdminSection.RESERVATIONS,
+    AdminSection.ARCHIVE,
+    AdminSection.SALES,
+    AdminSection.TOP_PRODUCTS
+)
+
 private val ownerNavigationEntries = listOf(
     OwnerNavigationEntry(AdminSection.HOME, "الرئيسية", RoyalIcon.HOME, "الرئيسية"),
     OwnerNavigationEntry(AdminSection.PRODUCTS, "المنتجات", RoyalIcon.PRODUCTS, "إدارة المتجر"),
@@ -49,7 +63,7 @@ fun AdminSidebar(
 ) {
     Column(
         modifier = modifier
-            .background(AdminPanel)
+            .background(OwnerCard)
             .padding(horizontal = 10.dp, vertical = 14.dp)
     ) {
         Row(
@@ -59,8 +73,8 @@ fun AdminSidebar(
             Royal3DAnimatedLogo(size = 42.dp)
             Spacer(Modifier.width(9.dp))
             Column {
-                Text("الملكي", color = AdminGold, fontSize = 21.sp)
-                Text("مركز إدارة المتجر", color = AdminCream.copy(alpha = .72f), fontSize = 11.sp)
+                Text("الملكي", color = OwnerGreen, fontSize = 21.sp)
+                Text("مركز إدارة المتجر", color = OwnerInk.copy(alpha = .72f), fontSize = 11.sp)
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -73,7 +87,7 @@ fun AdminSidebar(
                 item(key = "group_$group") {
                     Text(
                         group,
-                        color = AdminGold.copy(alpha = .78f),
+                        color = OwnerGreen.copy(alpha = .78f),
                         fontSize = 11.sp,
                         modifier = Modifier.padding(start = 10.dp, top = 12.dp, bottom = 3.dp)
                     )
@@ -90,7 +104,7 @@ fun AdminSidebar(
             onClick = onLogout,
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = AdminGold)
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = OwnerGreen)
         ) {
             RoyalIconButton(
                 icon = RoyalIcon.LOGOUT,
@@ -98,7 +112,7 @@ fun AdminSidebar(
                 size = 22.dp,
                 onClick = {},
                 interactive = false,
-                tint = AdminGold
+                tint = OwnerGreen
             )
             Spacer(Modifier.width(8.dp))
             Text("تسجيل الخروج")
@@ -114,10 +128,10 @@ fun AdminMenuItem(
     onClick: () -> Unit
 ) {
     val focused = remember { mutableStateOf(false) }
-    val container = if (selected) AdminGold.copy(alpha = .16f) else Color.Transparent
+    val container = if (selected) OwnerGreen.copy(alpha = .16f) else Color.Transparent
     val borderColor = when {
-        focused.value -> AdminGold
-        selected -> AdminGold.copy(alpha = .65f)
+        focused.value -> OwnerGreen
+        selected -> OwnerGreen.copy(alpha = .65f)
         else -> Color.Transparent
     }
     Surface(
@@ -127,7 +141,7 @@ fun AdminMenuItem(
             .padding(vertical = 2.dp)
             .onFocusChanged { focused.value = it.isFocused },
         color = container,
-        contentColor = AdminCream,
+        contentColor = OwnerInk,
         shape = RoundedCornerShape(13.dp),
         border = androidx.compose.foundation.BorderStroke(
             if (focused.value || selected) 1.dp else 0.dp,
@@ -139,7 +153,7 @@ fun AdminMenuItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                color = if (selected) AdminGold else AdminGold.copy(alpha = .10f),
+                color = if (selected) OwnerGreen else OwnerGreen.copy(alpha = .10f),
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.size(36.dp)
             ) {
@@ -150,20 +164,20 @@ fun AdminMenuItem(
                         size = 27.dp,
                         onClick = {},
                         interactive = false,
-                        tint = if (selected) AdminBlack else AdminGold
+                        tint = if (selected) OwnerInk else OwnerGreen
                     )
                 }
             }
             Spacer(Modifier.width(10.dp))
             Text(
                 title,
-                color = if (selected) AdminGold else AdminCream,
+                color = if (selected) OwnerGreen else OwnerInk,
                 fontSize = 13.sp,
                 modifier = Modifier.weight(1f)
             )
             if (selected) {
                 Surface(
-                    color = AdminGold,
+                    color = OwnerGreen,
                     shape = RoundedCornerShape(50),
                     modifier = Modifier.size(6.dp)
                 ) {}
@@ -181,7 +195,7 @@ fun AdminTopBar(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth()
-            .background(AdminPanel)
+            .background(OwnerCard)
             .padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp)
@@ -191,15 +205,15 @@ fun AdminTopBar(
             contentDescription = if (menuOpen) "إغلاق القائمة" else "فتح القائمة",
             size = 30.dp,
             onClick = onMenuClick,
-            tint = AdminGold
+            tint = OwnerGreen
         )
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = AdminGold, fontSize = 18.sp)
-            Text("مساحة إدارة متجرك", color = AdminCream.copy(alpha = .65f), fontSize = 10.sp)
+            Text(title, color = OwnerGreen, fontSize = 18.sp)
+            Text("مساحة إدارة متجرك", color = OwnerInk.copy(alpha = .65f), fontSize = 10.sp)
         }
         RoyalDateTime(
             language = "ar",
-            style = androidx.compose.ui.text.TextStyle(color = AdminGold, fontSize = 10.sp)
+            style = androidx.compose.ui.text.TextStyle(color = OwnerGreen, fontSize = 10.sp)
         )
         TextButton(onClick = onLogout) {
             RoyalIconButton(
@@ -208,7 +222,7 @@ fun AdminTopBar(
                 size = 19.dp,
                 onClick = {},
                 interactive = false,
-                tint = AdminGold
+                tint = OwnerGreen
             )
         }
     }
@@ -216,27 +230,28 @@ fun AdminTopBar(
 
 @Composable
 fun AdminHorizontalMenu(
+    onlySections: Set<AdminSection>? = null,
     section: AdminSection,
     onSectionSelected: (AdminSection) -> Unit
 ) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         modifier = Modifier.fillMaxWidth()
-            .background(AdminPanel)
+            .background(OwnerCard)
             .heightIn(max = 270.dp)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items(ownerNavigationEntries, key = { it.section.name }) { entry ->
+        items(ownerNavigationEntries.filter { onlySections == null || it.section in onlySections }, key = { it.section.name }) { entry ->
             val selected = section == entry.section
             Surface(
                 onClick = { onSectionSelected(entry.section) },
-                color = if (selected) AdminGold.copy(alpha = .18f) else Color(0xFF1A1A1A),
+                color = if (selected) OwnerGreen.copy(alpha = .14f) else OwnerCard,
                 shape = RoundedCornerShape(14.dp),
                 border = androidx.compose.foundation.BorderStroke(
                     1.dp,
-                    if (selected) AdminGold else AdminGold.copy(alpha = .18f)
+                    if (selected) OwnerGreen else OwnerGreen.copy(alpha = .18f)
                 )
             ) {
                 Row(
@@ -249,12 +264,12 @@ fun AdminHorizontalMenu(
                         size = 32.dp,
                         onClick = {},
                         interactive = false,
-                        tint = AdminGold
+                        tint = OwnerGreen
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
                         entry.title,
-                        color = if (selected) AdminGold else AdminCream,
+                        color = if (selected) OwnerGreen else OwnerInk,
                         fontSize = 12.sp
                     )
                 }
