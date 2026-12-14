@@ -136,7 +136,13 @@ fun loadProductsForRestaurantCode(code: String): List<Product> {
                 name = item.getString("name"),
                 category = item.optString("category", ""),
                 price = item.optDouble("price", 0.0),
-                imageUrl = item.optString("image_url", "")
+                imageUrl = item.optString("image_url", ""),
+                description = item.optString("description", ""),
+                availabilityStatus = item.optString("availability_status", "available"),
+                stockQuantity = if (item.isNull("stock_quantity")) null else item.optInt("stock_quantity"),
+                newBadgeUntilMs = if (item.isNull("new_badge_until_ms")) null else item.optLong("new_badge_until_ms"),
+                discountEnabled = item.optBoolean("discount_enabled", false),
+                discountPercent = item.optDouble("discount_percent", 0.0)
             ))
         }
     }

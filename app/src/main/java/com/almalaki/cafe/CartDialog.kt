@@ -286,7 +286,7 @@ fun CartDialog(
                                 cart[product.id] ?: 0
 
                             val itemTotal =
-                                product.price * quantity
+                                product.effectivePrice * quantity
 
                             Row(
                                 modifier =
@@ -320,7 +320,7 @@ fun CartDialog(
                                         text =
                                             "$quantity × ${
                                                 formatPrice(
-                                                    product.price
+                                                    product.effectivePrice
                                                 )
                                             }",
                                         color =
@@ -378,8 +378,10 @@ fun CartDialog(
                                         text = "+",
                                         size = quantityButtonSize,
                                         onClick = {
-                                            AppSounds.productAdded(context)
-                                            onIncrease(product.id)
+                                            if (product.isAvailable && (product.stockQuantity == null || quantity < product.stockQuantity)) {
+                                                AppSounds.productAdded(context)
+                                                onIncrease(product.id)
+                                            }
                                         }
                                     )
                                 }

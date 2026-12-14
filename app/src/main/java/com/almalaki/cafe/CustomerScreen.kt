@@ -585,7 +585,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
 
     val totalAmount =
         products.sumOf { product ->
-            product.price * (cart[product.id] ?: 0)
+            product.effectivePrice * (cart[product.id] ?: 0)
         }
 
     val totalItems =

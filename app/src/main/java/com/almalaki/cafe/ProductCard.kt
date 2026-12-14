@@ -158,8 +158,10 @@ fun ProductCard(
                         key.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
                     )
                 ) {
-                    AppSounds.productAdded(context)
-                    onAdd()
+                    if (product.isAvailable && (product.stockQuantity == null || quantity < product.stockQuantity)) {
+                        AppSounds.productAdded(context)
+                        onAdd()
+                    }
                     true
                 } else {
                     false
@@ -253,13 +255,50 @@ fun ProductCard(
                         overflow = TextOverflow.Ellipsis
                     )
 
+                    if (product.isNew || (product.discountEnabled && product.discountPercent > 0.0) || !product.isAvailable || product.availabilityStatus == "limited") {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (product.isNew) Text("جديد", color = Color(0xFF087A45), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            if (product.discountEnabled && product.discountPercent > 0.0) Text("خصم ${product.discountPercent.toInt()}%", color = Color(0xFFB3261E), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            if (product.availabilityStatus == "limited" && product.isAvailable) Text("كمية محدودة", color = Color(0xFF9A6700), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            if (!product.isAvailable) Text("غير متوفر", color = Color(0xFFB3261E), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    if (product.description.isNotBlank()) {
+                        Text(
+                            text = product.description,
+                            color = productGreen.copy(alpha = 0.78f),
+                            fontSize = 10.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     Row(
                         verticalAlignment =
                             Alignment.CenterVertically,
                         horizontalArrangement =
                             Arrangement.spacedBy(3.dp)
                     ) {
-                        Text(
+                        if (product.discountEnabled && product.effectivePrice < product.price) {
+                            Column {
+                                Text(
+                                    text = "%,.0f".format(product.price),
+                                    color = priceText.copy(alpha = 0.55f),
+                                    fontSize = 10.sp,
+                                    textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = "%,.0f".format(product.effectivePrice),
+                                    color = Color(0xFFB3261E),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1
+                                )
+                            }
+                        } else Text(
                             text = "%,.0f".format(product.price),
                             color = priceText,
                             fontSize = 13.sp,
@@ -288,11 +327,11 @@ fun ProductCard(
 
                     // كلمة شراء حمراء لامعة
                     Text(
-                        text = appearance.buyButtonText,
+                        text = if (!product.isAvailable) "غير متوفر" else appearance.buyButtonText,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(27.dp),
-                        color = Color(appearance.buttonColor),
+                        color = if (product.isAvailable) Color(appearance.buttonColor) else Color.Gray,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Black,
                         textAlign = TextAlign.Center,
@@ -342,8 +381,10 @@ fun ProductCard(
                             modifier = Modifier.weight(1f),
                             size = cartButtonSize,
                             onClick = {
-                                AppSounds.productAdded(context)
-                                onAdd()
+                                if (product.isAvailable && (product.stockQuantity == null || quantity < product.stockQuantity)) {
+                                    AppSounds.productAdded(context)
+                                    onAdd()
+                                }
                             }
                         )
                     }
