@@ -675,7 +675,7 @@ Column(
                 onRefreshAccount = ::refreshAccount, onChangeEmail = ::changeEmail, onChangePassword = ::changePassword,
                 message = message, name = name, category = category, price = price,
                 selectedImageUri = selectedImageUri, editingProductId = editingProductId, loading = loading, productDraft = productDraft,
-                accessToken = accessToken, context = context, restaurantId = ownerRestaurantId, restaurantName = selectedOwnerRestaurant?.name.orEmpty(), restaurantJoinCode = selectedOwnerRestaurant?.joinCode.orEmpty(), onShowRestaurantCode = { showRestaurantCodeDialog = true }, onNameChange = { name = it },
+                accessToken = accessToken, context = context, restaurantId = selectedOwnerRestaurant?.id.orEmpty(), restaurantName = selectedOwnerRestaurant?.name.orEmpty(), restaurantJoinCode = selectedOwnerRestaurant?.joinCode.orEmpty(), onShowRestaurantCode = { showRestaurantCodeDialog = true }, onNameChange = { name = it },
                 onCategoryChange = { category = it }, onPriceChange = { price = it },
                 onPickImage = { imagePicker.launch("image/*") },
                 onEditProduct = {
@@ -849,7 +849,7 @@ Column(
                 onRefreshAccount = ::refreshAccount, onChangeEmail = ::changeEmail, onChangePassword = ::changePassword,
                 message = message, name = name, category = category, price = price,
                 selectedImageUri = selectedImageUri, editingProductId = editingProductId, loading = loading, productDraft = productDraft,
-                accessToken = accessToken, context = context, restaurantId = ownerRestaurantId, restaurantName = selectedOwnerRestaurant?.name.orEmpty(), restaurantJoinCode = selectedOwnerRestaurant?.joinCode.orEmpty(), onShowRestaurantCode = { showRestaurantCodeDialog = true }, onNameChange = { name = it },
+                accessToken = accessToken, context = context, restaurantId = selectedOwnerRestaurant?.id.orEmpty(), restaurantName = selectedOwnerRestaurant?.name.orEmpty(), restaurantJoinCode = selectedOwnerRestaurant?.joinCode.orEmpty(), onShowRestaurantCode = { showRestaurantCodeDialog = true }, onNameChange = { name = it },
                 onCategoryChange = { category = it }, onPriceChange = { price = it },
                 onPickImage = { imagePicker.launch("image/*") },
                 onEditProduct = {

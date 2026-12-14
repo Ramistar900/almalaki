@@ -362,8 +362,7 @@ class RoyalTVMainActivity : ComponentActivity() {
             }
 
             MaterialTheme {
-                if (deviceRegistered) {
-                    LaunchedEffect(deviceRegistered) {
+                LaunchedEffect(deviceRegistered) {
                         if (
                             RoyalTVDeviceAuthManager.hasSession(applicationContext) &&
                             !RoyalTVPeerPairing.isSecondary(applicationContext)
@@ -383,10 +382,11 @@ class RoyalTVMainActivity : ComponentActivity() {
                     }
 
                     RoyalTVChannelScreen(
-                        onRequestOwnerActivation = {
-                            RoyalTVPeerPairing.clearRole(applicationContext)
-                            deviceRegistered = false
-                        },
+                        storeActivated = deviceRegistered,
+                        onActivateStore = { code -> RoyalTVDeviceAuthManager.redeemActivationCode(applicationContext, code) },
+                        onStoreActivated = { deviceRegistered = true },
+                        onRequestOwnerActivation = {},
+                        
                         onPairingInvalid = {
                             RoyalTVRealtime.stop()
                             RoyalTVPeerPairing.stopPrimary()
@@ -420,24 +420,7 @@ class RoyalTVMainActivity : ComponentActivity() {
                             }
                         }
                     )
-                } else {
-                    RoyalTVDeviceActivationScreen(
-                        deviceId = royalTvDisplayId,
-                        onActivate = { code ->
-                            RoyalTVDeviceAuthManager.redeemActivationCode(
-                                applicationContext,
-                                code
-                            )
-                        },
-                        onActivated = {
-                            deviceRegistered = true
-                        },
-                        onStartAsSecondary = {
-                            RoyalTVPeerPairing.startSecondary(applicationContext)
-                            deviceRegistered = true
-                        }
-                    )
-                }
+
             }
         }
 
@@ -477,6 +460,9 @@ class RoyalTVMainActivity : ComponentActivity() {
 
 @Composable
 private fun RoyalTVChannelScreen(
+    storeActivated: Boolean,
+    onActivateStore: suspend (String) -> Unit,
+    onStoreActivated: () -> Unit,
     onPairingInvalid: () -> Unit,
     onRequestOwnerActivation: () -> Unit,
     onRequestHomeScreenBroadcast: () -> Unit,
@@ -492,6 +478,7 @@ private fun RoyalTVChannelScreen(
     var storeSyncError by remember { mutableStateOf<String?>(null) }
     var showStoreDashboard by remember { mutableStateOf(false) }
     var showOrdersOverlay by remember { mutableStateOf(false) }
+    var showStoreActivationDialog by remember { mutableStateOf(false) }
     var pendingOnlineOrderAlerts by remember { mutableStateOf<List<RoyalTVStoreOrder>>(emptyList()) }
     val peerMessages by RoyalTVPeerTransport.inbound.collectAsState()
     val peerConnectionStatus by RoyalTVPeerTransport.connectionStatus.collectAsState()
@@ -528,8 +515,13 @@ private fun RoyalTVChannelScreen(
         }
     }
 
-    LaunchedEffect(context) {
+    LaunchedEffect(context, storeActivated) {
         RoyalTVPeerPairing.startSavedRole(context)
+        if (!storeActivated) {
+            storeSnapshot = null
+            pendingOnlineOrderAlerts = emptyList()
+            return@LaunchedEffect
+        }
         pairedPeers = withContext(Dispatchers.IO) {
             RoyalTVPeerStore(context).use { it.peers() }
         }
@@ -1169,14 +1161,16 @@ modifier = Modifier.fillMaxSize()
                             .weight(2.2f)
                             .fillMaxWidth()
                     ) {
-                        NewProductsPanel(
-                            productIndex = productIndex,
-                            imageUri = productImageUris.getOrNull(productImageIndex),
-                            onChooseImage = {
-                                productImagePicker.launch(arrayOf("image/*"))
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        if (storeActivated) {
+                            NewProductsPanel(
+                                productIndex = productIndex,
+                                imageUri = productImageUris.getOrNull(productImageIndex),
+                                onChooseImage = { productImagePicker.launch(arrayOf("image/*")) },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            RoyalTVStoreLockedTile(title = "جديدنا")
+                        }
                     
                     }
 
@@ -1187,16 +1181,18 @@ modifier = Modifier.fillMaxSize()
                             .weight(1f)
                             .fillMaxWidth()
                     ) {
-                        InfoPanel(
-                            title = "العروض",
-                            subtitle = "عروض الملكي",
-                            accent = RoyalBurgundy,
-                            imageUri = adsImageUris.getOrNull(adsImageIndex),
-                            onChooseImage = {
-                                adsImagePicker.launch(arrayOf("image/*"))
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        if (storeActivated) {
+                            InfoPanel(
+                                title = "العروض",
+                                subtitle = "عروض الملكي",
+                                accent = RoyalBurgundy,
+                                imageUri = adsImageUris.getOrNull(adsImageIndex),
+                                onChooseImage = { adsImagePicker.launch(arrayOf("image/*")) },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            RoyalTVStoreLockedTile(title = "العروض")
+                        }
                         
                     }
 
@@ -1207,10 +1203,14 @@ modifier = Modifier.fillMaxSize()
                             .weight(1f)
                             .fillMaxWidth()
                     ) {
-                        RoyalTVOrdersEntryPanel(
-                            onOpen = { showOrdersOverlay = true },
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        if (storeActivated) {
+                            RoyalTVOrdersEntryPanel(
+                                onOpen = { showOrdersOverlay = true },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            RoyalTVStoreLockedTile(title = "الطلبات")
+                        }
                         
                     }
                     
@@ -1254,6 +1254,8 @@ modifier = Modifier.fillMaxSize()
         if (!fullscreen) {
             RoyalTVOptionsOverlay(
                 modifier = Modifier.fillMaxSize(),
+                onRequestStoreActivation = { showStoreActivationDialog = true },
+                storeActivated = storeActivated,
                 onRequestHomeScreenBroadcast =
                     onRequestHomeScreenBroadcast,
                 onStartSleepTimer = onStartSleepTimer,
@@ -1324,8 +1326,8 @@ modifier = Modifier.fillMaxSize()
                             Text("تحتاج الشاشة الأساسية إلى ربط المتجر أولاً. الشاشة التابعة لا تحتاج رمز متجر.", color = RoyalPearl)
                         }
                         if (!RoyalTVDeviceAuthManager.hasSession(context)) {
-                            TextButton(onClick = onRequestOwnerActivation) {
-                                Text("العودة إلى إدخال رمز المتجر", color = RoyalGold)
+                            TextButton(onClick = { showStoreActivationDialog = true }) {
+                                Text("تنشيط المتجر", color = RoyalGold)
                             }
                         }
                         Text(primaryPeerStatus, color = RoyalTurquoise)
@@ -1480,6 +1482,17 @@ modifier = Modifier.fillMaxSize()
                     }
                 },
                 containerColor = RoyalCharcoal
+            )
+        }
+
+        if (showStoreActivationDialog) {
+            RoyalTVStoreActivationDialog(
+                onDismiss = { showStoreActivationDialog = false },
+                onActivate = onActivateStore,
+                onActivated = {
+                    showStoreActivationDialog = false
+                    onStoreActivated()
+                }
             )
         }
 

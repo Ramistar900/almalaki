@@ -41,7 +41,6 @@ fun createOrder(
     cart: Map<Int, Int>,
     @Suppress("UNUSED_PARAMETER") restaurantId: String = ROYAL_DEFAULT_RESTAURANT_ID,
     restaurantCode: String = ROYAL_DEFAULT_RESTAURANT_CODE,
-    paymentMethod: String = "cash",
     idempotencyKey: String
 ): OrderResult {
     val normalizedName = customerName.trim()
@@ -61,9 +60,6 @@ fun createOrder(
     }
     if (cart.isEmpty() || cart.values.none { it > 0 }) {
         throw Exception("السلة فارغة.")
-    }
-    if (paymentMethod != "cash") {
-        throw Exception("طريقة الدفع الإلكتروني غير متاحة حاليًا.")
     }
     if (fulfillmentType != "داخل المحل" && fulfillmentType != "توصيل إلى المنزل") {
         throw Exception("نوع الطلب غير صحيح.")
@@ -111,7 +107,7 @@ fun createOrder(
         )
         .put("p_fulfillment_type", fulfillmentType)
         .put("p_items", itemsPayload)
-        .put("p_payment_method", paymentMethod)
+        .put("p_payment_method", "cash")
 
     val connection = URL(
         "$ORDER_SUPABASE_URL/rest/v1/rpc/create_restaurant_order_with_payment_idempotent"

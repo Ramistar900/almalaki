@@ -29,12 +29,12 @@ additional_redirect_urls = ["com.almalaki://auth-callback", "com.almalaki://rese
 enable_signup = true
 enable_confirmations = false
 
-# Keep Supabase's email test service away from ports used by other CI services.
+# Use isolated Mailpit ports so local Supabase can start on hosted CI runners.
 [local_smtp]
 enabled = true
-port = 55424
-smtp_port = 55425
-pop3_port = 55426
+port = 55464
+smtp_port = 55465
+pop3_port = 55466
 
 [functions.royal-tv-device-auth]
 verify_jwt = false
