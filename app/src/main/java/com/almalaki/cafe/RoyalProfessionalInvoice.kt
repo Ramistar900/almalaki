@@ -276,7 +276,7 @@ fun RoyalProfessionalInvoice(
                 }
 
                 Text(
-                    text = "شكرًا لاختيارك Royal Coffee ♛",
+                    text = "شكراً لتسوقكم معنا نسعد بخدمتكم دائماً",
                     modifier = Modifier.fillMaxWidth(),
                     color = InvoiceMuted,
                     fontSize = 11.sp,
