@@ -621,7 +621,6 @@ private fun CheckoutFormContent(
         }
         Spacer(Modifier.height(4.dp))
     }
-    }
 }
 @Composable
 private fun CheckoutField(
