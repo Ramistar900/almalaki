@@ -103,19 +103,19 @@ enum class RoyalTVEditTarget {
  * ألوان محرر Royal TV.
  */
 private val RoyalEditorBlack =
-    Color(0xFF030303)
+    Color(0xFFF7F4EC)
 
 private val RoyalEditorGold =
-    Color(0xFFD4AF37)
+    Color(0xFF13805F)
 
 private val RoyalEditorGoldLight =
-    Color(0xFFFFE9A3)
+    Color(0xFF0E6B4F)
 
 private val RoyalEditorCream =
-    Color(0xFFF5F0E5)
+    Color(0xFF1F2A24)
 
 private val RoyalEditorPanel =
-    Color(0xFF111111)
+    Color(0xFFFFFFFF)
 
 /**
  * ============================================================
@@ -712,7 +712,7 @@ private fun RoyalTVEditorBottomPanel(
                 colors =
                     ButtonDefaults.buttonColors(
                         containerColor =
-                            Color(0xFF2A2A2A),
+                            Color(0xFFEEEBE3),
                         contentColor =
                             RoyalEditorGoldLight
                     )
@@ -748,7 +748,7 @@ private fun RoyalTVEditorBottomPanel(
             disabledContainerColor =
                 RoyalEditorGold,
             disabledContentColor =
-                Color.Black
+                Color.White
         ),
     elevation =
         ButtonDefaults.buttonElevation(

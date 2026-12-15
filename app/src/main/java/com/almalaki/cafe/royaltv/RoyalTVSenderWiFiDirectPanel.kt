@@ -37,8 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 
-private val SenderWifiGold = Color(0xFFD4AF37)
-private val SenderWifiCream = Color(0xFFF5F0E5)
+private val SenderWifiGold = Color(0xFF13805F)
+private val SenderWifiCream = Color(0xFF1F2A24)
 
 @SuppressLint("MissingPermission")
 @Composable
@@ -316,7 +316,7 @@ if (info.groupFormed) {
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(
                 containerColor = SenderWifiGold,
-                contentColor = Color(0xFF050505)
+                contentColor = Color(0xFFF7F4EC)
             )
         ) {
             Text(
@@ -336,7 +336,7 @@ if (info.groupFormed) {
                 onClick = { connectTo(device) },
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF292929),
+                    containerColor = Color(0xFFEEEBE3),
                     contentColor = SenderWifiCream
                 )
             ) {

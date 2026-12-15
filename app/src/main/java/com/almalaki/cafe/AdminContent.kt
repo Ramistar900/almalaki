@@ -73,7 +73,7 @@ fun AdminContent(
     highlightedOrderId: Long? = null
 ) {
         if (section == AdminSection.TV_SETTINGS) {
-    CompositionLocalProvider(LocalRoyalAppearanceSettings provides loadRoyalAppearanceSettings(context, restaurantId)) {
+    CompositionLocalProvider(LocalRoyalAppearanceSettings provides loadRoyalAppearanceSettings(context, restaurantId), LocalContentColor provides OwnerInk) {
         AdminTVSettingsScreen(
             modifier = Modifier.fillMaxSize()
         )
@@ -88,7 +88,7 @@ if (section == AdminSection.ROYAL_TV) {
     return
 }
 if (section == AdminSection.ROYAL_TV_CONTROL) {
-    CompositionLocalProvider(LocalRoyalAppearanceSettings provides loadRoyalAppearanceSettings(context, restaurantId)) {
+    CompositionLocalProvider(LocalRoyalAppearanceSettings provides loadRoyalAppearanceSettings(context, restaurantId), LocalContentColor provides OwnerInk) {
         RoyalTVControlScreen(
             modifier = Modifier.fillMaxSize()
         )
@@ -96,7 +96,7 @@ if (section == AdminSection.ROYAL_TV_CONTROL) {
     return
 }
 if (section == AdminSection.ROYAL_TV_DEVICES) {
-    CompositionLocalProvider(LocalRoyalAppearanceSettings provides loadRoyalAppearanceSettings(context, restaurantId)) {
+    CompositionLocalProvider(LocalRoyalAppearanceSettings provides loadRoyalAppearanceSettings(context, restaurantId), LocalContentColor provides OwnerInk) {
         OwnerRoyalTVDevicesScreen(
             accessToken = accessToken,
             restaurantId = restaurantId,
@@ -106,7 +106,7 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
     }
     return
 }
-    CompositionLocalProvider(LocalRoyalAppearanceSettings provides loadRoyalAppearanceSettings(context, restaurantId)) {
+    CompositionLocalProvider(LocalRoyalAppearanceSettings provides loadRoyalAppearanceSettings(context, restaurantId), LocalContentColor provides OwnerInk) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()

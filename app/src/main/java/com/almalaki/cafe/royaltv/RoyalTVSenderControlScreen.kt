@@ -35,9 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 
-private val SenderGold = Color(0xFFD4AF37)
-private val SenderBlack = Color(0xFF050505)
-private val SenderCream = Color(0xFFF5F0E5)
+private val SenderGold = Color(0xFF13805F)
+private val SenderBlack = Color(0xFFF7F4EC)
+private val SenderCream = Color(0xFF1F2A24)
 
 @Composable
 fun RoyalTVSenderControlScreen(
@@ -217,7 +217,7 @@ RoyalTVSenderWiFiDirectPanel(
                 .height(54.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = SenderGold,
-                contentColor = SenderBlack
+                contentColor = Color.White
             )
         ) {
             Text(
@@ -244,7 +244,7 @@ RoyalTVSenderWiFiDirectPanel(
                 .fillMaxWidth()
                 .height(50.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF292929),
+                containerColor = Color(0xFFEEEBE3),
                 contentColor = SenderCream
             )
         ) {
@@ -266,7 +266,7 @@ RoyalTVSenderWiFiDirectPanel(
             Button(
                 onClick = onBack,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF292929),
+                    containerColor = Color(0xFFEEEBE3),
                     contentColor = SenderCream
                 )
             ) {

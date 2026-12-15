@@ -57,11 +57,11 @@ import com.almalaki.cafe.RoyalRemoteDiagnosticsScreen
 import com.almalaki.cafe.resetRoyalTVLayoutSettings
 import com.almalaki.cafe.saveRoyalTVLayoutSettings
 
-private val RoyalGold = Color(0xFFD4AF37)
-private val RoyalGoldLight = Color(0xFFFFE9A3)
-private val RoyalBlack = Color(0xFF050505)
-private val RoyalPanel = Color(0xFF111111)
-private val RoyalCream = Color(0xFFF5F0E5)
+private val RoyalGold = Color(0xFF13805F)
+private val RoyalGoldLight = Color(0xFF0E6B4F)
+private val RoyalBlack = Color(0xFFF7F4EC)
+private val RoyalPanel = Color(0xFFFFFFFF)
+private val RoyalCream = Color(0xFF1F2A24)
 
 data class RoyalTVControlItem(
 val iconKey: RoyalTVIconKey,
@@ -557,7 +557,7 @@ Column(
             .height(56.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = RoyalGold,
-            contentColor = RoyalBlack
+            contentColor = Color.White
         )
     ) {
 
@@ -865,7 +865,7 @@ Column(
                     .height(54.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = RoyalGold,
-                    contentColor = RoyalBlack
+                    contentColor = Color.White
                 )
             ) {
 
@@ -964,7 +964,7 @@ Column(
              modifier = Modifier.weight(1.35f),
              colors = ButtonDefaults.buttonColors(
                  containerColor = RoyalGold,
-                 contentColor = RoyalBlack
+                 contentColor = Color.White
              )
          ) {
              Text("100%")
@@ -1045,7 +1045,7 @@ Column(
              modifier = Modifier.weight(1f),
              colors = ButtonDefaults.buttonColors(
                  containerColor = RoyalGold,
-                 contentColor = RoyalBlack
+                 contentColor = Color.White
              )
          ) {
              Text("0")

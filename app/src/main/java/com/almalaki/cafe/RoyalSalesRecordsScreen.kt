@@ -336,15 +336,15 @@ val yearQuantity = yearRecords.sumOf {
 val yearAverageOrder =
     if (yearOrders == 0) 0.0 else yearRevenue / yearOrders
     Column(
-        modifier = modifier.fillMaxSize().background(AdminBlack).padding(14.dp)
+        modifier = modifier.fillMaxSize().background(OwnerIvory).padding(14.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("سجلات المبيعات 📊", color = AdminGold, fontSize = 24.sp)
-                Text("بحث وتصفية وتقارير المبيعات المكتملة", color = AdminCream, fontSize = 13.sp)
+                Text("سجلات المبيعات 📊", color = OwnerGreen, fontSize = 24.sp)
+                Text("بحث وتصفية وتقارير المبيعات المكتملة", color = OwnerInk, fontSize = 13.sp)
             }
             OutlinedButton(onClick = { reloadKey++ }, enabled = !loading) {
                 Text(if (loading) "جاري..." else "تحديث")
@@ -360,7 +360,7 @@ val yearAverageOrder =
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = AdminPanel)
+                    colors = CardDefaults.cardColors(containerColor = OwnerCard)
                 ) {
                     Column(
                         modifier = Modifier.padding(12.dp),
@@ -463,8 +463,8 @@ val yearAverageOrder =
                             },
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = AdminGold,
-                                contentColor = AdminBlack
+                                containerColor = OwnerGreen,
+                                contentColor = Color.White
                             )
                         ) { Text("مسح جميع الفلاتر") }
                     }
@@ -474,45 +474,45 @@ val yearAverageOrder =
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = AdminPanel)
+                    colors = CardDefaults.cardColors(containerColor = OwnerCard)
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
-                        Text("التقرير الحالي", color = AdminGold, fontSize = 20.sp)
+                        Text("التقرير الحالي", color = OwnerGreen, fontSize = 20.sp)
                         Spacer(Modifier.height(6.dp))
-                        Text("إجمالي المبيعات: ${formatPrice(totalRevenue)}", color = AdminCream)
-                        Text("عدد عمليات البيع: $totalOrders", color = AdminCream)
-                        Text("إجمالي الكميات المباعة: $totalQuantity", color = AdminCream)
-                        Text("متوسط قيمة الطلب: ${formatPrice(averageOrder)}", color = AdminCream)
+                        Text("إجمالي المبيعات: ${formatPrice(totalRevenue)}", color = OwnerInk)
+                        Text("عدد عمليات البيع: $totalOrders", color = OwnerInk)
+                        Text("إجمالي الكميات المباعة: $totalQuantity", color = OwnerInk)
+                        Text("متوسط قيمة الطلب: ${formatPrice(averageOrder)}", color = OwnerInk)
                     }
                 }
             }
                         item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = AdminPanel)
+                    colors = CardDefaults.cardColors(containerColor = OwnerCard)
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Text(
                             "تقرير اليوم 📅",
-                            color = AdminGold,
+                            color = OwnerGreen,
                             fontSize = 20.sp
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
                             "مبيعات اليوم: ${formatPrice(todayRevenue)}",
-                            color = AdminCream
+                            color = OwnerInk
                         )
                         Text(
                             "عدد الطلبات اليوم: $todayOrders",
-                            color = AdminCream
+                            color = OwnerInk
                         )
                         Text(
                             "الكميات المباعة اليوم: $todayQuantity",
-                            color = AdminCream
+                            color = OwnerInk
                         )
                         Text(
                             "متوسط قيمة الطلب: ${formatPrice(todayAverageOrder)}",
-                            color = AdminCream
+                            color = OwnerInk
                         )
                     }
                 }
@@ -520,30 +520,30 @@ val yearAverageOrder =
                         item {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = AdminPanel)
+        colors = CardDefaults.cardColors(containerColor = OwnerCard)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(
                 "تقرير آخر 7 أيام 📊",
-                color = AdminGold,
+                color = OwnerGreen,
                 fontSize = 20.sp
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 "مبيعات آخر 7 أيام: ${formatPrice(weekRevenue)}",
-                color = AdminCream
+                color = OwnerInk
             )
             Text(
                 "عدد الطلبات: $weekOrders",
-                color = AdminCream
+                color = OwnerInk
             )
             Text(
                 "الكميات المباعة: $weekQuantity",
-                color = AdminCream
+                color = OwnerInk
             )
             Text(
                 "متوسط قيمة الطلب: ${formatPrice(weekAverageOrder)}",
-                color = AdminCream
+                color = OwnerInk
             )
         }
     }
@@ -551,30 +551,30 @@ val yearAverageOrder =
                         item {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = AdminPanel)
+        colors = CardDefaults.cardColors(containerColor = OwnerCard)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(
                 "تقرير آخر 30 يومًا 📆",
-                color = AdminGold,
+                color = OwnerGreen,
                 fontSize = 20.sp
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 "مبيعات آخر 30 يومًا: ${formatPrice(monthRevenue)}",
-                color = AdminCream
+                color = OwnerInk
             )
             Text(
                 "عدد الطلبات: $monthOrders",
-                color = AdminCream
+                color = OwnerInk
             )
             Text(
                 "الكميات المباعة: $monthQuantity",
-                color = AdminCream
+                color = OwnerInk
             )
             Text(
                 "متوسط قيمة الطلب: ${formatPrice(monthAverageOrder)}",
-                color = AdminCream
+                color = OwnerInk
             )
         }
     }
@@ -582,57 +582,57 @@ val yearAverageOrder =
                         item {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = AdminPanel)
+        colors = CardDefaults.cardColors(containerColor = OwnerCard)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(
                 "تقرير السنة ${today.year} 📆",
-                color = AdminGold,
+                color = OwnerGreen,
                 fontSize = 20.sp
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 "مبيعات السنة: ${formatPrice(yearRevenue)}",
-                color = AdminCream
+                color = OwnerInk
             )
             Text(
                 "عدد الطلبات: $yearOrders",
-                color = AdminCream
+                color = OwnerInk
             )
             Text(
                 "الكميات المباعة: $yearQuantity",
-                color = AdminCream
+                color = OwnerInk
             )
             Text(
                 "متوسط قيمة الطلب: ${formatPrice(yearAverageOrder)}",
-                color = AdminCream
+                color = OwnerInk
             )
         }
     }
                         }
 
-            if (loading) item { Text("جاري تحميل سجلات المبيعات...", color = AdminCream) }
-            if (error.isNotBlank()) item { Text(error, color = Color(0xFFFF7777)) }
+            if (loading) item { Text("جاري تحميل سجلات المبيعات...", color = OwnerInk) }
+            if (error.isNotBlank()) item { Text(error, color = Color(0xFFB3261E)) }
             if (!loading && error.isBlank() && filtered.isEmpty()) {
-                item { Text("لا توجد نتائج مطابقة للفلاتر الحالية.", color = AdminCream) }
+                item { Text("لا توجد نتائج مطابقة للفلاتر الحالية.", color = OwnerInk) }
             }
 
             items(filtered, key = { it.id }) { record ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = AdminPanel)
+                    colors = CardDefaults.cardColors(containerColor = OwnerCard)
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
-                        Text("طلب ${record.orderNumber}", color = AdminGold, fontSize = 18.sp)
-                        Text(royalSalesDisplayDate(record.soldAt), color = AdminCream, fontSize = 12.sp)
-                        Text("العميل: ${record.customerName.ifBlank { "غير محدد" }}", color = AdminCream)
-                        Text("الإجمالي: ${formatPrice(record.totalAmount)}", color = AdminGold)
+                        Text("طلب ${record.orderNumber}", color = OwnerGreen, fontSize = 18.sp)
+                        Text(royalSalesDisplayDate(record.soldAt), color = OwnerInk, fontSize = 12.sp)
+                        Text("العميل: ${record.customerName.ifBlank { "غير محدد" }}", color = OwnerInk)
+                        Text("الإجمالي: ${formatPrice(record.totalAmount)}", color = OwnerGreen)
                         if (record.items.isNotEmpty()) {
                             Spacer(Modifier.height(6.dp))
                             record.items.forEach { item ->
                                 Text(
                                     "${item.productName} × ${item.quantity} = ${formatPrice(item.itemTotal)}",
-                                    color = AdminCream,
+                                    color = OwnerInk,
                                     fontSize = 13.sp
                                 )
                             }

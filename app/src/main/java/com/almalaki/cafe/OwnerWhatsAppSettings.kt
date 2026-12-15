@@ -119,16 +119,16 @@ fun OwnerWhatsAppSettings(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = AdminPanel)
+        colors = CardDefaults.cardColors(containerColor = OwnerCard)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            Text("تواصل الزبائن عبر واتساب", color = AdminGold, fontSize = 18.sp)
+            Text("تواصل الزبائن عبر واتساب", color = OwnerGreen, fontSize = 18.sp)
             Text(
                 "أضف رقم واتساب الخاص بمتجرك مع رمز الدولة. سيظهر للزبائن داخل «حسابي» فقط، ولن يُستخدم رقم المطوّر.",
-                color = AdminCream,
+                color = OwnerInk,
                 fontSize = 12.sp
             )
             OutlinedTextField(
@@ -169,9 +169,9 @@ fun OwnerWhatsAppSettings(
                 Text(if (saving) "جارٍ الحفظ..." else "حفظ رقم واتساب")
             }
             if (message.isNotBlank()) {
-                Text(message, color = if (message.startsWith("تم")) Color(0xFF65C18C) else AdminGold, fontSize = 12.sp)
+                Text(message, color = if (message.startsWith("تم")) OwnerGreen else OwnerGreen, fontSize = 12.sp)
             }
-            if (loading) Text("جارٍ تحميل الرقم...", color = AdminCream, fontSize = 12.sp)
+            if (loading) Text("جارٍ تحميل الرقم...", color = OwnerInk, fontSize = 12.sp)
         }
     }
 }
