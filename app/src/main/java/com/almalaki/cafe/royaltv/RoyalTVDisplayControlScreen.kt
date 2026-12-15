@@ -33,11 +33,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val DisplayGold = Color(0xFFD4AF37)
-private val DisplayGoldLight = Color(0xFFFFE9A3)
-private val DisplayBlack = Color(0xFF050505)
-private val DisplayPanel = Color(0xFF111111)
-private val DisplayCream = Color(0xFFF5F0E5)
+private val DisplayGold = Color(0xFF13805F)
+private val DisplayGoldLight = Color(0xFF0E6B4F)
+private val DisplayBlack = Color(0xFFF7F4EC)
+private val DisplayPanel = Color(0xFFFFFFFF)
+private val DisplayCream = Color(0xFF1F2A24)
 
 private const val PREFS_NAME = "royal_tv_display_control"
 private const val KEY_FULLSCREEN = "fullscreen"

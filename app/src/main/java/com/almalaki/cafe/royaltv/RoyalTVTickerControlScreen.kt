@@ -29,10 +29,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
-private val TickerGold = Color(0xFFD4AF37)
-private val TickerBlack = Color(0xFF050505)
-private val TickerPanel = Color(0xFF111111)
-private val TickerWhite = Color(0xFFF5F0E5)
+private val TickerGold = Color(0xFF13805F)
+private val TickerBlack = Color(0xFFF7F4EC)
+private val TickerPanel = Color(0xFFFFFFFF)
+private val TickerWhite = Color(0xFF1F2A24)
 
 @Composable
 fun RoyalTVTickerControlScreen(
@@ -176,7 +176,7 @@ fun RoyalTVTickerControlScreen(
                 .height(52.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = TickerGold,
-                contentColor = TickerBlack
+                contentColor = Color.White
             )
         ) {
             Text(

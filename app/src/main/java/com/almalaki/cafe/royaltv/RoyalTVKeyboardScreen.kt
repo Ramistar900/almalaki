@@ -27,19 +27,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val RoyalKeyboardBlack =
-    Color(0xFF050505)
+    Color(0xFFF7F4EC)
 
 private val RoyalKeyboardCard =
-    Color(0xFF111111)
+    Color(0xFFFFFFFF)
 
 private val RoyalKeyboardGold =
-    Color(0xFFD4AF37)
+    Color(0xFF13805F)
 
 private val RoyalKeyboardGoldLight =
-    Color(0xFFFFE9A3)
+    Color(0xFF0E6B4F)
 
 private val RoyalKeyboardCream =
-    Color(0xFFF5F0E5)
+    Color(0xFF1F2A24)
 
 @Composable
 fun RoyalTVKeyboardScreen(

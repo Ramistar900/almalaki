@@ -39,11 +39,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.almalaki.cafe.RoyalTVResponsiveLogo
 
-private val RoyalGold = Color(0xFFD4AF37)
-private val RoyalGoldLight = Color(0xFFFFE9A3)
-private val RoyalBlack = Color(0xFF050505)
-private val RoyalPanel = Color(0xFF111111)
-private val RoyalCream = Color(0xFFF5F0E5)
+private val RoyalGold = Color(0xFF13805F)
+private val RoyalGoldLight = Color(0xFF0E6B4F)
+private val RoyalBlack = Color(0xFFF7F4EC)
+private val RoyalPanel = Color(0xFFFFFFFF)
+private val RoyalCream = Color(0xFF1F2A24)
 
 private const val PREFS_NAME = "royal_tv_identity"
 
@@ -658,7 +658,7 @@ fun RoyalTVIdentitySettingsScreen(
                 colors = CardDefaults.cardColors(
                     containerColor =
                         if (sportsMode) {
-                            Color(0xFF151515)
+                            Color(0xFFF1EFE8)
                         } else {
                             RoyalPanel
                         }
@@ -777,7 +777,7 @@ fun RoyalTVIdentitySettingsScreen(
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = RoyalGold,
-                    contentColor = RoyalBlack
+                    contentColor = Color.White
                 )
             ) {
                 Text(

@@ -13,22 +13,22 @@ data class RoyalTVKeyboardFocusStyle(
 object RoyalTVKeyboardFocusStyleProvider {
 
     private val normalBackground =
-        Color(0xFF111111)
+        Color(0xFFFFFFFF)
 
     private val focusedBackground =
-        Color(0xFFD4AF37)
+        Color(0xFF13805F)
 
     private val normalBorder =
-        Color(0xFFD4AF37)
+        Color(0xFF13805F)
 
     private val focusedBorder =
-        Color(0xFFFFE9A3)
+        Color(0xFF0E6B4F)
 
     private val normalText =
-        Color(0xFFF5F0E5)
+        Color(0xFF1F2A24)
 
     private val focusedText =
-        Color(0xFF050505)
+        Color(0xFFF7F4EC)
 
     fun normal():
         RoyalTVKeyboardFocusStyle {

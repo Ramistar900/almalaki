@@ -152,11 +152,11 @@ fun CustomerReservationDialog(
 
     AlertDialog(
         onDismissRequest = { if (!loading) onDismiss() },
-        containerColor = Color(0xFF111111),
-        title = { Text("حجز طاولة", color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold) },
+        containerColor = OwnerCard,
+        title = { Text("حجز طاولة", color = OwnerGreen, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("أرسل طلب الحجز إلى المطعم، وسيؤكد المالك الموعد.", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+                Text("أرسل طلب الحجز إلى المطعم، وسيؤكد المالك الموعد.", color = OwnerInk.copy(alpha = 0.8f), fontSize = 12.sp)
                 OutlinedTextField(name, { name = it }, label = { Text("الاسم") }, singleLine = true,
                     colors = royalOutlinedTextFieldColors()
                 )
@@ -175,13 +175,13 @@ fun CustomerReservationDialog(
                 OutlinedTextField(note, { note = it.take(500) }, label = { Text("ملاحظة (اختياري)") }, minLines = 2,
                     colors = royalOutlinedTextFieldColors()
                 )
-                if (message.isNotBlank()) Text(message, color = Color(0xFFFFD36A), fontSize = 12.sp)
+                if (message.isNotBlank()) Text(message, color = Color(0xFF9A6A00), fontSize = 12.sp)
             }
         },
         confirmButton = {
             Button(
                 enabled = !loading && name.isNotBlank() && phone.isNotBlank() && date.isNotBlank() && party.toIntOrNull()?.let { it in 1..20 } == true,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD4AF37), contentColor = Color.Black),
+                colors = ButtonDefaults.buttonColors(containerColor = OwnerGreen, contentColor = Color.White),
                 onClick = {
                     loading = true
                     message = ""
@@ -201,7 +201,7 @@ fun CustomerReservationDialog(
             ) { Text(if (loading) "جارٍ الإرسال..." else "إرسال طلب الحجز") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !loading) { Text("إلغاء", color = Color.White) }
+            TextButton(onClick = onDismiss, enabled = !loading) { Text("إلغاء", color = OwnerInk) }
         }
     )
 }
@@ -246,24 +246,24 @@ fun OwnerReservationsSection(
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row {
-            Text("حجوزات المطعم", color = Color(0xFFD4AF37), fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("حجوزات المطعم", color = OwnerGreen, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             OutlinedButton(onClick = ::refresh, enabled = !loading) { Text(if (loading) "..." else "تحديث") }
         }
-        if (message.isNotBlank()) Text(message, color = Color(0xFFFFD36A))
-        if (reservations.isEmpty() && !loading) Text("لا توجد حجوزات حالياً.", color = Color.White)
+        if (message.isNotBlank()) Text(message, color = Color(0xFF9A6A00))
+        if (reservations.isEmpty() && !loading) Text("لا توجد حجوزات حالياً.", color = OwnerInk)
         reservations.forEach { reservation ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF111111)),
+                colors = CardDefaults.cardColors(containerColor = OwnerCard),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(reservation.customerName, color = Color(0xFFFFE9A3), fontWeight = FontWeight.Bold)
-                    Text("الهاتف: ${reservation.customerPhone}", color = Color.White, fontSize = 13.sp)
-                    Text("الموعد: ${reservation.reservationAt.replace("T", " ").take(16)}", color = Color.White, fontSize = 13.sp)
-                    Text("عدد الأشخاص: ${reservation.partySize}", color = Color.White, fontSize = 13.sp)
-                    if (reservation.customerNote.isNotBlank()) Text("ملاحظة العميل: ${reservation.customerNote}", color = Color.LightGray, fontSize = 12.sp)
-                    Text("الحالة: ${when (reservation.status) { "pending" -> "بانتظار التأكيد"; "confirmed" -> "مؤكد"; "rejected" -> "مرفوض"; else -> reservation.status }}", color = Color(0xFFD4AF37), fontSize = 13.sp)
+                    Text(reservation.customerName, color = OwnerInk, fontWeight = FontWeight.Bold)
+                    Text("الهاتف: ${reservation.customerPhone}", color = OwnerInk, fontSize = 13.sp)
+                    Text("الموعد: ${reservation.reservationAt.replace("T", " ").take(16)}", color = OwnerInk, fontSize = 13.sp)
+                    Text("عدد الأشخاص: ${reservation.partySize}", color = OwnerInk, fontSize = 13.sp)
+                    if (reservation.customerNote.isNotBlank()) Text("ملاحظة العميل: ${reservation.customerNote}", color = OwnerInk.copy(alpha = 0.5f), fontSize = 12.sp)
+                    Text("الحالة: ${when (reservation.status) { "pending" -> "بانتظار التأكيد"; "confirmed" -> "مؤكد"; "rejected" -> "مرفوض"; else -> reservation.status }}", color = OwnerGreen, fontSize = 13.sp)
                     if (reservation.status == "pending") {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
@@ -277,7 +277,7 @@ fun OwnerReservationsSection(
                                         }
                                     }.start()
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF146B4A))
+                                colors = ButtonDefaults.buttonColors(containerColor = OwnerGreen)
                             ) { Text("تأكيد") }
                             OutlinedButton(
                                 onClick = {

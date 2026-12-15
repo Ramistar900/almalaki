@@ -105,13 +105,13 @@ internal fun OwnerRoyalTVDevicesScreen(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("إدارة أجهزة ROYAL TV", color = AdminGold, fontSize = 22.sp)
-                Text(restaurantName, color = AdminCream, fontSize = 14.sp)
-                Text("يسمح لكل متجر بتلفاز واحد فقط. إلغاء الربط يمنع الجهاز القديم من استخدام الرمز مرة أخرى.", color = AdminCream, fontSize = 12.sp)
+                Text("إدارة أجهزة ROYAL TV", color = OwnerGreen, fontSize = 22.sp)
+                Text(restaurantName, color = OwnerInk, fontSize = 14.sp)
+                Text("يسمح لكل متجر بتلفاز واحد فقط. إلغاء الربط يمنع الجهاز القديم من استخدام الرمز مرة أخرى.", color = OwnerInk, fontSize = 12.sp)
                 Button(
                     onClick = { refresh() },
                     enabled = !loading && !working,
-                    colors = ButtonDefaults.buttonColors(containerColor = AdminGold, contentColor = AdminBlack)
+                    colors = ButtonDefaults.buttonColors(containerColor = OwnerGreen, contentColor = Color.White)
                 ) { Text(if (loading) "جارٍ التحديث..." else "تحديث الأجهزة") }
             }
         }
@@ -119,22 +119,22 @@ internal fun OwnerRoyalTVDevicesScreen(
             items(devices, key = { it.deviceId }) { device ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = AdminPanel)
+                    colors = CardDefaults.cardColors(containerColor = OwnerCard)
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(device.label, color = AdminCream, fontSize = 16.sp)
+                            Text(device.label, color = OwnerInk, fontSize = 16.sp)
                             Text(
                                 if (device.status == "active") "مرتبط" else "ملغى",
-                                color = if (device.status == "active") Color(0xFF72C89A) else Color.LightGray,
+                                color = if (device.status == "active") OwnerGreen else OwnerInk.copy(alpha = 0.5f),
                                 fontSize = 12.sp
                             )
                         }
-                        Text("معرّف الجهاز: ${device.deviceId}", color = AdminCream, fontSize = 10.sp)
-                        Text("آخر اتصال: ${device.lastSeenAt.ifBlank { "غير متاح" }}", color = AdminCream, fontSize = 11.sp)
+                        Text("معرّف الجهاز: ${device.deviceId}", color = OwnerInk, fontSize = 10.sp)
+                        Text("آخر اتصال: ${device.lastSeenAt.ifBlank { "غير متاح" }}", color = OwnerInk, fontSize = 11.sp)
                         if (device.status == "active") {
                             Button(
                                 onClick = { selectedDevice = device },
@@ -148,7 +148,7 @@ internal fun OwnerRoyalTVDevicesScreen(
             }
         }
         if (message.isNotBlank()) {
-            item { Text(message, color = if (message.startsWith("تم")) Color(0xFF72C89A) else AdminGold, fontSize = 13.sp) }
+            item { Text(message, color = if (message.startsWith("تم")) OwnerGreen else OwnerGreen, fontSize = 13.sp) }
         }
     }
 }
