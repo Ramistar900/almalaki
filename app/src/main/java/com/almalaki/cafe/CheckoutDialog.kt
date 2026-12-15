@@ -400,8 +400,10 @@ private fun CheckoutFormContent(
     onClose: () -> Unit,
     onConfirm: () -> Unit
 ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
     Column(
         modifier = Modifier
+            .weight(1f, fill = false)
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
     ) {
@@ -581,7 +583,8 @@ private fun CheckoutFormContent(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+    }
+        Spacer(Modifier.height(12.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -617,6 +620,7 @@ private fun CheckoutFormContent(
             }
         }
         Spacer(Modifier.height(4.dp))
+    }
     }
 }
 @Composable
