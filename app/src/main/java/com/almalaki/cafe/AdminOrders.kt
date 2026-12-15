@@ -326,6 +326,7 @@ OutlinedButton(
                                 )
                             },
                             totalAmount = order.totalAmount,
+                            orderStatus = order.status,
                                                         onClose = {
                                 showInvoice = false
                             },
