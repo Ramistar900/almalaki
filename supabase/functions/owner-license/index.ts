@@ -229,7 +229,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // The transfer and initial registration actions are allowed to establish the
     // new active session. Every other owner-license action requires this exact
     // JWT session to be the currently registered Almalaki installation.
-    if (!["owner_transfer_devices", "owner_transfer_device", "register_almalaki_device"].includes(action)) {
+    if (!["owner_transfer_devices", "owner_transfer_device", "owner_recover_same_device_devices", "owner_recover_same_device", "register_almalaki_device"].includes(action)) {
       const { data: activeSessionDevice, error: activeSessionError } = await adminClient
         .from("restaurant_license_devices")
         .select("id")
@@ -243,7 +243,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
     }
 
-    if (action === "owner_transfer_devices" || action === "owner_transfer_device") {
+    if (action === "owner_transfer_devices" || action === "owner_transfer_device" || action === "owner_recover_same_device_devices" || action === "owner_recover_same_device") {
       const code = typeof body.code === "string" ? body.code.trim() : "";
       const fields = action === "owner_transfer_device" ? deviceFields(body) : null;
       if (code.length < 20 || code.length > 100) {
@@ -279,7 +279,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         .order("last_seen_at", { ascending: false });
       if (devicesError) return respond(500, { error: "تعذر تحميل الجهاز القديم." });
 
-      if (action === "owner_transfer_devices") {
+      if (action === "owner_transfer_devices" || action === "owner_recover_same_device_devices") {
         if (!devices?.length) {
           return respond(409, { error: "لا يوجد جهاز قديم نشط لتعطيله. استخدم تسجيل الدخول العادي إذا كان هذا أول جهاز." });
         }
