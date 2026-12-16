@@ -3,6 +3,7 @@ package com.almalaki.cafe
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 /** ألوان سطح تتبع الثيم النشط (الخلفية، البطاقة، الزر، الحدود) وتختار لون النص بالتباين. */
 data class AdaptiveSurfaceColors(
