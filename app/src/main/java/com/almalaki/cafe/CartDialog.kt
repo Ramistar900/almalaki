@@ -86,15 +86,16 @@ fun CartDialog(
             label = "royal_cart_shine_position"
         )
 
-    val royalBlack = Color(0xFF050505)
-    val royalBlack2 = Color(0xFF0B090D)
-    val royalPurple = Color(0xFF21142F)
-    val royalPurpleDark = Color(0xFF120B19)
-    val royalBronze = Color(0xFF6E4D18)
+    // هوية فاتحة ثابتة (مطابقة للفاتورة وتأكيد الطلب)
+    val royalBlack = Color.White
+    val royalBlack2 = Color(0xFFFFFFFF)
+    val royalPurple = Color(0xFFF4F6F8)
+    val royalPurpleDark = Color(0xFFF4F6F8)
+    val royalBronze = Color(0xFFE2E8F0)
 
-    val goldDark = Color(0xFF8C6B16)
-    val gold = Color(0xFFD4AF37)
-    val goldLight = Color(0xFFFFE9A3)
+    val goldDark = Color(0xFF134A4D)
+    val gold = Color(0xFF1A5F63)
+    val goldLight = Color(0xFF1E293B)
 
     val dialogBackground =
         Brush.verticalGradient(
@@ -111,13 +112,8 @@ fun CartDialog(
         Brush.linearGradient(
             colors =
                 listOf(
-                    goldDark,
-                    gold,
-                    goldLight,
-                    Color.White.copy(alpha = 0.95f),
-                    gold,
-                    royalBronze,
-                    goldDark
+                    Color(0xFFE2E8F0),
+                    Color(0xFFE2E8F0)
                 ),
             start = androidx.compose.ui.geometry.Offset(
                 x = shinePosition * 900f,
@@ -305,7 +301,7 @@ fun CartDialog(
                                 ) {
                                     Text(
                                         text = product.name,
-                                        color = Color.White,
+                                        color = Color(0xFF1E293B),
                                         fontSize = if (screenWidthDp < 360) 13.sp else 15.sp,
                                         fontWeight =
                                             FontWeight.SemiBold
@@ -364,7 +360,7 @@ fun CartDialog(
                                     Text(
                                         text =
                                             quantity.toString(),
-                                        color = Color.White,
+                                        color = Color(0xFF1E293B),
                                         fontSize = 16.sp,
                                         fontWeight =
                                             FontWeight.Bold,
@@ -559,7 +555,7 @@ private fun CartQuantityButton(
                 containerColor =
                     Color(0xFFD4AF37),
                 contentColor =
-                    Color(0xFF050505)
+                    Color.White
             )
     ) {
         Text(
