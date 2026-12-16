@@ -44,14 +44,6 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 
 // ألوان الفاتورة (مطابقة للتصميم المعتمد)
-private val InvoicePage = Color(0xFFF4F6F8)
-private val InvoiceCard = Color(0xFFFFFFFF)
-private val InvoiceInk = Color(0xFF1E293B)
-private val InvoiceMuted = Color(0xFF64748B)
-private val InvoiceLine = Color(0xFFE2E8F0)
-private val InvoiceSoft = Color(0xFFF8FAFC)
-private val InvoiceTotalBg = Color(0xFFF0FDFA)
-private val InvoiceBrand = Color(0xFF1A5F63)
 private val InvoiceSuccessBg = Color(0xFFDCFCE7)
 private val InvoiceSuccessText = Color(0xFF166534)
 private val InvoiceWarnBg = Color(0xFFFEF3C7)
@@ -91,6 +83,7 @@ fun RoyalProfessionalInvoice(
     isOwner: Boolean = false,
     orderStatus: String = "new"
 ) {
+    val c = rememberAdaptiveSurfaceColors()
     val context = LocalContext.current
     val isPaid = orderStatus == "completed"
     val isCancelled = orderStatus == "cancelled"
@@ -105,7 +98,7 @@ fun RoyalProfessionalInvoice(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(InvoicePage, RoundedCornerShape(24.dp))
+                .background(c.page, RoundedCornerShape(24.dp))
                 .padding(14.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -120,22 +113,22 @@ fun RoyalProfessionalInvoice(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("تفاصيل الفاتورة", color = InvoiceInk, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text("تفاصيل الفاتورة", color = c.pageInk, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     if (isPaid) {
                         Text("✓ تم الدفع بنجاح", color = InvoiceSuccessText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     } else {
-                        Text(invoiceStatusLabel(orderStatus), color = InvoiceMuted, fontSize = 12.sp)
+                        Text(invoiceStatusLabel(orderStatus), color = c.pageInk.copy(alpha = 0.62f), fontSize = 12.sp)
                     }
                 }
                 Box(
                     modifier = Modifier
                         .size(36.dp)
-                        .background(InvoiceCard, CircleShape)
-                        .border(1.dp, InvoiceLine, CircleShape)
+                        .background(c.card, CircleShape)
+                        .border(1.dp, c.line, CircleShape)
                         .clickable { onClose() },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("✕", color = InvoiceInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("✕", color = c.ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -144,7 +137,7 @@ fun RoyalProfessionalInvoice(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
-                        InvoiceCard,
+                        c.card,
                         RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
                     )
                     .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
@@ -160,12 +153,12 @@ fun RoyalProfessionalInvoice(
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .background(InvoiceBrand, RoundedCornerShape(12.dp)),
+                                .background(c.brand, RoundedCornerShape(12.dp)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("♛", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                            Text("♛", color = c.onBrand, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                         }
-                        Text("ROYAL COFFEE", color = InvoiceInk, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text("ROYAL COFFEE", color = c.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -203,10 +196,10 @@ fun RoyalProfessionalInvoice(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Text("رقم الفاتورة: #$orderNumber", color = InvoiceMuted, fontSize = 11.sp)
+                    Text("رقم الفاتورة: #$orderNumber", color = c.muted, fontSize = 11.sp)
                     RoyalDateTime(
                         language = "ar",
-                        style = TextStyle(color = InvoiceMuted, fontSize = 11.sp)
+                        style = TextStyle(color = c.muted, fontSize = 11.sp)
                     )
                 }
 
@@ -214,7 +207,7 @@ fun RoyalProfessionalInvoice(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(InvoiceSoft, RoundedCornerShape(10.dp))
+                        .background(c.soft, RoundedCornerShape(10.dp))
                         .padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -249,13 +242,13 @@ fun RoyalProfessionalInvoice(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(InvoiceTotalBg, RoundedCornerShape(10.dp))
+                        .background(c.brandTint, RoundedCornerShape(10.dp))
                         .padding(horizontal = 12.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("الإجمالي النهائي:", color = InvoiceBrand, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Text(formatPrice(totalAmount), color = InvoiceBrand, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("الإجمالي النهائي:", color = c.brand, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(formatPrice(totalAmount), color = c.brand, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 }
 
                 // رمز QR للطلبات المدفوعة فقط
@@ -278,14 +271,14 @@ fun RoyalProfessionalInvoice(
                 Text(
                     text = "شكراً لتسوقكم معنا نسعد بخدمتكم دائماً",
                     modifier = Modifier.fillMaxWidth(),
-                    color = InvoiceMuted,
+                    color = c.muted,
                     fontSize = 11.sp,
                     textAlign = TextAlign.Center
                 )
             }
 
             // حافة الإيصال المسننة أسفل البطاقة
-            ReceiptZigzagEdge(color = InvoiceCard)
+            ReceiptZigzagEdge(color = c.card)
 
             // ===== الأزرار =====
             Row(
@@ -298,7 +291,7 @@ fun RoyalProfessionalInvoice(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text("🖨️ طباعة", color = InvoiceInk, fontWeight = FontWeight.Bold)
+                        Text("🖨️ طباعة", color = c.ink, fontWeight = FontWeight.Bold)
                     }
                 }
                 OutlinedButton(
@@ -306,7 +299,7 @@ fun RoyalProfessionalInvoice(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text("🔗 مشاركة", color = InvoiceInk, fontWeight = FontWeight.Bold)
+                    Text("🔗 مشاركة", color = c.ink, fontWeight = FontWeight.Bold)
                 }
             }
             Button(
@@ -314,8 +307,8 @@ fun RoyalProfessionalInvoice(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = InvoiceBrand,
-                    contentColor = Color.White
+                    containerColor = c.brand,
+                    contentColor = c.onBrand
                 )
             ) {
                 Text("العودة للرئيسية", fontWeight = FontWeight.Bold, fontSize = 14.sp)
@@ -327,6 +320,7 @@ fun RoyalProfessionalInvoice(
 /** حافة إيصال مسننة: شريط أبيض ينتهي بأسنان لأسفل فوق خلفية الصفحة. */
 @Composable
 private fun ReceiptZigzagEdge(color: Color) {
+    val c = rememberAdaptiveSurfaceColors()
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
@@ -351,6 +345,7 @@ private fun ReceiptZigzagEdge(color: Color) {
 
 @Composable
 private fun InvoiceDashedDivider() {
+    val c = rememberAdaptiveSurfaceColors()
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -360,7 +355,7 @@ private fun InvoiceDashedDivider() {
                 modifier = Modifier
                     .weight(1f)
                     .height(1.dp)
-                    .background(InvoiceLine)
+                    .background(c.line)
             )
         }
     }
@@ -483,19 +478,20 @@ private fun InvoiceInfoRow(
     label: String,
     value: String
 ) {
+    val c = rememberAdaptiveSurfaceColors()
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top
     ) {
         Text(
             text = label,
-            color = InvoiceMuted,
+            color = c.muted,
             fontSize = 11.sp,
             modifier = Modifier.width(72.dp)
         )
         Text(
             text = value,
-            color = InvoiceInk,
+            color = c.ink,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.weight(1f)
@@ -509,9 +505,10 @@ private fun InvoiceHeaderCell(
     modifier: Modifier,
     align: TextAlign
 ) {
+    val c = rememberAdaptiveSurfaceColors()
     Text(
         text = text,
-        color = InvoiceMuted,
+        color = c.muted,
         fontSize = 11.sp,
         textAlign = align,
         modifier = modifier.padding(bottom = 6.dp)
@@ -522,6 +519,7 @@ private fun InvoiceHeaderCell(
 private fun InvoiceItemRow(
     item: RoyalInvoiceItem
 ) {
+    val c = rememberAdaptiveSurfaceColors()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -530,28 +528,28 @@ private fun InvoiceItemRow(
     ) {
         Text(
             text = item.name,
-            color = InvoiceInk,
+            color = c.ink,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1.6f)
         )
         Text(
             text = "${item.quantity}×",
-            color = InvoiceInk,
+            color = c.ink,
             fontSize = 12.sp,
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(0.6f)
         )
         Text(
             text = formatPrice(item.unitPrice),
-            color = InvoiceInk,
+            color = c.ink,
             fontSize = 12.sp,
             textAlign = TextAlign.End,
             modifier = Modifier.weight(0.9f)
         )
         Text(
             text = formatPrice(item.total),
-            color = InvoiceInk,
+            color = c.ink,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.End,
@@ -565,23 +563,25 @@ private fun InvoiceSummaryRow(
     label: String,
     value: String
 ) {
+    val c = rememberAdaptiveSurfaceColors()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(text = label, color = InvoiceMuted, fontSize = 12.sp)
-        Text(text = value, color = InvoiceInk, fontSize = 12.sp)
+        Text(text = label, color = c.muted, fontSize = 12.sp)
+        Text(text = value, color = c.ink, fontSize = 12.sp)
     }
 }
 
 @Composable
 private fun InvoiceLineDivider() {
+    val c = rememberAdaptiveSurfaceColors()
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(1.dp)
-            .background(InvoiceLine)
+            .background(c.line)
     )
 }

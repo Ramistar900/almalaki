@@ -52,14 +52,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
 // ألوان نافذة الدفع (مطابقة للفاتورة وواجهة المالك الفاتحة)
-private val CheckoutPage = Color(0xFFF4F6F8)
-private val CheckoutCard = Color(0xFFFFFFFF)
-private val CheckoutInk = Color(0xFF1E293B)
-private val CheckoutMuted = Color(0xFF64748B)
-private val CheckoutLine = Color(0xFFE2E8F0)
-private val CheckoutSoft = Color(0xFFF8FAFC)
-private val CheckoutBrand = Color(0xFF1A5F63)
-private val CheckoutBrandTint = Color(0xFFF0FDFA)
 private val CheckoutDanger = Color(0xFFB91C1C)
 private val CheckoutDangerBg = Color(0xFFFEF2F2)
 
@@ -77,6 +69,7 @@ fun CheckoutDialog(
         String
     ) -> Unit
 ) {
+    val c = rememberAdaptiveSurfaceColors()
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val screenWidthDp = configuration.screenWidthDp
@@ -129,7 +122,7 @@ fun CheckoutDialog(
                 .fillMaxWidth()
                 .widthIn(max = if (screenWidthDp >= 600) 640.dp else 480.dp)
                 .heightIn(max = (screenHeightDp - 24).coerceAtLeast(320).dp)
-                .background(CheckoutPage, RoundedCornerShape(24.dp))
+                .background(c.page, RoundedCornerShape(24.dp))
                 .padding(16.dp)
         ) {
             if (successOrderNumber.isNotEmpty()) {
@@ -183,6 +176,7 @@ private fun CheckoutSuccessContent(
     glow: Float,
     onClose: () -> Unit
 ) {
+    val c = rememberAdaptiveSurfaceColors()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -199,12 +193,12 @@ private fun CheckoutSuccessContent(
                     scaleX = 0.96f + glow * 0.04f
                     scaleY = 0.96f + glow * 0.04f
                 }
-                .background(CheckoutBrand, CircleShape),
+                .background(c.brand, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = "✓",
-                color = Color.White,
+                color = c.onBrand,
                 fontSize = 44.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -214,14 +208,14 @@ private fun CheckoutSuccessContent(
 
         Text(
             text = "تم تأكيد الطلب",
-            color = CheckoutInk,
+            color = c.pageInk,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(4.dp))
         Text(
             text = "تم إرسال طلبك بنجاح",
-            color = CheckoutMuted,
+            color = c.pageInk.copy(alpha = 0.62f),
             fontSize = 14.sp
         )
 
@@ -230,20 +224,20 @@ private fun CheckoutSuccessContent(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(CheckoutBrandTint, RoundedCornerShape(16.dp))
-                .border(1.dp, CheckoutBrand.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                .background(c.brandTint, RoundedCornerShape(16.dp))
+                .border(1.dp, c.brand.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
                 .padding(18.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = "رقم الطلب",
-                color = CheckoutMuted,
+                color = c.muted,
                 fontSize = 12.sp
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = orderNumber,
-                color = CheckoutBrand,
+                color = c.brand,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -256,8 +250,8 @@ private fun CheckoutSuccessContent(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = CheckoutBrand,
-                contentColor = Color.White
+                containerColor = c.brand,
+                contentColor = c.onBrand
             )
         ) {
             Text(
@@ -287,6 +281,7 @@ private fun CheckoutFormContent(
     onClose: () -> Unit,
     onConfirm: () -> Unit
 ) {
+    val c = rememberAdaptiveSurfaceColors()
     Column(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
@@ -303,14 +298,14 @@ private fun CheckoutFormContent(
                 Box(
                     modifier = Modifier
                         .size(52.dp)
-                        .background(CheckoutBrand, RoundedCornerShape(14.dp)),
+                        .background(c.brand, RoundedCornerShape(14.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("♛", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Text("♛", color = c.onBrand, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("تأكيد الطلب", color = CheckoutInk, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Text("أكمل بيانات طلبك", color = CheckoutMuted, fontSize = 12.sp)
+                Text("تأكيد الطلب", color = c.pageInk, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("أكمل بيانات طلبك", color = c.pageInk.copy(alpha = 0.62f), fontSize = 12.sp)
             }
 
             // ===== بيانات الزبون =====
@@ -377,19 +372,19 @@ private fun CheckoutFormContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(CheckoutBrandTint, RoundedCornerShape(14.dp))
-                    .border(1.dp, CheckoutBrand.copy(alpha = 0.3f), RoundedCornerShape(14.dp))
+                    .background(c.brandTint, RoundedCornerShape(14.dp))
+                    .border(1.dp, c.brand.copy(alpha = 0.3f), RoundedCornerShape(14.dp))
                     .padding(14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text("الإجمالي المطلوب", color = CheckoutInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Royal Coffee", color = CheckoutMuted, fontSize = 11.sp)
+                    Text("الإجمالي المطلوب", color = c.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Royal Coffee", color = c.muted, fontSize = 11.sp)
                 }
                 Text(
                     text = formatPrice(totalAmount),
-                    color = CheckoutBrand,
+                    color = c.brand,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -424,7 +419,7 @@ private fun CheckoutFormContent(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Text("إلغاء", color = CheckoutInk, fontSize = 14.sp)
+                Text("إلغاء", color = c.ink, fontSize = 14.sp)
             }
 
             Button(
@@ -433,8 +428,8 @@ private fun CheckoutFormContent(
                 modifier = Modifier.weight(1.5f),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = CheckoutBrand,
-                    contentColor = Color.White
+                    containerColor = c.brand,
+                    contentColor = c.onBrand
                 )
             ) {
                 Text(
@@ -453,17 +448,18 @@ private fun CheckoutSection(
     title: String,
     content: @Composable () -> Unit
 ) {
+    val c = rememberAdaptiveSurfaceColors()
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(CheckoutCard, RoundedCornerShape(16.dp))
-            .border(1.dp, CheckoutLine, RoundedCornerShape(16.dp))
+            .background(c.card, RoundedCornerShape(16.dp))
+            .border(1.dp, c.line, RoundedCornerShape(16.dp))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
             text = title,
-            color = CheckoutInk,
+            color = c.ink,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Start,
@@ -482,6 +478,7 @@ private fun CheckoutField(
     minLines: Int = 1,
     onFocus: () -> Unit
 ) {
+    val c = rememberAdaptiveSurfaceColors()
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -498,19 +495,19 @@ private fun CheckoutField(
         minLines = minLines,
         shape = RoundedCornerShape(12.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedTextColor = CheckoutInk,
-            unfocusedTextColor = CheckoutInk,
-            disabledTextColor = CheckoutMuted,
-            focusedContainerColor = CheckoutCard,
-            unfocusedContainerColor = CheckoutSoft,
-            disabledContainerColor = CheckoutSoft,
-            focusedBorderColor = CheckoutBrand,
-            unfocusedBorderColor = CheckoutLine,
-            disabledBorderColor = CheckoutLine,
-            focusedLabelColor = CheckoutBrand,
-            unfocusedLabelColor = CheckoutMuted,
-            disabledLabelColor = CheckoutMuted,
-            cursorColor = CheckoutBrand
+            focusedTextColor = c.ink,
+            unfocusedTextColor = c.ink,
+            disabledTextColor = c.muted,
+            focusedContainerColor = c.card,
+            unfocusedContainerColor = c.soft,
+            disabledContainerColor = c.soft,
+            focusedBorderColor = c.brand,
+            unfocusedBorderColor = c.line,
+            disabledBorderColor = c.line,
+            focusedLabelColor = c.brand,
+            unfocusedLabelColor = c.muted,
+            disabledLabelColor = c.muted,
+            cursorColor = c.brand
         )
     )
 }
@@ -524,16 +521,17 @@ private fun CheckoutChoiceCard(
     enabled: Boolean,
     onClick: () -> Unit
 ) {
+    val c = rememberAdaptiveSurfaceColors()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                color = if (selected) CheckoutBrandTint else CheckoutSoft,
+                color = if (selected) c.brandTint else c.soft,
                 shape = RoundedCornerShape(14.dp)
             )
             .border(
                 width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) CheckoutBrand else CheckoutLine,
+                color = if (selected) c.brand else c.line,
                 shape = RoundedCornerShape(14.dp)
             )
             .clickable(enabled = enabled, onClick = onClick)
@@ -545,22 +543,22 @@ private fun CheckoutChoiceCard(
             onClick = onClick,
             enabled = enabled,
             colors = RadioButtonDefaults.colors(
-                selectedColor = CheckoutBrand,
-                unselectedColor = CheckoutMuted
+                selectedColor = c.brand,
+                unselectedColor = c.muted
             )
         )
         Spacer(Modifier.size(4.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "$icon  $title",
-                color = CheckoutInk,
+                color = c.ink,
                 fontSize = 14.sp,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
             )
             Spacer(Modifier.height(2.dp))
             Text(
                 text = subtitle,
-                color = CheckoutMuted,
+                color = c.muted,
                 fontSize = 11.sp
             )
         }
@@ -576,6 +574,7 @@ private fun CheckoutPaymentCard(
     enabled: Boolean,
     onClick: () -> Unit
 ) {
+    val c = rememberAdaptiveSurfaceColors()
     val transition = rememberInfiniteTransition(label = "payment_icon_motion")
     val iconScale by transition.animateFloat(
         initialValue = 0.94f,
@@ -591,12 +590,12 @@ private fun CheckoutPaymentCard(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                color = if (selected) CheckoutBrandTint else CheckoutSoft,
+                color = if (selected) c.brandTint else c.soft,
                 shape = RoundedCornerShape(14.dp)
             )
             .border(
                 width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) CheckoutBrand else CheckoutLine,
+                color = if (selected) c.brand else c.line,
                 shape = RoundedCornerShape(14.dp)
             )
             .clickable(enabled = enabled, onClick = onClick)
@@ -617,19 +616,19 @@ private fun CheckoutPaymentCard(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                color = CheckoutInk,
+                color = c.ink,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.height(2.dp))
             Text(
                 text = subtitle,
-                color = CheckoutMuted,
+                color = c.muted,
                 fontSize = 11.sp
             )
         }
         if (selected) {
-            Text("✓", color = CheckoutBrand, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("✓", color = c.brand, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
