@@ -54,7 +54,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
@@ -1670,13 +1669,10 @@ private fun RoyalCategoryPill(
     }
 }
 
-private val CustomerCartStateSaver: Saver<MutableState<Map<Int, Int>>, Any> = Saver(
-    save = { state ->
-        state.value.flatMap { listOf(it.key, it.value) }.toIntArray()
-    },
+private val CustomerCartStateSaver: Saver<Map<Int, Int>, Any> = Saver(
+    save = { cart -> cart.flatMap { listOf(it.key, it.value) }.toIntArray() },
     restore = { saved ->
-        val map = (saved as IntArray).toList().chunked(2).associate { it[0] to it[1] }
-        mutableStateOf(map)
+        (saved as IntArray).toList().chunked(2).associate { it[0] to it[1] }
     }
 )
 
