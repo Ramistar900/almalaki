@@ -58,6 +58,7 @@ private val CheckoutDangerBg = Color(0xFFFEF2F2)
 @Composable
 fun CheckoutDialog(
     totalAmount: Double,
+    storeNameEn: String = "",
     loading: Boolean,
     message: String,
     successOrderNumber: String,
@@ -380,7 +381,9 @@ private fun CheckoutFormContent(
             ) {
                 Column {
                     Text("الإجمالي المطلوب", color = c.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Royal Coffee", color = c.muted, fontSize = 11.sp)
+                    if (storeNameEn.isNotBlank()) {
+                        Text(storeNameEn, color = c.muted, fontSize = 11.sp)
+                    }
                 }
                 Text(
                     text = formatPrice(totalAmount),

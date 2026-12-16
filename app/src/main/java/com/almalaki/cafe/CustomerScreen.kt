@@ -1205,6 +1205,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
 
         CheckoutDialog(
             totalAmount = totalAmount,
+            storeNameEn = englishStoreName(context, activeRestaurant.id),
 
             loading = orderLoading,
 
