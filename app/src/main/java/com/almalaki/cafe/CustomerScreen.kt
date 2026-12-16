@@ -54,11 +54,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberSaveable
 import androidx.compose.runtime.saveable.Saver
-import androidx.compose.runtime.saveable.mutableStateSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -405,7 +405,7 @@ DisposableEffect(activeRestaurant.id, customerIdentityReady) {
         mutableStateOf("")
     }
 
-    var cart by rememberSaveable(stateSaver = mutableStateSaver(CustomerCartSaver)) {
+    var cart by rememberSaveable(stateSaver = CustomerCartStateSaver) {
         mutableStateOf<Map<Int, Int>>(emptyMap())
     }
     var cartOwner by rememberSaveable { mutableStateOf("") }
@@ -1670,10 +1670,13 @@ private fun RoyalCategoryPill(
     }
 }
 
-private val CustomerCartSaver: Saver<Map<Int, Int>, Any> = Saver(
-    save = { cart -> cart.flatMap { listOf(it.key, it.value) }.toIntArray() },
+private val CustomerCartStateSaver: Saver<MutableState<Map<Int, Int>>, Any> = Saver(
+    save = { state ->
+        state.value.flatMap { listOf(it.key, it.value) }.toIntArray()
+    },
     restore = { saved ->
-        (saved as IntArray).toList().chunked(2).associate { it[0] to it[1] }
+        val map = (saved as IntArray).toList().chunked(2).associate { it[0] to it[1] }
+        mutableStateOf(map)
     }
 )
 
