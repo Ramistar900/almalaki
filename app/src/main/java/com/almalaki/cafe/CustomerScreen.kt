@@ -56,6 +56,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberSaveable
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.mutableStateSaver
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -394,14 +397,18 @@ DisposableEffect(activeRestaurant.id, customerIdentityReady) {
     var loading by remember {
         mutableStateOf(true)
     }
+    var menuSyncing by remember {
+        mutableStateOf(false)
+    }
 
     var message by remember {
         mutableStateOf("")
     }
 
-    var cart by remember {
+    var cart by rememberSaveable(stateSaver = mutableStateSaver(CustomerCartSaver)) {
         mutableStateOf<Map<Int, Int>>(emptyMap())
     }
+    var cartOwner by rememberSaveable { mutableStateOf("") }
 
     var showCart by remember {
         mutableStateOf(false)
@@ -465,7 +472,6 @@ LaunchedEffect(customerIdentityReady) {
         showCart = false
         showCheckout = false
         showInvoice = false
-        cart = emptyMap()
         products = emptyList()
         customerSections = emptyList()
         loading = true
@@ -484,7 +490,6 @@ LaunchedEffect(syncedCustomerUserId) {
     showCart = false
     showCheckout = false
     showInvoice = false
-    cart = emptyMap()
     orderMessage = ""
     orderSuccessNumber = ""
 }
@@ -521,54 +526,65 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
     }
 }
 
-LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityReady, isRestaurantLinked, menuRefreshRevision) {
-        // Do not load a previously selected tenant until the current account
-        // has been identified and its local cache has been prepared.
-        if (!customerIdentityReady) {
-            loading = true
-            products = emptyList()
-            customerSections = emptyList()
-            cart = emptyMap()
-            return@LaunchedEffect
-        }
-        // Clear the previous tenant's content immediately; never keep its menu
-        // or cart visible while the next restaurant is loading.
+// Full load: only when the store, the account or the link changes.
+LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityReady, isRestaurantLinked) {
+    if (!customerIdentityReady) {
         loading = true
-        message = ""
         products = emptyList()
         customerSections = emptyList()
-        cart = emptyMap()
-        selectedCategory = "الكل"
-        showCart = false
-        showCheckout = false
-        try {
-            val (loadedProducts, loadedSections) = withContext(Dispatchers.IO) {
-                // Every tenant, including the built-in Royal store, must use the
-                // same code-scoped RPC. The direct products REST path is owner-oriented
-                // and can return no rows under customer RLS, even when the public RPC
-                // correctly returns this tenant's products.
-                val productsForRestaurant =
-                    loadProductsForRestaurantCode(activeRestaurant.joinCode)
-                val sectionsForRestaurant =
-                    loadCustomerSectionsForRestaurantCode(activeRestaurant.joinCode)
-                productsForRestaurant to sectionsForRestaurant
-            }
-
-            // LaunchedEffect cancels the previous load when the active restaurant changes.
-            // Publish results only if this effect is still the active, non-cancelled request.
-            products = loadedProducts.filter { it.category !in customerHiddenCategories }
-            customerSections = loadedSections
-            cart = emptyMap()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            products = emptyList()
-            customerSections = emptyList()
-            message = e.message ?: "تعذر تحميل منتجات المطعم."
-        } finally {
-            loading = false
-        }
+        return@LaunchedEffect
     }
+    loading = true
+    message = ""
+    products = emptyList()
+    customerSections = emptyList()
+    selectedCategory = "الكل"
+    showCart = false
+    showCheckout = false
+    try {
+        val (loadedProducts, loadedSections) = fetchCustomerMenu(activeRestaurant.joinCode)
+        products = loadedProducts.filter { it.category !in customerHiddenCategories }
+        customerSections = loadedSections
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        products = emptyList()
+        customerSections = emptyList()
+        message = e.message ?: "تعذر تحميل منتجات المطعم."
+    } finally {
+        loading = false
+    }
+}
+
+// Silent refresh (pull-down, realtime change, periodic fallback): updates the
+// menu in place. It never clears the cart and never shows the full loading state.
+LaunchedEffect(menuRefreshRevision) {
+    if (menuRefreshRevision == 0) return@LaunchedEffect
+    if (!customerIdentityReady || activeRestaurant.joinCode.isBlank()) return@LaunchedEffect
+    menuSyncing = true
+    try {
+        val (loadedProducts, loadedSections) = fetchCustomerMenu(activeRestaurant.joinCode)
+        products = loadedProducts.filter { it.category !in customerHiddenCategories }
+        customerSections = loadedSections
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // Keep the current menu visible if a background refresh fails.
+    } finally {
+        menuSyncing = false
+    }
+}
+
+// The cart belongs to one account and one store. Clear it only when either changes,
+// so returning to the app or recreating the screen keeps the cart.
+LaunchedEffect(customerIdentityReady, syncedCustomerUserId, activeRestaurant.id) {
+    if (!customerIdentityReady) return@LaunchedEffect
+    val owner = "${syncedCustomerUserId.orEmpty()}|${activeRestaurant.id}"
+    if (cartOwner != owner) {
+        cart = emptyMap()
+        cartOwner = owner
+    }
+}
 
     val background =
         if (darkMode) {
@@ -775,7 +791,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
          */
         // تبقى مساحة المنتجات ضمن نفس الواجهة دائمًا؛ عند فراغ القائمة لا نظهر بطاقة تنبيه.
                 PullToRefreshBox(
-                    isRefreshing = loading,
+                    isRefreshing = loading || menuSyncing,
                     onRefresh = { menuRefreshRevision += 1 },
                     modifier = Modifier.weight(1f),
                     state = customerPullRefreshState,
@@ -1653,3 +1669,15 @@ private fun RoyalCategoryPill(
         }
     }
 }
+
+private val CustomerCartSaver: Saver<Map<Int, Int>, Any> = Saver(
+    save = { cart -> cart.flatMap { listOf(it.key, it.value) }.toIntArray() },
+    restore = { saved ->
+        (saved as IntArray).toList().chunked(2).associate { it[0] to it[1] }
+    }
+)
+
+private suspend fun fetchCustomerMenu(joinCode: String): Pair<List<Product>, List<CustomerSection>> =
+    withContext(Dispatchers.IO) {
+        loadProductsForRestaurantCode(joinCode) to loadCustomerSectionsForRestaurantCode(joinCode)
+    }
