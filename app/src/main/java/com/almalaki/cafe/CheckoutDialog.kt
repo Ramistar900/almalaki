@@ -1,14 +1,13 @@
 package com.almalaki.cafe
 
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,10 +25,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,30 +40,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
-private val CheckoutBlack = Color(0xFF050505)
-private val CheckoutBlack2 = Color(0xFF0B090D)
-private val CheckoutPurple = Color(0xFF21142F)
-private val CheckoutPurpleDark = Color(0xFF120B19)
-private val CheckoutPurpleLight = Color(0xFF38204D)
-private val CheckoutGold = Color(0xFFD4AF37)
-private val CheckoutGoldLight = Color(0xFFFFE9A3)
-private val CheckoutGoldDark = Color(0xFF8C6B16)
-private val CheckoutBronze = Color(0xFF6E4D18)
+// ألوان نافذة الدفع (مطابقة للفاتورة وواجهة المالك الفاتحة)
+private val CheckoutDanger = Color(0xFFB91C1C)
+private val CheckoutDangerBg = Color(0xFFFEF2F2)
 
 @Composable
 fun CheckoutDialog(
     totalAmount: Double,
+    storeNameEn: String = "",
     loading: Boolean,
     message: String,
     successOrderNumber: String,
@@ -74,6 +70,7 @@ fun CheckoutDialog(
         String
     ) -> Unit
 ) {
+    val c = rememberAdaptiveSurfaceColors()
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val screenWidthDp = configuration.screenWidthDp
@@ -101,49 +98,15 @@ fun CheckoutDialog(
         }
     }
 
-    val transition = rememberInfiniteTransition(label = "checkout_border")
-    val shinePosition by transition.animateFloat(
-        initialValue = -1.2f,
-        targetValue = 1.2f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2600, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "checkout_shine"
-    )
-
     val successTransition = rememberInfiniteTransition(label = "checkout_success")
     val successGlow by successTransition.animateFloat(
-        initialValue = 0.45f,
+        initialValue = 0.6f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
             animation = tween(1300),
             repeatMode = RepeatMode.Reverse
         ),
         label = "success_glow"
-    )
-    val successRotation by successTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(4200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "success_rotation"
-    )
-
-    val borderBrush = Brush.linearGradient(
-        colors = listOf(
-            CheckoutGoldDark,
-            CheckoutGold,
-            CheckoutGoldLight,
-            Color.White.copy(alpha = 0.95f),
-            CheckoutGold,
-            CheckoutBronze,
-            CheckoutGoldDark
-        ),
-        start = androidx.compose.ui.geometry.Offset(shinePosition * 900f, 0f),
-        end = androidx.compose.ui.geometry.Offset(shinePosition * 900f + 500f, 700f)
     )
 
     Dialog(
@@ -155,33 +118,17 @@ fun CheckoutDialog(
             dismissOnClickOutside = !loading
         )
     ) {
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = if (screenWidthDp >= 600) 640.dp else 480.dp)
                 .heightIn(max = (screenHeightDp - 24).coerceAtLeast(320).dp)
-                .background(
-                    brush = Brush.verticalGradient(
-                        listOf(
-                            CheckoutPurpleDark,
-                            CheckoutPurple,
-                            CheckoutBlack2,
-                            CheckoutBlack
-                        )
-                    ),
-                    shape = RoundedCornerShape(24.dp)
-                )
-                .border(
-                    width = 2.dp,
-                    brush = borderBrush,
-                    shape = RoundedCornerShape(24.dp)
-                )
+                .background(c.page, RoundedCornerShape(24.dp))
                 .padding(16.dp)
         ) {
             if (successOrderNumber.isNotEmpty()) {
                 CheckoutSuccessContent(
                     orderNumber = successOrderNumber,
-                    rotation = successRotation,
                     glow = successGlow,
                     onClose = {
                         AppSounds.buttonClick(context)
@@ -202,6 +149,7 @@ fun CheckoutDialog(
                         fulfillmentType = it
                     },
                     totalAmount = totalAmount,
+                    storeNameEn = storeNameEn,
                     loading = loading,
                     message = message,
                     context = context,
@@ -227,139 +175,74 @@ fun CheckoutDialog(
 @Composable
 private fun CheckoutSuccessContent(
     orderNumber: String,
-    rotation: Float,
     glow: Float,
     onClose: () -> Unit
 ) {
+    val c = rememberAdaptiveSurfaceColors()
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(8.dp))
 
         Box(
             modifier = Modifier
-                .size(128.dp)
+                .size(96.dp)
                 .graphicsLayer {
-                    rotationZ = rotation
-                    alpha = 0.55f + glow * 0.45f
+                    alpha = 0.6f + glow * 0.4f
+                    scaleX = 0.96f + glow * 0.04f
+                    scaleY = 0.96f + glow * 0.04f
                 }
-                .background(
-                    brush = Brush.sweepGradient(
-                        listOf(
-                            CheckoutGoldDark,
-                            CheckoutGold,
-                            CheckoutGoldLight,
-                            Color.White,
-                            CheckoutGold,
-                            CheckoutBronze,
-                            CheckoutGoldDark
-                        )
-                    ),
-                    shape = CircleShape
-                )
-                .padding(5.dp),
+                .background(c.brand, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(108.dp)
-                    .background(
-                        brush = Brush.radialGradient(
-                            listOf(
-                                CheckoutPurpleLight,
-                                CheckoutPurpleDark,
-                                CheckoutBlack
-                            )
-                        ),
-                        shape = CircleShape
-                    )
-                    .border(
-                        width = 2.dp,
-                        color = CheckoutGold.copy(alpha = 0.75f + glow * 0.25f),
-                        shape = CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(88.dp)
-                        .border(
-                            width = 1.dp,
-                            color = CheckoutGoldLight.copy(alpha = 0.65f),
-                            shape = CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "✓",
-                        color = CheckoutGoldLight,
-                        fontSize = 48.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
+            Text(
+                text = "✓",
+                color = c.onBrand,
+                fontSize = 44.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
 
         Text(
-            text = "♛",
-            color = CheckoutGoldLight,
-            fontSize = 34.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
             text = "تم تأكيد الطلب",
-            color = CheckoutGold,
-            fontSize = 25.sp,
+            color = c.pageInk,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             text = "تم إرسال طلبك بنجاح",
-            color = CheckoutGoldLight.copy(alpha = 0.78f),
+            color = c.pageInk.copy(alpha = 0.62f),
             fontSize = 14.sp
         )
 
         Spacer(Modifier.height(18.dp))
 
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    brush = Brush.verticalGradient(
-                        listOf(
-                            CheckoutGold.copy(alpha = 0.13f),
-                            CheckoutPurple.copy(alpha = 0.35f)
-                        )
-                    ),
-                    shape = RoundedCornerShape(18.dp)
-                )
-                .border(
-                    width = 1.dp,
-                    color = CheckoutGold.copy(alpha = 0.45f),
-                    shape = RoundedCornerShape(18.dp)
-                )
+                .background(c.brandTint, RoundedCornerShape(16.dp))
+                .border(1.dp, c.brand.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
                 .padding(18.dp),
-            contentAlignment = Alignment.Center
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = "رقم الطلب",
-                    color = CheckoutGoldLight.copy(alpha = 0.72f),
-                    fontSize = 12.sp
-                )
-                Spacer(Modifier.height(5.dp))
-                Text(
-                    text = orderNumber,
-                    color = CheckoutGoldLight,
-                    fontSize = 29.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+            Text(
+                text = "رقم الطلب",
+                color = c.muted,
+                fontSize = 12.sp
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = orderNumber,
+                color = c.brand,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
 
         Spacer(Modifier.height(20.dp))
@@ -369,8 +252,8 @@ private fun CheckoutSuccessContent(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = CheckoutGold,
-                contentColor = CheckoutBlack
+                containerColor = c.brand,
+                contentColor = c.onBrand
             )
         ) {
             Text(
@@ -394,209 +277,154 @@ private fun CheckoutFormContent(
     fulfillmentType: String,
     onFulfillmentTypeChange: (String) -> Unit,
     totalAmount: Double,
+    storeNameEn: String,
     loading: Boolean,
     message: String,
     context: android.content.Context,
     onClose: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-    ) {
+    val c = rememberAdaptiveSurfaceColors()
+    Column(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = "♛",
-                color = CheckoutGoldLight,
-                fontSize = 34.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "تأكيد الطلب",
-                color = CheckoutGold,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(3.dp))
-            Text(
-                text = "أكمل بيانات طلبك الملكي",
-                color = CheckoutGoldLight.copy(alpha = 0.70f),
-                fontSize = 11.sp
-            )
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        CheckoutField(
-            value = customerName,
-            onValueChange = onCustomerNameChange,
-            label = "الاسم",
-            enabled = !loading,
-            onFocus = { AppSounds.buttonClick(context) }
-        )
-
-        Spacer(Modifier.height(9.dp))
-
-        CheckoutField(
-            value = customerPhone,
-            onValueChange = onCustomerPhoneChange,
-            label = "رقم الهاتف (اختياري)",
-            enabled = !loading,
-            onFocus = { AppSounds.buttonClick(context) }
-        )
-
-        Spacer(Modifier.height(15.dp))
-
-        Text(
-            text = "طريقة استلام الطلب",
-            color = CheckoutGold,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(Modifier.height(8.dp))
-
-        CheckoutChoiceCard(
-            selected = fulfillmentType == "داخل المحل",
-            icon = "☕",
-            title = "داخل المحل",
-            subtitle = "استلام طلبك من الكافيه",
-            enabled = !loading,
-            onClick = { onFulfillmentTypeChange("داخل المحل") }
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        CheckoutChoiceCard(
-            selected = fulfillmentType == "توصيل إلى المنزل",
-            icon = "🏠",
-            title = "توصيل إلى المنزل",
-            subtitle = "يصلك الطلب إلى عنوانك",
-            enabled = !loading,
-            onClick = { onFulfillmentTypeChange("توصيل إلى المنزل") }
-        )
-
-        if (fulfillmentType == "توصيل إلى المنزل") {
-            Spacer(Modifier.height(10.dp))
-            CheckoutField(
-                value = deliveryAddress,
-                onValueChange = onDeliveryAddressChange,
-                label = "عنوان التوصيل",
-                enabled = !loading,
-                minLines = 2,
-                onFocus = { AppSounds.buttonClick(context) }
-            )
-        }
-
-        Spacer(Modifier.height(16.dp))
-        Text(
-            text = "طريقة الدفع",
-            color = CheckoutGold,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(Modifier.height(8.dp))
-        CheckoutPaymentCard(
-            selected = true,
-            icon = "💵",
-            title = "الدفع نقداً",
-            subtitle = "عند الاستلام أو داخل المطعم",
-            enabled = !loading,
-            onClick = {}
-        )
-
-        Spacer(Modifier.height(15.dp))
-
-        Box(
             modifier = Modifier
+                .weight(1f, fill = false)
                 .fillMaxWidth()
-                .background(
-                    brush = Brush.horizontalGradient(
-                        listOf(
-                            CheckoutGold.copy(alpha = 0.13f),
-                            CheckoutPurple.copy(alpha = 0.30f),
-                            CheckoutGold.copy(alpha = 0.09f)
-                        )
-                    ),
-                    shape = RoundedCornerShape(16.dp)
-                )
-                .border(
-                    width = 1.dp,
-                    color = CheckoutGold.copy(alpha = 0.45f),
-                    shape = RoundedCornerShape(16.dp)
-                )
-                .padding(15.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
+            // ===== العنوان =====
+            Column(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .background(c.brand, RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("♛", color = c.onBrand, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("تأكيد الطلب", color = c.pageInk, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("أكمل بيانات طلبك", color = c.pageInk.copy(alpha = 0.62f), fontSize = 12.sp)
+            }
+
+            // ===== بيانات الزبون =====
+            CheckoutSection(title = "بياناتك") {
+                CheckoutField(
+                    value = customerName,
+                    onValueChange = onCustomerNameChange,
+                    label = "الاسم",
+                    enabled = !loading,
+                    onFocus = { AppSounds.buttonClick(context) }
+                )
+                CheckoutField(
+                    value = customerPhone,
+                    onValueChange = onCustomerPhoneChange,
+                    label = "رقم الهاتف (اختياري)",
+                    enabled = !loading,
+                    onFocus = { AppSounds.buttonClick(context) }
+                )
+            }
+
+            // ===== طريقة الاستلام =====
+            CheckoutSection(title = "طريقة استلام الطلب") {
+                CheckoutChoiceCard(
+                    selected = fulfillmentType == "داخل المحل",
+                    icon = "☕",
+                    title = "داخل المحل",
+                    subtitle = "استلام طلبك من الكافيه",
+                    enabled = !loading,
+                    onClick = { onFulfillmentTypeChange("داخل المحل") }
+                )
+                CheckoutChoiceCard(
+                    selected = fulfillmentType == "توصيل إلى المنزل",
+                    icon = "🏠",
+                    title = "توصيل إلى المنزل",
+                    subtitle = "يصلك الطلب إلى عنوانك",
+                    enabled = !loading,
+                    onClick = { onFulfillmentTypeChange("توصيل إلى المنزل") }
+                )
+                if (fulfillmentType == "توصيل إلى المنزل") {
+                    CheckoutField(
+                        value = deliveryAddress,
+                        onValueChange = onDeliveryAddressChange,
+                        label = "عنوان التوصيل",
+                        enabled = !loading,
+                        minLines = 2,
+                        onFocus = { AppSounds.buttonClick(context) }
+                    )
+                }
+            }
+
+            // ===== طريقة الدفع =====
+            CheckoutSection(title = "طريقة الدفع") {
+                CheckoutPaymentCard(
+                    selected = true,
+                    icon = "💵",
+                    title = "الدفع نقداً",
+                    subtitle = "عند الاستلام أو داخل المطعم",
+                    enabled = !loading,
+                    onClick = {}
+                )
+            }
+
+            // ===== الإجمالي =====
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(c.brandTint, RoundedCornerShape(14.dp))
+                    .border(1.dp, c.brand.copy(alpha = 0.3f), RoundedCornerShape(14.dp))
+                    .padding(14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text(
-                        text = "الإجمالي المطلوب",
-                        color = CheckoutGoldLight.copy(alpha = 0.72f),
-                        fontSize = 12.sp
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "Royal Coffee",
-                        color = CheckoutGold.copy(alpha = 0.72f),
-                        fontSize = 11.sp
-                    )
+                    Text("الإجمالي المطلوب", color = c.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    if (storeNameEn.isNotBlank()) {
+                        Text(storeNameEn, color = c.muted, fontSize = 11.sp)
+                    }
                 }
                 Text(
                     text = formatPrice(totalAmount),
-                    color = CheckoutGoldLight,
-                    fontSize = 22.sp,
+                    color = c.brand,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
-        }
 
-        if (message.isNotEmpty()) {
-            Spacer(Modifier.height(9.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Color.Red.copy(alpha = 0.08f),
-                        RoundedCornerShape(12.dp)
+            if (message.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(CheckoutDangerBg, RoundedCornerShape(12.dp))
+                        .border(1.dp, CheckoutDanger.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                        .padding(10.dp)
+                ) {
+                    Text(
+                        text = message,
+                        color = CheckoutDanger,
+                        fontSize = 12.sp
                     )
-                    .border(
-                        1.dp,
-                        Color.Red.copy(alpha = 0.30f),
-                        RoundedCornerShape(12.dp)
-                    )
-                    .padding(10.dp)
-            ) {
-                Text(
-                    text = message,
-                    color = Color(0xFFFF8A8A),
-                    fontSize = 12.sp
-                )
+                }
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            TextButton(
+            OutlinedButton(
                 onClick = onClose,
                 enabled = !loading,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(14.dp)
             ) {
-                Text(
-                    text = "إلغاء",
-                    color = CheckoutGold,
-                    fontSize = 14.sp
-                )
+                Text("إلغاء", color = c.ink, fontSize = 14.sp)
             }
 
             Button(
@@ -605,20 +433,47 @@ private fun CheckoutFormContent(
                 modifier = Modifier.weight(1.5f),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = CheckoutGold,
-                    contentColor = CheckoutBlack
+                    containerColor = c.brand,
+                    contentColor = c.onBrand
                 )
             ) {
                 Text(
                     text = if (loading) "جاري إرسال الطلب..." else "تأكيد الطلب",
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
         }
-        Spacer(Modifier.height(4.dp))
     }
 }
+
+/** قسم أبيض بعنوان واضح يضم حقوله أو خياراته. */
+@Composable
+private fun CheckoutSection(
+    title: String,
+    content: @Composable () -> Unit
+) {
+    val c = rememberAdaptiveSurfaceColors()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(c.card, RoundedCornerShape(16.dp))
+            .border(1.dp, c.line, RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            text = title,
+            color = c.ink,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Start,
+            modifier = Modifier.fillMaxWidth()
+        )
+        content()
+    }
+}
+
 @Composable
 private fun CheckoutField(
     value: String,
@@ -628,6 +483,7 @@ private fun CheckoutField(
     minLines: Int = 1,
     onFocus: () -> Unit
 ) {
+    val c = rememberAdaptiveSurfaceColors()
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -638,16 +494,26 @@ private fun CheckoutField(
             },
         enabled = enabled,
         label = {
-            Text(
-                text = label,
-                color = CheckoutGold
-            )
+            Text(text = label)
         },
         singleLine = minLines == 1,
         minLines = minLines,
-        shape = RoundedCornerShape(13.dp)
-    ,
-        colors = royalOutlinedTextFieldColors()
+        shape = RoundedCornerShape(12.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = c.ink,
+            unfocusedTextColor = c.ink,
+            disabledTextColor = c.muted,
+            focusedContainerColor = c.card,
+            unfocusedContainerColor = c.soft,
+            disabledContainerColor = c.soft,
+            focusedBorderColor = c.brand,
+            unfocusedBorderColor = c.line,
+            disabledBorderColor = c.line,
+            focusedLabelColor = c.brand,
+            unfocusedLabelColor = c.muted,
+            disabledLabelColor = c.muted,
+            cursorColor = c.brand
+        )
     )
 }
 
@@ -660,52 +526,49 @@ private fun CheckoutChoiceCard(
     enabled: Boolean,
     onClick: () -> Unit
 ) {
+    val c = rememberAdaptiveSurfaceColors()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                color = if (selected) {
-                    CheckoutGold.copy(alpha = 0.13f)
-                } else {
-                    CheckoutBlack2
-                },
-                shape = RoundedCornerShape(15.dp)
+                color = if (selected) c.brandTint else c.soft,
+                shape = RoundedCornerShape(14.dp)
             )
             .border(
                 width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) {
-                    CheckoutGold.copy(alpha = 0.65f)
-                } else {
-                    CheckoutGold.copy(alpha = 0.20f)
-                },
-                shape = RoundedCornerShape(15.dp)
+                color = if (selected) c.brand else c.line,
+                shape = RoundedCornerShape(14.dp)
             )
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         RadioButton(
             selected = selected,
             onClick = onClick,
-            enabled = enabled
+            enabled = enabled,
+            colors = RadioButtonDefaults.colors(
+                selectedColor = c.brand,
+                unselectedColor = c.muted
+            )
         )
         Spacer(Modifier.size(4.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "$icon  $title",
-                color = if (selected) CheckoutGoldLight else Color.White.copy(alpha = 0.88f),
+                color = c.ink,
                 fontSize = 14.sp,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
             )
             Spacer(Modifier.height(2.dp))
             Text(
                 text = subtitle,
-                color = if (selected) CheckoutGold.copy(alpha = 0.70f) else Color.White.copy(alpha = 0.48f),
-                fontSize = 10.sp
+                color = c.muted,
+                fontSize = 11.sp
             )
         }
     }
 }
-
 
 @Composable
 private fun CheckoutPaymentCard(
@@ -716,6 +579,7 @@ private fun CheckoutPaymentCard(
     enabled: Boolean,
     onClick: () -> Unit
 ) {
+    val c = rememberAdaptiveSurfaceColors()
     val transition = rememberInfiniteTransition(label = "payment_icon_motion")
     val iconScale by transition.animateFloat(
         initialValue = 0.94f,
@@ -731,13 +595,13 @@ private fun CheckoutPaymentCard(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                color = if (selected) CheckoutGold.copy(alpha = 0.13f) else CheckoutBlack2,
-                shape = RoundedCornerShape(15.dp)
+                color = if (selected) c.brandTint else c.soft,
+                shape = RoundedCornerShape(14.dp)
             )
             .border(
                 width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) CheckoutGold.copy(alpha = 0.72f) else CheckoutGold.copy(alpha = 0.22f),
-                shape = RoundedCornerShape(15.dp)
+                color = if (selected) c.brand else c.line,
+                shape = RoundedCornerShape(14.dp)
             )
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -757,19 +621,19 @@ private fun CheckoutPaymentCard(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                color = if (selected) CheckoutGoldLight else Color.White.copy(alpha = 0.9f),
+                color = c.ink,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.height(2.dp))
             Text(
                 text = subtitle,
-                color = if (selected) CheckoutGold.copy(alpha = 0.82f) else Color.White.copy(alpha = 0.55f),
-                fontSize = 10.sp
+                color = c.muted,
+                fontSize = 11.sp
             )
         }
         if (selected) {
-            Text("✓", color = CheckoutGoldLight, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("✓", color = c.brand, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

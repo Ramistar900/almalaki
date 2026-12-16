@@ -220,6 +220,7 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
     order = order,
     accessToken = accessToken,
     restaurantId = restaurantId,
+    restaurantName = restaurantName,
     onStatus = onOrderStatus,
     onDelete = onDeleteOrder,
     openDetails = order.id == highlightedOrderId

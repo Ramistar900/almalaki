@@ -1205,6 +1205,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
 
         CheckoutDialog(
             totalAmount = totalAmount,
+            storeNameEn = englishStoreName(context, activeRestaurant.id),
 
             loading = orderLoading,
 
@@ -1379,6 +1380,7 @@ val idempotencyKey = if (storedSignature == checkoutSignature && !existingKey.is
 if (showInvoice) {
     RoyalProfessionalInvoice(
         orderNumber = invoiceOrderNumber,
+        storeName = activeRestaurant.name,
         customerName = invoiceCustomerName,
         customerPhone = invoiceCustomerPhone,
         fulfillmentType = invoiceFulfillmentType,
