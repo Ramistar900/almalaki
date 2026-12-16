@@ -81,8 +81,10 @@ fun RoyalProfessionalInvoice(
     totalAmount: Double,
     onClose: () -> Unit,
     isOwner: Boolean = false,
-    orderStatus: String = "new"
+    orderStatus: String = "new",
+    storeName: String = ""
 ) {
+    val brandName = storeName.ifBlank { "المتجر" }
     val c = rememberAdaptiveSurfaceColors()
     val context = LocalContext.current
     val isPaid = orderStatus == "completed"
@@ -158,7 +160,7 @@ fun RoyalProfessionalInvoice(
                         ) {
                             Text("♛", color = c.onBrand, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                         }
-                        Text("ROYAL COFFEE", color = c.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(brandName, color = c.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -287,7 +289,7 @@ fun RoyalProfessionalInvoice(
             ) {
                 if (isOwner) {
                     OutlinedButton(
-                        onClick = { printInvoice(context, orderNumber, customerName, customerPhone, fulfillmentType, deliveryAddress, items, totalAmount) },
+                        onClick = { printInvoice(context, brandName, orderNumber, customerName, customerPhone, fulfillmentType, deliveryAddress, items, totalAmount) },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp)
                     ) {
@@ -295,7 +297,7 @@ fun RoyalProfessionalInvoice(
                     }
                 }
                 OutlinedButton(
-                    onClick = { shareInvoice(context, orderNumber, customerName, customerPhone, fulfillmentType, deliveryAddress, items, totalAmount) },
+                    onClick = { shareInvoice(context, brandName, orderNumber, customerName, customerPhone, fulfillmentType, deliveryAddress, items, totalAmount) },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(10.dp)
                 ) {
@@ -376,6 +378,7 @@ private fun buildInvoiceQr(content: String): Bitmap? {
 
 private fun printInvoice(
     context: android.content.Context,
+    brandName: String,
     orderNumber: String,
     customerName: String,
     customerPhone: String,
@@ -391,7 +394,7 @@ private fun printInvoice(
 
     val html = buildString {
         append("<html dir=\"rtl\"><body>")
-        append("<h1>ROYAL COFFEE</h1>")
+        append("<h1>${brandName}</h1>")
         append("<h2>فاتورة الطلب</h2>")
         append("<p><b>رقم الطلب:</b> $orderNumber</p>")
         append("<p><b>العميل:</b> $customerName</p>")
@@ -421,7 +424,7 @@ private fun printInvoice(
     webView.webViewClient = object : android.webkit.WebViewClient() {
         override fun onPageFinished(view: android.webkit.WebView?, url: String?) {
             val adapter = webView.createPrintDocumentAdapter("Royal_Coffee_$orderNumber")
-            printManager.print("Royal Coffee - $orderNumber", adapter, null)
+            printManager.print("$brandName - $orderNumber", adapter, null)
         }
     }
 
@@ -430,6 +433,7 @@ private fun printInvoice(
 
 private fun shareInvoice(
     context: android.content.Context,
+    brandName: String,
     orderNumber: String,
     customerName: String,
     customerPhone: String,
@@ -439,7 +443,7 @@ private fun shareInvoice(
     totalAmount: Double
 ) {
     val shareText = buildString {
-        appendLine("👑 ROYAL COFFEE")
+        appendLine("👑 $brandName")
         appendLine("🧾 فاتورة الطلب")
         appendLine("رقم الطلب: $orderNumber")
         appendLine("العميل: $customerName")

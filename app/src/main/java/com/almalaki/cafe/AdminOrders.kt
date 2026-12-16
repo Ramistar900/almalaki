@@ -38,6 +38,7 @@ fun AdminOrderCard(
     order: AdminOrder,
     accessToken: String,
     restaurantId: String,
+    restaurantName: String = "",
     onStatus: (Long, String) -> Unit,
     onDelete: (Long) -> Unit,
     openDetails: Boolean = false
@@ -327,6 +328,7 @@ OutlinedButton(
                             },
                             totalAmount = order.totalAmount,
                             orderStatus = order.status,
+                            storeName = restaurantName,
                                                         onClose = {
                                 showInvoice = false
                             },

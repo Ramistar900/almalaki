@@ -1379,6 +1379,7 @@ val idempotencyKey = if (storedSignature == checkoutSignature && !existingKey.is
 if (showInvoice) {
     RoyalProfessionalInvoice(
         orderNumber = invoiceOrderNumber,
+        storeName = activeRestaurant.name,
         customerName = invoiceCustomerName,
         customerPhone = invoiceCustomerPhone,
         fulfillmentType = invoiceFulfillmentType,
