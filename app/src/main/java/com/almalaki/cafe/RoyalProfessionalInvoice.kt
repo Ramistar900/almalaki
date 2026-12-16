@@ -2,11 +2,7 @@ package com.almalaki.cafe
 
 import android.content.Intent
 import android.content.Context
-import android.os.ParcelFileDescriptor
-import android.print.PageRange
 import android.print.PrintAttributes
-import android.print.PrintDocumentAdapter
-import android.print.PrintDocumentInfo
 import android.print.PrintManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -303,25 +299,31 @@ fun RoyalProfessionalInvoice(
 
             // ===== الأزرار =====
             var showActions by remember { mutableStateOf(false) }
-            var pendingSaveHtml by remember { mutableStateOf("") }
+            var pendingSaveFile by remember { mutableStateOf<File?>(null) }
             val invoiceFileName = "Invoice-$orderNumber"
+            val pdfQr = remember(orderNumber) { buildInvoiceQr(orderNumber) }
+            val makePdf = {
+                createInvoicePdf(
+                    context, brandName, orderNumber, customerName, customerPhone,
+                    fulfillmentType, deliveryAddress, items, totalAmount,
+                    if (isPaid) pdfQr else null, invoiceFileName
+                )
+            }
             val saveLauncher = rememberLauncherForActivityResult(
                 ActivityResultContracts.CreateDocument("application/pdf")
             ) { uri ->
-                val html = pendingSaveHtml
-                if (uri != null && html.isNotEmpty()) {
-                    createInvoicePdf(context, html, invoiceFileName) { file ->
-                        val saved = runCatching {
-                            context.contentResolver.openOutputStream(uri)?.use { out ->
-                                file.inputStream().use { input -> input.copyTo(out) }
-                            }
-                        }.isSuccess
-                        Toast.makeText(
-                            context,
-                            if (saved) "تم حفظ ملف PDF" else "تعذر حفظ الملف",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
+                val file = pendingSaveFile
+                if (uri != null && file != null) {
+                    val saved = runCatching {
+                        context.contentResolver.openOutputStream(uri)?.use { out ->
+                            file.inputStream().use { input -> input.copyTo(out) }
+                        }
+                    }.isSuccess
+                    Toast.makeText(
+                        context,
+                        if (saved) "تم حفظ ملف PDF" else "تعذر حفظ الملف",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             }
 
@@ -334,10 +336,6 @@ fun RoyalProfessionalInvoice(
             }
 
             if (showActions) {
-                val html = buildInvoiceHtml(
-                    brandName, orderNumber, customerName, customerPhone,
-                    fulfillmentType, deliveryAddress, items, totalAmount
-                )
                 AlertDialog(
                     onDismissRequest = { showActions = false },
                     containerColor = c.card,
@@ -350,7 +348,14 @@ fun RoyalProfessionalInvoice(
                                 OutlinedButton(
                                     onClick = {
                                         showActions = false
-                                        printInvoiceHtml(context, html, invoiceFileName)
+                                        printInvoiceHtml(
+                                            context,
+                                            buildInvoiceHtml(
+                                                brandName, orderNumber, customerName, customerPhone,
+                                                fulfillmentType, deliveryAddress, items, totalAmount
+                                            ),
+                                            invoiceFileName
+                                        )
                                     },
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(10.dp)
@@ -361,8 +366,14 @@ fun RoyalProfessionalInvoice(
                             OutlinedButton(
                                 onClick = {
                                     showActions = false
-                                    pendingSaveHtml = html
-                                    saveLauncher.launch("$invoiceFileName.pdf")
+                                    runCatching { makePdf() }
+                                        .onSuccess { file ->
+                                            pendingSaveFile = file
+                                            saveLauncher.launch("$invoiceFileName.pdf")
+                                        }
+                                        .onFailure {
+                                            Toast.makeText(context, "تعذر إنشاء ملف PDF", Toast.LENGTH_SHORT).show()
+                                        }
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(10.dp)
@@ -372,9 +383,11 @@ fun RoyalProfessionalInvoice(
                             OutlinedButton(
                                 onClick = {
                                     showActions = false
-                                    createInvoicePdf(context, html, invoiceFileName) { file ->
-                                        sharePdf(context, file)
-                                    }
+                                    runCatching { makePdf() }
+                                        .onSuccess { file -> sharePdf(context, file) }
+                                        .onFailure {
+                                            Toast.makeText(context, "تعذر إنشاء ملف PDF", Toast.LENGTH_SHORT).show()
+                                        }
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(10.dp)
@@ -390,6 +403,7 @@ fun RoyalProfessionalInvoice(
                     }
                 )
             }
+
             Button(
                 onClick = onClose,
                 modifier = Modifier.fillMaxWidth(),
@@ -509,90 +523,136 @@ private fun String.htmlEscape(): String = this
     .replace(">", "&gt;")
     .replace("\"", "&quot;")
 
-/** يفتح حوار الطباعة في النظام، ويعرض كل أجهزة الطباعة المتاحة. */
 private fun printInvoiceHtml(context: Context, html: String, jobName: String) {
     val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
     val webView = WebView(context)
-    activeInvoiceWebView = webView
     webView.webViewClient = object : WebViewClient() {
         override fun onPageFinished(view: WebView?, url: String?) {
             val adapter = webView.createPrintDocumentAdapter(jobName)
             printManager.print(jobName, adapter, PrintAttributes.Builder().build())
-            activeInvoiceWebView = null
         }
     }
     webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
 }
 
-/** يحوّل الفاتورة إلى ملف PDF داخل التخزين المؤقت للتطبيق ثم يستدعي onReady. */
-private var activeInvoiceWebView: WebView? = null
-
+/** يحوّل الفاتورة إلى ملف PDF حقيقي داخل التخزين المؤقت للتطبيق ويعيد الملف. */
 private fun createInvoicePdf(
     context: Context,
-    html: String,
-    baseName: String,
-    onReady: (File) -> Unit
-) {
-    val webView = WebView(context)
-    activeInvoiceWebView = webView
-    var finished = false
-    webView.webViewClient = object : WebViewClient() {
-        override fun onPageFinished(view: WebView?, url: String?) {
-            if (finished) return
-            finished = true
-            val adapter = webView.createPrintDocumentAdapter(baseName)
-            val attributes = PrintAttributes.Builder()
-                .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-                .setResolution(PrintAttributes.Resolution("pdf", "pdf", 600, 600))
-                .setMinMargins(PrintAttributes.Margins(300, 300, 300, 300))
-                .build()
-            adapter.onStart()
-            adapter.onLayout(
-                null,
-                attributes,
-                null,
-                object : PrintDocumentAdapter.LayoutResultCallback() {
-                    override fun onLayoutFinished(info: PrintDocumentInfo?, changed: Boolean) {
-                        val dir = File(context.cacheDir, "invoices").apply { mkdirs() }
-                        val file = File(dir, "$baseName.pdf")
-                        val pfd = ParcelFileDescriptor.open(
-                            file,
-                            ParcelFileDescriptor.MODE_CREATE or
-                                ParcelFileDescriptor.MODE_READ_WRITE or
-                                ParcelFileDescriptor.MODE_TRUNCATE
-                        )
-                        adapter.onWrite(
-                            arrayOf(PageRange.ALL_PAGES),
-                            pfd,
-                            null,
-                            object : PrintDocumentAdapter.WriteResultCallback() {
-                                override fun onWriteFinished(pages: Array<PageRange>?) {
-                                    runCatching { pfd.close() }
-                                    activeInvoiceWebView = null
-                                    onReady(file)
-                                }
+    brandName: String,
+    orderNumber: String,
+    customerName: String,
+    customerPhone: String,
+    fulfillmentType: String,
+    deliveryAddress: String,
+    items: List<RoyalInvoiceItem>,
+    totalAmount: Double,
+    qr: Bitmap?,
+    baseName: String
+): File {
+    val doc = android.graphics.pdf.PdfDocument()
+    val page = doc.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, 1).create())
+    val canvas = page.canvas
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    val left = 40f
+    val right = 555f
+    val teal = android.graphics.Color.parseColor("#1A5F63")
+    val ink = android.graphics.Color.parseColor("#1E293B")
+    val muted = android.graphics.Color.parseColor("#64748B")
+    val line = android.graphics.Color.parseColor("#E2E8F0")
 
-                                override fun onWriteFailed(error: CharSequence?) {
-                                    runCatching { pfd.close() }
-                                    activeInvoiceWebView = null
-                                    Toast.makeText(context, "تعذر إنشاء ملف PDF", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        )
-                    }
+    var y = 60f
+    paint.color = teal
+    paint.textSize = 26f
+    paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
+    paint.textAlign = android.graphics.Paint.Align.CENTER
+    canvas.drawText(brandName, 297f, y, paint)
+    y += 24f
+    paint.color = muted
+    paint.textSize = 13f
+    paint.typeface = android.graphics.Typeface.DEFAULT
+    canvas.drawText("فاتورة الطلب", 297f, y, paint)
+    y += 30f
 
-                    override fun onLayoutFailed(error: CharSequence?) {
-                        activeInvoiceWebView = null
-                        Toast.makeText(context, "تعذر إنشاء ملف PDF", Toast.LENGTH_SHORT).show()
-                    }
-                },
-                null
-            )
+    paint.color = ink
+    paint.textSize = 12f
+    paint.textAlign = android.graphics.Paint.Align.RIGHT
+    val infoLines = buildList {
+        add("رقم الفاتورة: $orderNumber")
+        add("العميل: $customerName")
+        if (customerPhone.isNotBlank()) add("الهاتف: $customerPhone")
+        add("نوع الطلب: $fulfillmentType")
+        if (fulfillmentType == "توصيل إلى المنزل" && deliveryAddress.isNotBlank()) {
+            add("العنوان: $deliveryAddress")
         }
     }
-    webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+    infoLines.forEach { text ->
+        canvas.drawText(text, right, y, paint)
+        y += 18f
+    }
+    y += 12f
+
+    // رأس الجدول
+    paint.color = muted
+    paint.textSize = 11f
+    paint.textAlign = android.graphics.Paint.Align.RIGHT
+    canvas.drawText("المنتج", right, y, paint)
+    paint.textAlign = android.graphics.Paint.Align.CENTER
+    canvas.drawText("الكمية", 380f, y, paint)
+    canvas.drawText("السعر", 300f, y, paint)
+    paint.textAlign = android.graphics.Paint.Align.LEFT
+    canvas.drawText("الإجمالي", left, y, paint)
+    y += 8f
+    paint.color = line
+    paint.strokeWidth = 1f
+    canvas.drawLine(left, y, right, y, paint)
+    y += 18f
+
+    // الصفوف
+    paint.color = ink
+    paint.textSize = 12f
+    items.forEach { item ->
+        paint.textAlign = android.graphics.Paint.Align.RIGHT
+        canvas.drawText(item.name, right, y, paint)
+        paint.textAlign = android.graphics.Paint.Align.CENTER
+        canvas.drawText("${item.quantity}×", 380f, y, paint)
+        canvas.drawText(formatPrice(item.unitPrice), 300f, y, paint)
+        paint.textAlign = android.graphics.Paint.Align.LEFT
+        canvas.drawText(formatPrice(item.total), left, y, paint)
+        y += 22f
+    }
+    y += 6f
+    paint.color = line
+    canvas.drawLine(left, y, right, y, paint)
+    y += 26f
+
+    // الإجمالي
+    paint.color = teal
+    paint.textSize = 16f
+    paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
+    paint.textAlign = android.graphics.Paint.Align.RIGHT
+    canvas.drawText("الإجمالي النهائي: ${formatPrice(totalAmount)}", right, y, paint)
+    paint.typeface = android.graphics.Typeface.DEFAULT
+    y += 30f
+
+    if (qr != null) {
+        canvas.drawBitmap(qr, null, android.graphics.RectF(left, y, left + 120f, y + 120f), null)
+        y += 120f
+    }
+
+    paint.color = muted
+    paint.textSize = 12f
+    paint.textAlign = android.graphics.Paint.Align.CENTER
+    canvas.drawText("شكراً لتسوقكم معنا نسعد بخدمتكم دائماً", 297f, y + 40f, paint)
+
+    doc.finishPage(page)
+    val dir = File(context.cacheDir, "invoices").apply { mkdirs() }
+    val file = File(dir, "$baseName.pdf")
+    file.outputStream().use { doc.writeTo(it) }
+    doc.close()
+    return file
 }
 
+/** يطبع الفاتورة عبر حوار الطباعة في النظام، ويعرض كل أجهزة الطباعة المتاحة. */
 /** يرسل ملف PDF عبر أي تطبيق يقبله (واتساب، بريد، تخزين...). */
 private fun sharePdf(context: Context, file: File) {
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)

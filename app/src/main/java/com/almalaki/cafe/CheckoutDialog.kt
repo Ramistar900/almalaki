@@ -149,6 +149,7 @@ fun CheckoutDialog(
                         fulfillmentType = it
                     },
                     totalAmount = totalAmount,
+                    storeNameEn = storeNameEn,
                     loading = loading,
                     message = message,
                     context = context,
@@ -276,6 +277,7 @@ private fun CheckoutFormContent(
     fulfillmentType: String,
     onFulfillmentTypeChange: (String) -> Unit,
     totalAmount: Double,
+    storeNameEn: String,
     loading: Boolean,
     message: String,
     context: android.content.Context,
