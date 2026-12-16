@@ -245,7 +245,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     if (action === "owner_transfer_devices" || action === "owner_transfer_device" || action === "owner_recover_same_device_devices" || action === "owner_recover_same_device") {
       const code = typeof body.code === "string" ? body.code.trim() : "";
-      const fields = action === "owner_transfer_device" ? deviceFields(body) : null;
+      const fields = action === "owner_transfer_device" || action === "owner_recover_same_device" ? deviceFields(body) : null;
       if (code.length < 20 || code.length > 100) {
         return respond(400, { error: "أدخل رمز تفعيل المالك الأصلي الصادر من المطوّر." });
       }
