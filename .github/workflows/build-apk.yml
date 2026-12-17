@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   build-almalaki:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/banner-spacing-and-pill-icons' || github.ref == 'refs/heads/feat/owner-home-redesign' || github.ref == 'refs/heads/feat/admin-screens-light' || github.ref == 'refs/heads/feat/invoice-redesign' || github.ref == 'refs/heads/fix/checkout-dialog-buttons'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/banner-spacing-and-pill-icons' || github.ref == 'refs/heads/feat/owner-home-redesign' || github.ref == 'refs/heads/feat/admin-screens-light' || github.ref == 'refs/heads/feat/invoice-redesign' || github.ref == 'refs/heads/fix/checkout-dialog-buttons' || github.ref_name == 'fix/customer-cart-and-refresh'
     runs-on: ubuntu-latest
 
     steps:
