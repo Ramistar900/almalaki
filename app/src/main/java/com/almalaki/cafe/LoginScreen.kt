@@ -858,11 +858,11 @@ private fun OwnerDeviceTransferContent(
     }
 }
 
-private val OwnerGold = Color(0xFFD4AF37)
-private val OwnerGoldLight = Color(0xFFF2D675)
-private val OwnerInk = Color(0xFFF5F0E5)
-private val OwnerMuted = Color(0xFF9A9486)
-private val OwnerCyan = Color(0xFF35D6D0)
+private val LoginGold = Color(0xFFD4AF37)
+private val LoginGoldLight = Color(0xFFF2D675)
+private val LoginInk = Color(0xFFF5F0E5)
+private val LoginMuted = Color(0xFF9A9486)
+private val LoginCyan = Color(0xFF35D6D0)
 
 @Composable
 private fun OwnerLoginContent(
@@ -900,7 +900,7 @@ private fun OwnerLoginContent(
         Text(
             text = "Royal",
             style = TextStyle(
-                brush = Brush.verticalGradient(listOf(OwnerGoldLight, OwnerGold)),
+                brush = Brush.verticalGradient(listOf(LoginGoldLight, LoginGold)),
                 fontSize = 48.sp,
                 fontFamily = FontFamily.Serif,
                 letterSpacing = 1.sp
@@ -961,12 +961,12 @@ private fun OwnerLoginContent(
                 .shadow(
                     elevation = 14.dp,
                     shape = RoundedCornerShape(28.dp),
-                    ambientColor = OwnerGold,
-                    spotColor = OwnerGold
+                    ambientColor = LoginGold,
+                    spotColor = LoginGold
                 )
                 .clip(RoundedCornerShape(28.dp))
                 .background(
-                    Brush.horizontalGradient(listOf(OwnerGoldLight, OwnerGold, Color(0xFFB8922A)))
+                    Brush.horizontalGradient(listOf(LoginGoldLight, LoginGold, Color(0xFFB8922A)))
                 )
                 .clickable(enabled = !loading, onClick = onLogin),
             contentAlignment = Alignment.Center
@@ -982,17 +982,17 @@ private fun OwnerLoginContent(
         Spacer(modifier = Modifier.height(20.dp))
 
         TextButton(onClick = onRegisterOwner, enabled = !loading) {
-            Text(text = "إنشاء حساب مالك برمز تفعيل", color = OwnerGold, fontSize = 15.sp)
+            Text(text = "إنشاء حساب مالك برمز تفعيل", color = LoginGold, fontSize = 15.sp)
         }
 
         TextButton(onClick = onForgotPassword, enabled = !loading) {
-            Text(text = "نسيت كلمة المرور؟", color = OwnerGold, fontSize = 15.sp)
+            Text(text = "نسيت كلمة المرور؟", color = LoginGold, fontSize = 15.sp)
         }
 
         TextButton(onClick = onTransferAccount, enabled = !loading) {
             Text(
                 text = "استعادة تفعيل هاتفي بعد إعادة التثبيت",
-                color = OwnerCyan,
+                color = LoginCyan,
                 fontSize = 15.sp
             )
         }
@@ -1003,13 +1003,13 @@ private fun OwnerLoginContent(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BackArrowIcon()
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(text = "العودة", color = OwnerMuted, fontSize = 15.sp)
+                Text(text = "العودة", color = LoginMuted, fontSize = 15.sp)
             }
         }
 
         if (message.isNotBlank()) {
             Spacer(modifier = Modifier.height(16.dp))
-            Text(text = message, color = OwnerGold, fontSize = 14.sp, textAlign = TextAlign.Center)
+            Text(text = message, color = LoginGold, fontSize = 14.sp, textAlign = TextAlign.Center)
         }
     }
 }
@@ -1030,7 +1030,7 @@ private fun OwnerLoginField(
             .height(56.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(Brush.verticalGradient(listOf(Color(0xFF2B2A24), Color(0xFF1C1B17))))
-            .border(1.5.dp, OwnerGold, RoundedCornerShape(16.dp))
+            .border(1.5.dp, LoginGold, RoundedCornerShape(16.dp))
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1040,7 +1040,7 @@ private fun OwnerLoginField(
             if (value.isEmpty()) {
                 Text(
                     text = placeholder,
-                    color = OwnerGold,
+                    color = LoginGold,
                     fontSize = 15.sp,
                     textAlign = TextAlign.End,
                     modifier = Modifier.fillMaxWidth()
@@ -1051,7 +1051,7 @@ private fun OwnerLoginField(
                 onValueChange = onValueChange,
                 singleLine = true,
                 textStyle = TextStyle(
-                    color = OwnerInk,
+                    color = LoginInk,
                     fontSize = 16.sp,
                     textAlign = TextAlign.End
                 ),
@@ -1060,7 +1060,7 @@ private fun OwnerLoginField(
                 } else {
                     VisualTransformation.None
                 },
-                cursorBrush = SolidColor(OwnerGold),
+                cursorBrush = SolidColor(LoginGold),
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -1078,7 +1078,7 @@ private fun OwnerDecorLine() {
             modifier = Modifier
                 .width(44.dp)
                 .height(1.dp)
-                .background(OwnerGold)
+                .background(LoginGold)
         )
         Canvas(modifier = Modifier.size(6.dp)) {
             val path = Path().apply {
@@ -1088,7 +1088,7 @@ private fun OwnerDecorLine() {
                 lineTo(0f, size.height / 2f)
                 close()
             }
-            drawPath(path, OwnerGold)
+            drawPath(path, LoginGold)
         }
     }
 }
@@ -1108,7 +1108,7 @@ private fun Crown() {
             lineTo(w * 0.16f, h * 0.84f)
             close()
         }
-        val brush = Brush.verticalGradient(listOf(OwnerGoldLight, OwnerGold, Color(0xFF9C7A22)))
+        val brush = Brush.verticalGradient(listOf(LoginGoldLight, LoginGold, Color(0xFF9C7A22)))
         drawPath(crown, brush)
         drawRoundRect(
             brush = brush,
@@ -1117,7 +1117,7 @@ private fun Crown() {
             cornerRadius = CornerRadius(4.dp.toPx())
         )
         listOf(0.06f to 0.22f, 0.5f to 0.06f, 0.94f to 0.22f).forEach { (x, y) ->
-            drawCircle(OwnerGoldLight, radius = w * 0.045f, center = Offset(w * x, h * y))
+            drawCircle(LoginGoldLight, radius = w * 0.045f, center = Offset(w * x, h * y))
         }
         drawCircle(Color(0xFF12110E), radius = w * 0.035f, center = Offset(w * 0.5f, h * 0.62f))
     }
@@ -1130,7 +1130,7 @@ private fun EnvelopeIcon() {
         val h = size.height
         val stroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
         drawRoundRect(
-            color = OwnerGold,
+            color = LoginGold,
             topLeft = Offset(w * 0.08f, h * 0.22f),
             size = Size(w * 0.84f, h * 0.56f),
             cornerRadius = CornerRadius(3.dp.toPx()),
@@ -1142,7 +1142,7 @@ private fun EnvelopeIcon() {
                 lineTo(w * 0.5f, h * 0.56f)
                 lineTo(w * 0.92f, h * 0.24f)
             },
-            OwnerGold,
+            LoginGold,
             style = stroke
         )
     }
@@ -1155,7 +1155,7 @@ private fun LockIcon() {
         val h = size.height
         val stroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
         drawArc(
-            color = OwnerGold,
+            color = LoginGold,
             startAngle = 180f,
             sweepAngle = 180f,
             useCenter = false,
@@ -1164,7 +1164,7 @@ private fun LockIcon() {
             style = stroke
         )
         drawRoundRect(
-            color = OwnerGold,
+            color = LoginGold,
             topLeft = Offset(w * 0.2f, h * 0.42f),
             size = Size(w * 0.6f, h * 0.48f),
             cornerRadius = CornerRadius(3.dp.toPx()),
@@ -1186,10 +1186,10 @@ private fun EyeIcon() {
                 quadraticBezierTo(w * 0.5f, h * 1.05f, w * 0.05f, h * 0.5f)
                 close()
             },
-            OwnerMuted,
+            LoginMuted,
             style = stroke
         )
-        drawCircle(OwnerMuted, radius = w * 0.14f, center = Offset(w * 0.5f, h * 0.5f), style = stroke)
+        drawCircle(LoginMuted, radius = w * 0.14f, center = Offset(w * 0.5f, h * 0.5f), style = stroke)
     }
 }
 
@@ -1199,8 +1199,8 @@ private fun BackArrowIcon() {
         val w = size.width
         val h = size.height
         val width = 1.6.dp.toPx()
-        drawLine(OwnerMuted, Offset(w * 0.9f, h * 0.5f), Offset(w * 0.12f, h * 0.5f), strokeWidth = width, cap = StrokeCap.Round)
-        drawLine(OwnerMuted, Offset(w * 0.12f, h * 0.5f), Offset(w * 0.45f, h * 0.15f), strokeWidth = width, cap = StrokeCap.Round)
-        drawLine(OwnerMuted, Offset(w * 0.12f, h * 0.5f), Offset(w * 0.45f, h * 0.85f), strokeWidth = width, cap = StrokeCap.Round)
+        drawLine(LoginMuted, Offset(w * 0.9f, h * 0.5f), Offset(w * 0.12f, h * 0.5f), strokeWidth = width, cap = StrokeCap.Round)
+        drawLine(LoginMuted, Offset(w * 0.12f, h * 0.5f), Offset(w * 0.45f, h * 0.15f), strokeWidth = width, cap = StrokeCap.Round)
+        drawLine(LoginMuted, Offset(w * 0.12f, h * 0.5f), Offset(w * 0.45f, h * 0.85f), strokeWidth = width, cap = StrokeCap.Round)
     }
 }
