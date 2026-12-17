@@ -1,6 +1,28 @@
 package com.almalaki.cafe
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
@@ -270,6 +292,23 @@ private fun LoginContent(
     onRegisterOwner: () -> Unit,
     onBack: () -> Unit
 ) {
+    if (!developerOnly) {
+        OwnerLoginContent(
+            email = email,
+            password = password,
+            onEmailChange = onEmailChange,
+            onPasswordChange = onPasswordChange,
+            message = message,
+            loading = loading,
+            onLogin = onLogin,
+            onForgotPassword = onForgotPassword,
+            onTransferAccount = onTransferAccount,
+            onRegisterOwner = onRegisterOwner,
+            onBack = onBack
+        )
+        return
+    }
+
     Column(
         modifier = Modifier
             .widthIn(max = 520.dp)
@@ -816,5 +855,352 @@ private fun OwnerDeviceTransferContent(
         TextButton(onClick = onBack, enabled = !loading) {
             Text("العودة إلى تسجيل الدخول", color = Color(0xFFF5F0E5))
         }
+    }
+}
+
+private val LoginGold = Color(0xFFD4AF37)
+private val LoginGoldLight = Color(0xFFF2D675)
+private val LoginInk = Color(0xFFF5F0E5)
+private val LoginMuted = Color(0xFF9A9486)
+private val LoginCyan = Color(0xFF35D6D0)
+
+@Composable
+private fun OwnerLoginContent(
+    email: String,
+    password: String,
+    onEmailChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    message: String,
+    loading: Boolean,
+    onLogin: () -> Unit,
+    onForgotPassword: () -> Unit,
+    onTransferAccount: () -> Unit,
+    onRegisterOwner: () -> Unit,
+    onBack: () -> Unit
+) {
+    var showPassword by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(Color(0x30D4AF37), Color(0xFF12110E), Color(0xFF070706)),
+                    radius = 1300f
+                )
+            )
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Crown()
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "Royal",
+            style = TextStyle(
+                brush = Brush.verticalGradient(listOf(LoginGoldLight, LoginGold)),
+                fontSize = 48.sp,
+                fontFamily = FontFamily.Serif,
+                letterSpacing = 1.sp
+            )
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OwnerDecorLine()
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = "دخول المالك",
+                color = Color.White,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            OwnerDecorLine()
+        }
+
+        Spacer(modifier = Modifier.height(36.dp))
+
+        OwnerLoginField(
+            value = email,
+            onValueChange = onEmailChange,
+            placeholder = "البريد الإلكتروني",
+            icon = { EnvelopeIcon() }
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        OwnerLoginField(
+            value = password,
+            onValueChange = onPasswordChange,
+            placeholder = "كلمة المرور",
+            icon = { LockIcon() },
+            isPassword = true,
+            showPassword = showPassword,
+            trailing = {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clickable { showPassword = !showPassword },
+                    contentAlignment = Alignment.Center
+                ) {
+                    EyeIcon()
+                }
+            }
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .shadow(
+                    elevation = 14.dp,
+                    shape = RoundedCornerShape(28.dp),
+                    ambientColor = LoginGold,
+                    spotColor = LoginGold
+                )
+                .clip(RoundedCornerShape(28.dp))
+                .background(
+                    Brush.horizontalGradient(listOf(LoginGoldLight, LoginGold, Color(0xFFB8922A)))
+                )
+                .clickable(enabled = !loading, onClick = onLogin),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = if (loading) "جاري الدخول..." else "دخول",
+                color = Color(0xFF1A1A1A),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        TextButton(onClick = onRegisterOwner, enabled = !loading) {
+            Text(text = "إنشاء حساب مالك برمز تفعيل", color = LoginGold, fontSize = 15.sp)
+        }
+
+        TextButton(onClick = onForgotPassword, enabled = !loading) {
+            Text(text = "نسيت كلمة المرور؟", color = LoginGold, fontSize = 15.sp)
+        }
+
+        TextButton(onClick = onTransferAccount, enabled = !loading) {
+            Text(
+                text = "استعادة تفعيل هاتفي بعد إعادة التثبيت",
+                color = LoginCyan,
+                fontSize = 15.sp
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        TextButton(onClick = onBack, enabled = !loading) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BackArrowIcon()
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(text = "العودة", color = LoginMuted, fontSize = 15.sp)
+            }
+        }
+
+        if (message.isNotBlank()) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(text = message, color = LoginGold, fontSize = 14.sp, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+private fun OwnerLoginField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    icon: @Composable () -> Unit,
+    isPassword: Boolean = false,
+    showPassword: Boolean = false,
+    trailing: (@Composable () -> Unit)? = null
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF2B2A24), Color(0xFF1C1B17))))
+            .border(1.5.dp, LoginGold, RoundedCornerShape(16.dp))
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        icon()
+        Spacer(modifier = Modifier.width(12.dp))
+        Box(modifier = Modifier.weight(1f)) {
+            if (value.isEmpty()) {
+                Text(
+                    text = placeholder,
+                    color = LoginGold,
+                    fontSize = 15.sp,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = true,
+                textStyle = TextStyle(
+                    color = LoginInk,
+                    fontSize = 16.sp,
+                    textAlign = TextAlign.End
+                ),
+                visualTransformation = if (isPassword && !showPassword) {
+                    PasswordVisualTransformation()
+                } else {
+                    VisualTransformation.None
+                },
+                cursorBrush = SolidColor(LoginGold),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        if (trailing != null) {
+            Spacer(modifier = Modifier.width(8.dp))
+            trailing()
+        }
+    }
+}
+
+@Composable
+private fun OwnerDecorLine() {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .width(44.dp)
+                .height(1.dp)
+                .background(LoginGold)
+        )
+        Canvas(modifier = Modifier.size(6.dp)) {
+            val path = Path().apply {
+                moveTo(size.width / 2f, 0f)
+                lineTo(size.width, size.height / 2f)
+                lineTo(size.width / 2f, size.height)
+                lineTo(0f, size.height / 2f)
+                close()
+            }
+            drawPath(path, LoginGold)
+        }
+    }
+}
+
+@Composable
+private fun Crown() {
+    Canvas(modifier = Modifier.size(width = 120.dp, height = 72.dp)) {
+        val w = size.width
+        val h = size.height
+        val crown = Path().apply {
+            moveTo(w * 0.06f, h * 0.22f)
+            lineTo(w * 0.3f, h * 0.52f)
+            lineTo(w * 0.5f, h * 0.06f)
+            lineTo(w * 0.7f, h * 0.52f)
+            lineTo(w * 0.94f, h * 0.22f)
+            lineTo(w * 0.84f, h * 0.84f)
+            lineTo(w * 0.16f, h * 0.84f)
+            close()
+        }
+        val brush = Brush.verticalGradient(listOf(LoginGoldLight, LoginGold, Color(0xFF9C7A22)))
+        drawPath(crown, brush)
+        drawRoundRect(
+            brush = brush,
+            topLeft = Offset(w * 0.14f, h * 0.84f),
+            size = Size(w * 0.72f, h * 0.12f),
+            cornerRadius = CornerRadius(4.dp.toPx())
+        )
+        listOf(0.06f to 0.22f, 0.5f to 0.06f, 0.94f to 0.22f).forEach { (x, y) ->
+            drawCircle(LoginGoldLight, radius = w * 0.045f, center = Offset(w * x, h * y))
+        }
+        drawCircle(Color(0xFF12110E), radius = w * 0.035f, center = Offset(w * 0.5f, h * 0.62f))
+    }
+}
+
+@Composable
+private fun EnvelopeIcon() {
+    Canvas(modifier = Modifier.size(22.dp)) {
+        val w = size.width
+        val h = size.height
+        val stroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
+        drawRoundRect(
+            color = LoginGold,
+            topLeft = Offset(w * 0.08f, h * 0.22f),
+            size = Size(w * 0.84f, h * 0.56f),
+            cornerRadius = CornerRadius(3.dp.toPx()),
+            style = stroke
+        )
+        drawPath(
+            Path().apply {
+                moveTo(w * 0.08f, h * 0.24f)
+                lineTo(w * 0.5f, h * 0.56f)
+                lineTo(w * 0.92f, h * 0.24f)
+            },
+            LoginGold,
+            style = stroke
+        )
+    }
+}
+
+@Composable
+private fun LockIcon() {
+    Canvas(modifier = Modifier.size(22.dp)) {
+        val w = size.width
+        val h = size.height
+        val stroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
+        drawArc(
+            color = LoginGold,
+            startAngle = 180f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = Offset(w * 0.3f, h * 0.1f),
+            size = Size(w * 0.4f, h * 0.5f),
+            style = stroke
+        )
+        drawRoundRect(
+            color = LoginGold,
+            topLeft = Offset(w * 0.2f, h * 0.42f),
+            size = Size(w * 0.6f, h * 0.48f),
+            cornerRadius = CornerRadius(3.dp.toPx()),
+            style = stroke
+        )
+    }
+}
+
+@Composable
+private fun EyeIcon() {
+    Canvas(modifier = Modifier.size(22.dp)) {
+        val w = size.width
+        val h = size.height
+        val stroke = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round)
+        drawPath(
+            Path().apply {
+                moveTo(w * 0.05f, h * 0.5f)
+                quadraticBezierTo(w * 0.5f, h * -0.05f, w * 0.95f, h * 0.5f)
+                quadraticBezierTo(w * 0.5f, h * 1.05f, w * 0.05f, h * 0.5f)
+                close()
+            },
+            LoginMuted,
+            style = stroke
+        )
+        drawCircle(LoginMuted, radius = w * 0.14f, center = Offset(w * 0.5f, h * 0.5f), style = stroke)
+    }
+}
+
+@Composable
+private fun BackArrowIcon() {
+    Canvas(modifier = Modifier.size(18.dp)) {
+        val w = size.width
+        val h = size.height
+        val width = 1.6.dp.toPx()
+        drawLine(LoginMuted, Offset(w * 0.9f, h * 0.5f), Offset(w * 0.12f, h * 0.5f), strokeWidth = width, cap = StrokeCap.Round)
+        drawLine(LoginMuted, Offset(w * 0.12f, h * 0.5f), Offset(w * 0.45f, h * 0.15f), strokeWidth = width, cap = StrokeCap.Round)
+        drawLine(LoginMuted, Offset(w * 0.12f, h * 0.5f), Offset(w * 0.45f, h * 0.85f), strokeWidth = width, cap = StrokeCap.Round)
     }
 }
