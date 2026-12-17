@@ -9,6 +9,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -291,7 +293,7 @@ fun RoyalCustomerSettings(
             item {
                 RoyalSettingsCompactRow(
                     title = "حسابي",
-                    glyph = "👤",
+                    glyph = RoyalSettingsGlyph.PROFILE,
                     isDarkMode = isDarkMode,
                     expanded = false,
                     onClick = {
@@ -303,7 +305,7 @@ fun RoyalCustomerSettings(
             item {
                 RoyalSettingsCompactRow(
                     title = "طلباتي وفواتيري",
-                    glyph = "🧾",
+                    glyph = RoyalSettingsGlyph.RECEIPT,
                     isDarkMode = isDarkMode,
                     expanded = false,
                     onClick = {
@@ -315,7 +317,7 @@ fun RoyalCustomerSettings(
             item {
                 RoyalSettingsCompactRow(
                     title = if (isDarkMode) "الوضع الفاتح" else "الوضع الليلي",
-                    glyph = if (isDarkMode) "☀️" else "🌙",
+                    glyph = if (isDarkMode) RoyalSettingsGlyph.SUN else RoyalSettingsGlyph.MOON,
                     isDarkMode = isDarkMode,
                     expanded = false,
                     onClick = onThemeToggle
@@ -324,7 +326,7 @@ fun RoyalCustomerSettings(
             item {
                 RoyalSettingsCompactRow(
                     title = "خلفية وألوان التطبيق",
-                    glyph = "🎨",
+                    glyph = RoyalSettingsGlyph.PALETTE,
                     isDarkMode = isDarkMode,
                     expanded = expandedSection == "appearance",
                     onClick = {
@@ -335,7 +337,7 @@ fun RoyalCustomerSettings(
             if (expandedSection == "appearance") {
                 item {
                     RoyalSettingsInfoCard(
-                        glyph = "🎨",
+                        glyph = RoyalSettingsGlyph.PALETTE,
                         title = "تخصيص الخلفية",
                         message = "اختيارك شخصي على حسابك ولا يغيّر مظهر المتجر عند بقية الزبائن.",
                         isDarkMode = isDarkMode
@@ -477,7 +479,7 @@ fun RoyalCustomerSettings(
             item {
                 RoyalSettingsCompactRow(
                     title = "خط التطبيق",
-                    glyph = "🔤",
+                    glyph = RoyalSettingsGlyph.FONT,
                     isDarkMode = isDarkMode,
                     expanded = expandedSection == "fonts",
                     onClick = {
@@ -558,7 +560,7 @@ fun RoyalCustomerSettings(
             item {
                 RoyalSettingsCompactRow(
                     title = "الأخبار والإشعارات",
-                    glyph = "🔔",
+                    glyph = RoyalSettingsGlyph.BELL,
                     isDarkMode = isDarkMode,
                     expanded = expandedSection == "news",
                     onClick = {
@@ -569,7 +571,7 @@ fun RoyalCustomerSettings(
             if (expandedSection == "news") {
                 item {
                     RoyalSettingsInfoCard(
-                        glyph = "🔔",
+                        glyph = RoyalSettingsGlyph.BELL,
                         title = "أخبار المطعم",
                         message = "تظهر رسائل وأخبار المطعم عبر الشريط الإخباري في الواجهة الرئيسية.",
                         isDarkMode = isDarkMode
@@ -579,7 +581,7 @@ fun RoyalCustomerSettings(
             item {
                 RoyalSettingsCompactRow(
                     title = "معلومات التطبيق ومشاركته",
-                    glyph = "ℹ️",
+                    glyph = RoyalSettingsGlyph.INFO,
                     isDarkMode = isDarkMode,
                     expanded = expandedSection == "sharing",
                     onClick = {
@@ -590,7 +592,7 @@ fun RoyalCustomerSettings(
             if (expandedSection == "sharing") {
                 item {
                     RoyalSettingsInfoCard(
-                        glyph = "ℹ️",
+                        glyph = RoyalSettingsGlyph.INFO,
                         title = "تطبيق الملكي",
                         message = "واجهة العميل لعرض قائمة المطعم وإرسال الطلبات ومتابعة سجلها.",
                         isDarkMode = isDarkMode
@@ -602,7 +604,7 @@ fun RoyalCustomerSettings(
             }
             item {
                 RoyalSettingsActionCard(
-                    glyph = "🔒",
+                    glyph = RoyalSettingsGlyph.LOCK,
                     title = "سياسة الخصوصية",
                     subtitle = "تعرف على البيانات التي يستخدمها التطبيق وكيفية التعامل معها",
                     isDarkMode = isDarkMode,
@@ -614,7 +616,7 @@ fun RoyalCustomerSettings(
             if (expandedSection == "privacy") {
                 item {
                     RoyalSettingsInfoCard(
-                        glyph = "👤",
+                        glyph = RoyalSettingsGlyph.PROFILE,
                         title = "المعلومات التي قد نستخدمها",
                         message = "قد نعالج بيانات الحساب التي تقدمها مثل الاسم ورقم الهاتف والعنوان، وبيانات المطعم الذي تختاره، ومعلومات الطلبات والفواتير اللازمة لتقديم الخدمة.",
                         isDarkMode = isDarkMode
@@ -622,7 +624,7 @@ fun RoyalCustomerSettings(
                 }
                 item {
                     RoyalSettingsInfoCard(
-                        glyph = "📋",
+                        glyph = RoyalSettingsGlyph.CLIPBOARD,
                         title = "لماذا نستخدم بياناتك؟",
                         message = "نستخدمها لإنشاء الحساب وربطه بالمطعم، واستقبال الطلبات وتنفيذها ومتابعتها، وإظهار سجل الطلبات، وتقديم المساعدة عند الحاجة.",
                         isDarkMode = isDarkMode
@@ -630,7 +632,7 @@ fun RoyalCustomerSettings(
                 }
                 item {
                     RoyalSettingsInfoCard(
-                        glyph = "🤝",
+                        glyph = RoyalSettingsGlyph.CHAT,
                         title = "مشاركة المعلومات",
                         message = "تُشارك تفاصيل الطلب مع المطعم الذي اخترته بالقدر اللازم لتنفيذه. وقد تُعالج بعض البيانات عبر مزودي الخدمات التقنية اللازمة لتشغيل التطبيق. لا نبيع بيانات المستخدمين ولا نؤجرها.",
                         isDarkMode = isDarkMode
@@ -638,7 +640,7 @@ fun RoyalCustomerSettings(
                 }
                 item {
                     RoyalSettingsInfoCard(
-                        glyph = "🛡️",
+                        glyph = RoyalSettingsGlyph.SHIELD,
                         title = "حماية بياناتك والتحكم بها",
                         message = "نعمل على قصر استخدام البيانات على أغراض تشغيل التطبيق وتقديم الخدمة، ونتخذ إجراءات تقنية وتنظيمية مناسبة لحمايتها. يمكنك مراجعة معلومات حسابك وتحديث المتاح منها من داخل التطبيق. لا توجد وسيلة نقل أو تخزين إلكتروني تضمن الحماية المطلقة.",
                         isDarkMode = isDarkMode
@@ -646,7 +648,7 @@ fun RoyalCustomerSettings(
                 }
                 item {
                     RoyalSettingsInfoCard(
-                        glyph = "✉️",
+                        glyph = RoyalSettingsGlyph.MAIL,
                         title = "الاستفسارات والخصوصية",
                         message = "للاستفسار عن الخصوصية أو طلب المساعدة، استخدم خيار «تواصل مع المطوّر» أسفل هذه الصفحة.",
                         isDarkMode = isDarkMode
@@ -655,7 +657,7 @@ fun RoyalCustomerSettings(
             }
             item {
                 RoyalSettingsActionCard(
-                    glyph = "✉️",
+                    glyph = RoyalSettingsGlyph.MAIL,
                     title = "تواصل مع المطوّر",
                     subtitle = if (developerEmail.isNullOrBlank()) {
                         "سيظهر البريد هنا بعد إضافته من قسم المطوّر"
@@ -1000,7 +1002,7 @@ private fun RoyalFontChoiceCard(
 @Composable
 private fun RoyalSettingsCompactRow(
     title: String,
-    glyph: String,
+    glyph: RoyalSettingsGlyph,
     isDarkMode: Boolean,
     expanded: Boolean,
     onClick: () -> Unit
@@ -1008,30 +1010,25 @@ private fun RoyalSettingsCompactRow(
     val gold = Color(0xFFD4AF37)
     val cardColor = if (isDarkMode) Color(0xFF111111) else Color.White
     val primaryText = if (isDarkMode) Color.White else Color(0xFF171717)
+    val pressSource = remember { MutableInteractionSource() }
+    val pressTrigger = rememberRoyalPressCounter(pressSource)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(cardColor, RoundedCornerShape(16.dp))
             .border(1.dp, gold.copy(alpha = if (expanded) 0.75f else 0.35f), RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .clickable(interactionSource = pressSource, indication = LocalIndication.current, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .width(38.dp)
-                .height(38.dp)
-                .background(Color(0xFF123529), RoundedCornerShape(12.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = glyph,
-                color = Color(0xFFFFE9A3),
-                fontSize = if (glyph == "Aa") 16.sp else 20.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
+        RoyalSettingsGraphic(
+            glyph = glyph,
+            trigger = pressTrigger,
+            tint = Color(0xFFFFE9A3),
+            background = Color(0xFF123529),
+            modifier = Modifier.size(38.dp)
+        )
         Spacer(Modifier.width(12.dp))
         Text(
             text = title,
@@ -1103,7 +1100,7 @@ private fun RoyalSettingsSectionHeading(
 
 @Composable
 private fun RoyalSettingsActionCard(
-    glyph: String,
+    glyph: RoyalSettingsGlyph,
     title: String,
     subtitle: String,
     isDarkMode: Boolean,
@@ -1113,33 +1110,25 @@ private fun RoyalSettingsActionCard(
     val cardColor = if (isDarkMode) Color(0xFF111111) else Color.White
     val primaryText = if (isDarkMode) Color.White else Color(0xFF171717)
     val secondaryText = if (isDarkMode) Color(0xFFBDBDBD) else Color(0xFF555555)
+    val pressSource = remember { MutableInteractionSource() }
+    val pressTrigger = rememberRoyalPressCounter(pressSource)
+    val iconTint = if (isDarkMode) gold else Color(0xFF8A6A12)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(cardColor, RoundedCornerShape(17.dp))
             .border(1.dp, gold.copy(alpha = 0.42f), RoundedCornerShape(17.dp))
-            .clickable(onClick = onClick)
+            .clickable(interactionSource = pressSource, indication = LocalIndication.current, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .width(43.dp)
-                .height(43.dp)
-                .background(
-                    if (isDarkMode) Color(0xFF18372C) else Color(0xFFFFF3CD),
-                    RoundedCornerShape(13.dp)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = glyph,
-                color = gold,
-                fontSize = if (glyph == "Aa") 17.sp else 22.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
+        RoyalSettingsGraphic(
+            glyph = glyph,
+            trigger = pressTrigger,
+            tint = iconTint,
+            background = if (isDarkMode) Color(0xFF18372C) else Color(0xFFFFF3CD)
+        )
         Spacer(Modifier.width(13.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -1168,7 +1157,7 @@ private fun RoyalSettingsActionCard(
 
 @Composable
 private fun RoyalSettingsInfoCard(
-    glyph: String,
+    glyph: RoyalSettingsGlyph,
     title: String,
     message: String,
     isDarkMode: Boolean
@@ -1177,6 +1166,9 @@ private fun RoyalSettingsInfoCard(
     val cardColor = if (isDarkMode) Color(0xFF111111) else Color.White
     val primaryText = if (isDarkMode) Color.White else Color(0xFF171717)
     val secondaryText = if (isDarkMode) Color(0xFFBDBDBD) else Color(0xFF555555)
+    var enterTrigger by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) { enterTrigger = 1 }
+    val iconTint = if (isDarkMode) gold else Color(0xFF8A6A12)
 
     Row(
         modifier = Modifier
@@ -1186,23 +1178,13 @@ private fun RoyalSettingsInfoCard(
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.Top
     ) {
-        Box(
-            modifier = Modifier
-                .width(38.dp)
-                .height(38.dp)
-                .background(
-                    if (isDarkMode) Color(0xFF18372C) else Color(0xFFFFF3CD),
-                    RoundedCornerShape(12.dp)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = glyph,
-                color = gold,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
+        RoyalSettingsGraphic(
+            glyph = glyph,
+            trigger = enterTrigger,
+            tint = iconTint,
+            background = if (isDarkMode) Color(0xFF18372C) else Color(0xFFFFF3CD),
+            modifier = Modifier.size(38.dp)
+        )
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(

@@ -27,6 +27,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -244,7 +246,7 @@ onSearchQueryChange: (String) -> Unit = {},
                 )
 
                 RoyalDrawerItem(
-                    RoyalIcon.STORE,
+                    RoyalSettingsGlyph.STORE,
                     "دخول المالك",
                     activeDarkMode,
                     subtitle = "إدارة المطعم والمنتجات والطلبات"
@@ -256,7 +258,7 @@ onSearchQueryChange: (String) -> Unit = {},
                 }
 
                 RoyalDrawerItem(
-                    RoyalIcon.SETTINGS,
+                    RoyalSettingsGlyph.GEAR,
                     "الإعدادات",
                     activeDarkMode,
                     subtitle = "الخطوط ومشاركة التطبيق"
@@ -1219,7 +1221,7 @@ private fun RoyalTitleFrame(
  */
  @Composable
 private fun RoyalDrawerItem(
-    icon: RoyalIcon,
+    glyph: RoyalSettingsGlyph,
     title: String,
     isDarkMode: Boolean,
     subtitle: String? = null,
@@ -1229,6 +1231,8 @@ private fun RoyalDrawerItem(
     var isFocused by remember {
         mutableStateOf(false)
     }
+    val pressSource = remember { MutableInteractionSource() }
+    val pressTrigger = rememberRoyalPressCounter(pressSource)
 
     val textColor =
         if (isDarkMode) {
@@ -1269,6 +1273,8 @@ private fun RoyalDrawerItem(
                     shape = RoundedCornerShape(14.dp)
                 )
                 .clickable(
+                    interactionSource = pressSource,
+                    indication = LocalIndication.current,
                     onClick = onClick
                 )
                 .padding(
@@ -1278,11 +1284,12 @@ private fun RoyalDrawerItem(
         verticalAlignment = Alignment.CenterVertically
     ) {
 
-        RoyalAnimatedIcon(
-            iconRes = royalDrawerIconResource(icon),
-            contentDescription = title,
-            modifier = Modifier.size(adaptiveProfile.iconSize(42.dp)),
-            royalIcon = icon
+        RoyalSettingsGraphic(
+            glyph = glyph,
+            trigger = pressTrigger,
+            tint = if (isDarkMode) RoyalGold else Color(0xFF8A6A12),
+            background = if (isDarkMode) Color(0xFF18372C) else Color(0xFFFFF3CD),
+            modifier = Modifier.size(adaptiveProfile.iconSize(42.dp))
         )
 
         Spacer(Modifier.width(12.dp))
