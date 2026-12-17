@@ -16,7 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
-import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
@@ -510,7 +510,7 @@ fun RoyalCustomerOrdersDialog(
 
 
 private enum class RoyalAccountPage {
-    HOME, REGISTER_METHODS, SIGN_IN, EMAIL_REGISTER, WHATSAPP
+    HOME, REGISTER_METHODS, SIGN_IN, EMAIL_REGISTER
 }
 
 /**
@@ -529,9 +529,6 @@ fun RoyalCustomerAccountPortal(
     var page by remember { mutableStateOf(RoyalAccountPage.HOME) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("") }
-    var otp by remember { mutableStateOf("") }
-    var otpSent by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("") }
     var isBusy by remember { mutableStateOf(false) }
     var isAuthenticated by remember { mutableStateOf(RoyalSupabaseAuth.currentUserId() != null) }
@@ -539,10 +536,6 @@ fun RoyalCustomerAccountPortal(
         mutableStateOf(RoyalSupabaseAuth.currentEmail() ?: "حساب عميل موثّق")
     }
     val coroutineScope = rememberCoroutineScope()
-
-    val panelColor = if (isDarkMode) CustomerRoyalBlack else Color.White
-    val primaryText = if (isDarkMode) Color.White else CustomerRoyalText
-    val secondaryText = if (isDarkMode) Color(0xFFBDBDBD) else CustomerRoyalMuted
 
     fun authenticated() {
         isAuthenticated = true
@@ -554,6 +547,16 @@ fun RoyalCustomerAccountPortal(
         onAuthChanged()
     }
 
+    fun goBack() {
+        when (page) {
+            RoyalAccountPage.HOME -> onDismiss()
+            RoyalAccountPage.REGISTER_METHODS,
+            RoyalAccountPage.SIGN_IN -> page = RoyalAccountPage.HOME
+            RoyalAccountPage.EMAIL_REGISTER -> page = RoyalAccountPage.REGISTER_METHODS
+        }
+        statusMessage = ""
+    }
+
     LaunchedEffect(Unit) {
         RoyalSupabaseAuth.sessionStatusEvents().collect {
             if (RoyalSupabaseAuth.currentUserId() != null && !isAuthenticated) {
@@ -562,319 +565,174 @@ fun RoyalCustomerAccountPortal(
         }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = panelColor,
-        title = {
-            Text(
-                text = when (page) {
-                    RoyalAccountPage.HOME -> "حسابي"
-                    RoyalAccountPage.REGISTER_METHODS -> "إنشاء حساب"
-                    RoyalAccountPage.SIGN_IN -> "الدخول إلى حسابي"
-                    RoyalAccountPage.EMAIL_REGISTER -> "التسجيل بالبريد الإلكتروني"
-                    RoyalAccountPage.WHATSAPP -> "الدخول عبر WhatsApp"
-                },
-                color = CustomerRoyalGold,
-                fontSize = 21.sp,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 430.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                when (page) {
-                    RoyalAccountPage.HOME -> {
-                        if (isAuthenticated) {
-                            Text("أنت مسجّل الدخول إلى حساب العميل.", color = secondaryText, fontSize = 13.sp)
-                            Text(signedInLabel, color = CustomerRoyalGold, fontWeight = FontWeight.SemiBold)
-                            CustomerPrivacyNotice()
-                            if (ownerWhatsAppPhone.isNotBlank()) {
-                                AccountPortalButton("تواصل مع مالك المتجر عبر WhatsApp", primaryText) {
-                                    onContactOwner()
+    val title = when (page) {
+        RoyalAccountPage.HOME -> "حسابي"
+        RoyalAccountPage.REGISTER_METHODS -> "إنشاء حساب"
+        RoyalAccountPage.SIGN_IN -> "الدخول إلى حسابي"
+        RoyalAccountPage.EMAIL_REGISTER -> "التسجيل بالبريد الإلكتروني"
+    }
+
+    AuthDialog(
+        onDismiss = onDismiss,
+        title = title,
+        footerText = if (page == RoyalAccountPage.HOME) "إغلاق" else "رجوع",
+        onFooter = ::goBack
+    ) {
+        when (page) {
+            RoyalAccountPage.HOME -> {
+                if (isAuthenticated) {
+                    AuthMutedText("أنت مسجّل الدخول إلى حساب العميل.")
+                    Text(
+                        text = signedInLabel,
+                        color = AuthGold,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    CustomerPrivacyNotice()
+                    if (ownerWhatsAppPhone.isNotBlank()) {
+                        AuthOutlineButton("تواصل مع مالك المتجر عبر WhatsApp") {
+                            onContactOwner()
+                        }
+                    }
+                    AuthOutlineButton("بياناتي والمطاعم المرتبطة") {
+                        onCustomerDetails()
+                    }
+                    AuthPrimaryButton("تسجيل الخروج", enabled = !isBusy) {
+                        if (!isBusy) {
+                            isBusy = true
+                            coroutineScope.launch {
+                                try {
+                                    RoyalSupabaseAuth.signOut()
+                                    isAuthenticated = false
+                                    signedInLabel = ""
+                                    statusMessage = "تم تسجيل الخروج."
+                                    onAuthChanged()
+                                } catch (error: Exception) {
+                                    statusMessage = error.message ?: "تعذر تسجيل الخروج."
+                                } finally {
+                                    isBusy = false
                                 }
-                            }
-                            AccountPortalButton("بياناتي والمطاعم المرتبطة", primaryText) {
-                                onCustomerDetails()
-                            }
-                            AccountPortalButton("تسجيل الخروج", primaryText) {
-                                if (!isBusy) {
-                                    isBusy = true
-                                    coroutineScope.launch {
-                                        try {
-                                            RoyalSupabaseAuth.signOut()
-                                            isAuthenticated = false
-                                            signedInLabel = ""
-                                            statusMessage = "تم تسجيل الخروج."
-                                            onAuthChanged()
-                                        } catch (error: Exception) {
-                                            statusMessage = error.message ?: "تعذر تسجيل الخروج."
-                                        } finally {
-                                            isBusy = false
-                                        }
-                                    }
-                                }
-                            }
-                        } else {
-                            Text(
-                                "أنشئ حسابك أو ادخل إلى حسابك لحفظ بياناتك ومطاعمك وطلباتك على أجهزتك.",
-                                color = secondaryText,
-                                fontSize = 13.sp
-                            )
-                            AccountPortalButton("إنشاء حساب", primaryText) {
-                                statusMessage = ""
-                                page = RoyalAccountPage.REGISTER_METHODS
-                            }
-                            AccountPortalButton("الدخول إلى حسابي", primaryText) {
-                                statusMessage = ""
-                                page = RoyalAccountPage.SIGN_IN
                             }
                         }
                     }
-
-                    RoyalAccountPage.REGISTER_METHODS -> {
-                        Text("اختر وسيلة إنشاء الحساب.", color = secondaryText, fontSize = 13.sp)
-                        AccountProviderButton(
-                            label = "البريد الإلكتروني",
-                            iconRes = R.drawable.brand_gmail,
-                            backgroundColor = Color(0xFFDB4437)
-                        ) {
-                            email = ""; password = ""; statusMessage = ""
-                            page = RoyalAccountPage.EMAIL_REGISTER
-                        }
-                        AccountProviderButton(
-                            label = "WhatsApp",
-                            iconRes = R.drawable.brand_whatsapp,
-                            backgroundColor = Color(0xFF128C7E)
-                        ) {
-                            phone = ""; otp = ""; otpSent = false; statusMessage = ""
-                            page = RoyalAccountPage.WHATSAPP
-                        }
+                } else {
+                    AuthMutedText("أنشئ حسابك أو ادخل إلى حسابك لحفظ بياناتك ومطاعمك وطلباتك على أجهزتك.")
+                    AuthPrimaryButton("إنشاء حساب") {
+                        statusMessage = ""
+                        page = RoyalAccountPage.REGISTER_METHODS
                     }
-
-                    RoyalAccountPage.SIGN_IN,
-                    RoyalAccountPage.EMAIL_REGISTER -> {
-                        val registering = page == RoyalAccountPage.EMAIL_REGISTER
-                        Text(
-                            if (registering) "استخدم بريدًا إلكترونيًا صالحًا وكلمة مرور لا تقل عن 8 أحرف."
-                            else "أدخل بيانات حسابك المسجّل.",
-                            color = secondaryText,
-                            fontSize = 13.sp
-                        )
-                        OutlinedTextField(
-                            value = email,
-                            onValueChange = { email = it; statusMessage = "" },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            label = { Text("البريد الإلكتروني") }
-                        ,
-                            colors = royalOutlinedTextFieldColors()
-                        )
-                        OutlinedTextField(
-                            value = password,
-                            onValueChange = { password = it; statusMessage = "" },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            label = { Text("كلمة المرور") },
-                            visualTransformation = PasswordVisualTransformation()
-                        ,
-                            colors = royalOutlinedTextFieldColors()
-                        )
-                        TextButton(
-                            enabled = !isBusy,
-                            onClick = {
-                                if (email.isBlank() || (registering && password.length < 8) || (!registering && password.isBlank())) {
-                                    statusMessage = if (registering) {
-                                        "أدخل بريدًا صحيحًا وكلمة مرور لا تقل عن 8 أحرف."
-                                    } else {
-                                        "أدخل البريد الإلكتروني وكلمة المرور."
-                                    }
-                                } else {
-                                    isBusy = true
-                                    statusMessage = ""
-                                    coroutineScope.launch {
-                                        try {
-                                            if (registering) {
-                                                RoyalSupabaseAuth.register(email, password)
-                                                if (RoyalSupabaseAuth.currentUserId() == null) {
-                                                    RoyalSupabaseAuth.signIn(email, password)
-                                                }
-                                                if (RoyalSupabaseAuth.currentUserId() != null) {
-                                                    authenticated()
-                                                } else {
-                                                    throw IllegalStateException("لم يتم إنشاء جلسة للحساب. تحقق من إعداد المصادقة وحاول مجدداً.")
-                                                }
-                                            } else {
-                                                RoyalSupabaseAuth.signIn(email, password)
-                                                authenticated()
-                                            }
-                                        } catch (error: Exception) {
-                                            statusMessage = error.message?.take(220)
-                                                ?: "تعذر إكمال العملية. تحقق من البيانات والاتصال."
-                                        } finally {
-                                            isBusy = false
-                                        }
-                                    }
-                                }
-                            }
-                        ) {
-                            Text(
-                                when {
-                                    isBusy && registering -> "جارٍ إنشاء الحساب..."
-                                    isBusy -> "جارٍ تسجيل الدخول..."
-                                    registering -> "إنشاء الحساب"
-                                    else -> "تسجيل الدخول"
-                                },
-                                color = CustomerRoyalGold
-                            )
-                        }
-                        if (!registering) {
-                            TextButton(
-                                enabled = !isBusy,
-                                onClick = {
-                                    if (email.isBlank()) {
-                                        statusMessage = "أدخل بريدك الإلكتروني لاستعادة كلمة المرور."
-                                    } else {
-                                        isBusy = true
-                                        coroutineScope.launch {
-                                            try {
-                                                RoyalSupabaseAuth.sendPasswordReset(email)
-                                                statusMessage = "تم إرسال رابط تعيين كلمة المرور إلى بريدك الإلكتروني."
-                                            } catch (error: Exception) {
-                                                statusMessage = error.message?.take(220)
-                                                    ?: "تعذر إرسال طلب الاستعادة."
-                                            } finally {
-                                                isBusy = false
-                                            }
-                                        }
-                                    }
-                                }
-                            ) { Text("نسيت كلمة المرور؟", color = CustomerRoyalGold) }
-                        }
+                    AuthOutlineButton("الدخول إلى حسابي") {
+                        statusMessage = ""
+                        page = RoyalAccountPage.SIGN_IN
                     }
-
-                    RoyalAccountPage.WHATSAPP -> {
-                        Text(
-                            "أدخل رقم WhatsApp بصيغته الدولية، وسنرسل رمز تحقق لمرة واحدة.",
-                            color = secondaryText,
-                            fontSize = 13.sp
-                        )
-                        OutlinedTextField(
-                            value = phone,
-                            onValueChange = { phone = it; statusMessage = "" },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            label = { Text("رقم الهاتف الدولي، مثال +905XXXXXXXXX") }
-                        ,
-                            colors = royalOutlinedTextFieldColors()
-                        )
-                        if (otpSent) {
-                            OutlinedTextField(
-                                value = otp,
-                                onValueChange = { otp = it.filter(Char::isDigit).take(6); statusMessage = "" },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                                label = { Text("رمز التحقق المكوّن من 6 أرقام") }
-                            ,
-                                colors = royalOutlinedTextFieldColors()
-                            )
-                        }
-                        TextButton(
-                            enabled = !isBusy,
-                            onClick = {
-                                if (!otpSent) {
-                                    isBusy = true
-                                    statusMessage = ""
-                                    coroutineScope.launch {
-                                        try {
-                                            RoyalSupabaseAuth.sendWhatsAppOtp(phone)
-                                            otpSent = true
-                                            statusMessage = "تم طلب إرسال الرمز. أدخل الرمز الذي وصلك عبر WhatsApp."
-                                        } catch (error: Exception) {
-                                            statusMessage = error.message?.take(220)
-                                                ?: "تعذر إرسال رمز WhatsApp. تحقق من إعداد الخدمة."
-                                        } finally {
-                                            isBusy = false
-                                        }
-                                    }
-                                } else {
-                                    if (otp.length != 6) {
-                                        statusMessage = "أدخل رمز التحقق كاملاً."
-                                    } else {
-                                        isBusy = true
-                                        coroutineScope.launch {
-                                            try {
-                                                RoyalSupabaseAuth.verifyWhatsAppOtp(phone, otp)
-                                                authenticated()
-                                            } catch (error: Exception) {
-                                                statusMessage = error.message?.take(220)
-                                                    ?: "رمز التحقق غير صحيح أو انتهت صلاحيته."
-                                            } finally {
-                                                isBusy = false
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        ) {
-                            Text(
-                                when {
-                                    isBusy && !otpSent -> "جارٍ إرسال الرمز..."
-                                    isBusy -> "جارٍ التحقق..."
-                                    otpSent -> "تحقق والدخول"
-                                    else -> "إرسال رمز WhatsApp"
-                                },
-                                color = CustomerRoyalGold
-                            )
-                        }
-                        if (otpSent) {
-                            TextButton(
-                                enabled = !isBusy,
-                                onClick = {
-                                    otp = ""
-                                    otpSent = false
-                                    statusMessage = ""
-                                }
-                            ) { Text("تغيير رقم الهاتف", color = secondaryText) }
-                        }
-                    }
-                }
-
-                if (statusMessage.isNotBlank()) {
-                    Text(statusMessage, color = secondaryText, fontSize = 12.sp)
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                when (page) {
-                    RoyalAccountPage.HOME -> onDismiss()
-                    RoyalAccountPage.REGISTER_METHODS,
-                    RoyalAccountPage.SIGN_IN -> page = RoyalAccountPage.HOME
-                    RoyalAccountPage.EMAIL_REGISTER,
-                    RoyalAccountPage.WHATSAPP -> page = RoyalAccountPage.REGISTER_METHODS
+
+            RoyalAccountPage.REGISTER_METHODS -> {
+                AuthMutedText("اختر وسيلة إنشاء الحساب.")
+                AuthProviderButton(
+                    label = "البريد الإلكتروني",
+                    icon = { AuthEnvelopeIcon() }
+                ) {
+                    email = ""
+                    password = ""
+                    statusMessage = ""
+                    page = RoyalAccountPage.EMAIL_REGISTER
                 }
-                statusMessage = ""
-            }) {
-                Text(
-                    if (page == RoyalAccountPage.HOME) "إغلاق" else "رجوع",
-                    color = CustomerRoyalGold,
-                    fontWeight = FontWeight.Bold
+            }
+
+            RoyalAccountPage.SIGN_IN,
+            RoyalAccountPage.EMAIL_REGISTER -> {
+                val registering = page == RoyalAccountPage.EMAIL_REGISTER
+                AuthMutedText(
+                    if (registering) "استخدم بريدًا إلكترونيًا صالحًا وكلمة مرور لا تقل عن 8 أحرف."
+                    else "أدخل بيانات حسابك المسجّل."
                 )
-            }
-        },
-        dismissButton = {
-            if (page != RoyalAccountPage.HOME) {
-                TextButton(onClick = onDismiss) {
-                    Text("إغلاق", color = secondaryText)
+                AuthField(
+                    value = email,
+                    onValueChange = { email = it; statusMessage = "" },
+                    placeholder = "البريد الإلكتروني",
+                    icon = { AuthEnvelopeIcon() },
+                    keyboardType = KeyboardType.Email
+                )
+                AuthField(
+                    value = password,
+                    onValueChange = { password = it; statusMessage = "" },
+                    placeholder = "كلمة المرور",
+                    icon = { AuthLockIcon() },
+                    isPassword = true
+                )
+                AuthPrimaryButton(
+                    label = when {
+                        isBusy && registering -> "جارٍ إنشاء الحساب..."
+                        isBusy -> "جارٍ تسجيل الدخول..."
+                        registering -> "إنشاء الحساب"
+                        else -> "تسجيل الدخول"
+                    },
+                    enabled = !isBusy
+                ) {
+                    if (email.isBlank() || (registering && password.length < 8) || (!registering && password.isBlank())) {
+                        statusMessage = if (registering) {
+                            "أدخل بريدًا صحيحًا وكلمة مرور لا تقل عن 8 أحرف."
+                        } else {
+                            "أدخل البريد الإلكتروني وكلمة المرور."
+                        }
+                    } else {
+                        isBusy = true
+                        statusMessage = ""
+                        coroutineScope.launch {
+                            try {
+                                if (registering) {
+                                    RoyalSupabaseAuth.register(email, password)
+                                    if (RoyalSupabaseAuth.currentUserId() == null) {
+                                        RoyalSupabaseAuth.signIn(email, password)
+                                    }
+                                    if (RoyalSupabaseAuth.currentUserId() != null) {
+                                        authenticated()
+                                    } else {
+                                        throw IllegalStateException("لم يتم إنشاء جلسة للحساب. تحقق من إعداد المصادقة وحاول مجدداً.")
+                                    }
+                                } else {
+                                    RoyalSupabaseAuth.signIn(email, password)
+                                    authenticated()
+                                }
+                            } catch (error: Exception) {
+                                statusMessage = error.message?.take(220)
+                                    ?: "تعذر إكمال العملية. تحقق من البيانات والاتصال."
+                            } finally {
+                                isBusy = false
+                            }
+                        }
+                    }
+                }
+                if (!registering) {
+                    AuthLink(label = "نسيت كلمة المرور؟", color = AuthGold, enabled = !isBusy) {
+                        if (email.isBlank()) {
+                            statusMessage = "أدخل بريدك الإلكتروني لاستعادة كلمة المرور."
+                        } else {
+                            isBusy = true
+                            coroutineScope.launch {
+                                try {
+                                    RoyalSupabaseAuth.sendPasswordReset(email)
+                                    statusMessage = "تم إرسال رابط تعيين كلمة المرور إلى بريدك الإلكتروني."
+                                } catch (error: Exception) {
+                                    statusMessage = error.message?.take(220)
+                                        ?: "تعذر إرسال طلب الاستعادة."
+                                } finally {
+                                    isBusy = false
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
-    )
+
+        if (statusMessage.isNotBlank()) {
+            AuthMutedText(statusMessage)
+        }
+    }
 }
 
 @Composable
@@ -931,64 +789,5 @@ private fun CustomerPrivacyNotice() {
                 lineHeight = 16.sp
             )
         }
-    }
-}
-
-@Composable
-private fun AccountProviderButton(
-    label: String,
-    iconRes: Int,
-    backgroundColor: Color,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(backgroundColor, RoundedCornerShape(14.dp))
-            .border(1.dp, backgroundColor.copy(alpha = 0.9f), RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 15.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
-    ) {
-        Image(
-            painter = painterResource(iconRes),
-            contentDescription = label,
-            modifier = Modifier.height(28.dp),
-            contentScale = ContentScale.Fit
-        )
-        Spacer(Modifier.padding(horizontal = 7.dp))
-        Text(
-            text = label,
-            color = Color.White,
-            fontWeight = FontWeight.Bold,
-            fontSize = 16.sp
-        )
-    }
-}
-
-@Composable
-private fun AccountPortalButton(
-    label: String,
-    textColor: Color,
-    onClick: () -> Unit
-) {
-    TextButton(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(
-                width = 1.dp,
-                color = CustomerRoyalGold.copy(alpha = 0.7f),
-                shape = RoundedCornerShape(12.dp)
-            )
-            .padding(vertical = 3.dp)
-    ) {
-        Text(
-            text = label,
-            color = textColor,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp
-        )
     }
 }
