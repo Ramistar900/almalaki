@@ -752,26 +752,10 @@ LaunchedEffect(customerIdentityReady, syncedCustomerUserId, activeRestaurant.id)
             searchQuery = searchQuery,
             onSearchQueryChange = { searchQuery = it },
             refreshIndicator = {
-                val pullFraction = customerPullRefreshState.distanceFraction.coerceIn(0f, 1f)
-                Canvas(
-                    modifier = Modifier
-                        .padding(top = 10.dp)
-                        .size(30.dp)
-                        .graphicsLayer {
-                            alpha = if (loading) 1f else pullFraction
-                        }
-                ) {
-                    drawArc(
-                        color = Gold,
-                        startAngle = -90f,
-                        sweepAngle = 320f,
-                        useCenter = false,
-                        style = Stroke(
-                            width = 2.6.dp.toPx(),
-                            cap = androidx.compose.ui.graphics.StrokeCap.Round
-                        )
-                    )
-                }
+                CustomerRefreshIndicator(
+                    loading = loading,
+                    pullFraction = customerPullRefreshState.distanceFraction.coerceIn(0f, 1f)
+                )
             }
         ) {        
     Column(
@@ -1680,3 +1664,55 @@ private suspend fun fetchCustomerMenu(joinCode: String): Pair<List<Product>, Lis
     withContext(Dispatchers.IO) {
         loadProductsForRestaurantCode(joinCode) to loadCustomerSectionsForRestaurantCode(joinCode)
     }
+
+/**
+ * مؤشر التحديث: قوس رفيع يدور أثناء التحميل، وتحته نص "جاري التحميل" حسب لغة الجهاز.
+ */
+@Composable
+private fun CustomerRefreshIndicator(loading: Boolean, pullFraction: Float) {
+    val isArabic = androidx.compose.ui.platform.LocalConfiguration.current
+        .locales.get(0)?.language?.startsWith("ar") ?: true
+    val label = if (isArabic) "جاري التحميل" else "Loading..."
+    Column(
+        modifier = Modifier
+            .padding(top = 10.dp)
+            .graphicsLayer { alpha = if (loading) 1f else pullFraction },
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (loading) {
+            val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "refresh")
+            val angle by transition.animateFloat(
+                initialValue = 0f,
+                targetValue = 360f,
+                animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                    animation = androidx.compose.animation.core.tween(
+                        durationMillis = 900,
+                        easing = androidx.compose.animation.core.LinearEasing
+                    )
+                ),
+                label = "refreshAngle"
+            )
+            ThinRefreshArc(Modifier.graphicsLayer { rotationZ = angle })
+            Spacer(Modifier.height(6.dp))
+            Text(text = label, color = Gold, fontSize = 12.sp)
+        } else {
+            ThinRefreshArc(Modifier)
+        }
+    }
+}
+
+@Composable
+private fun ThinRefreshArc(modifier: Modifier) {
+    Canvas(modifier = modifier.size(28.dp)) {
+        drawArc(
+            color = Gold,
+            startAngle = -90f,
+            sweepAngle = 270f,
+            useCenter = false,
+            style = Stroke(
+                width = 1.5.dp.toPx(),
+                cap = androidx.compose.ui.graphics.StrokeCap.Round
+            )
+        )
+    }
+}
