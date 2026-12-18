@@ -374,8 +374,12 @@ fun CartDialog(
                                         text = "+",
                                         size = quantityButtonSize,
                                         onClick = {
-                                            AppSounds.productAdded(context)
-                                            onIncrease(product.id)
+                                            if (!product.isUnavailable &&
+                                                (product.stockQuantity == null || quantity < product.stockQuantity)
+                                            ) {
+                                                AppSounds.productAdded(context)
+                                                onIncrease(product.id)
+                                            }
                                         }
                                     )
                                 }
