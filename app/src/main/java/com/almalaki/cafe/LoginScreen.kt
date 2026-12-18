@@ -138,7 +138,7 @@ fun LoginScreen(
                                 val token = loginOwner(context, transferEmail.trim(), transferPassword)
                                 val result = requestOwnerLicense(
                                     token,
-                                    JSONObject().put("action", "owner_transfer_devices").put("code", transferCode.trim())
+                                    JSONObject().put("action", "owner_recover_same_device_devices").put("code", transferCode.trim())
                                 )
                                 val rows = result.optJSONArray("devices") ?: org.json.JSONArray()
                                 val labels = (0 until rows.length()).map { index ->
@@ -148,7 +148,7 @@ fun LoginScreen(
                                 android.os.Handler(android.os.Looper.getMainLooper()).post {
                                     transferToken = token
                                     transferDevices = labels
-                                    transferMessage = "تم التحقق بنجاح. يجب تعطيل الجهاز القديم قبل تفعيل هذا الجهاز."
+                                    transferMessage = "تم التحقق من ملكية الحساب. سيُعاد ربط التفعيل بهذا الهاتف بعد تعطيل سجل التثبيت السابق."
                                     transferLoading = false
                                 }
                             } catch (error: Exception) {
@@ -167,7 +167,7 @@ fun LoginScreen(
                         transferMessage = "يجب التحقق من الجهاز القديم أولاً."
                     } else {
                         transferLoading = true
-                        transferMessage = "جارٍ تعطيل الجهاز القديم وتفعيل الجديد بشكل آمن..."
+                        transferMessage = "جارٍ استعادة تفعيل هذا الهاتف وتعطيل سجل التثبيت السابق..."
                         Thread {
                             try {
                                 val deviceId = RoyalDeviceIdentity.getOrCreate(context)
@@ -177,14 +177,14 @@ fun LoginScreen(
                                 requestOwnerLicense(
                                     transferToken,
                                     JSONObject()
-                                        .put("action", "owner_transfer_device")
+                                        .put("action", "owner_recover_same_device")
                                         .put("code", transferCode.trim())
                                         .put("device_id", deviceId)
                                         .put("device_label", deviceLabel)
                                 )
                                 android.os.Handler(android.os.Looper.getMainLooper()).post {
                                     transferLoading = false
-                                    transferMessage = "تم تعطيل الجهاز القديم وتفعيل الجهاز الجديد."
+                                    transferMessage = "تمت استعادة تفعيل هذا الهاتف بنجاح، وأصبح هو جهاز المالك النشط."
                                     onSuccess(transferToken)
                                 }
                             } catch (error: Exception) {
@@ -403,7 +403,7 @@ private fun LoginContent(
                 enabled = !loading
             ) {
                 Text(
-                    text = "نقل حسابي إلى جهاز جديد",
+                    text = "استعادة تفعيل هاتفي بعد إعادة التثبيت",
                     color = Color(0xFF35D6D0)
                 )
             }
@@ -784,10 +784,10 @@ private fun OwnerDeviceTransferContent(
     ) {
         Text("Royal Coffee", color = Color(0xFFD4AF37), fontSize = 30.sp)
         Spacer(Modifier.height(8.dp))
-        Text("نقل حسابي إلى جهاز جديد", color = Color.White, fontSize = 22.sp)
+        Text("استعادة تفعيل هاتفي", color = Color.White, fontSize = 22.sp)
         Spacer(Modifier.height(10.dp))
         Text(
-            "أدخل بيانات حساب المالك ورمز التفعيل الأصلي الصادر من المطوّر. لن يعمل الجهاز الجديد قبل تعطيل الجهاز القديم من الخادم.",
+            "إذا حذفت التطبيق وأعدت تثبيته على الهاتف نفسه، أدخل بيانات حساب المالك ورمز التفعيل الأصلي. سيُعاد ربط هذا الهاتف بعد التحقق، ويُعطّل سجل التثبيت السابق مع بقاء جهاز واحد نشط فقط.",
             color = Color(0xFFF5F0E5),
             fontSize = 13.sp
         )
@@ -829,11 +829,11 @@ private fun OwnerDeviceTransferContent(
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD4AF37), contentColor = Color.Black)
         ) {
-            Text(if (loading) "جارٍ التحقق..." else "التحقق من الحساب والجهاز القديم")
+            Text(if (loading) "جارٍ التحقق..." else "التحقق من الحساب والتفعيل السابق")
         }
         if (devices.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
-            Text("الأجهزة القديمة التي سيتم تعطيلها:", color = Color(0xFF35D6D0), fontSize = 14.sp)
+            Text("سجل التفعيل السابق الذي سيُستبدل:", color = Color(0xFF35D6D0), fontSize = 14.sp)
             devices.forEach { label ->
                 Text("• " + label, color = Color.White, fontSize = 13.sp)
             }
@@ -844,7 +844,7 @@ private fun OwnerDeviceTransferContent(
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E), contentColor = Color.White)
             ) {
-                Text(if (loading) "جارٍ تعطيل القديم..." else "تعطيل الجهاز القديم وتفعيل هذا الجهاز")
+                Text(if (loading) "جارٍ تعطيل القديم..." else "استعادة التفعيل على هذا الهاتف")
             }
         }
         if (message.isNotBlank()) {
