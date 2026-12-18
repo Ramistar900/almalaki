@@ -373,3 +373,37 @@ private fun DrawScope.drawRoyalGlyph(glyph: RoyalSettingsGlyph, color: Color) {
         }
     }
 }
+
+/**
+ * أيقونة القائمة الثلاثية: تتحرك الخطوط عند الضغط كتموّج أنيق، ثم تعود إلى وضعها.
+ */
+@Composable
+fun RoyalMenuGlyph(
+    trigger: Int,
+    tint: Color,
+    modifier: Modifier = Modifier.size(27.dp)
+) {
+    val progress = remember { Animatable(1f) }
+    LaunchedEffect(trigger) {
+        if (trigger > 0) {
+            progress.snapTo(0f)
+            progress.animateTo(1f, tween(durationMillis = 700, easing = FastOutSlowInEasing))
+        }
+    }
+    val t = progress.value
+    val pi = Math.PI.toFloat()
+    val wave = sin(t * pi)
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val sw = h * 0.1f
+        val cap = StrokeCap.Round
+        // الخط العلوي ينزاح يميناً، والسفلي يساراً، والأوسط يتمدد.
+        val topShift = wave * w * 0.1f
+        val bottomShift = -wave * w * 0.1f
+        val midStart = w * (0.3f - wave * 0.12f)
+        drawLine(tint, Offset(w * 0.14f + topShift, h * 0.22f), Offset(w * 0.86f + topShift, h * 0.22f), strokeWidth = sw, cap = cap)
+        drawLine(tint, Offset(midStart, h * 0.5f), Offset(w * 0.86f, h * 0.5f), strokeWidth = sw, cap = cap)
+        drawLine(tint, Offset(w * 0.14f + bottomShift, h * 0.78f), Offset(w * 0.86f + bottomShift, h * 0.78f), strokeWidth = sw, cap = cap)
+    }
+}

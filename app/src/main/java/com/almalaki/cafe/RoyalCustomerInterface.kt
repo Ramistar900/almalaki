@@ -1023,8 +1023,11 @@ fun RoyalTopBar(
                 ),
             contentAlignment = Alignment.Center
         ) {
+            val menuPressSource = remember { MutableInteractionSource() }
+            val menuPressTrigger = rememberRoyalPressCounter(menuPressSource)
             IconButton(
                 onClick = onMenuClick,
+                interactionSource = menuPressSource,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
                     .padding(start = 8.dp)
@@ -1045,13 +1048,10 @@ fun RoyalTopBar(
                         }
                     )
             ) {
-                RoyalIconButton(
-                    icon = RoyalIcon.MENU,
-                    contentDescription = "القائمة",
-                    size = 27.dp,
-                    onClick = {},
-                    interactive = false,
-                    tint = if (isFocused) RoyalGoldLight else RoyalGold
+                RoyalMenuGlyph(
+                    trigger = menuPressTrigger,
+                    tint = if (isFocused) RoyalGoldLight else RoyalGold,
+                    modifier = Modifier.size(27.dp)
                 )
             }
 
