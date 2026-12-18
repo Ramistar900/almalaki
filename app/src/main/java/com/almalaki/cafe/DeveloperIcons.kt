@@ -14,17 +14,18 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 
-internal val DevBg = Color(0xFF070706)
-internal val DevCard = Color(0xFF121110)
-internal val DevCardRaised = Color(0xFF1C1B18)
-internal val DevLine = Color(0xFF2E2B24)
-internal val DevGold = Color(0xFFD4AF37)
-internal val DevCream = Color(0xFFF5F0E5)
-internal val DevMuted = Color(0xFF9A9486)
-internal val DevGreen = Color(0xFF7DE0A8)
-internal val DevBlue = Color(0xFF90CAF9)
-internal val DevAmber = Color(0xFFFFD180)
-internal val DevRed = Color(0xFFFF8A80)
+internal val DevBg = Color(0xFFF6F3EC)
+internal val DevCard = Color(0xFFFFFFFF)
+internal val DevCardRaised = Color(0xFFEEF5F4)
+internal val DevLine = Color(0xFFE2E8E6)
+internal val DevGold = Color(0xFF0F766E)
+internal val DevCream = Color(0xFF13201E)
+internal val DevMuted = Color(0xFF6B7A77)
+internal val DevGreen = Color(0xFF15803D)
+internal val DevBlue = Color(0xFF1D4ED8)
+internal val DevAmber = Color(0xFFB45309)
+internal val DevRed = Color(0xFFB91C1C)
+internal val DevAccentSoft = Color(0xFFD5EEEA)
 
 enum class DevIconKind {
     HOME, KEY, LEDGER, COPY, REFRESH, PAUSE, PLAY, BAN, USERS, CHECK, LOGOUT, CHEVRON, ALERT

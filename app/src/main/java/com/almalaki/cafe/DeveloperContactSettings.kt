@@ -170,13 +170,13 @@ fun DeveloperContactSettings(accessToken: String) {
         ) {
             Text(
                 "بريد التواصل مع المطوّر",
-                color = AdminGold,
+                color = DevGold,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold
             )
             Text(
                 "أضف عنوان Gmail أو غيّره لاحقاً. سيصل إليه زر «تواصل مع المطوّر» لدى جميع المستخدمين دون تحديث التطبيق.",
-                color = AdminCream,
+                color = DevCream,
                 fontSize = 12.sp,
                 lineHeight = 18.sp
             )
@@ -211,14 +211,14 @@ fun DeveloperContactSettings(accessToken: String) {
                 enabled = !loading && !saving && email.isNotBlank(),
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = AdminGold,
-                    contentColor = AdminBlack
+                    containerColor = DevGold,
+                    contentColor = Color.White
                 )
             ) {
                 if (loading || saving) {
                     CircularProgressIndicator(
                         modifier = Modifier.padding(end = 8.dp),
-                        color = AdminBlack,
+                        color = Color.White,
                         strokeWidth = 2.dp
                     )
                 }
@@ -226,7 +226,7 @@ fun DeveloperContactSettings(accessToken: String) {
             }
             Text(
                 message,
-                color = if (isError) Color(0xFFFF8A80) else AdminCream,
+                color = if (isError) DevRed else DevCream,
                 fontSize = 11.sp
             )
         }
