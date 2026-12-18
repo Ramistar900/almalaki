@@ -267,6 +267,24 @@ fun ProductCard(
                             fontWeight = FontWeight.Bold,
                             maxLines = 1
                         )
+                    } else if (product.availability == "limited") {
+                        Text(
+                            text = "كمية محدودة${product.stockQuantity?.let { " • المتبقي: $it" } ?: ""}",
+                            color = Color(0xFF9A6700),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+
+                    if (product.description.isNotBlank()) {
+                        Text(
+                            text = product.description,
+                            color = productGreen.copy(alpha = 0.78f),
+                            fontSize = 10.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
 
                     Text(
@@ -323,11 +341,11 @@ fun ProductCard(
 
                     // كلمة شراء حمراء لامعة
                     Text(
-                        text = appearance.buyButtonText,
+                        text = if (product.isUnavailable) "غير متوفر" else appearance.buyButtonText,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(27.dp),
-                        color = Color(appearance.buttonColor),
+                        color = if (product.isUnavailable) Color.Gray else Color(appearance.buttonColor),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Black,
                         textAlign = TextAlign.Center,
@@ -377,8 +395,12 @@ fun ProductCard(
                             modifier = Modifier.weight(1f),
                             size = cartButtonSize,
                             onClick = {
-                                AppSounds.productAdded(context)
-                                if (product.isUnavailable.not()) onAdd()
+                                if (!product.isUnavailable &&
+                                    (product.stockQuantity == null || quantity < product.stockQuantity)
+                                ) {
+                                    AppSounds.productAdded(context)
+                                    onAdd()
+                                }
                             }
                         )
                     }
