@@ -134,6 +134,23 @@ fun ProductRow(
                 color = OwnerGreen
             )
 
+            if (product.discountEnabled && product.discountPercent in 1..90) {
+                Text("خصم ${product.discountPercent}%", color = OwnerGreen, fontSize = 13.sp)
+            }
+            Text(
+                when {
+                    product.isUnavailable -> "غير متوفر"
+                    product.availability == "limited" -> "توفر محدود • المتبقي: ${product.stockQuantity ?: 0}"
+                    product.stockQuantity == null -> "المخزون: غير محدود"
+                    else -> "المخزون: ${product.stockQuantity}"
+                },
+                color = OwnerInk,
+                fontSize = 13.sp
+            )
+            if (product.description.isNotBlank()) {
+                Text(product.description, color = OwnerInk, fontSize = 12.sp)
+            }
+
             if (product.imageUrl.isNotEmpty()) {
                 Text(
                     "📷 توجد صورة للمنتج",
