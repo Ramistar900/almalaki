@@ -98,11 +98,14 @@ Deno.serve(async (req: Request) => {
     return respond(400, { error: "invalid_request" });
   }
 
+  let stage = "request_start";
+  let action = clean(body.action, 32);
   try {
+    stage = "admin_client_init";
     const admin = adminClient();
-    const action = clean(body.action, 32);
 
     if (action === "redeem") {
+      stage = "redeem_validate";
       const activationCode = clean(body.activation_code, 64).toUpperCase().replace(/[\s-]/g, "");
       const deviceId = clean(body.device_id, 36).toLowerCase();
       const channelDeviceId = clean(body.channel_device_id, 80).toUpperCase();
@@ -117,6 +120,7 @@ Deno.serve(async (req: Request) => {
 
       // New owner-issued codes live in royal_tv_activation_codes. Older
       // permanent store codes remain accepted through the legacy registry.
+      stage = "redeem_code_lookup";
       const codeHash = await sha256Hex(activationCode);
       const { data: activation, error: activationError } = await admin
         .from("royal_tv_activation_codes")
@@ -153,6 +157,7 @@ Deno.serve(async (req: Request) => {
         redeemAction = "redeem_royal_tv_store_code";
       }
 
+      stage = "create_device_auth_user";
       const email = `tv-${deviceId}-${crypto.randomUUID()}@royal-tv.invalid`;
       const password = makePassword();
       const { data: created, error: createError } =
@@ -167,9 +172,14 @@ Deno.serve(async (req: Request) => {
         });
 
       if (createError || !created.user) {
+        console.error("[royal-tv-device-auth] device auth user creation failed", {
+          stage, status: createError?.status ?? null, code: createError?.code ?? null,
+          errorName: createError?.name ?? null,
+        });
         return respond(503, { error: "device_registration_unavailable" });
       }
 
+      stage = "redeem_database_rpc";
       const { data: redeemed, error: redeemError } = await admin.rpc(
         redeemAction,
         {
@@ -182,6 +192,9 @@ Deno.serve(async (req: Request) => {
       );
 
       if (redeemError || !Array.isArray(redeemed) || redeemed.length !== 1) {
+        console.error("[royal-tv-device-auth] activation redemption RPC failed", {
+          stage, code: redeemError?.code ?? null, message: redeemError?.message?.slice(0, 240) ?? null,
+        });
         await admin.auth.admin.deleteUser(created.user.id);
         const message = redeemError?.message ?? "";
         if (message.includes("Device limit reached") ||
@@ -199,6 +212,7 @@ Deno.serve(async (req: Request) => {
         return respond(403, { error: "activation_code_invalid_or_used" });
       }
 
+      stage = "create_device_session";
       const deviceAuth = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         auth: { persistSession: false, autoRefreshToken: false },
       });
@@ -526,8 +540,12 @@ Deno.serve(async (req: Request) => {
     }
 
     return respond(400, { error: "unknown_action" });
-  } catch {
-    // Never log activation codes, passwords, access tokens, or refresh tokens.
+  } catch (error) {
+    // Log only the operation stage and error class; never log codes, passwords, tokens, or request bodies.
+    console.error("[royal-tv-device-auth] request failed", {
+      action, stage,
+      errorName: error instanceof Error ? error.name : "UnknownError",
+    });
     return respond(500, { error: "request_failed" });
   }
 });
