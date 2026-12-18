@@ -1,7 +1,10 @@
 package com.almalaki.cafe
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,21 +12,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,16 +33,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import org.json.JSONArray
+import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -190,6 +192,46 @@ fun DeveloperAdminScreen(
         }
     }
 
+    fun issueCode() {
+        if (ownerName.trim().length !in 2..120) {
+            message = "اكتب اسماً من حرفين إلى 120 حرفاً."
+            isError = true
+            return
+        }
+        issuing = true
+        latestCode = ""
+        scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    requestOwnerActivation(
+                        accessToken,
+                        JSONObject()
+                            .put("action", "issue")
+                            .put("owner_name", ownerName.trim())
+                    )
+                }
+                latestCode = result.optString("code")
+                if (latestCode.isBlank()) {
+                    throw Exception("لم تُرجع الخدمة رمز التفعيل.")
+                }
+                message = "تم إصدار الرمز. انسخه الآن؛ لن يظهر كاملاً مرة أخرى."
+                isError = false
+                loadActivations()
+            } catch (error: Exception) {
+                message = error.message ?: "تعذر إصدار رمز المالك."
+                isError = true
+            } finally {
+                issuing = false
+            }
+        }
+    }
+
+    fun copyText(text: String, done: String) {
+        clipboard.setText(AnnotatedString(text))
+        message = done
+        isError = false
+    }
+
     LaunchedEffect(accessToken) {
         loadActivations()
     }
@@ -197,109 +239,78 @@ fun DeveloperAdminScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(AdminBlack)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .background(DevBg)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("ROYAL • مركز المطوّر", color = AdminGold, fontSize = 23.sp)
-                Text("إدارة مستقلة عن لوحة مالك المتجر", color = AdminCream, fontSize = 12.sp)
-            }
-            TextButton(onClick = onLogout) {
-                Text("خروج", color = AdminGold)
-            }
-        }
+        DevHeader(onLogout = onLogout)
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            DeveloperNavigationButton(
-                title = "الرئيسية",
-                selected = section == DeveloperSection.HOME,
-                modifier = Modifier.weight(1f)
-            ) { section = DeveloperSection.HOME }
-            DeveloperNavigationButton(
-                title = "إصدار رمز",
-                selected = section == DeveloperSection.ISSUE_OWNER_CODE,
-                modifier = Modifier.weight(1f)
-            ) { section = DeveloperSection.ISSUE_OWNER_CODE }
-            DeveloperNavigationButton(
-                title = "سجل الرموز",
-                selected = section == DeveloperSection.ACTIVATION_HISTORY,
-                modifier = Modifier.weight(1f)
-            ) {
-                section = DeveloperSection.ACTIVATION_HISTORY
-                loadActivations()
+        DevTabs(
+            section = section,
+            onSelect = { target ->
+                section = target
+                if (target == DeveloperSection.ACTIVATION_HISTORY) loadActivations()
             }
-        }
+        )
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = AdminPanel),
-            shape = RoundedCornerShape(14.dp)
-        ) {
-            Text(
-                message,
-                color = if (isError) Color(0xFFFF8A80) else AdminGold,
-                modifier = Modifier.padding(12.dp),
-                fontSize = 12.sp
-            )
-        }
+        DevStatusBanner(message = message, isError = isError)
 
         when (section) {
             DeveloperSection.HOME -> {
                 LazyColumn(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     item {
-                        Text("لوحة المطوّر", color = AdminCream, fontSize = 20.sp)
-                        Text(
-                            "هذه مساحة إدارة خاصة بحساب المطوّر فقط. لا تظهر فيها أقسام المنتجات والطلبات وإعدادات المالك.",
-                            color = AdminCream,
-                            fontSize = 13.sp
-                        )
-                    }
-                    item {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            DeveloperStatCard(
-                                "كل الرموز",
-                                records.size.toString(),
-                                Modifier.weight(1f)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            DevStatTile(
+                                title = "كل الرموز",
+                                value = records.size.toString(),
+                                icon = DevIconKind.LEDGER,
+                                modifier = Modifier.weight(1f)
                             )
-                            DeveloperStatCard(
-                                "نشطة",
-                                records.count { it.status == "active" }.toString(),
-                                Modifier.weight(1f)
+                            DevStatTile(
+                                title = "نشطة",
+                                value = records.count { it.status == "active" }.toString(),
+                                icon = DevIconKind.CHECK,
+                                modifier = Modifier.weight(1f)
                             )
-                            DeveloperStatCard(
-                                "مستخدمة",
-                                records.count { it.status == "redeemed" }.toString(),
-                                Modifier.weight(1f)
+                            DevStatTile(
+                                title = "مستخدمة",
+                                value = records.count { it.status == "redeemed" }.toString(),
+                                icon = DevIconKind.USERS,
+                                modifier = Modifier.weight(1f)
                             )
                         }
                     }
                     item {
-                        DeveloperActionCard(
-                            title = "إنشاء مالك جديد",
-                            description = "إصدار رمز تفعيل آمن لمرة واحدة لحساب مالك جديد.",
-                            action = "إصدار رمز تفعيل"
+                        DevSectionTitle(
+                            title = "إدارة المالكين",
+                            subtitle = "إصدار الرموز ومتابعتها"
+                        )
+                    }
+                    item {
+                        DevActionRow(
+                            icon = DevIconKind.KEY,
+                            title = "إصدار رمز مالك",
+                            subtitle = "رمز تفعيل آمن لمرة واحدة لحساب مالك جديد"
                         ) { section = DeveloperSection.ISSUE_OWNER_CODE }
                     }
                     item {
-                        DeveloperActionCard(
-                            title = "إدارة الرموز",
-                            description = "مراجعة الرموز السابقة وإيقافها أو إلغاؤها.",
-                            action = "فتح سجل الرموز"
+                        DevActionRow(
+                            icon = DevIconKind.LEDGER,
+                            title = "سجل الرموز",
+                            subtitle = "مراجعة الرموز وإيقافها أو إلغاؤها ونسخها"
                         ) {
                             section = DeveloperSection.ACTIVATION_HISTORY
                             loadActivations()
                         }
+                    }
+                    item {
+                        DevSectionTitle(
+                            title = "إعدادات التطبيق",
+                            subtitle = "بيانات التواصل الظاهرة لجميع المستخدمين"
+                        )
                     }
                     item {
                         DeveloperContactSettings(accessToken = accessToken)
@@ -309,107 +320,108 @@ fun DeveloperAdminScreen(
 
             DeveloperSection.ISSUE_OWNER_CODE -> {
                 Column(
-                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Text("إصدار رمز مالك جديد", color = AdminGold, fontSize = 20.sp)
-                    Text(
-                        "أدخل اسم المالك أو المتجر لتوثيق الرمز في السجل. لا يمكن إصدار الرمز إلا من حساب المطوّر.",
-                        color = AdminCream,
-                        fontSize = 13.sp
+                    DevSectionTitle(
+                        title = "إصدار رمز مالك جديد",
+                        subtitle = "أدخل اسم المالك أو المتجر لتوثيق الرمز في السجل. لا يمكن إصدار الرمز إلا من حساب المطوّر."
                     )
-                    OutlinedTextField(
-                        value = ownerName,
-                        onValueChange = { ownerName = it.take(120) },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("اسم المالك أو المتجر") },
-                        singleLine = true,
-                        enabled = !issuing
-                    ,
-                        colors = royalOutlinedTextFieldColors()
-                    )
-                    Button(
-                        onClick = {
-                            if (ownerName.trim().length !in 2..120) {
-                                message = "اكتب اسماً من حرفين إلى 120 حرفاً."
-                                isError = true
-                            } else {
-                                issuing = true
-                                latestCode = ""
-                                scope.launch {
-                                    try {
-                                        val result = withContext(Dispatchers.IO) {
-                                            requestOwnerActivation(
-                                                accessToken,
-                                                JSONObject()
-                                                    .put("action", "issue")
-                                                    .put("owner_name", ownerName.trim())
-                                            )
-                                        }
-                                        latestCode = result.optString("code")
-                                        if (latestCode.isBlank()) {
-                                            throw Exception("لم تُرجع الخدمة رمز التفعيل.")
-                                        }
-                                        message = "تم إصدار الرمز. انسخه الآن؛ لن يظهر كاملاً مرة أخرى."
-                                        isError = false
-                                        loadActivations()
-                                    } catch (error: Exception) {
-                                        message = error.message ?: "تعذر إصدار رمز المالك."
-                                        isError = true
-                                    } finally {
-                                        issuing = false
-                                    }
-                                }
-                            }
-                        },
-                        enabled = !issuing && ownerName.trim().length >= 2,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = AdminGold,
-                            contentColor = AdminBlack
-                        )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(DevCard)
+                            .border(1.dp, DevLine, RoundedCornerShape(18.dp))
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        if (issuing) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.width(20.dp),
-                                color = AdminBlack,
-                                strokeWidth = 2.dp
-                            )
-                            Spacer(Modifier.width(8.dp))
-                        }
-                        Text(if (issuing) "جارٍ الإصدار..." else "إصدار رمز تفعيل")
-                    }
-                    if (latestCode.isNotBlank()) {
-                        Card(
+                        OutlinedTextField(
+                            value = ownerName,
+                            onValueChange = { ownerName = it.take(120) },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF202018))
+                            label = { Text("اسم المالك أو المتجر") },
+                            singleLine = true,
+                            enabled = !issuing,
+                            colors = royalOutlinedTextFieldColors()
+                        )
+                        Button(
+                            onClick = ::issueCode,
+                            enabled = !issuing && ownerName.trim().length >= 2,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = DevGold,
+                                contentColor = DevBg,
+                                disabledContainerColor = DevCardRaised,
+                                disabledContentColor = DevMuted
+                            )
                         ) {
-                            Column(
-                                modifier = Modifier.padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            if (issuing) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    color = DevBg,
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                DevIcon(DevIconKind.KEY, DevBg, Modifier.size(16.dp))
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                if (issuing) "جارٍ الإصدار..." else "إصدار رمز تفعيل",
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    if (latestCode.isNotBlank()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(DevCard)
+                                .border(1.dp, DevGold.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                DevIcon(DevIconKind.KEY, DevGold, Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    "رمز المالك — يظهر مرة واحدة",
+                                    color = DevGold,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(DevBg)
+                                    .border(1.dp, DevGold.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
+                                    .padding(vertical = 14.dp),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Text("رمز المالك — يظهر مرة واحدة", color = AdminGold)
                                 Text(
                                     latestCode,
-                                    color = AdminCream,
-                                    fontSize = 17.sp
-                                )
-                                OutlinedButton(
-                                    onClick = {
-                                        clipboard.setText(AnnotatedString(latestCode))
-                                        message = "تم نسخ الرمز."
-                                        isError = false
-                                    },
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text("نسخ الرمز")
-                                }
-                                Text(
-                                    "أرسله إلى المالك بشكل خاص. الرمز مستقل عن رمز ربط الزبائن ويُستخدم مرة واحدة.",
-                                    color = AdminCream,
-                                    fontSize = 11.sp
+                                    color = DevCream,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
+                            DevOutlineButton(
+                                label = "نسخ الرمز",
+                                icon = DevIconKind.COPY,
+                                modifier = Modifier.fillMaxWidth()
+                            ) { copyText(latestCode, "تم نسخ الرمز.") }
+                            Text(
+                                "أرسله إلى المالك بشكل خاص. الرمز مستقل عن رمز ربط الزبائن ويُستخدم مرة واحدة.",
+                                color = DevMuted,
+                                fontSize = 11.sp
+                            )
                         }
                     }
                 }
@@ -418,71 +430,57 @@ fun DeveloperAdminScreen(
             DeveloperSection.ACTIVATION_HISTORY -> {
                 Column(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("سجل رموز المالك", color = AdminGold, fontSize = 20.sp,
-                            modifier = Modifier.weight(1f))
-                        OutlinedButton(onClick = ::loadActivations, enabled = !loading) {
-                            Text(if (loading) "..." else "تحديث")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        DevSectionTitle(
+                            title = "سجل الرموز",
+                            subtitle = "انسخ الرمز المعروض من أي بطاقة، ثم أدِر حالته",
+                            modifier = Modifier.weight(1f)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(DevCard)
+                                .border(1.dp, DevLine, RoundedCornerShape(12.dp))
+                                .clickable(enabled = !loading, onClick = ::loadActivations),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (loading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    color = DevGold,
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                DevIcon(DevIconKind.REFRESH, DevGold, Modifier.size(18.dp))
+                            }
                         }
                     }
+
                     if (loading && records.isEmpty()) {
-                        CircularProgressIndicator(color = AdminGold)
+                        Box(
+                            modifier = Modifier.fillMaxWidth().height(160.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(color = DevGold)
+                        }
                     } else if (records.isEmpty()) {
-                        Text("لا توجد رموز مسجلة حتى الآن.", color = AdminCream)
+                        Text("لا توجد رموز مسجلة حتى الآن.", color = DevMuted, fontSize = 13.sp)
                     } else {
                         LazyColumn(
                             modifier = Modifier.weight(1f).fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             items(records, key = { it.id }) { record ->
-                                Card(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = CardDefaults.cardColors(containerColor = AdminPanel)
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                                    ) {
-                                        Text(record.note.ifBlank { "مالك جديد" },
-                                            color = AdminGold, fontSize = 16.sp)
-                                        Text("الرمز: ${record.prefix}••••", color = AdminCream)
-                                        Text("الحالة: ${activationStatusLabel(record.status)}",
-                                            color = activationStatusColor(record.status))
-                                        if (record.redeemedOwnerName.isNotBlank() &&
-                                            record.redeemedOwnerName != "null") {
-                                            Text("الحساب المستخدم: ${record.redeemedOwnerName}",
-                                                color = AdminCream, fontSize = 12.sp)
-                                        }
-                                        if (record.createdAt.isNotBlank()) {
-                                            Text("تاريخ الإصدار: ${record.createdAt.take(10)}",
-                                                color = AdminCream, fontSize = 11.sp)
-                                        }
-                                        if (record.status != "redeemed" && record.status != "revoked") {
-                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                if (record.status == "active") {
-                                                    OutlinedButton(
-                                                        onClick = { updateActivation(record.id, "paused") },
-                                                        modifier = Modifier.weight(1f)
-                                                    ) { Text("إيقاف مؤقت") }
-                                                } else if (record.status == "paused") {
-                                                    OutlinedButton(
-                                                        onClick = { updateActivation(record.id, "active") },
-                                                        modifier = Modifier.weight(1f)
-                                                    ) { Text("إعادة التفعيل") }
-                                                }
-                                                OutlinedButton(
-                                                    onClick = { updateActivation(record.id, "revoked") },
-                                                    modifier = Modifier.weight(1f)
-                                                ) { Text("إلغاء الرمز") }
-                                            }
-                                        }
-                                    }
-                                }
+                                DevCodeCard(
+                                    record = record,
+                                    onCopy = {
+                                        copyText(record.prefix, "تم نسخ الجزء المعروض من الرمز.")
+                                    },
+                                    onStatus = { status -> updateActivation(record.id, status) }
+                                )
                             }
                         }
                     }
@@ -493,63 +491,306 @@ fun DeveloperAdminScreen(
 }
 
 @Composable
-private fun DeveloperNavigationButton(
-    title: String,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Button(
-        onClick = onClick,
-        modifier = modifier,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (selected) AdminGold else AdminPanel,
-            contentColor = if (selected) AdminBlack else AdminCream
-        )
+private fun DevHeader(onLogout: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title, fontSize = 11.sp)
-    }
-}
-
-@Composable
-private fun DeveloperStatCard(
-    title: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = AdminPanel)
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+        Column(modifier = Modifier.weight(1f)) {
+            Text("ROYAL", color = DevGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text("مركز المطوّر", color = DevCream, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text("إدارة مستقلة عن لوحة مالك المتجر", color = DevMuted, fontSize = 12.sp)
+        }
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .border(1.dp, DevLine, RoundedCornerShape(12.dp))
+                .clickable(onClick = onLogout)
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(title, color = AdminCream, fontSize = 11.sp)
-            Text(value, color = AdminGold, fontSize = 22.sp)
+            DevIcon(DevIconKind.LOGOUT, DevGold, Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("خروج", color = DevGold, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
 
 @Composable
-private fun DeveloperActionCard(
+private fun DevTabs(section: DeveloperSection, onSelect: (DeveloperSection) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(DevCard)
+            .border(1.dp, DevLine, RoundedCornerShape(16.dp))
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        DevTab("الرئيسية", DevIconKind.HOME, section == DeveloperSection.HOME, Modifier.weight(1f)) {
+            onSelect(DeveloperSection.HOME)
+        }
+        DevTab("إصدار رمز", DevIconKind.KEY, section == DeveloperSection.ISSUE_OWNER_CODE, Modifier.weight(1f)) {
+            onSelect(DeveloperSection.ISSUE_OWNER_CODE)
+        }
+        DevTab("سجل الرموز", DevIconKind.LEDGER, section == DeveloperSection.ACTIVATION_HISTORY, Modifier.weight(1f)) {
+            onSelect(DeveloperSection.ACTIVATION_HISTORY)
+        }
+    }
+}
+
+@Composable
+private fun DevTab(
     title: String,
-    description: String,
-    action: String,
+    icon: DevIconKind,
+    selected: Boolean,
+    modifier: Modifier,
     onClick: () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = AdminPanel)
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) DevGold else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        DevIcon(icon, if (selected) DevBg else DevMuted, Modifier.size(15.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(
+            title,
+            color = if (selected) DevBg else DevCream,
+            fontSize = 12.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+        )
+    }
+}
+
+@Composable
+private fun DevStatusBanner(message: String, isError: Boolean) {
+    val tint = if (isError) DevRed else DevGreen
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(DevCard)
+            .border(1.dp, tint.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        DevIcon(if (isError) DevIconKind.ALERT else DevIconKind.CHECK, tint, Modifier.size(18.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(message, color = DevCream, fontSize = 12.sp, modifier = Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun DevStatTile(
+    title: String,
+    value: String,
+    icon: DevIconKind,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(DevCard)
+            .border(1.dp, DevLine, RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        DevIcon(icon, DevGold, Modifier.size(18.dp))
+        Text(value, color = DevGold, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = DevMuted, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun DevSectionTitle(
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        Text(title, color = DevCream, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(subtitle, color = DevMuted, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun DevActionRow(
+    icon: DevIconKind,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(DevCard)
+            .border(1.dp, DevLine, RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(DevCardRaised),
+            contentAlignment = Alignment.Center
         ) {
-            Text(title, color = AdminGold, fontSize = 17.sp)
-            Text(description, color = AdminCream, fontSize = 12.sp)
-            OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-                Text(action, color = AdminGold)
+            DevIcon(icon, DevGold, Modifier.size(22.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, color = DevCream, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = DevMuted, fontSize = 12.sp)
+        }
+        DevIcon(DevIconKind.CHEVRON, DevMuted, Modifier.size(16.dp))
+    }
+}
+
+@Composable
+private fun DevOutlineButton(
+    label: String,
+    icon: DevIconKind,
+    tint: Color = DevGold,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .border(1.dp, tint.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        DevIcon(icon, tint, Modifier.size(16.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(label, color = tint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun DevStatusPill(label: String, color: Color) {
+    Text(
+        label,
+        color = color,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(color.copy(alpha = 0.12f))
+            .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(50))
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+    )
+}
+
+@Composable
+private fun DevCodeCard(
+    record: OwnerActivationRecord,
+    onCopy: () -> Unit,
+    onStatus: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(DevCard)
+            .border(1.dp, DevLine, RoundedCornerShape(18.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    record.note.ifBlank { "مالك جديد" },
+                    color = DevGold,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                if (record.createdAt.isNotBlank()) {
+                    Text(
+                        "أُصدر في ${record.createdAt.take(10)}",
+                        color = DevMuted,
+                        fontSize = 11.sp
+                    )
+                }
+            }
+            DevStatusPill(
+                label = activationStatusLabel(record.status),
+                color = activationStatusColor(record.status)
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(DevBg)
+                .border(1.dp, DevLine, RoundedCornerShape(12.dp))
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            DevIcon(DevIconKind.KEY, DevMuted, Modifier.size(16.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(
+                "${record.prefix}••••",
+                color = DevCream,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f)
+            )
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(DevCardRaised)
+                    .clickable(onClick = onCopy)
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                DevIcon(DevIconKind.COPY, DevGold, Modifier.size(14.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("نسخ الرمز", color = DevGold, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+
+        if (record.redeemedOwnerName.isNotBlank() && record.redeemedOwnerName != "null") {
+            Text(
+                "الحساب المستخدم: ${record.redeemedOwnerName}",
+                color = DevCream,
+                fontSize = 12.sp
+            )
+        }
+
+        if (record.status != "redeemed" && record.status != "revoked") {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (record.status == "active") {
+                    DevOutlineButton(
+                        label = "إيقاف مؤقت",
+                        icon = DevIconKind.PAUSE,
+                        tint = DevAmber,
+                        modifier = Modifier.weight(1f)
+                    ) { onStatus("paused") }
+                } else if (record.status == "paused") {
+                    DevOutlineButton(
+                        label = "إعادة التفعيل",
+                        icon = DevIconKind.PLAY,
+                        tint = DevGreen,
+                        modifier = Modifier.weight(1f)
+                    ) { onStatus("active") }
+                }
+                DevOutlineButton(
+                    label = "إلغاء الرمز",
+                    icon = DevIconKind.BAN,
+                    tint = DevRed,
+                    modifier = Modifier.weight(1f)
+                ) { onStatus("revoked") }
             }
         }
     }
@@ -564,9 +805,9 @@ private fun activationStatusLabel(status: String): String = when (status) {
 }
 
 private fun activationStatusColor(status: String): Color = when (status) {
-    "active" -> Color(0xFF7DE0A8)
-    "paused" -> Color(0xFFFFD180)
-    "redeemed" -> Color(0xFF90CAF9)
-    "revoked" -> Color(0xFFFF8A80)
-    else -> AdminCream
+    "active" -> DevGreen
+    "paused" -> DevAmber
+    "redeemed" -> DevBlue
+    "revoked" -> DevRed
+    else -> DevCream
 }

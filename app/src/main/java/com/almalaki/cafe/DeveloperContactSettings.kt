@@ -161,7 +161,7 @@ fun DeveloperContactSettings(accessToken: String) {
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = AdminPanel),
+        colors = CardDefaults.cardColors(containerColor = DevCard),
         shape = RoundedCornerShape(16.dp)
     ) {
         Column(
