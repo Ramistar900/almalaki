@@ -39,7 +39,7 @@ async function sha256Hex(value: string): Promise<string> {
 }
 
 function makePassword(): string {
-  return Array.from(crypto.getRandomValues(new Uint8Array(48)), (byte) =>
+  return Array.from(crypto.getRandomValues(new Uint8Array(15)), (byte) =>
     byte.toString(16).padStart(2, "0")
   ).join("");
 }
