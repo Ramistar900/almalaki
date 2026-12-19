@@ -1,5 +1,6 @@
 package com.almalaki.cafe
 
+import com.almalaki.cafe.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
@@ -18,6 +19,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -25,6 +27,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -292,22 +295,21 @@ private fun LoginContent(
     onRegisterOwner: () -> Unit,
     onBack: () -> Unit
 ) {
-    if (!developerOnly) {
-        OwnerLoginContent(
-            email = email,
-            password = password,
-            onEmailChange = onEmailChange,
-            onPasswordChange = onPasswordChange,
-            message = message,
-            loading = loading,
-            onLogin = onLogin,
-            onForgotPassword = onForgotPassword,
-            onTransferAccount = onTransferAccount,
-            onRegisterOwner = onRegisterOwner,
-            onBack = onBack
-        )
-        return
-    }
+    OwnerLoginContent(
+        email = email,
+        password = password,
+        onEmailChange = onEmailChange,
+        onPasswordChange = onPasswordChange,
+        message = message,
+        loading = loading,
+        onLogin = onLogin,
+        onForgotPassword = onForgotPassword,
+        onTransferAccount = onTransferAccount,
+        onRegisterOwner = onRegisterOwner,
+        onBack = onBack,
+        developerMode = developerOnly
+    )
+    return
 
     Column(
         modifier = Modifier
@@ -876,7 +878,8 @@ private fun OwnerLoginContent(
     onForgotPassword: () -> Unit,
     onTransferAccount: () -> Unit,
     onRegisterOwner: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    developerMode: Boolean = false
 ) {
     var showPassword by remember { mutableStateOf(false) }
 
@@ -893,7 +896,15 @@ private fun OwnerLoginContent(
             .padding(horizontal = 24.dp, vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Crown()
+        if (developerMode) {
+            Image(
+                painter = painterResource(R.drawable.royal_customer_nav_developer_base),
+                contentDescription = null,
+                modifier = Modifier.size(84.dp)
+            )
+        } else {
+            Crown()
+        }
 
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -913,7 +924,7 @@ private fun OwnerLoginContent(
             OwnerDecorLine()
             Spacer(modifier = Modifier.width(12.dp))
             Text(
-                text = "دخول المالك",
+                text = if (developerMode) "المطوّر الملكي" else "دخول المالك",
                 color = Color.White,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Medium
@@ -981,20 +992,24 @@ private fun OwnerLoginContent(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        TextButton(onClick = onRegisterOwner, enabled = !loading) {
-            Text(text = "إنشاء حساب مالك برمز تفعيل", color = LoginGold, fontSize = 15.sp)
+        if (!developerMode) {
+            TextButton(onClick = onRegisterOwner, enabled = !loading) {
+                Text(text = "إنشاء حساب مالك برمز تفعيل", color = LoginGold, fontSize = 15.sp)
+            }
         }
 
         TextButton(onClick = onForgotPassword, enabled = !loading) {
             Text(text = "نسيت كلمة المرور؟", color = LoginGold, fontSize = 15.sp)
         }
 
-        TextButton(onClick = onTransferAccount, enabled = !loading) {
-            Text(
-                text = "استعادة تفعيل هاتفي بعد إعادة التثبيت",
-                color = LoginCyan,
-                fontSize = 15.sp
-            )
+        if (!developerMode) {
+            TextButton(onClick = onTransferAccount, enabled = !loading) {
+                Text(
+                    text = "استعادة تفعيل هاتفي بعد إعادة التثبيت",
+                    color = LoginCyan,
+                    fontSize = 15.sp
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))
