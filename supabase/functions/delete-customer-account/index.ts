@@ -58,6 +58,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
         .or(`created_by.eq.${userId},redeemed_by.eq.${userId}`).limit(1),
       admin.from("royal_tv_devices").select("device_id")
         .or(`auth_user_id.eq.${userId},registered_by.eq.${userId}`).limit(1),
+      admin.from("royal_tv_activation_codes").select("id")
+        .eq("owner_user_id", userId).limit(1),
       admin.from("restaurant_interface_settings").select("restaurant_id")
         .eq("updated_by", userId).limit(1),
     ]);
