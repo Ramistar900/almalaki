@@ -107,6 +107,7 @@ jobs:
         run: |
           deno check supabase/functions/owner-license/index.ts
           deno check supabase/functions/owner-activation/index.ts
+          deno check supabase/functions/delete-customer-account/index.ts
 
   supabase-runtime-integration:
     name: Test tenant isolation on local Supabase
@@ -134,6 +135,18 @@ jobs:
 
       - name: Load schema-only runtime baseline
         run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/fixtures/live_schema_baseline.sql
+
+      - name: Apply previously deployed customer deletion migrations in isolation
+        run: |
+          PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261219025800_preserve_customer_reservations_on_account_delete.sql
+          PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261219025826_anonymize_customer_reservations_before_auth_delete.sql
+          PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261219030005_fully_anonymize_customer_order_history_on_account_delete.sql
+
+      - name: Apply detached-reservation PII migration in isolation
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261219060000_allow_null_customer_pii_on_detached_reservations.sql
+
+      - name: Verify customer account deletion preserves store records and erases PII
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/customer_account_deletion.sql
 
       - name: Apply pending WhatsApp contact migration in isolated test database
         run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261205090000_restaurant_whatsapp_contact.sql
