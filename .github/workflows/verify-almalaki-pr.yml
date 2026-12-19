@@ -143,7 +143,7 @@ jobs:
           PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261219030005_fully_anonymize_customer_order_history_on_account_delete.sql
 
       - name: Apply detached-reservation PII migration in isolation
-        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261219060000_allow_null_customer_pii_on_detached_reservations.sql
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261219100000_detach_reservations_on_account_delete.sql
 
       - name: Verify customer account deletion preserves store records and erases PII
         run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/customer_account_deletion.sql
