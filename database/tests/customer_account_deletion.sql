@@ -52,6 +52,19 @@ begin
     v_live_order_id, 'Preserved product', 25.10, 5, 125.50, v_restaurant_id
   );
 
+  -- The sales ledger FK requires every archived original_order_id to remain
+  -- represented in orders. Model the pre-archive order row so the FK is valid
+  -- and the deletion trigger can anonymize its linked sales snapshot.
+  insert into public.orders (
+    id, order_number, customer_name, customer_phone, delivery_address,
+    fulfillment_type, total_amount, status, restaurant_id, customer_user_id,
+    payment_method, payment_status
+  ) values (
+    v_archived_order_id, 'DELETE-TEST-ARCHIVE', 'Test Customer',
+    '+905550001122', 'Private address', 'توصيل إلى المنزل', 80.00,
+    'completed', v_restaurant_id, v_user_id, 'cash', 'paid'
+  );
+
   insert into public.orders_archive (
     original_order_id, order_number, customer_name, customer_phone,
     delivery_address, fulfillment_type, total_amount, status,
