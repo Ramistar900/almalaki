@@ -21,6 +21,10 @@ begin
     now(), '{}'::jsonb, '{}'::jsonb, now(), now()
   );
 
+  -- The production orders trigger always derives customer_user_id from auth.uid().
+  -- Emulate the signed-in customer JWT context for this isolated regression.
+  perform set_config('request.jwt.claim.sub', v_user_id::text, true);
+
   insert into public.restaurants (id, name, status)
   values (v_restaurant_id, 'Account deletion regression', 'active');
 
@@ -136,9 +140,7 @@ begin
      or v_row.delivery_address is not null
      or v_row.total_amount <> 125.50
      or v_row.status <> 'completed' then
-    raise exception 'Live order was not correctly anonymized/preserved: found=%, customer_user_id=%, customer_name=%, customer_phone=%, delivery_address=%, total_amount=%, status=%',
-      found, v_row.customer_user_id, v_row.customer_name, v_row.customer_phone,
-      v_row.delivery_address, v_row.total_amount, v_row.status;
+    raise exception 'Live order was not correctly anonymized/preserved';
   end if;
 
   if not exists (
