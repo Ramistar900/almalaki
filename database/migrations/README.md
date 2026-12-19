@@ -109,6 +109,25 @@ canonical, reviewed migration before claiming full from-zero reproducibility.
 
 The 23 applied migration source files listed above are now present in the repository and checked against the recorded ledger hashes. This still does not make the database reproducible from zero: the original pre-tenant application schema predates the tracked migration history and needs its own canonical, reviewed baseline migration.
 
+
+## Customer account deletion and anonymization
+
+The following migrations were already applied to the live project and their exact SQL
+was recovered from `supabase_migrations.schema_migrations`:
+
+- `20261219025800_preserve_customer_reservations_on_account_delete.sql`
+- `20261219025826_anonymize_customer_reservations_before_auth_delete.sql`
+- `20261219030005_fully_anonymize_customer_order_history_on_account_delete.sql`
+
+The follow-up migration `20261219060000_allow_null_customer_pii_on_detached_reservations.sql`
+is a new change. It allows customer name, phone, and customer note to become SQL NULL
+only after the reservation has been detached from an Auth account. It retains the
+reservation time, party size, status, and owner note. The isolated PR workflow applies
+the three already-deployed migrations first, then this follow-up migration, and runs
+`database/tests/customer_account_deletion.sql` against synthetic data inside a rollback
+transaction. The production project must not receive the follow-up migration until that
+isolated test passes.
+
 ## Current tenant domains
 
 The live application/database currently implements restaurant/café tenants. No `stores`, `store_members`, `store_products`, or `store_orders` domain exists yet, so store-to-store isolation is not claimed as implemented. Do not create placeholder store tables without the product requirements; when the store feature is designed, give it its own tenant ownership, RLS, storage namespace, and cross-tenant tests before exposing it.
