@@ -1,5 +1,11 @@
 package com.almalaki.cafe
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.shape.CircleShape
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
@@ -526,13 +532,17 @@ fun RoyalCustomerAccountPortal(
     onCustomerDetails: () -> Unit,
     ownerWhatsAppPhone: String = "",
     onContactOwner: () -> Unit = {},
-    onAuthChanged: () -> Unit = {}
+    onAuthChanged: () -> Unit = {},
+    onOrdersClick: () -> Unit = {},
+    onReservationClick: () -> Unit = {},
+    onManageRestaurants: () -> Unit = {}
 ) {
     var page by remember { mutableStateOf(RoyalAccountPage.HOME) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var statusMessage by remember { mutableStateOf("") }
     var isBusy by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
     var isAuthenticated by remember { mutableStateOf(RoyalSupabaseAuth.currentUserId() != null) }
     var signedInLabel by remember {
         mutableStateOf(RoyalSupabaseAuth.currentEmail() ?: "حساب عميل موثّق")
@@ -583,24 +593,36 @@ fun RoyalCustomerAccountPortal(
         when (page) {
             RoyalAccountPage.HOME -> {
                 if (isAuthenticated) {
-                    AuthMutedText("أنت مسجّل الدخول إلى حساب العميل.")
-                    Text(
-                        text = signedInLabel,
-                        color = AuthGold,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    CustomerPrivacyNotice()
+                    AccountProfileCard(label = signedInLabel)
+
+                    AccountSectionLabel("اختصارات")
+                    AuthOutlineButton("طلباتي") {
+                        onOrdersClick()
+                    }
+                    AuthOutlineButton("احجز طاولة") {
+                        onReservationClick()
+                    }
+
+                    AccountSectionLabel("بياناتي")
+                    AuthOutlineButton("بياناتي") {
+                        onCustomerDetails()
+                    }
+                    AuthOutlineButton("المطاعم المرتبطة") {
+                        onManageRestaurants()
+                    }
+
                     if (ownerWhatsAppPhone.isNotBlank()) {
+                        AccountSectionLabel("الدعم")
                         AuthOutlineButton("تواصل مع مالك المتجر عبر WhatsApp") {
                             onContactOwner()
                         }
                     }
-                    AuthOutlineButton("بياناتي والمطاعم المرتبطة") {
-                        onCustomerDetails()
-                    }
-                    AuthPrimaryButton("تسجيل الخروج", enabled = !isBusy) {
+
+                    AccountSectionLabel("الخصوصية")
+                    CustomerPrivacyNotice()
+
+                    AccountSectionLabel("الجلسة")
+                    AuthOutlineButton(if (isBusy) "جارٍ تسجيل الخروج..." else "تسجيل الخروج") {
                         if (!isBusy) {
                             isBusy = true
                             coroutineScope.launch {
@@ -616,6 +638,44 @@ fun RoyalCustomerAccountPortal(
                                     isBusy = false
                                 }
                             }
+                        }
+                    }
+
+                    AccountSectionLabel("منطقة الخطر")
+                    if (!confirmDelete) {
+                        AuthOutlineButton("حذف الحساب") {
+                            statusMessage = ""
+                            confirmDelete = true
+                        }
+                    } else {
+                        AuthMutedText("سيُحذف حسابك وبياناتك الشخصية نهائياً ولا يمكن التراجع عن ذلك. الطلبات السابقة تبقى لدى المتجر دون ربطها بحسابك.")
+                        AuthPrimaryButton(
+                            label = if (isBusy) "جارٍ حذف الحساب..." else "تأكيد حذف الحساب نهائياً",
+                            enabled = !isBusy
+                        ) {
+                            if (!isBusy) {
+                                isBusy = true
+                                coroutineScope.launch {
+                                    try {
+                                        withContext(Dispatchers.IO) {
+                                            RoyalCustomerCloud.deleteAccount()
+                                        }
+                                        RoyalSupabaseAuth.signOut()
+                                        isAuthenticated = false
+                                        signedInLabel = ""
+                                        confirmDelete = false
+                                        statusMessage = "تم حذف الحساب."
+                                        onAuthChanged()
+                                    } catch (error: Exception) {
+                                        statusMessage = error.message ?: "تعذر حذف الحساب."
+                                    } finally {
+                                        isBusy = false
+                                    }
+                                }
+                            }
+                        }
+                        AuthOutlineButton("إلغاء") {
+                            confirmDelete = false
                         }
                     }
                 } else {
@@ -735,6 +795,51 @@ fun RoyalCustomerAccountPortal(
             AuthMutedText(statusMessage)
         }
     }
+}
+
+@Composable
+private fun AccountProfileCard(label: String) {
+    val initial = label.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "؟"
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0xFF15130F), RoundedCornerShape(16.dp))
+            .border(1.dp, AuthGold.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(46.dp)
+                .background(AuthGold, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(text = initial, color = Color(0xFF070706), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                color = AuthGold,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(text = "حساب عميل موثّق", color = AuthMuted, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun AccountSectionLabel(text: String) {
+    Text(
+        text = text,
+        color = AuthMuted,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+    )
 }
 
 @Composable
