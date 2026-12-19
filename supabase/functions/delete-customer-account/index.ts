@@ -49,6 +49,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
+    // Reservations stay for the store, but lose the account link and personal fields.
+    const reservations = await admin
+      .from("restaurant_reservations")
+      .update({ customer_user_id: null, customer_name: "", customer_phone: "", customer_note: "" })
+      .eq("customer_user_id", userId);
+    if (reservations.error) {
+      return respond(500, { error: "Could not anonymize reservations" });
+    }
+
     // Orders stay with the store for its records, but are detached from the account.
     const orders = await admin.from("orders").update({ customer_user_id: null }).eq("customer_user_id", userId);
     if (orders.error) {
