@@ -796,14 +796,14 @@ private fun DevCodeCard(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (record.status == "active") {
                     DevOutlineButton(
-                        label = "إيقاف مؤقت",
+                        label = "إلغاء التفعيل",
                         icon = DevIconKind.PAUSE,
                         tint = DevAmber,
                         modifier = Modifier.weight(1f)
                     ) { onStatus("paused") }
                 } else if (record.status == "paused") {
                     DevOutlineButton(
-                        label = "إعادة التفعيل",
+                        label = "تفعيل",
                         icon = DevIconKind.PLAY,
                         tint = DevGreen,
                         modifier = Modifier.weight(1f)
