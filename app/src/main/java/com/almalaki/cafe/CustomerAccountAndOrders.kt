@@ -1,5 +1,7 @@
 package com.almalaki.cafe
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.text.style.TextOverflow
@@ -530,13 +532,17 @@ fun RoyalCustomerAccountPortal(
     onCustomerDetails: () -> Unit,
     ownerWhatsAppPhone: String = "",
     onContactOwner: () -> Unit = {},
-    onAuthChanged: () -> Unit = {}
+    onAuthChanged: () -> Unit = {},
+    onOrdersClick: () -> Unit = {},
+    onReservationClick: () -> Unit = {},
+    onManageRestaurants: () -> Unit = {}
 ) {
     var page by remember { mutableStateOf(RoyalAccountPage.HOME) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var statusMessage by remember { mutableStateOf("") }
     var isBusy by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
     var isAuthenticated by remember { mutableStateOf(RoyalSupabaseAuth.currentUserId() != null) }
     var signedInLabel by remember {
         mutableStateOf(RoyalSupabaseAuth.currentEmail() ?: "حساب عميل موثّق")
@@ -589,9 +595,20 @@ fun RoyalCustomerAccountPortal(
                 if (isAuthenticated) {
                     AccountProfileCard(label = signedInLabel)
 
+                    AccountSectionLabel("اختصارات")
+                    AuthOutlineButton("طلباتي") {
+                        onOrdersClick()
+                    }
+                    AuthOutlineButton("احجز طاولة") {
+                        onReservationClick()
+                    }
+
                     AccountSectionLabel("بياناتي")
-                    AuthOutlineButton("بياناتي والمطاعم المرتبطة") {
+                    AuthOutlineButton("بياناتي") {
                         onCustomerDetails()
+                    }
+                    AuthOutlineButton("المطاعم المرتبطة") {
+                        onManageRestaurants()
                     }
 
                     if (ownerWhatsAppPhone.isNotBlank()) {
@@ -604,7 +621,7 @@ fun RoyalCustomerAccountPortal(
                     AccountSectionLabel("الخصوصية")
                     CustomerPrivacyNotice()
 
-                    AccountSectionLabel("إدارة الجلسة")
+                    AccountSectionLabel("الجلسة")
                     AuthOutlineButton(if (isBusy) "جارٍ تسجيل الخروج..." else "تسجيل الخروج") {
                         if (!isBusy) {
                             isBusy = true
@@ -621,6 +638,44 @@ fun RoyalCustomerAccountPortal(
                                     isBusy = false
                                 }
                             }
+                        }
+                    }
+
+                    AccountSectionLabel("منطقة الخطر")
+                    if (!confirmDelete) {
+                        AuthOutlineButton("حذف الحساب") {
+                            statusMessage = ""
+                            confirmDelete = true
+                        }
+                    } else {
+                        AuthMutedText("سيُحذف حسابك وبياناتك الشخصية نهائياً ولا يمكن التراجع عن ذلك. الطلبات السابقة تبقى لدى المتجر دون ربطها بحسابك.")
+                        AuthPrimaryButton(
+                            label = if (isBusy) "جارٍ حذف الحساب..." else "تأكيد حذف الحساب نهائياً",
+                            enabled = !isBusy
+                        ) {
+                            if (!isBusy) {
+                                isBusy = true
+                                coroutineScope.launch {
+                                    try {
+                                        withContext(Dispatchers.IO) {
+                                            RoyalCustomerCloud.deleteAccount()
+                                        }
+                                        RoyalSupabaseAuth.signOut()
+                                        isAuthenticated = false
+                                        signedInLabel = ""
+                                        confirmDelete = false
+                                        statusMessage = "تم حذف الحساب."
+                                        onAuthChanged()
+                                    } catch (error: Exception) {
+                                        statusMessage = error.message ?: "تعذر حذف الحساب."
+                                    } finally {
+                                        isBusy = false
+                                    }
+                                }
+                            }
+                        }
+                        AuthOutlineButton("إلغاء") {
+                            confirmDelete = false
                         }
                     }
                 } else {

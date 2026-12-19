@@ -21,6 +21,31 @@ data class RoyalCustomerCloudSnapshot(
  * the publishable key is public and RLS remains the authority.
  */
 object RoyalCustomerCloud {
+    /** Deletes the signed-in customer's account on the server (edge function). */
+    fun deleteAccount() {
+        val accessToken = RoyalSupabaseAuth.accessTokenOrNull()
+            ?: throw Exception("انتهت جلسة الدخول. سجّل الدخول مجددًا.")
+
+        val connection = URL("${RoyalSupabaseAuth.PROJECT_URL}/functions/v1/delete-customer-account")
+            .openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 15000
+            connection.readTimeout = 30000
+            connection.doOutput = true
+            connection.setRequestProperty("apikey", RoyalSupabaseAuth.PUBLISHABLE_KEY)
+            connection.setRequestProperty("Authorization", "Bearer $accessToken")
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.outputStream.use { it.write("{}".toByteArray(Charsets.UTF_8)) }
+            val code = connection.responseCode
+            if (code !in 200..299) {
+                throw Exception("تعذر حذف الحساب. حاول مجدداً (رمز $code).")
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     private fun request(method: String, path: String, body: String? = null, prefer: String? = null): String {
         val userId = RoyalSupabaseAuth.currentUserId()
             ?: throw Exception("سجّل الدخول أولاً لحفظ بياناتك.")

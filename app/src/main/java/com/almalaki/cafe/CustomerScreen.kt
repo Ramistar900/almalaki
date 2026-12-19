@@ -1417,7 +1417,28 @@ if (showCustomerAccount) {
                 }
             }
         },
-        onAuthChanged = { syncCustomerAccount() }
+        onAuthChanged = { syncCustomerAccount() },
+        onOrdersClick = {
+            showCustomerAccount = false
+            customerOrderHistory = loadRoyalCustomerOrders(context)
+            showCustomerOrders = true
+        },
+        onReservationClick = {
+            showCustomerAccount = false
+            if (activeRestaurant.id == ROYAL_DEFAULT_RESTAURANT_ID) {
+                customerProfile = loadRoyalCustomerProfile(context)
+                showCustomerProfileEditor = true
+            } else {
+                showCustomerReservation = true
+            }
+        },
+        onManageRestaurants = {
+            showCustomerAccount = false
+            linkedRestaurants = loadRoyalLinkedRestaurants(context)
+            activeRestaurant = loadRoyalActiveRestaurant(context)
+            restaurantLinkMessage = ""
+            showRestaurantLinks = true
+        }
         )
     }
 }
