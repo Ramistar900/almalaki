@@ -136,7 +136,9 @@ begin
      or v_row.delivery_address is not null
      or v_row.total_amount <> 125.50
      or v_row.status <> 'completed' then
-    raise exception 'Live order was not correctly anonymized/preserved';
+    raise exception 'Live order was not correctly anonymized/preserved: found=%, customer_user_id=%, customer_name=%, customer_phone=%, delivery_address=%, total_amount=%, status=%',
+      found, v_row.customer_user_id, v_row.customer_name, v_row.customer_phone,
+      v_row.delivery_address, v_row.total_amount, v_row.status;
   end if;
 
   if not exists (
