@@ -14,8 +14,22 @@ data class RoyalTVStoreProduct(
     val category: String,
     val price: Double,
     val imageUrl: String,
-    val description: String
-)
+    val description: String,
+    val availability: String = "available",
+    val stockQuantity: Int? = null,
+    val newBadgeUntilMs: Long? = null,
+    val discountEnabled: Boolean = false,
+    val discountPercent: Int = 0
+) {
+    val isNewNow: Boolean
+        get() = newBadgeUntilMs != null && newBadgeUntilMs > System.currentTimeMillis()
+    val isAvailable: Boolean
+        get() = availability != "unavailable" && stockQuantity != 0
+    val hasDiscount: Boolean
+        get() = discountEnabled && discountPercent in 1..90
+    val effectivePrice: Double
+        get() = if (hasDiscount) kotlin.math.round(price * (100 - discountPercent)) / 100.0 else price
+}
 
 data class RoyalTVStoreSection(
     val key: String,
@@ -314,7 +328,12 @@ object RoyalTVStoreSync {
                 .put("category", item.category)
                 .put("price", item.price)
                 .put("image_url", item.imageUrl)
-                .put("description", item.description))
+                .put("description", item.description)
+                .put("availability_status", item.availability)
+                .put("stock_quantity", item.stockQuantity)
+                .put("new_badge_until_ms", item.newBadgeUntilMs)
+                .put("discount_enabled", item.discountEnabled)
+                .put("discount_percent", item.discountPercent))
         }
         val sections = JSONArray()
         snapshot.sections.forEach { item ->
@@ -446,7 +465,12 @@ object RoyalTVStoreSync {
                     category = item.optString("category"),
                     price = item.optDouble("price"),
                     imageUrl = item.optString("image_url"),
-                    description = item.optString("description")
+                    description = item.optString("description"),
+                    availability = item.optString("availability_status", "available"),
+                    stockQuantity = if (item.isNull("stock_quantity")) null else item.optInt("stock_quantity"),
+                    newBadgeUntilMs = if (item.isNull("new_badge_until_ms")) null else item.optLong("new_badge_until_ms"),
+                    discountEnabled = item.optBoolean("discount_enabled", false),
+                    discountPercent = item.optInt("discount_percent", 0)
                 )
             },
             sections = json.optJSONArray("sections").toObjects { item ->
