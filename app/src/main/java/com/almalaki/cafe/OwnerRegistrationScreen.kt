@@ -124,9 +124,9 @@ fun OwnerRegistrationScreen(
                     busy = true
                     message = "جارٍ إنشاء حساب المصادقة..."
                     try {
-                        RoyalSupabaseAuth.register(email.trim(), password)
-                        if (RoyalSupabaseAuth.accessTokenOrNull().isNullOrBlank()) {
-                            RoyalSupabaseAuth.signIn(email.trim(), password)
+                        OwnerSupabaseAuth.register(email.trim(), password)
+                        if (OwnerSupabaseAuth.accessTokenOrNull().isNullOrBlank()) {
+                            OwnerSupabaseAuth.signIn(email.trim(), password)
                         }
                         signupRequested = true
                         message = "تم إنشاء الحساب دون الحاجة إلى تأكيد البريد. أدخل رمز المالك واضغط تفعيل الحساب."
@@ -152,15 +152,15 @@ fun OwnerRegistrationScreen(
                     busy = true
                     message = "جارٍ التحقق من الحساب ورمز التفعيل..."
                     try {
-                        val currentEmail = RoyalSupabaseAuth.currentEmail().orEmpty()
+                        val currentEmail = OwnerSupabaseAuth.currentEmail().orEmpty()
                         var accessToken = if (currentEmail.equals(email.trim(), ignoreCase = true)) {
-                            RoyalSupabaseAuth.accessTokenOrNull()
+                            OwnerSupabaseAuth.accessTokenOrNull()
                         } else {
                             null
                         }
                         if (accessToken.isNullOrBlank()) {
-                            RoyalSupabaseAuth.signIn(email.trim(), password)
-                            accessToken = RoyalSupabaseAuth.accessTokenOrNull()
+                            OwnerSupabaseAuth.signIn(email.trim(), password)
+                            accessToken = OwnerSupabaseAuth.accessTokenOrNull()
                         }
                         val validAccessToken = accessToken?.takeIf { it.isNotBlank() }
                             ?: throw Exception("لم نحصل على جلسة صالحة. تحقق من إعداد المصادقة ثم أعد تسجيل الدخول.")

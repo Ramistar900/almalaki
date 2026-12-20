@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   build-almalaki:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/banner-spacing-and-pill-icons' || github.ref == 'refs/heads/feat/owner-home-redesign' || github.ref == 'refs/heads/feat/admin-screens-light' || github.ref == 'refs/heads/feat/invoice-redesign' || github.ref == 'refs/heads/fix/checkout-dialog-buttons' || github.ref_name == 'fix/customer-cart-and-refresh' || github.ref_name == 'feat/customer-refresh-indicator' || github.ref_name == 'feat/owner-login-design' || github.ref_name == 'feat/customer-auth-design' || github.ref_name == 'feat/settings-animated-icons' || github.ref_name == 'feat/menu-animated-icon' || github.ref_name == 'feat/developer-center-redesign' || github.ref_name == 'feat/developer-login-redesign' || github.ref_name == 'feat/customer-account-layout'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/banner-spacing-and-pill-icons' || github.ref == 'refs/heads/feat/owner-home-redesign' || github.ref == 'refs/heads/feat/admin-screens-light' || github.ref == 'refs/heads/feat/invoice-redesign' || github.ref == 'refs/heads/fix/checkout-dialog-buttons' || github.ref_name == 'fix/customer-cart-and-refresh' || github.ref_name == 'feat/customer-refresh-indicator' || github.ref_name == 'feat/owner-login-design' || github.ref_name == 'feat/customer-auth-design' || github.ref_name == 'feat/settings-animated-icons' || github.ref_name == 'feat/menu-animated-icon' || github.ref_name == 'feat/developer-center-redesign' || github.ref_name == 'feat/developer-login-redesign' || github.ref_name == 'feat/customer-account-layout' || github.ref_name == 'feat/separate-owner-auth'
     runs-on: ubuntu-latest
 
     steps:
