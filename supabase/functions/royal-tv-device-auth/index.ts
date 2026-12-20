@@ -371,7 +371,6 @@ Deno.serve(async (req: Request) => {
           admin.from("restaurants")
             .select("id, name, status")
             .eq("id", restaurantId)
-            .eq("status", "active")
             .maybeSingle(),
           admin.from("restaurant_interface_settings")
             .select("news_text, active_logo_id, active_logo_name, active_logo_path, active_logo_animation, text_logo_text, text_logo_style, text_logo_font_size, theme_id, updated_at")
@@ -389,7 +388,25 @@ Deno.serve(async (req: Request) => {
             .limit(500),
         ]);
 
-      if (restaurantResult.error || !restaurantResult.data) {
+      if (restaurantResult.error) {
+        console.error("[royal-tv-device-auth] restaurant lookup failed", {
+          stage: "tv_snapshot_restaurant_lookup",
+          code: restaurantResult.error.code ?? null,
+          message: restaurantResult.error.message?.slice(0, 200) ?? null,
+        });
+        return respond(503, { error: "restaurant_lookup_unavailable" });
+      }
+      if (!restaurantResult.data) {
+        console.error("[royal-tv-device-auth] registered restaurant row missing", {
+          stage: "tv_snapshot_restaurant_lookup",
+        });
+        return respond(403, { error: "restaurant_unavailable" });
+      }
+      if (clean(restaurantResult.data.status, 32).toLowerCase() !== "active") {
+        console.error("[royal-tv-device-auth] registered restaurant is inactive", {
+          stage: "tv_snapshot_restaurant_status",
+          status: clean(restaurantResult.data.status, 32),
+        });
         return respond(403, { error: "restaurant_unavailable" });
       }
       if (brandingResult.error || productsResult.error || sectionsResult.error || ordersResult.error) {
