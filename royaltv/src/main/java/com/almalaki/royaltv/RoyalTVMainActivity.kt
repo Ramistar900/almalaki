@@ -473,16 +473,6 @@ private fun RoyalTVChannelScreen(
 ) {
         val context = LocalContext.current
     var storeSnapshot by remember { mutableStateOf<RoyalTVStoreSnapshot?>(null) }
-    val newStoreProducts = storeSnapshot?.products.orEmpty()
-        .filter { it.isAvailable && it.isNewNow }
-    val offerStoreProducts = storeSnapshot?.products.orEmpty()
-        .filter { it.isAvailable && !it.isNewNow }
-    val currentNewProduct = newStoreProducts.getOrNull(
-        productIndex.coerceIn(0, (newStoreProducts.size - 1).coerceAtLeast(0))
-    )
-    val currentOfferProduct = offerStoreProducts.getOrNull(
-        productIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0))
-    )
     var lastPushedSnapshot by remember { mutableStateOf<RoyalTVStoreSnapshot?>(null) }
     var lastPushedPeerIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var storeSyncError by remember { mutableStateOf<String?>(null) }
@@ -817,6 +807,17 @@ private fun RoyalTVChannelScreen(
     var productIndex by remember {
         mutableIntStateOf(0)
     }
+
+    val newStoreProducts = storeSnapshot?.products.orEmpty()
+        .filter { it.isAvailable && it.isNewNow }
+    val offerStoreProducts = storeSnapshot?.products.orEmpty()
+        .filter { it.isAvailable && !it.isNewNow }
+    val currentNewProduct = newStoreProducts.getOrNull(
+        if (newStoreProducts.isEmpty()) 0 else productIndex % newStoreProducts.size
+    )
+    val currentOfferProduct = offerStoreProducts.getOrNull(
+        if (offerStoreProducts.isEmpty()) 0 else productIndex % offerStoreProducts.size
+    )
 
     var fullscreen by rememberSaveable {
         mutableStateOf(false)
