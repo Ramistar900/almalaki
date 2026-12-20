@@ -353,7 +353,7 @@ Deno.serve(async (req: Request) => {
         }> = [];
         for (let from = 0; ; from += 500) {
           const page = await admin.from("products")
-            .select("id, name, category, price, image_url, description")
+            .select("id, name, category, price, image_url, description, availability_status, stock_quantity, new_badge_until_ms, discount_enabled, discount_percent")
             .eq("restaurant_id", restaurantId)
             .order("id", { ascending: true })
             .range(from, from + 499);
