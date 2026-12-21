@@ -565,6 +565,16 @@ private fun verifyDeveloperAccount(accessToken: String) {
     }
 }
 
+private fun ownerLoginErrorArabic(raw: String): String = when {
+    raw.contains("Invalid login credentials", ignoreCase = true) ->
+        "البريد الإلكتروني أو كلمة المرور غير صحيحة."
+    raw.contains("Email not confirmed", ignoreCase = true) ->
+        "لم يتم تأكيد البريد الإلكتروني بعد."
+    raw.contains("rate limit", ignoreCase = true) || raw.contains("too many", ignoreCase = true) ->
+        "محاولات كثيرة. انتظر قليلاً ثم أعد المحاولة."
+    else -> raw.ifBlank { "بيانات الدخول غير صحيحة." }
+}
+
 private fun loginOwner(
     context: android.content.Context,
     email: String,
@@ -633,7 +643,7 @@ private fun loginOwner(
                 "بيانات الدخول غير صحيحة."
             }
 
-            throw Exception(error)
+            throw Exception(ownerLoginErrorArabic(error))
         }
 
         val json = JSONObject(response)
@@ -776,86 +786,157 @@ private fun OwnerDeviceTransferContent(
     onDeactivateOldAndContinue: () -> Unit,
     onBack: () -> Unit
 ) {
+    var showPassword by remember { mutableStateOf(false) }
+    val canVerify = !loading && email.contains("@") && password.isNotBlank() && activationCode.isNotBlank()
+
     Column(
         modifier = Modifier
             .widthIn(max = 520.dp)
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
+            .padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Royal Store", color = Color(0xFFD4AF37), fontSize = 30.sp)
-        Spacer(Modifier.height(8.dp))
-        Text("نقل حسابي إلى جهاز جديد", color = Color.White, fontSize = 22.sp)
-        Spacer(Modifier.height(10.dp))
+        Crown()
+        Spacer(modifier = Modifier.height(10.dp))
         Text(
-            "أدخل بيانات حساب المالك ورمز التفعيل الأصلي الصادر من المطوّر. لن يعمل الجهاز الجديد قبل تعطيل الجهاز القديم من الخادم.",
-            color = Color(0xFFF5F0E5),
-            fontSize = 13.sp
+            text = "Royal",
+            color = LoginGold,
+            fontSize = 34.sp,
+            fontFamily = FontFamily.Serif
         )
-        Spacer(Modifier.height(16.dp))
-        OutlinedTextField(
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = "نقل حساب المالك إلى جهاز جديد",
+            color = LoginInk,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        OwnerDecorLine()
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = "أدخل بيانات حساب المالك ورمز التفعيل الأصلي الصادر من المطوّر. لن يعمل الجهاز الجديد قبل تعطيل الجهاز القديم.",
+            color = LoginMuted,
+            fontSize = 13.sp,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(22.dp))
+
+        OwnerLoginField(
             value = email,
             onValueChange = onEmailChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("Gmail الخاص بحساب المالك") },
-            singleLine = true,
-            enabled = !loading,
-            colors = royalOutlinedTextFieldColors()
+            placeholder = "البريد الإلكتروني للمالك",
+            icon = { EnvelopeIcon() }
         )
-        Spacer(Modifier.height(10.dp))
-        OutlinedTextField(
+        Spacer(modifier = Modifier.height(12.dp))
+        OwnerLoginField(
             value = password,
             onValueChange = onPasswordChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("كلمة المرور") },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            enabled = !loading,
-            colors = royalOutlinedTextFieldColors()
+            placeholder = "كلمة المرور",
+            icon = { LockIcon() },
+            isPassword = true,
+            showPassword = showPassword,
+            trailing = {
+                Box(
+                    modifier = Modifier.clickable { showPassword = !showPassword },
+                    contentAlignment = Alignment.Center
+                ) {
+                    EyeIcon()
+                }
+            }
         )
-        Spacer(Modifier.height(10.dp))
-        OutlinedTextField(
+        Spacer(modifier = Modifier.height(12.dp))
+        OwnerLoginField(
             value = activationCode,
             onValueChange = onActivationCodeChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("رمز تفعيل المالك الأصلي من المطوّر") },
-            singleLine = true,
-            enabled = !loading,
-            colors = royalOutlinedTextFieldColors()
+            placeholder = "رمز تفعيل المالك الأصلي",
+            icon = { Text("🔑", fontSize = 18.sp) }
         )
-        Spacer(Modifier.height(14.dp))
-        Button(
-            onClick = onFindOldDevice,
-            enabled = !loading && email.contains("@") && password.isNotBlank() && activationCode.isNotBlank(),
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD4AF37), contentColor = Color.Black)
+        Spacer(modifier = Modifier.height(22.dp))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp)
+                .shadow(
+                    elevation = 12.dp,
+                    shape = RoundedCornerShape(28.dp),
+                    ambientColor = LoginGold,
+                    spotColor = LoginGold
+                )
+                .clip(RoundedCornerShape(28.dp))
+                .background(
+                    if (canVerify) {
+                        Brush.horizontalGradient(listOf(LoginGoldLight, LoginGold, Color(0xFFB8922A)))
+                    } else {
+                        Brush.horizontalGradient(listOf(Color(0xFF3A3630), Color(0xFF3A3630)))
+                    }
+                )
+                .clickable(enabled = canVerify, onClick = onFindOldDevice),
+            contentAlignment = Alignment.Center
         ) {
-            Text(if (loading) "جارٍ التحقق..." else "التحقق من الحساب والجهاز القديم")
+            Text(
+                text = if (loading) "جاري التحقق..." else "التحقق من الحساب والجهاز القديم",
+                color = if (canVerify) Color(0xFF1A1A1A) else LoginMuted,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
+
         if (devices.isNotEmpty()) {
-            Spacer(Modifier.height(12.dp))
-            Text("الأجهزة القديمة التي سيتم تعطيلها:", color = Color(0xFF35D6D0), fontSize = 14.sp)
-            devices.forEach { label ->
-                Text("• " + label, color = Color.White, fontSize = 13.sp)
-            }
-            Spacer(Modifier.height(10.dp))
-            Button(
-                onClick = onDeactivateOldAndContinue,
-                enabled = !loading && canDeactivate,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E), contentColor = Color.White)
+            Spacer(modifier = Modifier.height(18.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xFF15130F))
+                    .border(1.dp, LoginCyan.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(if (loading) "جارٍ تعطيل القديم..." else "تعطيل الجهاز القديم وتفعيل هذا الجهاز")
+                Text(
+                    text = "الأجهزة القديمة التي سيتم تعطيلها",
+                    color = LoginCyan,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                devices.forEach { label ->
+                    Text(text = "• $label", color = LoginInk, fontSize = 13.sp)
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+                    .clip(RoundedCornerShape(26.dp))
+                    .border(1.5.dp, Color(0xFFE5736B), RoundedCornerShape(26.dp))
+                    .clickable(enabled = !loading && canDeactivate, onClick = onDeactivateOldAndContinue),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (loading) "جاري تعطيل القديم..." else "تعطيل الجهاز القديم وتفعيل هذا الجهاز",
+                    color = if (!loading && canDeactivate) Color(0xFFE5736B) else LoginMuted,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
+
         if (message.isNotBlank()) {
-            Spacer(Modifier.height(12.dp))
-            Text(message, color = Color(0xFFD4AF37), fontSize = 13.sp)
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = message,
+                color = LoginGold,
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center
+            )
         }
-        Spacer(Modifier.height(10.dp))
+
+        Spacer(modifier = Modifier.height(12.dp))
         TextButton(onClick = onBack, enabled = !loading) {
-            Text("العودة إلى تسجيل الدخول", color = Color(0xFFF5F0E5))
+            Text("العودة إلى تسجيل الدخول", color = LoginInk)
         }
     }
 }
