@@ -480,6 +480,7 @@ private fun RoyalTVChannelScreen(
     var showOrdersOverlay by remember { mutableStateOf(false) }
     var showStoreActivationDialog by remember { mutableStateOf(false) }
     var pendingOnlineOrderAlerts by remember { mutableStateOf<List<RoyalTVStoreOrder>>(emptyList()) }
+    val barStyle by RoyalTVBroadcastSettings.barStyle.collectAsState()
     val peerMessages by RoyalTVPeerTransport.inbound.collectAsState()
     val peerConnectionStatus by RoyalTVPeerTransport.connectionStatus.collectAsState()
     var showPeerSetup by remember { mutableStateOf(false) }
@@ -882,8 +883,8 @@ BackHandler {
         while (true) {
             val now = Date()
 
-            currentTime = timeFormatter.format(now)
-            currentDate = dateFormatter.format(now)
+            currentTime = royalLatinDigits(timeFormatter.format(now))
+            currentDate = royalLatinDigits(dateFormatter.format(now))
 
             delay(1_000L)
         }
@@ -1133,18 +1134,6 @@ modifier = Modifier.fillMaxSize()
                             Arrangement.spacedBy(gap)
                     ) {
 
-                    
-                    Text(
-                        text = currentDate,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 56.dp, end = 4.dp),
-                        color = RoyalGold,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.End,
-                        maxLines = 1
-                    )
 
                     Box(
                         modifier = Modifier
@@ -1237,11 +1226,15 @@ modifier = Modifier.fillMaxSize()
                             )
                         }
 
-                        RoyalTVBroadcastIdentity(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(56.dp)
-                        )
+                        if (barStyle == "gold") {
+                            RoyalTVGoldBar(modifier = Modifier.fillMaxWidth())
+                        } else {
+                            RoyalTVBroadcastIdentity(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(56.dp)
+                            )
+                        }
                     }
                 }
 

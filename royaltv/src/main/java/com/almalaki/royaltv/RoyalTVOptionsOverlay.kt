@@ -720,6 +720,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
     val tickerSize by RoyalTVBroadcastSettings.tickerSizePercent.collectAsState()
     val tickerMotionMode by RoyalTVBroadcastSettings.tickerMotionMode.collectAsState()
     val logoMotionMode by RoyalTVBroadcastSettings.logoMotionMode.collectAsState()
+    val barStyle by RoyalTVBroadcastSettings.barStyle.collectAsState()
 
     var tickerDraft by remember(tickerText) { mutableStateOf(tickerText) }
     var regionDraft by remember(regionLabel) { mutableStateOf(regionLabel) }
@@ -925,6 +926,30 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                         "تتحرك الرسالة أفقيًا باستمرار من اليمين إلى اليسار."
                     else
                         "تدخل كل رسالة من أسفل الشريط وتخرج من أعلاه.",
+                    color = OptionsText.copy(alpha = 0.8f),
+                    fontSize = 11.sp
+                )
+                Text("شكل الشريط السفلي", color = OptionsGold)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        "identity" to "الهوية العائمة",
+                        "gold" to "الشريط الذهبي"
+                    ).forEach { (style, label) ->
+                        TextButton(
+                            onClick = { RoyalTVBroadcastSettings.setBarStyle(context, style) },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color.Transparent,
+                                contentColor = if (barStyle == style) OptionsButtonText else OptionsText
+                            )
+                        ) { Text(label) }
+                    }
+                }
+                Text(
+                    "يبدّل الشريط السفلي في الواجهة الرئيسية بين الشكلين. خدمة الهوية العائمة لا تتأثر.",
                     color = OptionsText.copy(alpha = 0.8f),
                     fontSize = 11.sp
                 )

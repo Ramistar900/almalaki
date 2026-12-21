@@ -25,6 +25,8 @@ object RoyalTVBroadcastSettings {
     private const val KEY_TICKER_MOTION_MODE = "ticker_motion_mode"
     private const val KEY_LOGO_MOTION_MODE = "logo_motion_mode"
     private val validLogoMotionModes = setOf("none", "pulse", "fade", "spin", "float", "bounce", "swing")
+    private const val KEY_BAR_STYLE = "bar_style"
+    private val validBarStyles = setOf("identity", "gold")
 
     private val _identityEnabled = MutableStateFlow(true)
     val identityEnabled: StateFlow<Boolean> = _identityEnabled.asStateFlow()
@@ -58,6 +60,9 @@ object RoyalTVBroadcastSettings {
 
     private val _tickerMotionMode = MutableStateFlow("vertical")
     val tickerMotionMode: StateFlow<String> = _tickerMotionMode.asStateFlow()
+
+    private val _barStyle = MutableStateFlow("identity")
+    val barStyle: StateFlow<String> = _barStyle.asStateFlow()
 
     private val _logoMotionMode = MutableStateFlow("none")
     val logoMotionMode: StateFlow<String> = _logoMotionMode.asStateFlow()
@@ -98,6 +103,8 @@ object RoyalTVBroadcastSettings {
                 ?.takeIf { it == "horizontal" || it == "vertical" } ?: "vertical"
             _logoMotionMode.value = prefs.getString(KEY_LOGO_MOTION_MODE, "none")
                 ?.takeIf { it in validLogoMotionModes } ?: "none"
+            _barStyle.value = prefs.getString(KEY_BAR_STYLE, "identity")
+                ?.takeIf { it in validBarStyles } ?: "identity"
             _logoUri.value = prefs.getString(KEY_LOGO_URI, null)
             _regionLabel.value = prefs.getString(KEY_REGION_LABEL, "دمشق") ?: "دمشق"
             initialized = true
@@ -233,6 +240,14 @@ object RoyalTVBroadcastSettings {
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit().putString(KEY_TICKER_MOTION_MODE, safeMode).apply()
         _tickerMotionMode.value = safeMode
+    }
+
+    fun setBarStyle(context: Context, style: String) {
+        initialize(context)
+        val safeStyle = if (style in validBarStyles) style else "identity"
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putString(KEY_BAR_STYLE, safeStyle).apply()
+        _barStyle.value = safeStyle
     }
 
     fun setLogoMotionMode(context: Context, mode: String) {
