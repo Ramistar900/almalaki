@@ -1237,29 +1237,16 @@ modifier = Modifier.fillMaxSize()
                             )
                         }
 
-                        BottomIdentityBar(
-                            currentTime = currentTime,
-                            currentDate = currentDate,
-                            tickerText = tickerText,
-                            compact = compact,
+                        RoyalTVBroadcastIdentity(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(52.dp)
+                                .height(56.dp)
                         )
                     }
                 }
 
 
 
-            }
-        }
-
-        if (!fullscreen) {
-            Button(
-                onClick = { showPeerSetup = true },
-                modifier = Modifier.align(Alignment.TopStart).padding(14.dp)
-            ) {
-                Text("ربط الشاشات")
             }
         }
 
@@ -1277,6 +1264,7 @@ modifier = Modifier.fillMaxSize()
                 modifier = Modifier.fillMaxSize(),
                 onRequestStoreActivation = { showStoreActivationDialog = true },
                 onRequestStoreDashboard = { showStoreDashboard = true },
+                onRequestPeerSetup = { showPeerSetup = true },
                 storeActivated = storeActivated,
                 onRequestHomeScreenBroadcast =
                     onRequestHomeScreenBroadcast,

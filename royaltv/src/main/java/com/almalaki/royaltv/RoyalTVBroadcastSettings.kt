@@ -23,6 +23,8 @@ object RoyalTVBroadcastSettings {
     private const val KEY_LOGO_SIZE_PERCENT = "logo_size_percent"
     private const val KEY_TICKER_SIZE_PERCENT = "ticker_size_percent"
     private const val KEY_TICKER_MOTION_MODE = "ticker_motion_mode"
+    private const val KEY_LOGO_MOTION_MODE = "logo_motion_mode"
+    private val validLogoMotionModes = setOf("none", "pulse", "fade", "spin", "float", "bounce", "swing")
 
     private val _identityEnabled = MutableStateFlow(true)
     val identityEnabled: StateFlow<Boolean> = _identityEnabled.asStateFlow()
@@ -56,6 +58,9 @@ object RoyalTVBroadcastSettings {
 
     private val _tickerMotionMode = MutableStateFlow("vertical")
     val tickerMotionMode: StateFlow<String> = _tickerMotionMode.asStateFlow()
+
+    private val _logoMotionMode = MutableStateFlow("none")
+    val logoMotionMode: StateFlow<String> = _logoMotionMode.asStateFlow()
 
     private val _logoUri = MutableStateFlow<String?>(null)
     val logoUri: StateFlow<String?> = _logoUri.asStateFlow()
@@ -91,6 +96,8 @@ object RoyalTVBroadcastSettings {
             _tickerSizePercent.value = prefs.getInt(KEY_TICKER_SIZE_PERCENT, 100).coerceIn(60, 160)
             _tickerMotionMode.value = prefs.getString(KEY_TICKER_MOTION_MODE, "vertical")
                 ?.takeIf { it == "horizontal" || it == "vertical" } ?: "vertical"
+            _logoMotionMode.value = prefs.getString(KEY_LOGO_MOTION_MODE, "none")
+                ?.takeIf { it in validLogoMotionModes } ?: "none"
             _logoUri.value = prefs.getString(KEY_LOGO_URI, null)
             _regionLabel.value = prefs.getString(KEY_REGION_LABEL, "دمشق") ?: "دمشق"
             initialized = true
@@ -226,6 +233,14 @@ object RoyalTVBroadcastSettings {
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit().putString(KEY_TICKER_MOTION_MODE, safeMode).apply()
         _tickerMotionMode.value = safeMode
+    }
+
+    fun setLogoMotionMode(context: Context, mode: String) {
+        initialize(context)
+        val safeMode = if (mode in validLogoMotionModes) mode else "none"
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putString(KEY_LOGO_MOTION_MODE, safeMode).apply()
+        _logoMotionMode.value = safeMode
     }
 
     fun setTickerSizePercent(context: Context, value: Int) {
