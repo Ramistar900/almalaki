@@ -108,7 +108,7 @@ private fun loadRoyalSalesRecords(
     accessToken: String,
     restaurantId: String
 ): List<RoyalSalesRecord> {
-    require(restaurantId.isNotBlank()) { "اختر مطعمًا قبل تحميل سجلات المبيعات." }
+    require(restaurantId.isNotBlank()) { "اختر متجرًا قبل تحميل سجلات المبيعات." }
     val records = mutableListOf<RoyalSalesRecord>()
     var offset = 0
 
@@ -198,7 +198,7 @@ fun RoyalSalesRecordsScreen(
         if (restaurantId.isBlank()) {
             records = emptyList()
             loading = false
-            error = "اختر مطعمًا قبل تحميل سجلات المبيعات."
+            error = "اختر متجرًا قبل تحميل سجلات المبيعات."
             return@LaunchedEffect
         }
 

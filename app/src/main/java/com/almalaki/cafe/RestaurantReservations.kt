@@ -156,7 +156,7 @@ fun CustomerReservationDialog(
         title = { Text("حجز طاولة", color = OwnerGreen, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("أرسل طلب الحجز إلى المطعم، وسيؤكد المالك الموعد.", color = OwnerInk.copy(alpha = 0.8f), fontSize = 12.sp)
+                Text("أرسل طلب الحجز إلى المتجر، وسيؤكد المالك الموعد.", color = OwnerInk.copy(alpha = 0.8f), fontSize = 12.sp)
                 OutlinedTextField(name, { name = it }, label = { Text("الاسم") }, singleLine = true,
                     colors = royalOutlinedTextFieldColors()
                 )
@@ -246,7 +246,7 @@ fun OwnerReservationsSection(
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row {
-            Text("حجوزات المطعم", color = OwnerGreen, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("حجوزات المتجر", color = OwnerGreen, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             OutlinedButton(onClick = ::refresh, enabled = !loading) { Text(if (loading) "..." else "تحديث") }
         }
         if (message.isNotBlank()) Text(message, color = Color(0xFF9A6A00))

@@ -112,7 +112,7 @@ private const val KEY_LOGO_LIBRARY = "logo_library"
 private const val KEY_ACTIVE_LOGO_ID = "active_logo_id"
 
 private const val DEFAULT_NEWS_TEXT =
-    "أهلاً بكم في Royal Coffee ☕"
+    "أهلاً بكم في Royal Store ☕"
 
 /*
  * المعرّف الثابت للشعار الأساسي.
@@ -1133,7 +1133,7 @@ Slider(
                     logoLibrary = loadRoyalLogoLibrary(context, restaurantId)
                     activeLogoId = loadActiveRoyalLogoId(context, restaurantId)
                     saving = true
-                    message = "جاري مزامنة التعديلات مع زبائن المطعم..."
+                    message = "جاري مزامنة التعديلات مع زبائن المتجر..."
                     saveScope.launch {
                         try {
                             val synced = withContext(Dispatchers.IO) {
@@ -1200,7 +1200,7 @@ fun cacheRemoteRoyalInterfaceSettings(
             .toMutableList()
         logos.add(RoyalLogoEntry(
             id = activeLogoId,
-            name = activeLogoName.take(100).ifBlank { "شعار المطعم" },
+            name = activeLogoName.take(100).ifBlank { "شعار المتجر" },
             filePath = activeLogoPath,
             animationType = if (activeLogoAnimation == ROYAL_ANIMATION_GENERIC_3D) ROYAL_ANIMATION_GENERIC_3D else ROYAL_ANIMATION_LAYERED
         ))

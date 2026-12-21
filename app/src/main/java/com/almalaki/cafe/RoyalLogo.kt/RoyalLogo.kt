@@ -62,7 +62,7 @@ fun RoyalLogo() {
         Alignment.Center
     ) {
         Text(
-            text = "Royal Coffee",
+            text = "Royal Store",
             style = androidx.compose.ui.text.TextStyle(
                 brush = brush,
                 fontSize = 39.sp,

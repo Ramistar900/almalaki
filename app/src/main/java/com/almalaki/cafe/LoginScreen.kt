@@ -319,7 +319,7 @@ private fun LoginContent(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Royal Coffee",
+            text = "Royal Store",
             color = Color(0xFFD4AF37),
             fontSize = 32.sp
         )
@@ -452,7 +452,7 @@ private fun PasswordResetContent(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Royal Coffee",
+            text = "Royal Store",
             color = Color(0xFFD4AF37),
             fontSize = 32.sp
         )
@@ -784,7 +784,7 @@ private fun OwnerDeviceTransferContent(
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Royal Coffee", color = Color(0xFFD4AF37), fontSize = 30.sp)
+        Text("Royal Store", color = Color(0xFFD4AF37), fontSize = 30.sp)
         Spacer(Modifier.height(8.dp))
         Text("نقل حسابي إلى جهاز جديد", color = Color.White, fontSize = 22.sp)
         Spacer(Modifier.height(10.dp))

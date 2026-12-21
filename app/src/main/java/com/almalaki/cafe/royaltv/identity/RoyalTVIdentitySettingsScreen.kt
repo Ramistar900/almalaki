@@ -211,8 +211,8 @@ fun RoyalTVIdentitySettingsScreen(
         mutableStateOf(
             prefs.getString(
                 KEY_TICKER_TEXT,
-                "Royal Coffee • جودة فاخرة"
-            ) ?: "Royal Coffee • جودة فاخرة"
+                "Royal Store • جودة فاخرة"
+            ) ?: "Royal Store • جودة فاخرة"
         )
     }
 
@@ -332,7 +332,7 @@ fun RoyalTVIdentitySettingsScreen(
                     )
 
                     Text(
-                        text = "Royal Coffee TV",
+                        text = "Royal Store TV",
                         color = RoyalGoldLight,
                         fontSize = 16.sp,
                         textAlign = TextAlign.Center
@@ -353,7 +353,7 @@ fun RoyalTVIdentitySettingsScreen(
             }
 
             IdentitySwitchCard(
-                title = "تفعيل هوية Royal Coffee",
+                title = "تفعيل هوية Royal Store",
                 description =
                     "إظهار الشعار وشريط الأخبار والساعة ومؤشر البث.",
                 checked = identityEnabled,
@@ -368,7 +368,7 @@ fun RoyalTVIdentitySettingsScreen(
             )
 
             IdentitySwitchCard(
-                title = "👑 شعار Royal Coffee",
+                title = "👑 شعار Royal Store",
                 description =
                     "إظهار الشعار المتحرك على شاشة التلفزيون.",
                 checked = logoEnabled,
@@ -689,7 +689,7 @@ fun RoyalTVIdentitySettingsScreen(
 
                             Text(
                                 text =
-                                    "إخفاء هوية Royal Coffee مؤقتًا أثناء عرض المباراة.",
+                                    "إخفاء هوية Royal Store مؤقتًا أثناء عرض المباراة.",
                                 color = RoyalCream,
                                 fontSize = 13.sp
                             )
@@ -781,7 +781,7 @@ fun RoyalTVIdentitySettingsScreen(
                 )
             ) {
                 Text(
-                    text = "▶ تفعيل هوية Royal Coffee",
+                    text = "▶ تفعيل هوية Royal Store",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )

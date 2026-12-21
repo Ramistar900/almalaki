@@ -573,8 +573,8 @@ fun RoyalCustomerSettings(
                 item {
                     RoyalSettingsInfoCard(
                         glyph = RoyalSettingsGlyph.BELL,
-                        title = "أخبار المطعم",
-                        message = "تظهر رسائل وأخبار المطعم عبر الشريط الإخباري في الواجهة الرئيسية.",
+                        title = "أخبار المتجر",
+                        message = "تظهر رسائل وأخبار المتجر عبر الشريط الإخباري في الواجهة الرئيسية.",
                         isDarkMode = isDarkMode
                     )
                 }
@@ -595,7 +595,7 @@ fun RoyalCustomerSettings(
                     RoyalSettingsInfoCard(
                         glyph = RoyalSettingsGlyph.INFO,
                         title = "تطبيق الملكي",
-                        message = "واجهة العميل لعرض قائمة المطعم وإرسال الطلبات ومتابعة سجلها.",
+                        message = "واجهة العميل لعرض قائمة المتجر وإرسال الطلبات ومتابعة سجلها.",
                         isDarkMode = isDarkMode
                     )
                 }
@@ -619,7 +619,7 @@ fun RoyalCustomerSettings(
                     RoyalSettingsInfoCard(
                         glyph = RoyalSettingsGlyph.PROFILE,
                         title = "المعلومات التي قد نستخدمها",
-                        message = "قد نعالج بيانات الحساب التي تقدمها مثل الاسم ورقم الهاتف والعنوان، وبيانات المطعم الذي تختاره، ومعلومات الطلبات والفواتير اللازمة لتقديم الخدمة.",
+                        message = "قد نعالج بيانات الحساب التي تقدمها مثل الاسم ورقم الهاتف والعنوان، وبيانات المتجر الذي تختاره، ومعلومات الطلبات والفواتير اللازمة لتقديم الخدمة.",
                         isDarkMode = isDarkMode
                     )
                 }
@@ -627,7 +627,7 @@ fun RoyalCustomerSettings(
                     RoyalSettingsInfoCard(
                         glyph = RoyalSettingsGlyph.CLIPBOARD,
                         title = "لماذا نستخدم بياناتك؟",
-                        message = "نستخدمها لإنشاء الحساب وربطه بالمطعم، واستقبال الطلبات وتنفيذها ومتابعتها، وإظهار سجل الطلبات، وتقديم المساعدة عند الحاجة.",
+                        message = "نستخدمها لإنشاء الحساب وربطه بالمتجر، واستقبال الطلبات وتنفيذها ومتابعتها، وإظهار سجل الطلبات، وتقديم المساعدة عند الحاجة.",
                         isDarkMode = isDarkMode
                     )
                 }
@@ -635,7 +635,7 @@ fun RoyalCustomerSettings(
                     RoyalSettingsInfoCard(
                         glyph = RoyalSettingsGlyph.CHAT,
                         title = "مشاركة المعلومات",
-                        message = "تُشارك تفاصيل الطلب مع المطعم الذي اخترته بالقدر اللازم لتنفيذه. وقد تُعالج بعض البيانات عبر مزودي الخدمات التقنية اللازمة لتشغيل التطبيق. لا نبيع بيانات المستخدمين ولا نؤجرها.",
+                        message = "تُشارك تفاصيل الطلب مع المتجر الذي اخترته بالقدر اللازم لتنفيذه. وقد تُعالج بعض البيانات عبر مزودي الخدمات التقنية اللازمة لتشغيل التطبيق. لا نبيع بيانات المستخدمين ولا نؤجرها.",
                         isDarkMode = isDarkMode
                     )
                 }

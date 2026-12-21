@@ -62,7 +62,7 @@ fun RoyalLayeredLogoAnimation(
     @DrawableRes crownShieldRes: Int,
     @DrawableRes rcRes: Int,
     modifier: Modifier = Modifier,
-    contentDescription: String? = "Royal Coffee logo"
+    contentDescription: String? = "Royal Store logo"
 ) {
 
     Box(
