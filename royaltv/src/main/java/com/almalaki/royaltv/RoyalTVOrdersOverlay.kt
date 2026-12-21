@@ -133,6 +133,7 @@ fun RoyalTVOrdersOverlay(
                                 Text(orderStatusLabel(order.status), color = OrdersText)
                             }
                             Text(listOf(order.customerName, order.fulfillmentType).filter { it.isNotBlank() }.joinToString(" • "), color = OrdersText)
+                            if (order.customerPhone.isNotBlank()) Text("حساب العميل / الهاتف: ${order.customerPhone}", color = OrdersText, fontSize = 12.sp)
                             items.forEach { item -> Text("• ${item.name} × ${item.quantity}", color = OrdersText) }
                             Text("الإجمالي: ${String.format(Locale.US, "%.2f", order.total)}", color = OrdersGold)
                             Text("الدفع: ${order.paymentStatus}", color = OrdersText, fontSize = 12.sp)

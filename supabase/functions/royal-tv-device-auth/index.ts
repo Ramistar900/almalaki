@@ -350,10 +350,11 @@ Deno.serve(async (req: Request) => {
         const allProducts: Array<{
           id: number; name: string; category: string; price: number;
           image_url: string | null; description: string | null;
+          new_badge_until_ms: number | null; discount_enabled: boolean; discount_percent: number;
         }> = [];
         for (let from = 0; ; from += 500) {
           const page = await admin.from("products")
-            .select("id, name, category, price, image_url, description")
+            .select("id, name, category, price, image_url, description, new_badge_until_ms, discount_enabled, discount_percent")
             .eq("restaurant_id", restaurantId)
             .order("id", { ascending: true })
             .range(from, from + 499);
@@ -370,7 +371,6 @@ Deno.serve(async (req: Request) => {
           admin.from("restaurants")
             .select("id, name, status")
             .eq("id", restaurantId)
-            .eq("status", "active")
             .maybeSingle(),
           admin.from("restaurant_interface_settings")
             .select("news_text, active_logo_id, active_logo_name, active_logo_path, active_logo_animation, text_logo_text, text_logo_style, text_logo_font_size, theme_id, updated_at")
@@ -382,13 +382,31 @@ Deno.serve(async (req: Request) => {
             .eq("restaurant_id", restaurantId)
             .order("sort_order", { ascending: true }),
           admin.from("orders")
-            .select("id, order_number, customer_name, fulfillment_type, total_amount, status, created_at, payment_method, payment_status")
+            .select("id, order_number, customer_name, customer_phone, fulfillment_type, total_amount, status, created_at, payment_method, payment_status")
             .eq("restaurant_id", restaurantId)
             .order("created_at", { ascending: false })
             .limit(500),
         ]);
 
-      if (restaurantResult.error || !restaurantResult.data) {
+      if (restaurantResult.error) {
+        console.error("[royal-tv-device-auth] restaurant lookup failed", {
+          stage: "tv_snapshot_restaurant_lookup",
+          code: restaurantResult.error.code ?? null,
+          message: restaurantResult.error.message?.slice(0, 200) ?? null,
+        });
+        return respond(503, { error: "restaurant_lookup_unavailable" });
+      }
+      if (!restaurantResult.data) {
+        console.error("[royal-tv-device-auth] registered restaurant row missing", {
+          stage: "tv_snapshot_restaurant_lookup",
+        });
+        return respond(403, { error: "restaurant_unavailable" });
+      }
+      if (clean(restaurantResult.data.status, 32).toLowerCase() !== "active") {
+        console.error("[royal-tv-device-auth] registered restaurant is inactive", {
+          stage: "tv_snapshot_restaurant_status",
+          status: clean(restaurantResult.data.status, 32),
+        });
         return respond(403, { error: "restaurant_unavailable" });
       }
       if (brandingResult.error || productsResult.error || sectionsResult.error || ordersResult.error) {
@@ -413,7 +431,7 @@ Deno.serve(async (req: Request) => {
       const hasCursor = Number.isSafeInteger(requestedCursor) && requestedCursor >= 0;
 
       const newOrders: Array<{
-        id: number; order_number: string; customer_name: string | null;
+        id: number; order_number: string; customer_name: string | null; customer_phone: string | null;
         fulfillment_type: string; total_amount: number; status: string; created_at: string;
         payment_method: string; payment_status: string;
       }> = [];
@@ -421,7 +439,7 @@ Deno.serve(async (req: Request) => {
       if (hasCursor && maxOrderId > requestedCursor) {
         for (let from = 0; ; from += 500) {
           const page = await admin.from("orders")
-            .select("id, order_number, customer_name, fulfillment_type, total_amount, status, created_at, payment_method, payment_status")
+            .select("id, order_number, customer_name, customer_phone, fulfillment_type, total_amount, status, created_at, payment_method, payment_status")
             .eq("restaurant_id", restaurantId)
             .gt("id", requestedCursor)
             .lte("id", maxOrderId)

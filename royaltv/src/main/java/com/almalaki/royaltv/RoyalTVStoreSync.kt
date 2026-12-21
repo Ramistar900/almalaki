@@ -14,7 +14,10 @@ data class RoyalTVStoreProduct(
     val category: String,
     val price: Double,
     val imageUrl: String,
-    val description: String
+    val description: String,
+    val newBadgeUntilMs: Long?,
+    val discountEnabled: Boolean,
+    val discountPercent: Int
 )
 
 data class RoyalTVStoreSection(
@@ -29,6 +32,7 @@ data class RoyalTVStoreOrder(
     val id: Long,
     val number: String,
     val customerName: String,
+    val customerPhone: String,
     val fulfillmentType: String,
     val total: Double,
     val status: String,
@@ -110,10 +114,23 @@ object RoyalTVStoreSync {
                 val json = runCatching { JSONObject(body) }.getOrElse { JSONObject() }
                 if (status !in 200..299) {
                     val error = json.optString("error")
-                    if (status == 401 || status == 403 ||
-                        error == "device_registration_revoked") {
+                    // Only an invalid device JWT or an explicit device revocation
+                    // invalidates the stored registration. Other 403 responses,
+                    // such as an inactive/unavailable restaurant, must not erase
+                    // a successfully activated TV session.
+                    if (status == 401 || error == "device_registration_revoked") {
                         RoyalTVDeviceAuthManager.clearSession(context.applicationContext)
-                        throw SecurityException("ألغى المالك ربط هذا التلفاز. لم يعد مسموحاً بعرض بيانات المتجر.")
+                        throw SecurityException(
+                            if (error == "device_registration_revoked")
+                                "ألغى المالك ربط هذا التلفاز. لم يعد مسموحاً بعرض بيانات المتجر."
+                            else
+                                "انتهت صلاحية جلسة التلفاز. أعد تنشيط الربط."
+                        )
+                    }
+                    if (status == 403 && error == "restaurant_unavailable") {
+                        throw IllegalStateException(
+                            "التلفاز مسجل بنجاح، لكن المتجر غير نشط أو غير متاح حالياً. تحقق من حالة المتجر في تطبيق الملكي."
+                        )
                     }
                     throw IllegalStateException("تعذرت مزامنة بيانات المتجر (HTTP $status).")
                 }
@@ -129,6 +146,7 @@ object RoyalTVStoreSync {
                             .put("order_id", order.id)
                             .put("number", order.number)
                             .put("customer_name", order.customerName)
+                            .put("customer_phone", order.customerPhone)
                             .put("fulfillment_type", order.fulfillmentType)
                             .put("total", order.total)
                             .put("status", order.status)
@@ -198,6 +216,7 @@ object RoyalTVStoreSync {
                     id = item.optLong("id"),
                     number = item.optString("number"),
                     customerName = item.optString("customer_name"),
+                    customerPhone = item.optString("customer_phone"),
                     fulfillmentType = item.optString("fulfillment_type"),
                     total = item.optDouble("total"),
                     status = item.optString("status"),
@@ -237,6 +256,7 @@ object RoyalTVStoreSync {
                     .put("id", order.id)
                     .put("number", order.number)
                     .put("customer_name", order.customerName)
+                    .put("customer_phone", order.customerPhone)
                     .put("fulfillment_type", order.fulfillmentType)
                     .put("total", order.total)
                     .put("status", order.status)
@@ -314,7 +334,10 @@ object RoyalTVStoreSync {
                 .put("category", item.category)
                 .put("price", item.price)
                 .put("image_url", item.imageUrl)
-                .put("description", item.description))
+                .put("description", item.description)
+                .put("new_badge_until_ms", item.newBadgeUntilMs)
+                .put("discount_enabled", item.discountEnabled)
+                .put("discount_percent", item.discountPercent))
         }
         val sections = JSONArray()
         snapshot.sections.forEach { item ->
@@ -331,6 +354,7 @@ object RoyalTVStoreSync {
             .put("id", item.id)
             .put("order_number", item.number)
             .put("customer_name", item.customerName)
+            .put("customer_phone", item.customerPhone)
             .put("fulfillment_type", item.fulfillmentType)
             .put("total_amount", item.total)
             .put("status", item.status)
@@ -446,7 +470,10 @@ object RoyalTVStoreSync {
                     category = item.optString("category"),
                     price = item.optDouble("price"),
                     imageUrl = item.optString("image_url"),
-                    description = item.optString("description")
+                    description = item.optString("description"),
+                    newBadgeUntilMs = if (item.isNull("new_badge_until_ms")) null else item.optLong("new_badge_until_ms"),
+                    discountEnabled = item.optBoolean("discount_enabled", false),
+                    discountPercent = item.optInt("discount_percent", 0)
                 )
             },
             sections = json.optJSONArray("sections").toObjects { item ->
@@ -482,6 +509,7 @@ object RoyalTVStoreSync {
                 id = item.optLong("id"),
                 number = item.optString("order_number"),
                 customerName = item.optString("customer_name"),
+                customerPhone = item.optString("customer_phone"),
                 fulfillmentType = item.optString("fulfillment_type"),
                 total = item.optDouble("total_amount"),
                 status = item.optString("status"),
