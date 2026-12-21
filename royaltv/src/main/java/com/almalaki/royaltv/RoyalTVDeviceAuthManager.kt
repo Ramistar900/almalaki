@@ -210,7 +210,7 @@ object RoyalTVDeviceAuthManager {
                         "device_registration_revoked" ->
                             "ألغى المالك ربط هذا التلفاز. استخدم تلفازاً آخر أو راجع المالك."
                         "device_already_registered" ->
-                            "هذا التلفاز مرتبط بالفعل. اطلب من المالك إلغاء ربطه أولًا قبل نقله إلى مطعم آخر."
+                            "هذا التلفاز مرتبط بالفعل. اطلب من المالك إلغاء ربطه أولًا قبل نقله إلى متجر آخر."
                         "device_registration_unavailable" ->
                             "تعذر تسجيل هذا التلفاز الآن. حاول مجددًا أو تواصل مع مالك المتجر."
                         "service_not_configured" ->
