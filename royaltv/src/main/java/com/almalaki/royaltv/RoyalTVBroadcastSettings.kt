@@ -70,7 +70,7 @@ object RoyalTVBroadcastSettings {
     private val _logoUri = MutableStateFlow<String?>(null)
     val logoUri: StateFlow<String?> = _logoUri.asStateFlow()
 
-    private val _regionLabel = MutableStateFlow("دمشق")
+    private val _regionLabel = MutableStateFlow("بتوقيت مكة")
     val regionLabel: StateFlow<String> = _regionLabel.asStateFlow()
 
     @Volatile
@@ -106,7 +106,7 @@ object RoyalTVBroadcastSettings {
             _barStyle.value = prefs.getString(KEY_BAR_STYLE, "identity")
                 ?.takeIf { it in validBarStyles } ?: "identity"
             _logoUri.value = prefs.getString(KEY_LOGO_URI, null)
-            _regionLabel.value = prefs.getString(KEY_REGION_LABEL, "دمشق") ?: "دمشق"
+            _regionLabel.value = prefs.getString(KEY_REGION_LABEL, "بتوقيت مكة") ?: "بتوقيت مكة"
             initialized = true
         }
     }

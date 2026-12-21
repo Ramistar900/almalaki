@@ -18,6 +18,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateDp
+import androidx.compose.ui.unit.dp
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.key
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -38,7 +48,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.painterResource
 import java.text.SimpleDateFormat
@@ -89,6 +98,7 @@ fun RoyalTVGoldBar(modifier: Modifier = Modifier) {
     val region by RoyalTVBroadcastSettings.regionLabel.collectAsState()
     val logoUri by RoyalTVBroadcastSettings.logoUri.collectAsState()
     val tickerText by RoyalTVTickerManager.text.collectAsState()
+    val logoMotionMode by RoyalTVBroadcastSettings.logoMotionMode.collectAsState()
 
     var now by remember { mutableStateOf(Date()) }
     LaunchedEffect(Unit) {
@@ -181,19 +191,26 @@ fun RoyalTVGoldBar(modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (logoEnabled) {
-                    if (customLogo != null) {
-                        Image(
-                            bitmap = customLogo,
-                            contentDescription = null,
-                            modifier = Modifier.size(34.dp),
-                            contentScale = ContentScale.Fit
-                        )
-                    } else {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_royal_crown_gold),
-                            contentDescription = null,
-                            modifier = Modifier.size(30.dp)
-                        )
+                    // key يعيد بناء الحركة عند تغيير نمطها، فتبقى استدعاءات الحركة متوافقة مع Compose.
+                    key(logoMotionMode) {
+                        if (customLogo != null) {
+                            Image(
+                                bitmap = customLogo,
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .royalLogoMotion(logoMotionMode),
+                                contentScale = ContentScale.Fit
+                            )
+                        } else {
+                            Image(
+                                painter = painterResource(id = R.drawable.ic_royal_crown_gold),
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .royalLogoMotion(logoMotionMode)
+                            )
+                        }
                     }
                 }
                 if (tickerEnabled) {
@@ -233,4 +250,73 @@ fun RoyalTVGoldBar(modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/**
+ * يطبّق نمط حركة الشعار نفسه المستخدم في الهوية العائمة.
+ * استدعِ هذه الدالة داخل key(mode) حتى تبقى الحركات متوافقة مع Compose عند تغيير النمط.
+ */
+@Composable
+private fun Modifier.royalLogoMotion(mode: String): Modifier = when (mode) {
+    "pulse" -> {
+        val t = rememberInfiniteTransition(label = "logoPulse")
+        val scale by t.animateFloat(
+            initialValue = 1f,
+            targetValue = 1.12f,
+            animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+            label = "pulseScale"
+        )
+        this.graphicsLayer { scaleX = scale; scaleY = scale }
+    }
+    "fade" -> {
+        val t = rememberInfiniteTransition(label = "logoFade")
+        val alpha by t.animateFloat(
+            initialValue = 1f,
+            targetValue = 0.35f,
+            animationSpec = infiniteRepeatable(tween(1200), RepeatMode.Reverse),
+            label = "fadeAlpha"
+        )
+        this.graphicsLayer { this.alpha = alpha }
+    }
+    "spin" -> {
+        val t = rememberInfiniteTransition(label = "logoSpin")
+        val angle by t.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(tween(6000, easing = LinearEasing), RepeatMode.Restart),
+            label = "spinAngle"
+        )
+        this.graphicsLayer { rotationZ = angle }
+    }
+    "float" -> {
+        val t = rememberInfiniteTransition(label = "logoFloat")
+        val y by t.animateDp(
+            initialValue = 0.dp,
+            targetValue = (-6).dp,
+            animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+            label = "floatY"
+        )
+        this.offset(y = y)
+    }
+    "bounce" -> {
+        val t = rememberInfiniteTransition(label = "logoBounce")
+        val y by t.animateDp(
+            initialValue = 0.dp,
+            targetValue = (-10).dp,
+            animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+            label = "bounceY"
+        )
+        this.offset(y = y)
+    }
+    "swing" -> {
+        val t = rememberInfiniteTransition(label = "logoSwing")
+        val angle by t.animateFloat(
+            initialValue = -8f,
+            targetValue = 8f,
+            animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+            label = "swingAngle"
+        )
+        this.graphicsLayer { rotationZ = angle }
+    }
+    else -> this
 }
