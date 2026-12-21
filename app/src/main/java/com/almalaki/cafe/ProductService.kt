@@ -60,7 +60,7 @@ data class ProductEditorExtras(
 
 fun loadProducts(accessToken: String? = null, restaurantId: String? = null): List<Product> {
     require(!accessToken.isNullOrBlank()) {
-        "جلسة المالك غير متوفرة. لا يمكن تحميل منتجات دون تحديد حساب ومطعم."
+        "جلسة المالك غير متوفرة. لا يمكن تحميل منتجات دون تحديد حساب ومتجر."
     }
     val scopedRestaurantId = restaurantId?.takeIf { it.isNotBlank() }
         ?: resolveOwnerRestaurantId(accessToken)
@@ -68,7 +68,7 @@ fun loadProducts(accessToken: String? = null, restaurantId: String? = null): Lis
         scopedRestaurantId.matches(
             Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
         )
-    ) { "معرّف المطعم غير صالح؛ أوقف التحميل لحماية بيانات المتاجر." }
+    ) { "معرّف المتجر غير صالح؛ أوقف التحميل لحماية بيانات المتاجر." }
 
     val url = URL(
         "$SUPABASE_URL/rest/v1/products" +

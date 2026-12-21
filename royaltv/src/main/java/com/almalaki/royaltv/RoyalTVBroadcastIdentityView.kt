@@ -40,6 +40,9 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
     private var tickerMessages: List<String> = listOf("مرحباً بكم في ROYAL TV")
     private var tickerMessageIndex: Int = 0
 
+    private var logoAnimator: android.animation.Animator? = null
+    private var appliedLogoMotion: String? = null
+
     private fun showTickerMessage() {
         val horizontal = RoyalTVBroadcastSettings.tickerMotionMode.value == "horizontal"
         val message = if (horizontal) {
@@ -61,6 +64,7 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
         override fun run() {
             if (isAttachedToWindow) {
                 refresh()
+                applyLogoMotion(RoyalTVBroadcastSettings.logoMotionMode.value)
                 clockHandler.postDelayed(this, 1_000L)
             }
         }
@@ -195,10 +199,54 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
         clockHandler.removeCallbacks(clockTick)
         clockHandler.removeCallbacks(tickerCycle)
         ticker.animate().cancel()
+        logoAnimator?.cancel()
+        logoAnimator = null
+        appliedLogoMotion = null
         super.onDetachedFromWindow()
     }
 
     /** Detach a reusable child before attaching it to avoid "already has a parent" crashes. */
+    private fun applyLogoMotion(mode: String) {
+        if (mode == appliedLogoMotion) return
+        appliedLogoMotion = mode
+        logoAnimator?.cancel()
+        logoAnimator = null
+        logo.scaleX = 1f
+        logo.scaleY = 1f
+        logo.rotation = 0f
+        logo.alpha = 1f
+        logo.translationY = 0f
+        val animators: List<android.animation.ObjectAnimator> = when (mode) {
+            "pulse" -> listOf(
+                android.animation.ObjectAnimator.ofFloat(logo, "scaleX", 1f, 1.12f),
+                android.animation.ObjectAnimator.ofFloat(logo, "scaleY", 1f, 1.12f)
+            )
+            "fade" -> listOf(android.animation.ObjectAnimator.ofFloat(logo, "alpha", 1f, 0.35f))
+            "spin" -> listOf(android.animation.ObjectAnimator.ofFloat(logo, "rotation", 0f, 360f))
+            "float" -> listOf(android.animation.ObjectAnimator.ofFloat(logo, "translationY", 0f, -dp(6).toFloat()))
+            "bounce" -> listOf(android.animation.ObjectAnimator.ofFloat(logo, "translationY", 0f, -dp(10).toFloat()))
+            "swing" -> listOf(android.animation.ObjectAnimator.ofFloat(logo, "rotation", -8f, 8f))
+            else -> emptyList()
+        }
+        if (animators.isEmpty()) return
+        animators.forEach { animator ->
+            animator.repeatCount = android.animation.ValueAnimator.INFINITE
+            if (mode == "spin") {
+                animator.duration = 6000L
+                animator.repeatMode = android.animation.ValueAnimator.RESTART
+                animator.interpolator = android.view.animation.LinearInterpolator()
+            } else {
+                animator.duration = if (mode == "fade") 1200L else 900L
+                animator.repeatMode = android.animation.ValueAnimator.REVERSE
+                animator.interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+            }
+        }
+        val set = android.animation.AnimatorSet()
+        set.playTogether(animators)
+        set.start()
+        logoAnimator = set
+    }
+
     private fun addSafely(parent: ViewGroup, child: View, params: ViewGroup.LayoutParams? = null) {
         (child.parent as? ViewGroup)?.removeView(child)
         if (params == null) parent.addView(child) else parent.addView(child, params)
@@ -275,9 +323,9 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
         time.text = SimpleDateFormat("HH:mm", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("Asia/Damascus")
         }.format(now)
-        date.text = SimpleDateFormat("EEEE d/M/yyyy", Locale("ar")).apply {
+        date.text = royalLatinDigits(SimpleDateFormat("EEEE d/M/yyyy", Locale("ar")).apply {
             timeZone = TimeZone.getTimeZone("Asia/Damascus")
-        }.format(now)
+        }.format(now))
 
         val custom = RoyalTVBroadcastSettings.logoUri.value
         if (!custom.isNullOrBlank()) {

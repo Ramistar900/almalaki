@@ -148,7 +148,7 @@ object RoyalCustomerCloud {
     fun linkRestaurant(code: String): RoyalLinkedRestaurant {
         val body = JSONObject().put("p_code", code.trim().uppercase()).toString()
         val rows = JSONArray(request("POST", "/rest/v1/rpc/link_customer_restaurant", body))
-        if (rows.length() == 0) throw Exception("لم يتم العثور على مطعم نشط بهذا الرمز.")
+        if (rows.length() == 0) throw Exception("لم يتم العثور على متجر نشط بهذا الرمز.")
         val row = rows.getJSONObject(0)
         return RoyalLinkedRestaurant(
             id = row.getString("restaurant_id"),

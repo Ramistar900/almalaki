@@ -303,7 +303,7 @@ fun RoyalCustomerAccountDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "مطاعمي المرتبطة وتبديل المطعم",
+                        text = "مطاعمي المرتبطة وتبديل المتجر",
                         color = CustomerRoyalGold,
                         fontWeight = FontWeight.Bold
                     )

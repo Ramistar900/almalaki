@@ -149,6 +149,16 @@ RoyalOption(
     description = "أدخل رمز المالك لفتح الطلبات والعروض وجديدنا"
 ),
 RoyalOption(
+    icon = "store",
+    title = "بيانات المتجر",
+    description = "عرض بيانات المتجر المتصل بـ ROYAL TV"
+),
+RoyalOption(
+    icon = "tv",
+    title = "ربط الشاشات",
+    description = "ربط هذه الشاشة بشاشات ROYAL TV الأخرى"
+),
+RoyalOption(
     icon = "share",
     title = "مشاركة التطبيق",
     description = "شارك رابط تنزيل ROYAL TV الرسمي"
@@ -160,6 +170,8 @@ fun RoyalTVOptionsOverlay(
 modifier: Modifier = Modifier,
 onRequestHomeScreenBroadcast: () -> Unit = {},
 onRequestStoreActivation: () -> Unit = {},
+onRequestStoreDashboard: () -> Unit = {},
+onRequestPeerSetup: () -> Unit = {},
 storeActivated: Boolean = false,
 onStartSleepTimer: (Long) -> Unit = {},
 onCancelSleepTimer: () -> Unit = {},
@@ -366,6 +378,8 @@ Box(
                                 when (option.title) {
                                     HOME_SCREEN_BROADCAST_TITLE -> onRequestHomeScreenBroadcast()
                                      "تنشيط المتجر وربط التلفاز" -> onRequestStoreActivation()
+                                    "بيانات المتجر" -> onRequestStoreDashboard()
+                                    "ربط الشاشات" -> onRequestPeerSetup()
                                     "إعدادات القناة" -> showBroadcastSettings = true
                                     "البلوتوث" -> openRoyalSystemSettings(context, Settings.ACTION_BLUETOOTH_SETTINGS)
                                     "Wi-Fi و Wi-Fi Direct" -> openRoyalSystemSettings(context, Settings.ACTION_WIFI_SETTINGS)
@@ -705,6 +719,8 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
     val logoSize by RoyalTVBroadcastSettings.logoSizePercent.collectAsState()
     val tickerSize by RoyalTVBroadcastSettings.tickerSizePercent.collectAsState()
     val tickerMotionMode by RoyalTVBroadcastSettings.tickerMotionMode.collectAsState()
+    val logoMotionMode by RoyalTVBroadcastSettings.logoMotionMode.collectAsState()
+    val barStyle by RoyalTVBroadcastSettings.barStyle.collectAsState()
 
     var tickerDraft by remember(tickerText) { mutableStateOf(tickerText) }
     var regionDraft by remember(regionLabel) { mutableStateOf(regionLabel) }
@@ -913,6 +929,59 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     color = OptionsText.copy(alpha = 0.8f),
                     fontSize = 11.sp
                 )
+                Text("شكل الشريط السفلي", color = OptionsGold)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        "identity" to "الهوية العائمة",
+                        "gold" to "الشريط الذهبي"
+                    ).forEach { (style, label) ->
+                        TextButton(
+                            onClick = { RoyalTVBroadcastSettings.setBarStyle(context, style) },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color.Transparent,
+                                contentColor = if (barStyle == style) OptionsButtonText else OptionsText
+                            )
+                        ) { Text(label) }
+                    }
+                }
+                Text(
+                    "يبدّل الشريط السفلي في الواجهة الرئيسية بين الشكلين. خدمة الهوية العائمة لا تتأثر.",
+                    color = OptionsText.copy(alpha = 0.8f),
+                    fontSize = 11.sp
+                )
+                Text("حركة الشعار", color = OptionsGold)
+                listOf(
+                    "none" to "بدون حركة",
+                    "pulse" to "نبض",
+                    "fade" to "وميض",
+                    "spin" to "دوران",
+                    "float" to "طفو",
+                    "bounce" to "ارتداد",
+                    "swing" to "تأرجح"
+                ).chunked(2).forEach { pair ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        pair.forEach { (mode, label) ->
+                            TextButton(
+                                onClick = { RoyalTVBroadcastSettings.setLogoMotionMode(context, mode) },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color.Transparent,
+                                    contentColor = if (logoMotionMode == mode) OptionsButtonText else OptionsText
+                                )
+                            ) { Text(label) }
+                        }
+                        if (pair.size == 1) {
+                            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
                 Text("حجم الشريط: $tickerSize%", color = OptionsText)
                 androidx.compose.material3.Slider(
                     value = tickerSize.toFloat(),

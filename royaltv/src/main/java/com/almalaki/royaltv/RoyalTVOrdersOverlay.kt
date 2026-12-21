@@ -1,6 +1,7 @@
 package com.almalaki.royaltv
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -288,7 +289,8 @@ fun RoyalTVOrdersEntryPanel(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     var lastOkAt by remember { mutableStateOf(0L) }
     Column(
         modifier = modifier
-            .background(Color(0xFF087653), RoundedCornerShape(9.dp))
+            .background(Color(0xFF17151C), RoundedCornerShape(9.dp))
+            .border(1.dp, Color(0x66D4AF37), RoundedCornerShape(9.dp))
             .padding(8.dp)
             .pointerInput(onOpen) {
                 detectTapGestures(onDoubleTap = { onOpen() })

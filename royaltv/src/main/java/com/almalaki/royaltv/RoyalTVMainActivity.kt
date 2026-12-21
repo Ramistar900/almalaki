@@ -480,6 +480,7 @@ private fun RoyalTVChannelScreen(
     var showOrdersOverlay by remember { mutableStateOf(false) }
     var showStoreActivationDialog by remember { mutableStateOf(false) }
     var pendingOnlineOrderAlerts by remember { mutableStateOf<List<RoyalTVStoreOrder>>(emptyList()) }
+    val barStyle by RoyalTVBroadcastSettings.barStyle.collectAsState()
     val peerMessages by RoyalTVPeerTransport.inbound.collectAsState()
     val peerConnectionStatus by RoyalTVPeerTransport.connectionStatus.collectAsState()
     var showPeerSetup by remember { mutableStateOf(false) }
@@ -882,8 +883,8 @@ BackHandler {
         while (true) {
             val now = Date()
 
-            currentTime = timeFormatter.format(now)
-            currentDate = dateFormatter.format(now)
+            currentTime = royalLatinDigits(timeFormatter.format(now))
+            currentDate = royalLatinDigits(dateFormatter.format(now))
 
             delay(1_000L)
         }
@@ -980,12 +981,12 @@ LaunchedEffect(adsImageUris) {
     // ضباب أقرب وأوضح حتى تظهر الحركة للعين
     val radius = maxOf(w, h) * 0.48f
 
-    drawRect(if (RoyalTVAppearanceSettings.isDayMode) Color(0xFFF7F9FB) else Color(0xFF080C12))
+    drawRect(if (RoyalTVAppearanceSettings.isDayMode) Color(0xFFF7F9FB) else Color(0xFF0D0A10))
 
     drawRect(
         brush = Brush.radialGradient(
             colors = listOf(
-                Color(0xFF176B60).copy(alpha = 0.70f),
+                Color(0xFF381D3A).copy(alpha = 0.70f),
                 Color.Transparent
             ),
             center = Offset(
@@ -999,7 +1000,7 @@ LaunchedEffect(adsImageUris) {
     drawRect(
         brush = Brush.radialGradient(
             colors = listOf(
-                Color(0xFF172B4D).copy(alpha = 0.75f),
+                Color(0xFF1E1222).copy(alpha = 0.75f),
                 Color.Transparent
             ),
             center = Offset(
@@ -1013,7 +1014,7 @@ LaunchedEffect(adsImageUris) {
     drawRect(
         brush = Brush.radialGradient(
             colors = listOf(
-                Color(0xFF6B3154).copy(alpha = 0.58f),
+                Color(0xFF4A2350).copy(alpha = 0.58f),
                 Color.Transparent
             ),
             center = Offset(
@@ -1125,28 +1126,6 @@ modifier = Modifier.fillMaxSize()
                     verticalAlignment = Alignment.Top
                 ) {
 
-                    Box(
-                        modifier = Modifier
-                            .weight(1f - sideFraction)
-                            .fillMaxHeight()
-                    ) {
-
-                        BroadcastWindow(
-                            liveAlpha = liveAlpha,
-                            fullscreen = false,
-                            selectedSourceState = selectedSourceState,
-                            selectedAppState = selectedAppState,
-                            displayState = displayState,
-                            tickerText = tickerText,
-                            currentTime = currentTime,
-                            currentDate = currentDate,
-                            onToggleFullscreen = {
-                                fullscreen = true
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-
                     Column(
                         modifier = Modifier
                             .weight(sideFraction)
@@ -1155,7 +1134,7 @@ modifier = Modifier.fillMaxSize()
                             Arrangement.spacedBy(gap)
                     ) {
 
-                    
+
                     Box(
                         modifier = Modifier
                             .weight(2.2f)
@@ -1174,7 +1153,7 @@ modifier = Modifier.fillMaxSize()
                     
                     }
 
-                    RoyalOrnamentalDivider()
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     Box(
                         modifier = Modifier
@@ -1196,7 +1175,7 @@ modifier = Modifier.fillMaxSize()
                         
                     }
 
-                    RoyalOrnamentalDivider()
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     Box(
                         modifier = Modifier
@@ -1217,28 +1196,50 @@ modifier = Modifier.fillMaxSize()
 
                     
                     }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f - sideFraction)
+                            .fillMaxHeight(),
+                        verticalArrangement =
+                            Arrangement.spacedBy(gap)
+                    ) {
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                        ) {
+
+                            BroadcastWindow(
+                                liveAlpha = liveAlpha,
+                                fullscreen = false,
+                                selectedSourceState = selectedSourceState,
+                                selectedAppState = selectedAppState,
+                                displayState = displayState,
+                                tickerText = tickerText,
+                                currentTime = currentTime,
+                                currentDate = currentDate,
+                                onToggleFullscreen = {
+                                    fullscreen = true
+                                },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+
+                        if (barStyle == "gold") {
+                            RoyalTVGoldBar(modifier = Modifier.fillMaxWidth())
+                        } else {
+                            RoyalTVBroadcastIdentity(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(56.dp)
+                            )
+                        }
+                    }
                 }
 
 
 
-            }
-        }
-
-        if (!fullscreen) {
-            Button(
-                onClick = { showStoreDashboard = true },
-                modifier = Modifier.align(Alignment.TopEnd).padding(14.dp)
-            ) {
-                Text(storeSnapshot?.restaurantName ?: "بيانات المتجر")
-            }
-        }
-
-        if (!fullscreen) {
-            Button(
-                onClick = { showPeerSetup = true },
-                modifier = Modifier.align(Alignment.TopStart).padding(14.dp)
-            ) {
-                Text("ربط الشاشات")
             }
         }
 
@@ -1255,6 +1256,8 @@ modifier = Modifier.fillMaxSize()
             RoyalTVOptionsOverlay(
                 modifier = Modifier.fillMaxSize(),
                 onRequestStoreActivation = { showStoreActivationDialog = true },
+                onRequestStoreDashboard = { showStoreDashboard = true },
+                onRequestPeerSetup = { showPeerSetup = true },
                 storeActivated = storeActivated,
                 onRequestHomeScreenBroadcast =
                     onRequestHomeScreenBroadcast,
@@ -2492,10 +2495,14 @@ private fun NewProductsPanel(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(9.dp))
-            .background(RoyalBlue)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(Color(0xCC3B203E), Color(0xCC1D1322))
+                )
+            )
             .border(
                 1.dp,
-                RoyalRed,
+                RoyalGold.copy(alpha = 0.6f),
                 RoundedCornerShape(9.dp)
             )
             .padding(5.dp),
@@ -2508,9 +2515,8 @@ private fun NewProductsPanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(5.dp))
-                .background(RoyalGold)
                 .padding(vertical = 5.dp),
-            color = RoyalBlue,
+            color = RoyalPearl,
             fontSize = 15.sp,
             fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center,
@@ -2659,7 +2665,7 @@ private fun InfoPanel(
             )
             .border(
                 1.dp,
-                RoyalRed,
+                RoyalGold.copy(alpha = 0.6f),
                 RoundedCornerShape(9.dp)
             )
             .clickable(onClick = onChooseImage)
@@ -2811,13 +2817,35 @@ private fun BottomIdentityBar(
                 Arrangement.Center
         ) {
 
-            Text(
-                text = "الملكي",
-                color = RoyalGold,
-                fontSize = logoSize,
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 1
-            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_royal_crown_gold),
+                        contentDescription = null,
+                        modifier = Modifier.size(if (compact) 14.dp else 20.dp)
+                    )
+                    Text(
+                        text = "Royal TV",
+                        color = RoyalGold,
+                        fontSize = logoSize,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1
+                    )
+                }
+
+                Text(
+                    text = currentTime,
+                    color = RoyalGold,
+                    fontSize = timeSize,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+            }
         }
 
         /*
@@ -2852,43 +2880,5 @@ private fun BottomIdentityBar(
             )
         }
 
-        /*
-         * الوقت والتاريخ.
-         */
-        Column(
-            modifier = Modifier
-                .clip(RoundedCornerShape(7.dp))
-                .background(RoyalCharcoal)
-                .border(
-                    1.dp,
-                    RoyalGold.copy(alpha = 0.8f),
-                    RoundedCornerShape(7.dp)
-                )
-                .padding(
-                    horizontal = if (compact) 5.dp else 10.dp,
-                    vertical = 4.dp
-                ),
-            horizontalAlignment =
-                Alignment.CenterHorizontally,
-            verticalArrangement =
-                Arrangement.Center
-        ) {
-
-            Text(
-                text = currentTime,
-                color = RoyalGold,
-                fontSize = timeSize,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1
-            )
-
-            Text(
-                text = currentDate,
-                color = RoyalPearl,
-                fontSize = dateSize,
-                maxLines = 1,
-                overflow = TextOverflow.Clip
-            )
-        }
     }
 }

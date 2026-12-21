@@ -365,7 +365,7 @@ private fun CheckoutFormContent(
                     selected = true,
                     icon = "💵",
                     title = "الدفع نقداً",
-                    subtitle = "عند الاستلام أو داخل المطعم",
+                    subtitle = "عند الاستلام أو داخل المتجر",
                     enabled = !loading,
                     onClick = {}
                 )

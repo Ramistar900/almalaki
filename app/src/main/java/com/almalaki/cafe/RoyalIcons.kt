@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 /**
- * Royal Coffee
+ * Royal Store
  * Custom Icons
  *
  * ملف مستقل عن:

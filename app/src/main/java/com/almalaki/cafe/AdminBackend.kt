@@ -483,7 +483,7 @@ fun deleteCancelledOrder(
     orderId: Long,
     restaurantId: String? = null
 ) {
-    // حذف تفاصيل الطلب أولًا ثم الطلب نفسه ضمن المطعم المحدد.
+    // حذف تفاصيل الطلب أولًا ثم الطلب نفسه ضمن المتجر المحدد.
     val scopedRestaurantId = restaurantId?.takeIf { it.isNotBlank() }
         ?: resolveOwnerRestaurantId(accessToken)
     val itemsConnection = URL(

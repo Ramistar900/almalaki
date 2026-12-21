@@ -118,7 +118,7 @@ val LocalRoyalRestaurantId = staticCompositionLocalOf { ROYAL_DEFAULT_RESTAURANT
   @Composable
 fun RoyalCustomerInterface(
     isDarkMode: Boolean = true,
-    newsText: String = "أهلاً بكم في Royal Coffee — طعمٌ يستحق التجربة",
+    newsText: String = "أهلاً بكم في Royal Store — طعمٌ يستحق التجربة",
   showCartBanner: Boolean = false,
     cartCount: Int = 0,
     onCartClick: () -> Unit = {},
@@ -249,7 +249,7 @@ onSearchQueryChange: (String) -> Unit = {},
                     RoyalSettingsGlyph.STORE,
                     "دخول المالك",
                     activeDarkMode,
-                    subtitle = "إدارة المطعم والمنتجات والطلبات"
+                    subtitle = "إدارة المتجر والمنتجات والطلبات"
                 ) {
                     scope.launch {
                         drawerState.close()
@@ -276,7 +276,7 @@ onSearchQueryChange: (String) -> Unit = {},
                 )
 
                 Text(
-                    text = "Royal Coffee",
+                    text = "Royal Store",
 
                     modifier =
                         Modifier
@@ -772,7 +772,7 @@ private fun RoyalGeneric3DLogo(
 
                 Image(
                     bitmap = bitmap,
-                    contentDescription = "Royal Coffee logo",
+                    contentDescription = "Royal Store logo",
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit
                 )
@@ -871,7 +871,7 @@ private fun RoyalGeneric3DLogo(
 
 /*
  * ============================================================
- * الشعار النصي Royal Coffee
+ * الشعار النصي Royal Store
  * ============================================================
  */
 @Composable

@@ -55,7 +55,7 @@ fun uploadRestaurantBrandingLogo(
     mimeType: String
 ): String {
     require(restaurantId.matches(Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"))) {
-        "معرّف المطعم غير صالح."
+        "معرّف المتجر غير صالح."
     }
     val extension = when (mimeType.lowercase()) {
         "image/png" -> "png"
@@ -76,7 +76,7 @@ fun uploadRestaurantBrandingLogo(
         val code = connection.responseCode
         val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
             ?.bufferedReader()?.use { it.readText() }.orEmpty()
-        if (code !in 200..299) throw Exception("تعذر رفع شعار المطعم (HTTP $code): ${response.take(180)}")
+        if (code !in 200..299) throw Exception("تعذر رفع شعار المتجر (HTTP $code): ${response.take(180)}")
     } finally {
         connection.disconnect()
     }
@@ -93,7 +93,7 @@ fun publishRoyalRestaurantBranding(
 ): Boolean {
     require(accessToken.isNotBlank()) { "جلسة المالك غير متوفرة." }
     require(restaurantId.matches(Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"))) {
-        "معرّف المطعم غير صالح."
+        "معرّف المتجر غير صالح."
     }
     val activeLogo = loadActiveRoyalLogo(context, restaurantId)
     var remoteLogoPath: String? = null
@@ -129,12 +129,12 @@ fun publishRoyalRestaurantBranding(
     }
     val payload = JSONObject().apply {
         put("restaurant_id", restaurantId)
-        put("news_text", newsText.trim().take(240).ifEmpty { "أهلاً بكم في Royal Coffee ☕" })
+        put("news_text", newsText.trim().take(240).ifEmpty { "أهلاً بكم في Royal Store ☕" })
         put("active_logo_id", if (remoteLogoPath == null) ROYAL_DEFAULT_LOGO_ID else activeLogo.id)
         put("active_logo_name", if (remoteLogoPath == null) "الشعار الأساسي" else activeLogo.name.take(100))
         put("active_logo_path", remoteLogoPath ?: JSONObject.NULL)
         put("active_logo_animation", if (remoteLogoPath == null) ROYAL_ANIMATION_LAYERED else activeLogo.animationType)
-        put("text_logo_text", textLogoConfig.text.trim().ifEmpty { "Royal Coffee" }.take(120))
+        put("text_logo_text", textLogoConfig.text.trim().ifEmpty { "Royal Store" }.take(120))
         put("text_logo_style", textLogoConfig.style.name)
         put("text_logo_font_size", textLogoConfig.fontSizeSp.coerceIn(16, 56))
         put("appearance_settings", appearanceSettings.copy(backgroundRemotePath = remoteBackgroundPath ?: appearanceSettings.backgroundRemotePath).toJson())
@@ -149,7 +149,7 @@ fun publishRoyalRestaurantBranding(
         val code = connection.responseCode
         val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
             ?.bufferedReader()?.use { it.readText() }.orEmpty()
-        if (code !in 200..299) throw Exception("تعذر مزامنة هوية المطعم (HTTP $code): ${response.take(220)}")
+        if (code !in 200..299) throw Exception("تعذر مزامنة هوية المتجر (HTTP $code): ${response.take(220)}")
     } finally {
         connection.disconnect()
     }
@@ -165,7 +165,7 @@ fun loadAndCacheRoyalRestaurantBranding(context: Context, restaurantId: String):
         val code = connection.responseCode
         body = (if (code in 200..299) connection.inputStream else connection.errorStream)
             ?.bufferedReader()?.use { it.readText() }.orEmpty()
-        if (code !in 200..299) throw Exception("تعذر تحميل هوية المطعم (HTTP $code).")
+        if (code !in 200..299) throw Exception("تعذر تحميل هوية المتجر (HTTP $code).")
     } finally { connection.disconnect() }
     val rows = JSONArray(body)
     if (rows.length() == 0) return null
@@ -204,7 +204,7 @@ fun loadAndCacheRoyalRestaurantBranding(context: Context, restaurantId: String):
         RoyalTextLogoStyle.valueOf(row.optString("text_logo_style", "MODERN_SIGNATURE"))
     }.getOrDefault(RoyalTextLogoStyle.MODERN_SIGNATURE)
     val config = RoyalTextLogoConfig(
-        text = row.optString("text_logo_text", "Royal Coffee").ifBlank { "Royal Coffee" }.take(120),
+        text = row.optString("text_logo_text", "Royal Store").ifBlank { "Royal Store" }.take(120),
         style = style,
         fontSizeSp = row.optInt("text_logo_font_size", 27).coerceIn(16, 56)
     )
@@ -215,7 +215,7 @@ fun loadAndCacheRoyalRestaurantBranding(context: Context, restaurantId: String):
         else -> ROYAL_DEFAULT_LOGO_ID
     }
     val activeName = when {
-        localPath != null -> row.optString("active_logo_name").ifBlank { "شعار المطعم" }
+        localPath != null -> row.optString("active_logo_name").ifBlank { "شعار المتجر" }
         keepPreviousLogo -> previouslyActiveLogo.name
         else -> "الشعار الأساسي"
     }

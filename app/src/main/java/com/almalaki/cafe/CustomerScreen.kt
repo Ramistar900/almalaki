@@ -192,7 +192,7 @@ fun linkRestaurantFromHome() {
             restaurantLinkCode = ""
             showRestaurantLinkSuccess = true
         } catch (error: Exception) {
-            restaurantLinkMessage = error.message ?: "تعذر ربط المطعم."
+            restaurantLinkMessage = error.message ?: "تعذر ربط المتجر."
         } finally {
             restaurantLinkLoading = false
         }
@@ -549,7 +549,7 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
     } catch (e: Exception) {
         products = emptyList()
         customerSections = emptyList()
-        message = e.message ?: "تعذر تحميل منتجات المطعم."
+        message = e.message ?: "تعذر تحميل منتجات المتجر."
     } finally {
         loading = false
     }
@@ -643,7 +643,7 @@ LaunchedEffect(customerIdentityReady, syncedCustomerUserId, activeRestaurant.id)
      */
     val categories =
         remember(visibleProducts, customerSections) {
-            // اعرض التصنيفات المفعّلة من إعدادات المطعم حتى لو لم توجد منتجات بعد.
+            // اعرض التصنيفات المفعّلة من إعدادات المتجر حتى لو لم توجد منتجات بعد.
             val configuredCategories = customerSections
                 .filter { it.enabled }
                 .flatMap { it.categoryNames }
@@ -820,7 +820,7 @@ LaunchedEffect(customerIdentityReady, syncedCustomerUserId, activeRestaurant.id)
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 enabled = !restaurantLinkLoading,
-                                label = { Text("رمز المطعم") },
+                                label = { Text("رمز المتجر") },
                                 placeholder = { Text("ROYAL-…") }
                             ,
                                 colors = royalOutlinedTextFieldColors()
@@ -842,7 +842,7 @@ LaunchedEffect(customerIdentityReady, syncedCustomerUserId, activeRestaurant.id)
                                         strokeWidth = 2.dp
                                     )
                                 } else {
-                                    Text("ربط المطعم", fontWeight = FontWeight.Bold)
+                                    Text("ربط المتجر", fontWeight = FontWeight.Bold)
                                 }
                             }
                             if (restaurantLinkMessage.isNotBlank()) {
@@ -864,7 +864,7 @@ LaunchedEffect(customerIdentityReady, syncedCustomerUserId, activeRestaurant.id)
                             )
                             Spacer(Modifier.height(10.dp))
                             Text(
-                                text = "أدخل رمز الربط الذي يعطيك إياه مالك المطعم لعرض منتجاته وأسعاره.",
+                                text = "أدخل رمز الربط الذي يعطيك إياه مالك المتجر لعرض منتجاته وأسعاره.",
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 8.dp),
@@ -1480,7 +1480,7 @@ if (showRestaurantLinkSuccess) {
         containerColor = if (darkMode) Color(0xFF111111) else Color.White,
         title = {
             Text(
-                "تم ربط المطعم بنجاح",
+                "تم ربط المتجر بنجاح",
                 color = Gold,
                 fontWeight = FontWeight.Bold
             )
@@ -1492,7 +1492,7 @@ if (showRestaurantLinkSuccess) {
             ) {
                 Image(
                     painter = painterResource(R.drawable.royal_purchase_started),
-                    contentDescription = "أيقونة نجاح ربط المطعم",
+                    contentDescription = "أيقونة نجاح ربط المتجر",
                     modifier = Modifier
                         .size(96.dp)
                         .graphicsLayer(scaleX = linkPulse, scaleY = linkPulse)
@@ -1538,7 +1538,7 @@ if (showRestaurantLinks) {
                         restaurantLinkMessage = ""
                         showRestaurantLinks = false
                     } catch (e: Exception) {
-                        restaurantLinkMessage = e.message ?: "تعذر ربط المطعم."
+                        restaurantLinkMessage = e.message ?: "تعذر ربط المتجر."
                     } finally {
                         restaurantLinkLoading = false
                     }
@@ -1577,7 +1577,7 @@ if (showCustomerReservation) {
         onDismiss = { showCustomerReservation = false },
         onSubmitted = {
             showCustomerReservation = false
-            orderMessage = "تم إرسال طلب الحجز، بانتظار تأكيد المطعم."
+            orderMessage = "تم إرسال طلب الحجز، بانتظار تأكيد المتجر."
         }
         )
     }

@@ -127,7 +127,7 @@ private fun Modifier.royalTVEditorGestures(
 fun RoyalTVScreen(
     modifier: Modifier = Modifier,
     tickerText: String =
-        "Royal Coffee • جودة فاخرة • أهلاً بكم في Royal TV",
+        "Royal Store • جودة فاخرة • أهلاً بكم في Royal TV",
     liveText: String = "مباشر",
     showLogo: Boolean = true,
     showTicker: Boolean = true,

@@ -190,7 +190,7 @@ private fun restaurantRpc(functionName: String, body: JSONObject): String {
         val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
             ?.bufferedReader()?.use { it.readText() }.orEmpty()
         if (code !in 200..299) {
-            throw Exception("تعذر الاتصال بالمطعم (HTTP $code): " + response.ifBlank { "حاول مجددًا." })
+            throw Exception("تعذر الاتصال بالمتجر (HTTP $code): " + response.ifBlank { "حاول مجددًا." })
         }
         return response
     } finally {

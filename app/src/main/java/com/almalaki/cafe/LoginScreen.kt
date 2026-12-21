@@ -319,7 +319,7 @@ private fun LoginContent(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Royal Coffee",
+            text = "Royal Store",
             color = Color(0xFFD4AF37),
             fontSize = 32.sp
         )
@@ -452,7 +452,7 @@ private fun PasswordResetContent(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Royal Coffee",
+            text = "Royal Store",
             color = Color(0xFFD4AF37),
             fontSize = 32.sp
         )
