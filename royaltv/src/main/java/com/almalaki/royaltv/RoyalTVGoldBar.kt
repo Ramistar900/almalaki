@@ -22,11 +22,9 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.unit.dp
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.key
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Composable
@@ -291,23 +289,23 @@ private fun Modifier.royalLogoMotion(mode: String): Modifier = when (mode) {
     }
     "float" -> {
         val t = rememberInfiniteTransition(label = "logoFloat")
-        val y by t.animateDp(
-            initialValue = 0.dp,
-            targetValue = (-6).dp,
+        val y by t.animateFloat(
+            initialValue = 0f,
+            targetValue = -6f,
             animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
             label = "floatY"
         )
-        this.offset(y = y)
+        this.graphicsLayer { translationY = y * density }
     }
     "bounce" -> {
         val t = rememberInfiniteTransition(label = "logoBounce")
-        val y by t.animateDp(
-            initialValue = 0.dp,
-            targetValue = (-10).dp,
+        val y by t.animateFloat(
+            initialValue = 0f,
+            targetValue = -10f,
             animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
             label = "bounceY"
         )
-        this.offset(y = y)
+        this.graphicsLayer { translationY = y * density }
     }
     "swing" -> {
         val t = rememberInfiniteTransition(label = "logoSwing")
