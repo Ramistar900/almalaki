@@ -136,3 +136,19 @@ The live application/database currently implements restaurant/café tenants. No 
 ## Cash-only checkout enforcement
 
 `20261212050000_cash_only_payment_method.sql` removes the legacy `online` value from `orders.payment_method`. Existing order rows are preserved; the migration stops with an error instead of rewriting any historical non-cash order. `payment_status` remains available for cash invoice collection (`unpaid` / `paid`). The isolated regression test verifies that the database rejects `online` and continues to permit cash invoice settlement.
+
+
+## ROYAL TV activation-code format correction
+
+The production ledger inspection found that the intended
+`20261206030000_royal_tv_activation_code_format.sql` migration was not recorded
+as applied, while `royal_tv-device-auth` accepts only the
+`ROYALSTORE` + 32-character format. The follow-up migration
+`20261221120000_royal_tv_activation_code_format_repair.sql` re-applies that
+issuer format under a new version, without replaying an older migration.
+
+The isolated ROYAL TV integration test applies this corrective migration over
+the original 64-character hexadecimal issuer, then verifies the generated code
+format, stored SHA-256 hash, redemption, and existing permanent-code device
+binding/revocation behavior. Apply this new migration to production only after
+the isolated CI test passes.
