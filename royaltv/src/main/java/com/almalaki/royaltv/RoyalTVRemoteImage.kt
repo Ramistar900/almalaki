@@ -16,10 +16,7 @@ import kotlinx.coroutines.withContext
 import java.net.URL
 
 @Composable
-internal fun RoyalTVRemoteImage(
-    imageUrl: String?,
-    modifier: Modifier = Modifier
-) {
+internal fun RoyalTVRemoteImage(imageUrl: String?, modifier: Modifier = Modifier) {
     var bitmap by remember(imageUrl) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(imageUrl) {
         bitmap = null
@@ -29,16 +26,14 @@ internal fun RoyalTVRemoteImage(
                     URL(imageUrl).openConnection().apply {
                         connectTimeout = 10_000
                         readTimeout = 15_000
-                    }.getInputStream().use { input -> BitmapFactory.decodeStream(input) }
+                    }.getInputStream().use { BitmapFactory.decodeStream(it) }
                 }.getOrNull()
             }
         }
     }
     AndroidView(
-        factory = { context ->
-            ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
-        },
-        update = { view -> view.setImageBitmap(bitmap) },
+        factory = { context -> ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP } },
+        update = { it.setImageBitmap(bitmap) },
         modifier = modifier
     )
 }

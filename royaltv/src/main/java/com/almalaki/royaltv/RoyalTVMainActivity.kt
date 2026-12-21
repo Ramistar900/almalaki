@@ -805,12 +805,12 @@ private fun RoyalTVChannelScreen(
         mutableStateOf("----/--/--")
     }
 
+    val currentTimeMs = System.currentTimeMillis()
     val newStoreProducts = storeSnapshot?.products.orEmpty().filter { product ->
-        (product.newBadgeUntilMs ?: 0L) > System.currentTimeMillis()
+        product.isAvailable && product.isNewNow(currentTimeMs)
     }
     val offerStoreProducts = storeSnapshot?.products.orEmpty().filter { product ->
-        product.discountEnabled && product.discountPercent > 0 &&
-            (product.newBadgeUntilMs ?: 0L) <= System.currentTimeMillis()
+        product.isAvailable && !product.isNewNow(currentTimeMs)
     }
 
     var productIndex by remember {
@@ -1174,7 +1174,13 @@ modifier = Modifier.fillMaxSize()
                         if (storeActivated) {
                             InfoPanel(
                                 title = "العروض",
-                                subtitle = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.let { "${it.name} • خصم ${it.discountPercent}%" } ?: "لا توجد عروض حالياً",
+                                subtitle = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.let { product ->
+                                    if (product.hasDiscount) {
+                                        "${product.name} • قبل الخصم ${String.format(Locale.US, "%.2f", product.price)} • خصم ${product.discountPercent}% • الآن ${String.format(Locale.US, "%.2f", product.effectivePrice)}"
+                                    } else {
+                                        "${product.name} • السعر ${String.format(Locale.US, "%.2f", product.price)}"
+                                    }
+                                } ?: "لا توجد منتجات حالية للعرض",
                                 accent = RoyalBurgundy,
                                 imageUri = adsImageUris.getOrNull(adsImageIndex),
                                 remoteImageUrl = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.imageUrl,
@@ -2647,6 +2653,15 @@ private fun NewProductsPanel(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (product != null) {
+                    Text(
+                        text = "السعر: " + String.format(Locale.US, "%.2f", product.price),
+                        color = RoyalGold,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
     }
 }
