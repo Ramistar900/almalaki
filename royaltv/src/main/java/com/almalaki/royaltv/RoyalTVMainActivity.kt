@@ -2316,7 +2316,7 @@ selectedSource == "الفيديو" -> {
                 tint = RoyalPearl,
                 contentDescription = if (fullscreen) "إنهاء ملء الشاشة" else "ملء الشاشة",
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
+                    .align(if (fullscreen) Alignment.BottomStart else Alignment.BottomEnd)
                     .padding(16.dp)
                     .clip(CircleShape)
                     .background(Color.Transparent)
