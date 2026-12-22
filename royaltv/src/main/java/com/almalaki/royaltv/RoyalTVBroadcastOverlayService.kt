@@ -58,9 +58,7 @@ class RoyalTVBroadcastOverlayService : Service() {
     private var logoView: ImageView? = null
 
     private val damascusTime =
-        SimpleDateFormat("HH:mm", Locale("ar")).apply {
-            timeZone = TimeZone.getTimeZone("Asia/Damascus")
-        }
+        SimpleDateFormat("HH:mm", Locale("ar"))
 
     /**
      * يكرر النص حتى يستمر شريط الأخبار بالحركة
@@ -80,9 +78,11 @@ class RoyalTVBroadcastOverlayService : Service() {
     private val refreshRunnable = object : Runnable {
         override fun run() {
             (overlayView as? RoyalTVBroadcastIdentityView)?.refresh(RoyalTVTickerManager.getText())
+            val zone = RoyalTVBroadcastSettings.currentTimeZone()
+            damascusTime.timeZone = zone
             timeView?.text = damascusTime.format(Date())
             dateView?.text = SimpleDateFormat("EEEE d/M/yyyy", Locale("ar")).apply {
-                timeZone = TimeZone.getTimeZone("Asia/Damascus")
+                timeZone = zone
             }.format(Date())
             regionView?.text = RoyalTVBroadcastSettings.regionLabel.value
 

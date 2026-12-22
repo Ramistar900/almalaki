@@ -865,21 +865,19 @@ BackHandler {
             SimpleDateFormat(
                 "h:mm a",
                 Locale("ar")
-            ).apply {
-                timeZone =
-                    TimeZone.getTimeZone("Asia/Damascus")
-            }
+            )
 
         val dateFormatter =
             SimpleDateFormat(
                 "EEEE d/M/yyyy",
                 Locale("ar")
-            ).apply {
-                timeZone =
-                    TimeZone.getTimeZone("Asia/Damascus")
-            }
+            )
 
         while (true) {
+            // تُقرأ المنطقة الزمنية في كل ثانية حتى يطبَّق تغييرها فورًا.
+            val zone = RoyalTVBroadcastSettings.currentTimeZone()
+            timeFormatter.timeZone = zone
+            dateFormatter.timeZone = zone
             val now = Date()
 
             currentTime = royalLatinDigits(timeFormatter.format(now))

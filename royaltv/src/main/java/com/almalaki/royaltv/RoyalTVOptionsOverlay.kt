@@ -725,6 +725,9 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
     var tickerDraft by remember(tickerText) { mutableStateOf(tickerText) }
     var regionDraft by remember(regionLabel) { mutableStateOf(regionLabel) }
     var liveDraft by remember(liveText) { mutableStateOf(liveText) }
+    val timeZoneId by RoyalTVBroadcastSettings.timeZoneId.collectAsState()
+    var timeZoneDraft by remember(timeZoneId) { mutableStateOf(timeZoneId) }
+    var timeZoneError by remember { mutableStateOf(false) }
 
     val logoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -742,6 +745,11 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
     }
 
     fun saveIdentityChanges() {
+        if (!RoyalTVBroadcastSettings.setTimeZoneId(context, timeZoneDraft)) {
+            timeZoneError = true
+            return
+        }
+        timeZoneError = false
         RoyalTVBroadcastSettings.setRegionLabel(context, regionDraft)
         RoyalTVBroadcastSettings.setLiveText(context, liveDraft)
         RoyalTVTickerManager.setText(context, tickerDraft)
@@ -846,6 +854,34 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                         unfocusedBorderColor = OptionsFieldBorder
                     ),
                     label = { Text("المدينة / النص أسفل الساعة", color = Color.White) }
+                )
+                OutlinedTextField(
+                    value = timeZoneDraft,
+                    onValueChange = { timeZoneDraft = it.take(64); timeZoneError = false },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = timeZoneError,
+                    textStyle = TextStyle(color = Color.White, fontWeight = FontWeight.Bold),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = OptionsFieldGreen,
+                        unfocusedContainerColor = OptionsFieldGreen,
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedLabelColor = Color.White,
+                        unfocusedLabelColor = Color.White,
+                        cursorColor = Color.White,
+                        focusedBorderColor = OptionsFieldBorder,
+                        unfocusedBorderColor = OptionsFieldBorder
+                    ),
+                    label = { Text("المنطقة الزمنية (مثل Asia/Riyadh)", color = Color.White) },
+                    supportingText = {
+                        Text(
+                            if (timeZoneError) "اسم المنطقة غير معروف. مثال: Asia/Riyadh أو Europe/Istanbul"
+                            else "تُستخدم لعرض الساعة والتاريخ في الشاشة",
+                            color = if (timeZoneError) Color(0xFFFF8A80) else OptionsText.copy(alpha = 0.8f),
+                            fontSize = 11.sp
+                        )
+                    }
                 )
 
                 settingToggle("إظهار مؤشر مباشر", liveEnabled) {

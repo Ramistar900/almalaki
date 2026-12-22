@@ -98,6 +98,7 @@ fun RoyalTVGoldBar(modifier: Modifier = Modifier) {
     val logoUri by RoyalTVBroadcastSettings.logoUri.collectAsState()
     val tickerText by RoyalTVTickerManager.text.collectAsState()
     val logoMotionMode by RoyalTVBroadcastSettings.logoMotionMode.collectAsState()
+    val timeZoneId by RoyalTVBroadcastSettings.timeZoneId.collectAsState()
 
     var now by remember { mutableStateOf(Date()) }
     LaunchedEffect(Unit) {
@@ -106,15 +107,15 @@ fun RoyalTVGoldBar(modifier: Modifier = Modifier) {
             delay(1_000L)
         }
     }
-    val timeText = remember(now) {
+    val timeText = remember(now, timeZoneId) {
         SimpleDateFormat("HH:mm", Locale.US).apply {
-            timeZone = TimeZone.getTimeZone("Asia/Damascus")
+            timeZone = RoyalTVBroadcastSettings.currentTimeZone()
         }.format(now)
     }
-    val dateText = remember(now) {
+    val dateText = remember(now, timeZoneId) {
         royalLatinDigits(
             SimpleDateFormat("EEEE d/M/yyyy", Locale("ar")).apply {
-                timeZone = TimeZone.getTimeZone("Asia/Damascus")
+                timeZone = RoyalTVBroadcastSettings.currentTimeZone()
             }.format(now)
         )
     }

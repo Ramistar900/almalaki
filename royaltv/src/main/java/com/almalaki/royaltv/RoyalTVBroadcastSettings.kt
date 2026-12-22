@@ -26,6 +26,8 @@ object RoyalTVBroadcastSettings {
     private const val KEY_LOGO_MOTION_MODE = "logo_motion_mode"
     private val validLogoMotionModes = setOf("none", "pulse", "fade", "spin", "float", "bounce", "swing")
     private const val KEY_BAR_STYLE = "bar_style"
+    private const val KEY_TIMEZONE_ID = "timezone_id"
+    const val DEFAULT_TIMEZONE_ID = "Asia/Damascus"
     private val validBarStyles = setOf("identity", "gold")
 
     private val _identityEnabled = MutableStateFlow(true)
@@ -60,6 +62,9 @@ object RoyalTVBroadcastSettings {
 
     private val _tickerMotionMode = MutableStateFlow("vertical")
     val tickerMotionMode: StateFlow<String> = _tickerMotionMode.asStateFlow()
+
+    private val _timeZoneId = MutableStateFlow(DEFAULT_TIMEZONE_ID)
+    val timeZoneId: StateFlow<String> = _timeZoneId.asStateFlow()
 
     private val _barStyle = MutableStateFlow("identity")
     val barStyle: StateFlow<String> = _barStyle.asStateFlow()
@@ -103,6 +108,8 @@ object RoyalTVBroadcastSettings {
                 ?.takeIf { it == "horizontal" || it == "vertical" } ?: "vertical"
             _logoMotionMode.value = prefs.getString(KEY_LOGO_MOTION_MODE, "none")
                 ?.takeIf { it in validLogoMotionModes } ?: "none"
+            _timeZoneId.value = prefs.getString(KEY_TIMEZONE_ID, DEFAULT_TIMEZONE_ID)
+                ?.takeIf { isValidTimeZoneId(it) } ?: DEFAULT_TIMEZONE_ID
             _barStyle.value = prefs.getString(KEY_BAR_STYLE, "identity")
                 ?.takeIf { it in validBarStyles } ?: "identity"
             _logoUri.value = prefs.getString(KEY_LOGO_URI, null)
@@ -240,6 +247,24 @@ object RoyalTVBroadcastSettings {
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit().putString(KEY_TICKER_MOTION_MODE, safeMode).apply()
         _tickerMotionMode.value = safeMode
+    }
+
+    fun isValidTimeZoneId(id: String): Boolean =
+        id.isNotBlank() && java.util.TimeZone.getAvailableIDs().contains(id)
+
+    /** المنطقة الزمنية الحالية للساعة والتاريخ؛ تعود إلى دمشق إذا كانت القيمة غير صالحة. */
+    fun currentTimeZone(): java.util.TimeZone =
+        java.util.TimeZone.getTimeZone(_timeZoneId.value.takeIf { isValidTimeZoneId(it) } ?: DEFAULT_TIMEZONE_ID)
+
+    /** يحفظ المنطقة الزمنية إذا كانت صالحة، ويعيد false إن لم تكن كذلك. */
+    fun setTimeZoneId(context: Context, id: String): Boolean {
+        initialize(context)
+        val cleanId = id.trim()
+        if (!isValidTimeZoneId(cleanId)) return false
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putString(KEY_TIMEZONE_ID, cleanId).apply()
+        _timeZoneId.value = cleanId
+        return true
     }
 
     fun setBarStyle(context: Context, style: String) {
