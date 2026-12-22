@@ -321,10 +321,10 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
         region.text = RoyalTVBroadcastSettings.regionLabel.value
         val now = Date()
         time.text = SimpleDateFormat("HH:mm", Locale.US).apply {
-            timeZone = TimeZone.getTimeZone("Asia/Damascus")
+            timeZone = RoyalTVBroadcastSettings.currentTimeZone()
         }.format(now)
         date.text = royalLatinDigits(SimpleDateFormat("EEEE d/M/yyyy", Locale("ar")).apply {
-            timeZone = TimeZone.getTimeZone("Asia/Damascus")
+            timeZone = RoyalTVBroadcastSettings.currentTimeZone()
         }.format(now))
 
         val custom = RoyalTVBroadcastSettings.logoUri.value
