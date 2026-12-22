@@ -29,6 +29,7 @@ enum class AdminSection {
     SALES,
     TOP_PRODUCTS,
     INTERFACE_SETTINGS,
+    STORE_STATUS,
     TV_SETTINGS,
     ROYAL_TV,
     ROYAL_TV_CONTROL,
