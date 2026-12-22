@@ -85,6 +85,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -1176,10 +1177,7 @@ modifier = Modifier.fillMaxSize()
                         if (storeActivated) {
                             InfoPanel(
                                 title = "العروض",
-                                subtitle = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.let { product ->
-                                    if (product.discountEnabled && product.discountPercent > 0) "${product.name} • خصم ${product.discountPercent}%"
-                                    else product.name
-                                } ?: "لا توجد منتجات حالياً",
+                                product = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0))),
                                 accent = RoyalBurgundy,
                                 imageUri = adsImageUris.getOrNull(adsImageIndex),
                                 remoteImageUrl = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.imageUrl,
@@ -2652,16 +2650,38 @@ private fun NewProductsPanel(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                Text(
+                    text = product?.category?.takeIf { it.isNotBlank() }?.let { "التصنيف: $it" }.orEmpty(),
+                    color = RoyalTurquoise,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (product != null) {
+                    Text(
+                        text = "السعر: ${formatRoyalStorePrice(product.price)}",
+                        color = RoyalGold,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1
+                    )
+                }
             }
     }
 }
 
 }
 
+private fun formatRoyalStorePrice(price: Double): String =
+    java.text.DecimalFormat("#,##0.##", java.text.DecimalFormatSymbols(Locale("ar"))).format(price)
+
 @Composable
 private fun InfoPanel(
     title: String,
-    subtitle: String,
+    product: RoyalTVStoreProduct?,
     accent: Color,
     imageUri: android.net.Uri?,
     remoteImageUrl: String?,
@@ -2672,76 +2692,50 @@ private fun InfoPanel(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(9.dp))
-            .background(
-                Brush.horizontalGradient(
-                    colors = listOf(
-                        accent.copy(alpha = 0.92f),
-                        RoyalCharcoal
-                    )
-                )
-            )
-            .border(
-                1.dp,
-                RoyalGold.copy(alpha = 0.6f),
-                RoundedCornerShape(9.dp)
-            )
+            .background(Brush.horizontalGradient(colors = listOf(accent.copy(alpha = 0.92f), RoyalCharcoal)))
+            .border(1.dp, RoyalGold.copy(alpha = 0.6f), RoundedCornerShape(9.dp))
             .clickable(onClick = onChooseImage)
-            .padding(
-                horizontal = 6.dp,
-                vertical = 7.dp
-            ),
+            .padding(horizontal = 6.dp, vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Text(
-            text = title,
-            color = Color.White,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.ExtraBold,
-            textAlign = TextAlign.Center,
-            maxLines = 1
-        )
-
-        Spacer(
-            modifier = Modifier.height(3.dp)
-        )
-
-        if (imageUri != null) {
-            AndroidView(
-                factory = { viewContext ->
-                    ImageView(viewContext).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
-                },
-                update = { imageView -> imageView.setImageURI(imageUri) },
-                modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(5.dp))
-            )
-        } else if (!remoteImageUrl.isNullOrBlank()) {
-            RoyalTVRemoteImage(imageUrl = remoteImageUrl, modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(5.dp)))
-        } else {
-            Text(
-                text = "لا توجد عروض حالياً • اضغط لإضافة صورة",
-                color = RoyalGold,
-                fontSize = 10.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.clickable(onClick = onChooseImage)
-            )
+        Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 1)
+        Box(
+            modifier = Modifier.fillMaxWidth().weight(0.85f).clip(RoundedCornerShape(5.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (imageUri != null) {
+                AndroidView(
+                    factory = { viewContext -> ImageView(viewContext).apply { scaleType = ImageView.ScaleType.CENTER_CROP } },
+                    update = { imageView -> imageView.setImageURI(imageUri) },
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else if (!remoteImageUrl.isNullOrBlank()) {
+                RoyalTVRemoteImage(imageUrl = remoteImageUrl, modifier = Modifier.fillMaxSize())
+            } else {
+                Text(if (product == null) "لا توجد منتجات حالياً" else "اضغط لإضافة صورة", color = RoyalGold, fontSize = 10.sp, textAlign = TextAlign.Center)
+            }
         }
-
-        Spacer(
-            modifier = Modifier.height(3.dp)
-        )
-
-        Text(
-            text = subtitle,
-            color = RoyalPearl,
-            fontSize = 10.sp,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
+        if (product != null) {
+            Text(product.name, color = RoyalPearl, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(product.description, color = RoyalPearl.copy(alpha = 0.88f), fontSize = 9.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(product.category.takeIf { it.isNotBlank() }?.let { "التصنيف: $it" }.orEmpty(), color = RoyalTurquoise, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val hasDiscount = product.discountEnabled && product.discountPercent in 1..90
+            if (hasDiscount) {
+                val discountedPrice = product.price * (100 - product.discountPercent) / 100.0
+                Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Text(formatRoyalStorePrice(product.price), color = RoyalPearl.copy(alpha = 0.72f), fontSize = 9.sp, textDecoration = TextDecoration.LineThrough, maxLines = 1)
+                    Text("  ${formatRoyalStorePrice(discountedPrice)}", color = RoyalGold, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                }
+            } else {
+                Text("السعر: ${formatRoyalStorePrice(product.price)}", color = RoyalGold, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 1)
+            }
+        } else {
+            Text("لا توجد منتجات حالياً", color = RoyalGold, fontSize = 9.sp, textAlign = TextAlign.Center)
+        }
     }
 }
 
-        
 @Composable
 private fun RoyalPanelFrame(
     modifier: Modifier = Modifier
