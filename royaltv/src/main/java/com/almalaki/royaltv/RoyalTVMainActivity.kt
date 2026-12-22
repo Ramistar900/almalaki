@@ -813,11 +813,12 @@ private fun RoyalTVChannelScreen(
 
     val productClassificationTime = System.currentTimeMillis()
     val newStoreProducts = storeSnapshot?.products.orEmpty()
-        .filter { product -> (product.newBadgeUntilMs ?: 0L) > productClassificationTime }
+        .filter { product -> product.isAvailable && product.isNewNow(productClassificationTime) }
         .sortedByDescending { it.newBadgeUntilMs ?: 0L }
-    // «العروض» is the complete non-new catalog, not only discounted products.
+    // «العروض» is every available current product without an active new badge,
+    // whether or not a discount is enabled.
     val offerStoreProducts = storeSnapshot?.products.orEmpty()
-        .filter { product -> (product.newBadgeUntilMs ?: 0L) <= productClassificationTime }
+        .filter { product -> product.isAvailable && !product.isNewNow(productClassificationTime) }
 
     var productIndex by remember {
         mutableIntStateOf(0)
