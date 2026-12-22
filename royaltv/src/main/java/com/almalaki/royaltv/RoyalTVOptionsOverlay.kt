@@ -853,7 +853,14 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                         focusedBorderColor = OptionsFieldBorder,
                         unfocusedBorderColor = OptionsFieldBorder
                     ),
-                    label = { Text("المدينة / النص أسفل الساعة", color = Color.White) }
+                    label = { Text("المدينة / النص أسفل الساعة", color = Color.White) },
+                    supportingText = {
+                        Text(
+                            "اتركه كما هو أو امسحه ليُعرض اسم دولة الجهاز تلقائيًا",
+                            color = OptionsText.copy(alpha = 0.8f),
+                            fontSize = 11.sp
+                        )
+                    }
                 )
                 OutlinedTextField(
                     value = timeZoneDraft,
@@ -877,7 +884,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     supportingText = {
                         Text(
                             if (timeZoneError) "اسم المنطقة غير معروف. مثال: Asia/Riyadh أو Europe/Istanbul"
-                            else "تُستخدم لعرض الساعة والتاريخ في الشاشة",
+                            else "اتركه فارغًا لاستخدام توقيت الجهاز تلقائيًا",
                             color = if (timeZoneError) Color(0xFFFF8A80) else OptionsText.copy(alpha = 0.8f),
                             fontSize = 11.sp
                         )
