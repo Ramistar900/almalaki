@@ -533,6 +533,10 @@ private fun RoyalTVChannelScreen(
                 RoyalTVStoreSync.loadCachedSnapshot(context)
             }
         }
+        storeSnapshot?.let { cached ->
+            val now = System.currentTimeMillis()
+            Log.i("RoyalTVStoreSync", "cached snapshot products=${cached.products.size}, new=${cached.products.count { (it.newBadgeUntilMs ?: 0L) > now }}, nonNew=${cached.products.count { (it.newBadgeUntilMs ?: 0L) <= now }}")
+        }
         pendingOnlineOrderAlerts = withContext(Dispatchers.IO) {
             RoyalTVStoreSync.loadPendingOrderAlerts(context)
         }
@@ -548,6 +552,8 @@ private fun RoyalTVChannelScreen(
             while (true) {
                 try {
                     val refreshed = RoyalTVStoreSync.fetchSnapshot(context)
+                    val now = System.currentTimeMillis()
+                    Log.i("RoyalTVStoreSync", "server snapshot products=${refreshed.products.size}, new=${refreshed.products.count { (it.newBadgeUntilMs ?: 0L) > now }}, nonNew=${refreshed.products.count { (it.newBadgeUntilMs ?: 0L) <= now }}, images=${refreshed.products.count { it.imageUrl.isNotBlank() }}")
                     storeSnapshot = refreshed
                     storeSyncError = null
                     pendingOnlineOrderAlerts = withContext(Dispatchers.IO) {
@@ -574,6 +580,7 @@ private fun RoyalTVChannelScreen(
                     break
                 } catch (error: Exception) {
                     storeSyncError = error.message ?: "تعذرت مزامنة بيانات المتجر."
+                    Log.w("RoyalTVStoreSync", "snapshot refresh failed: ${error.javaClass.simpleName}")
                 }
                 delay(15_000L)
             }
@@ -805,13 +812,13 @@ private fun RoyalTVChannelScreen(
         mutableStateOf("----/--/--")
     }
 
-    val newStoreProducts = storeSnapshot?.products.orEmpty().filter { product ->
-        (product.newBadgeUntilMs ?: 0L) > System.currentTimeMillis()
-    }
-    val offerStoreProducts = storeSnapshot?.products.orEmpty().filter { product ->
-        product.discountEnabled && product.discountPercent > 0 &&
-            (product.newBadgeUntilMs ?: 0L) <= System.currentTimeMillis()
-    }
+    val productClassificationTime = System.currentTimeMillis()
+    val newStoreProducts = storeSnapshot?.products.orEmpty()
+        .filter { product -> (product.newBadgeUntilMs ?: 0L) > productClassificationTime }
+        .sortedByDescending { it.newBadgeUntilMs ?: 0L }
+    // «العروض» is the complete non-new catalog, not only discounted products.
+    val offerStoreProducts = storeSnapshot?.products.orEmpty()
+        .filter { product -> (product.newBadgeUntilMs ?: 0L) <= productClassificationTime }
 
     var productIndex by remember {
         mutableIntStateOf(0)
@@ -902,11 +909,9 @@ BackHandler {
     /*
      * تغيير المنتج كل 20 ثانية.
      */
-    LaunchedEffect(Unit) {
-
+    LaunchedEffect(newStoreProducts.size, offerStoreProducts.size) {
         while (true) {
             delay(20_000L)
-
             productIndex = if (newStoreProducts.isEmpty()) 0 else
                 (productIndex + 1) % newStoreProducts.size
             offerProductIndex = if (offerStoreProducts.isEmpty()) 0 else
@@ -1174,7 +1179,10 @@ modifier = Modifier.fillMaxSize()
                         if (storeActivated) {
                             InfoPanel(
                                 title = "العروض",
-                                subtitle = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.let { "${it.name} • خصم ${it.discountPercent}%" } ?: "لا توجد عروض حالياً",
+                                subtitle = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.let { product ->
+                                    if (product.discountEnabled && product.discountPercent > 0) "${product.name} • خصم ${product.discountPercent}%"
+                                    else product.name
+                                } ?: "لا توجد منتجات حالياً",
                                 accent = RoyalBurgundy,
                                 imageUri = adsImageUris.getOrNull(adsImageIndex),
                                 remoteImageUrl = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.imageUrl,
