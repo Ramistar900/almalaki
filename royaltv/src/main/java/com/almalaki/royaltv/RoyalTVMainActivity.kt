@@ -804,9 +804,18 @@ private fun RoyalTVChannelScreen(
         mutableStateOf("----/--/--")
     }
 
+    val newStoreProducts = storeSnapshot?.products.orEmpty().filter { product ->
+        (product.newBadgeUntilMs ?: 0L) > System.currentTimeMillis()
+    }
+    val offerStoreProducts = storeSnapshot?.products.orEmpty().filter { product ->
+        product.discountEnabled && product.discountPercent > 0 &&
+            (product.newBadgeUntilMs ?: 0L) <= System.currentTimeMillis()
+    }
+
     var productIndex by remember {
         mutableIntStateOf(0)
     }
+    var offerProductIndex by remember { mutableIntStateOf(0) }
 
     var fullscreen by rememberSaveable {
         mutableStateOf(false)
@@ -895,8 +904,10 @@ BackHandler {
         while (true) {
             delay(20_000L)
 
-            productIndex =
-                (productIndex + 1) % demoProducts.size
+            productIndex = if (newStoreProducts.isEmpty()) 0 else
+                (productIndex + 1) % newStoreProducts.size
+            offerProductIndex = if (offerStoreProducts.isEmpty()) 0 else
+                (offerProductIndex + 1) % offerStoreProducts.size
         }
     }
     
@@ -1139,7 +1150,7 @@ modifier = Modifier.fillMaxSize()
                     ) {
                         if (storeActivated) {
                             NewProductsPanel(
-                                productIndex = productIndex,
+                                product = newStoreProducts.getOrNull(productIndex.coerceIn(0, (newStoreProducts.size - 1).coerceAtLeast(0))),
                                 imageUri = productImageUris.getOrNull(productImageIndex),
                                 onChooseImage = { productImagePicker.launch(arrayOf("image/*")) },
                                 modifier = Modifier.fillMaxSize()
@@ -1160,9 +1171,10 @@ modifier = Modifier.fillMaxSize()
                         if (storeActivated) {
                             InfoPanel(
                                 title = "العروض",
-                                subtitle = "عروض الملكي",
+                                subtitle = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.let { "${it.name} • خصم ${it.discountPercent}%" } ?: "لا توجد عروض حالياً",
                                 accent = RoyalBurgundy,
                                 imageUri = adsImageUris.getOrNull(adsImageIndex),
+                                remoteImageUrl = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.imageUrl,
                                 onChooseImage = { adsImagePicker.launch(arrayOf("image/*")) },
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -2483,7 +2495,7 @@ private fun RoyalTVSourceTile(
 
 @Composable
 private fun NewProductsPanel(
-    productIndex: Int,
+    product: RoyalTVStoreProduct?,
     imageUri: android.net.Uri?,
     onChooseImage: () -> Unit,
     modifier: Modifier = Modifier
@@ -2531,10 +2543,6 @@ private fun NewProductsPanel(
         /*
          * عرض المنتج الحالي دون AnimatedContent.
          */
-        val product = demoProducts[
-            productIndex.coerceIn(0, demoProducts.lastIndex)
-        ]
-
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -2543,7 +2551,7 @@ private fun NewProductsPanel(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            product.accent.copy(alpha = 0.85f),
+                            RoyalEmerald.copy(alpha = 0.65f),
                             RoyalCharcoal,
                             RoyalBlack
                         )
@@ -2572,7 +2580,7 @@ private fun NewProductsPanel(
                         )
                         .border(
                             1.dp,
-                            product.accent,
+                            RoyalGold,
                             RoundedCornerShape(6.dp)
                         ),
                     contentAlignment = Alignment.Center
@@ -2594,21 +2602,24 @@ private fun NewProductsPanel(
                                     onChooseImage()
                                 }
                         )
+                    } else if (!product?.imageUrl.isNullOrBlank()) {
+                        RoyalTVRemoteImage(
+                            imageUrl = product?.imageUrl,
+                            modifier = Modifier.fillMaxSize().clickable(onClick = onChooseImage)
+                        )
                     } else {
                         Text(
-                            text = "اضغط لاختيار صورة المنتج",
+                            text = if (product == null) "لا توجد منتجات جديدة حالياً\nاضغط لاختيار صورة من الجهاز" else "اضغط لاختيار صورة المنتج",
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clickable {
-                                    onChooseImage()
-                                }
+                                .clickable { onChooseImage() }
                                 .padding(6.dp),
                             color = RoyalPearl,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
                         )
-                                        }
+                    }
                 }
 
                 Spacer(
@@ -2616,7 +2627,7 @@ private fun NewProductsPanel(
                 )
 
                 Text(
-                    text = product.name,
+                    text = product?.name ?: "جديدنا من متجر الملكي",
                     color = RoyalGold,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
@@ -2626,7 +2637,7 @@ private fun NewProductsPanel(
                 )
 
                 Text(
-                    text = product.description,
+                    text = product?.description.orEmpty(),
                     color = RoyalPearl,
                     fontSize = 10.sp,
                     textAlign = TextAlign.Center,
@@ -2645,6 +2656,7 @@ private fun InfoPanel(
     subtitle: String,
     accent: Color,
     imageUri: android.net.Uri?,
+    remoteImageUrl: String?,
     onChooseImage: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -2689,25 +2701,20 @@ private fun InfoPanel(
         if (imageUri != null) {
             AndroidView(
                 factory = { viewContext ->
-                    ImageView(viewContext).apply {
-                        scaleType =
-                            ImageView.ScaleType.CENTER_CROP
-                    }
+                    ImageView(viewContext).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
                 },
-                update = { imageView ->
-                    imageView.setImageURI(imageUri)
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .clip(RoundedCornerShape(5.dp))
+                update = { imageView -> imageView.setImageURI(imageUri) },
+                modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(5.dp))
             )
+        } else if (!remoteImageUrl.isNullOrBlank()) {
+            RoyalTVRemoteImage(imageUrl = remoteImageUrl, modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(5.dp)))
         } else {
             Text(
-                text = "اضغط لإضافة صورة",
+                text = "لا توجد عروض حالياً • اضغط لإضافة صورة",
                 color = RoyalGold,
                 fontSize = 10.sp,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                modifier = Modifier.clickable(onClick = onChooseImage)
             )
         }
 

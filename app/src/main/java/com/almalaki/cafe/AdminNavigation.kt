@@ -50,6 +50,7 @@ private val ownerNavigationEntries = listOf(
     OwnerNavigationEntry(AdminSection.TOP_PRODUCTS, "الأكثر طلباً", RoyalIcon.TOP_PRODUCTS, "التقارير"),
     OwnerNavigationEntry(AdminSection.ACCOUNT_SETTINGS, "الحساب والأمان", RoyalIcon.PROFILE, "الإعدادات"),
     OwnerNavigationEntry(AdminSection.INTERFACE_SETTINGS, "مظهر المتجر", RoyalIcon.PALETTE, "الإعدادات"),
+    OwnerNavigationEntry(AdminSection.STORE_STATUS, "حالة استقبال الطلبات", RoyalIcon.ORDERS, "إدارة المتجر"),
     OwnerNavigationEntry(AdminSection.ROYAL_TV_CONTROL, "تحكم ROYAL TV", RoyalIcon.TV, "ROYAL TV"),
     OwnerNavigationEntry(AdminSection.ROYAL_TV_DEVICES, "أجهزة ROYAL TV", RoyalIcon.STORE, "ROYAL TV")
 )
