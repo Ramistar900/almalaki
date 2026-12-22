@@ -350,12 +350,11 @@ Deno.serve(async (req: Request) => {
         const allProducts: Array<{
           id: number; name: string; category: string; price: number;
           image_url: string | null; description: string | null;
-          availability_status: string | null; stock_quantity: number | null;
           new_badge_until_ms: number | null; discount_enabled: boolean; discount_percent: number;
         }> = [];
         for (let from = 0; ; from += 500) {
           const page = await admin.from("products")
-            .select("id, name, category, price, image_url, description, availability_status, stock_quantity, new_badge_until_ms, discount_enabled, discount_percent")
+            .select("id, name, category, price, image_url, description, new_badge_until_ms, discount_enabled, discount_percent")
             .eq("restaurant_id", restaurantId)
             .order("id", { ascending: true })
             .range(from, from + 499);

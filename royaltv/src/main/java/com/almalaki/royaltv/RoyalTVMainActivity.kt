@@ -1178,8 +1178,11 @@ modifier = Modifier.fillMaxSize()
                             InfoPanel(
                                 title = "العروض",
                                 subtitle = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.let { product ->
-                                    if (product.discountEnabled && product.discountPercent > 0) "${product.name} • خصم ${product.discountPercent}%"
-                                    else product.name
+                                    if (product.hasDiscount) {
+                                        "${product.name} • قبل الخصم ${String.format(Locale.US, "%.2f", product.price)} • خصم ${product.discountPercent}% • الآن ${String.format(Locale.US, "%.2f", product.effectivePrice)}"
+                                    } else {
+                                        "${product.name} • السعر ${String.format(Locale.US, "%.2f", product.price)}"
+                                    }
                                 } ?: "لا توجد منتجات حالياً",
                                 accent = RoyalBurgundy,
                                 imageUri = adsImageUris.getOrNull(adsImageIndex),
@@ -2653,6 +2656,15 @@ private fun NewProductsPanel(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (product != null) {
+                    Text(
+                        text = "السعر: " + String.format(Locale.US, "%.2f", product.price),
+                        color = RoyalGold,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
     }
 }
