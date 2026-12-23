@@ -76,8 +76,7 @@ private val OrdersText = Color(0xFFF3F0E8)
 fun RoyalTVOrdersOverlay(
     snapshot: RoyalTVStoreSnapshot?,
     syncError: String?,
-    onClose: () -> Unit,
-    onUpdateOrderStatus: suspend (Long, String) -> Unit
+    onClose: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -272,6 +271,7 @@ fun RoyalTVOrdersEntryPanel(
             .background(Color(0xFF17151C), RoundedCornerShape(9.dp))
             .border(1.dp, Color(0x66D4AF37), RoundedCornerShape(9.dp))
             .padding(horizontal = 9.dp, vertical = 7.dp)
+            .focusable()
             .pointerInput(onOpen) {
                 detectTapGestures(onDoubleTap = { onOpen() })
             }
