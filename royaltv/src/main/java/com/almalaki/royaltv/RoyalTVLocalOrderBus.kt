@@ -1,6 +1,10 @@
 package com.almalaki.royaltv
 
 import android.content.Context
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.os.Handler
+import android.os.Looper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -25,6 +29,8 @@ object RoyalTVLocalOrderBus {
     private const val MIGRATED_KEY = "orders_migrated_to_sqlite_v1"
     private const val ALERTS_ENABLED_KEY = "local_alerts_enabled"
     private const val INTERNET_ALERTS_KEY = "internet_alerts_enabled"
+    private const val ORDER_SOUND_ENABLED_KEY = "order_sound_enabled"
+    private const val LAST_SOUND_ORDER_ID_KEY = "last_sound_order_id"
     private val storeLock = Any()
     @Volatile private var storeInstance: RoyalTVLocalOrderStore? = null
 
@@ -159,6 +165,31 @@ object RoyalTVLocalOrderBus {
             .putBoolean(INTERNET_ALERTS_KEY, enabled).apply()
     }
 
+    fun isOrderSoundEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(ORDER_SOUND_ENABLED_KEY, true)
+
+    fun setOrderSoundEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(ORDER_SOUND_ENABLED_KEY, enabled).apply()
+    }
+
+    /** Plays once for each newly discovered internet-order high-water mark. */
+    fun announceNewInternetOrders(context: Context, newestOrderId: Long) {
+        if (newestOrderId <= 0L) return
+        val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val lastPlayedId = preferences.getLong(LAST_SOUND_ORDER_ID_KEY, 0L)
+        if (newestOrderId <= lastPlayedId) return
+        if (!preferences.edit().putLong(LAST_SOUND_ORDER_ID_KEY, newestOrderId).commit()) return
+        if (preferences.getBoolean(ORDER_SOUND_ENABLED_KEY, true)) {
+            RoyalTVOrderAlertSound.play()
+        }
+    }
+
+    fun playPeerOrderAlertSound(context: Context) {
+        if (isOrderSoundEnabled(context)) RoyalTVOrderAlertSound.play()
+    }
+
     suspend fun broadcastOrderReceived(context: Context, order: RoyalTVLocalOrder) =
         broadcastMessage(
             context,
@@ -205,5 +236,20 @@ object RoyalTVLocalOrderBus {
             "لا توجد شاشة مقترنة لاستلام الطلب. اربط الشاشات أولاً عبر رمز التحقق."
         }
         onQueued()
+    }
+}
+
+
+/** A short, non-intrusive notification tone for newly arrived orders. */
+internal object RoyalTVOrderAlertSound {
+    fun play() {
+        runCatching {
+            val tone = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 72)
+            tone.startTone(ToneGenerator.TONE_PROP_BEEP, 260)
+            Handler(Looper.getMainLooper()).postDelayed(
+                { runCatching { tone.release() } },
+                600L
+            )
+        }
     }
 }
