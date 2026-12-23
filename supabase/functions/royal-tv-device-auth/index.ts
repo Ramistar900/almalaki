@@ -350,11 +350,12 @@ Deno.serve(async (req: Request) => {
         const allProducts: Array<{
           id: number; name: string; category: string; price: number;
           image_url: string | null; description: string | null;
+          availability_status: string; stock_quantity: number | null;
           new_badge_until_ms: number | null; discount_enabled: boolean; discount_percent: number;
         }> = [];
         for (let from = 0; ; from += 500) {
           const page = await admin.from("products")
-            .select("id, name, category, price, image_url, description, new_badge_until_ms, discount_enabled, discount_percent")
+            .select("id, name, category, price, image_url, description, availability_status, stock_quantity, new_badge_until_ms, discount_enabled, discount_percent")
             .eq("restaurant_id", restaurantId)
             .order("id", { ascending: true })
             .range(from, from + 499);
@@ -382,7 +383,7 @@ Deno.serve(async (req: Request) => {
             .eq("restaurant_id", restaurantId)
             .order("sort_order", { ascending: true }),
           admin.from("orders")
-            .select("id, order_number, customer_name, customer_phone, fulfillment_type, total_amount, status, created_at, payment_method, payment_status")
+            .select("id, order_number, customer_name, fulfillment_type, total_amount, status, created_at, payment_method, payment_status")
             .eq("restaurant_id", restaurantId)
             .order("created_at", { ascending: false })
             .limit(500),
@@ -431,7 +432,7 @@ Deno.serve(async (req: Request) => {
       const hasCursor = Number.isSafeInteger(requestedCursor) && requestedCursor >= 0;
 
       const newOrders: Array<{
-        id: number; order_number: string; customer_name: string | null; customer_phone: string | null;
+        id: number; order_number: string; customer_name: string | null;
         fulfillment_type: string; total_amount: number; status: string; created_at: string;
         payment_method: string; payment_status: string;
       }> = [];
@@ -439,7 +440,7 @@ Deno.serve(async (req: Request) => {
       if (hasCursor && maxOrderId > requestedCursor) {
         for (let from = 0; ; from += 500) {
           const page = await admin.from("orders")
-            .select("id, order_number, customer_name, customer_phone, fulfillment_type, total_amount, status, created_at, payment_method, payment_status")
+            .select("id, order_number, customer_name, fulfillment_type, total_amount, status, created_at, payment_method, payment_status")
             .eq("restaurant_id", restaurantId)
             .gt("id", requestedCursor)
             .lte("id", maxOrderId)
