@@ -139,6 +139,9 @@ object RoyalTVStoreSync {
                 val snapshot = parseSnapshot(json)
                 if (RoyalTVLocalOrderBus.isInternetAlertsEnabled(context)) {
                     enqueuePendingOrderAlerts(context, snapshot.newOrders)
+                    snapshot.newOrders.maxOfOrNull { it.id }?.let { newestOrderId ->
+                        RoyalTVLocalOrderBus.announceNewInternetOrders(context, newestOrderId)
+                    }
                 }
                 // Queue each online-order alert durably for paired displays before
                 // advancing the server cursor, so a restart cannot lose the event.
