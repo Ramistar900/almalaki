@@ -50,14 +50,21 @@ async function ownerCodeVaultKey(serviceRoleKey: string): Promise<CryptoKey> {
   return crypto.subtle.importKey("raw", material, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
 }
 async function encryptOwnerCode(code: string, serviceRoleKey: string): Promise<string> {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const iv = new ArrayBuffer(12);
+  crypto.getRandomValues(new Uint8Array(iv));
   const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await ownerCodeVaultKey(serviceRoleKey), new TextEncoder().encode(code));
-  return "v1." + encodeBase64(iv) + "." + encodeBase64(new Uint8Array(encrypted));
+  return "v1." + encodeBase64(new Uint8Array(iv)) + "." + encodeBase64(new Uint8Array(encrypted));
 }
 async function decryptOwnerCode(value: string, serviceRoleKey: string): Promise<string> {
   const parts = value.split(".");
   if (parts.length !== 3 || parts[0] !== "v1") throw new Error("Unsupported encrypted owner code format");
-  const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv: decodeBase64(parts[1]) }, await ownerCodeVaultKey(serviceRoleKey), decodeBase64(parts[2]));
+  const ivBytes = decodeBase64(parts[1]);
+  const iv = new ArrayBuffer(ivBytes.byteLength);
+  new Uint8Array(iv).set(ivBytes);
+  const ciphertextBytes = decodeBase64(parts[2]);
+  const ciphertext = new ArrayBuffer(ciphertextBytes.byteLength);
+  new Uint8Array(ciphertext).set(ciphertextBytes);
+  const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, await ownerCodeVaultKey(serviceRoleKey), ciphertext);
   return new TextDecoder().decode(decrypted);
 }
 
