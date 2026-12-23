@@ -999,12 +999,10 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                 Text("حركة الشعار", color = OptionsGold)
                 listOf(
                     "none" to "بدون حركة",
-                    "pulse" to "نبض",
-                    "fade" to "وميض",
-                    "spin" to "دوران",
-                    "float" to "طفو",
-                    "bounce" to "ارتداد",
-                    "swing" to "تأرجح"
+                    "shine" to "لمعة تمر",
+                    "glow" to "توهج ذهبي",
+                    "flip" to "قلب ثلاثي الأبعاد",
+                    "reveal" to "ظهور وتلاشٍ"
                 ).chunked(2).forEach { pair ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),

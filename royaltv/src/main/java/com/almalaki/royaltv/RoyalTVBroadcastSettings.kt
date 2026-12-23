@@ -24,7 +24,7 @@ object RoyalTVBroadcastSettings {
     private const val KEY_TICKER_SIZE_PERCENT = "ticker_size_percent"
     private const val KEY_TICKER_MOTION_MODE = "ticker_motion_mode"
     private const val KEY_LOGO_MOTION_MODE = "logo_motion_mode"
-    private val validLogoMotionModes = setOf("none", "pulse", "fade", "spin", "float", "bounce", "swing")
+    private val validLogoMotionModes = setOf("none", "shine", "glow", "flip", "reveal")
     private const val KEY_BAR_STYLE = "bar_style"
     private const val KEY_TIMEZONE_ID = "timezone_id"
 
