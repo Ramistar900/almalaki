@@ -146,6 +146,7 @@ fun DeveloperAdminScreen(
     var loading by remember { mutableStateOf(false) }
     var issuing by remember { mutableStateOf(false) }
     var pendingDeleteRecord by remember { mutableStateOf<OwnerActivationRecord?>(null) }
+    var pendingRevokeRecord by remember { mutableStateOf<OwnerActivationRecord?>(null) }
     var message by remember { mutableStateOf("تم التحقق من صلاحية المطوّر من الخادم.") }
     var isError by remember { mutableStateOf(false) }
 
@@ -499,7 +500,7 @@ fun DeveloperAdminScreen(
                                 DevCodeCard(
                                     record = record,
                                     onCopy = { code -> copyText(code, "تم نسخ رمز المالك كاملاً.") },
-                                    onStatus = { status -> updateActivation(record.id, status) },
+                                    onStatus = { status -> if (status == "revoked") pendingRevokeRecord = record else updateActivation(record.id, status) },
                                     onDelete = { pendingDeleteRecord = record }
                                 )
                             }
@@ -507,6 +508,20 @@ fun DeveloperAdminScreen(
                     }
                 }
             }
+        }
+        pendingRevokeRecord?.let { record ->
+            AlertDialog(
+                onDismissRequest = { pendingRevokeRecord = null },
+                title = { Text("تأكيد إلغاء الرمز") },
+                text = { Text("سيصبح رمز " + record.note.ifBlank { "المالك" } + " غير صالح نهائياً، ولن يمكن إعادة تفعيله. يمكنك حذف سجله لاحقاً ما دام غير مستخدم.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        pendingRevokeRecord = null
+                        updateActivation(record.id, "revoked")
+                    }) { Text("إلغاء الرمز نهائياً") }
+                },
+                dismissButton = { TextButton(onClick = { pendingRevokeRecord = null }) { Text("تراجع") } }
+            )
         }
         pendingDeleteRecord?.let { record ->
             AlertDialog(
