@@ -19,6 +19,13 @@ values (
     now(), now()
 );
 
+insert into auth.sessions (id, user_id, created_at, updated_at, not_after)
+values (
+    '7bbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    '71111111-1111-4111-8111-111111111101',
+    now(), now(), now() - interval '1 second'
+);
+
 insert into public.customer_profiles (user_id, full_name, phone, address, fulfillment_type)
 values ('71111111-1111-4111-8111-111111111101', 'Session Guard Test', '', '', 'داخل المحل');
 
@@ -82,6 +89,20 @@ begin
     end if;
 end;
 $revoked_session$;
+
+select set_config(
+    'request.jwt.claims',
+    '{"sub":"71111111-1111-4111-8111-111111111101","role":"authenticated","session_id":"7bbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"}',
+    true
+);
+
+do $expired_session$
+begin
+    if private.has_valid_auth_session() then
+        raise exception 'An expired Auth session was accepted';
+    end if;
+end;
+$expired_session$;
 
 reset role;
 rollback;
