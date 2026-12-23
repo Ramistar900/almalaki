@@ -11,6 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.text.SpannableStringBuilder
 import android.text.style.ImageSpan
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -42,6 +43,11 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
 
     private var logoAnimator: android.animation.Animator? = null
     private var appliedLogoMotion: String? = null
+    /** حاوية الشعار: تحتوي على توهج خلفي وشعار ولمعة تمر فوقه، وتُقص الحركة داخل حدود الشعار. */
+    private val logoHolder = FrameLayout(context)
+    private val logoGlow = View(context)
+    private val logoSheen = View(context)
+    private var logoSizePx = dp(48)
 
     private fun showTickerMessage() {
         val horizontal = RoyalTVBroadcastSettings.tickerMotionMode.value == "horizontal"
@@ -143,7 +149,23 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
             clipToPadding = false
         }
         logo.scaleType = ImageView.ScaleType.FIT_CENTER
-        addSafely(main, logo, LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(6) })
+        logoHolder.clipChildren = true
+        logoHolder.clipToPadding = true
+        logoGlow.background = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(0xFFF2D675.toInt(), 0x00F2D675)
+        ).apply { shape = GradientDrawable.OVAL; gradientType = GradientDrawable.RADIAL_GRADIENT; gradientRadius = dp(24).toFloat() }
+        logoGlow.visibility = View.GONE
+        logoHolder.addView(logoGlow, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        logoHolder.addView(logo, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        logoSheen.background = GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(0x00FFFFFF, 0xB0FFFFFF.toInt(), 0x00FFFFFF)
+        )
+        logoSheen.rotation = 20f
+        logoSheen.visibility = View.GONE
+        logoHolder.addView(logoSheen, FrameLayout.LayoutParams(dp(24), FrameLayout.LayoutParams.MATCH_PARENT))
+        addSafely(main, logoHolder, LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(6) })
 
         clockColumn.orientation = VERTICAL
         clockColumn.gravity = Gravity.CENTER
@@ -206,45 +228,77 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
     }
 
     /** Detach a reusable child before attaching it to avoid "already has a parent" crashes. */
+    /**
+     * حركات الشعار بأسلوب قنوات البث: لمعة تمر، توهّج ذهبي، قلب ثلاثي الأبعاد، وظهور ثم تلاشٍ.
+     */
     private fun applyLogoMotion(mode: String) {
         if (mode == appliedLogoMotion) return
         appliedLogoMotion = mode
         logoAnimator?.cancel()
         logoAnimator = null
-        logo.scaleX = 1f
-        logo.scaleY = 1f
-        logo.rotation = 0f
-        logo.alpha = 1f
-        logo.translationY = 0f
-        val animators: List<android.animation.ObjectAnimator> = when (mode) {
-            "pulse" -> listOf(
-                android.animation.ObjectAnimator.ofFloat(logo, "scaleX", 1f, 1.12f),
-                android.animation.ObjectAnimator.ofFloat(logo, "scaleY", 1f, 1.12f)
-            )
-            "fade" -> listOf(android.animation.ObjectAnimator.ofFloat(logo, "alpha", 1f, 0.35f))
-            "spin" -> listOf(android.animation.ObjectAnimator.ofFloat(logo, "rotation", 0f, 360f))
-            "float" -> listOf(android.animation.ObjectAnimator.ofFloat(logo, "translationY", 0f, -dp(6).toFloat()))
-            "bounce" -> listOf(android.animation.ObjectAnimator.ofFloat(logo, "translationY", 0f, -dp(10).toFloat()))
-            "swing" -> listOf(android.animation.ObjectAnimator.ofFloat(logo, "rotation", -8f, 8f))
-            else -> emptyList()
+        logoHolder.scaleX = 1f
+        logoHolder.scaleY = 1f
+        logoHolder.rotationY = 0f
+        logoHolder.alpha = 1f
+        logoGlow.visibility = if (mode == "glow") View.VISIBLE else View.GONE
+        logoSheen.visibility = if (mode == "shine") View.VISIBLE else View.GONE
+        logoSheen.translationX = 0f
+        logoHolder.cameraDistance = resources.displayMetrics.density * 12000f
+        val size = logoSizePx.toFloat()
+        val animator: android.animation.Animator? = when (mode) {
+            "shine" -> android.animation.ObjectAnimator.ofPropertyValuesHolder(
+                logoSheen,
+                android.animation.PropertyValuesHolder.ofKeyframe(
+                    "translationX",
+                    android.animation.Keyframe.ofFloat(0f, -dp(12).toFloat()),
+                    android.animation.Keyframe.ofFloat(0.6f, size),
+                    android.animation.Keyframe.ofFloat(1f, size)
+                )
+            ).apply { duration = 2400L; repeatMode = android.animation.ValueAnimator.RESTART }
+            "glow" -> android.animation.ObjectAnimator.ofPropertyValuesHolder(
+                logoGlow,
+                android.animation.PropertyValuesHolder.ofFloat("scaleX", 0.85f, 1.15f),
+                android.animation.PropertyValuesHolder.ofFloat("scaleY", 0.85f, 1.15f),
+                android.animation.PropertyValuesHolder.ofFloat("alpha", 0.35f, 1f)
+            ).apply { duration = 1200L; repeatMode = android.animation.ValueAnimator.REVERSE }
+            "flip" -> android.animation.ObjectAnimator.ofPropertyValuesHolder(
+                logoHolder,
+                android.animation.PropertyValuesHolder.ofKeyframe(
+                    "rotationY",
+                    android.animation.Keyframe.ofFloat(0f, 0f),
+                    android.animation.Keyframe.ofFloat(0.6f, 0f),
+                    android.animation.Keyframe.ofFloat(0.85f, 180f),
+                    android.animation.Keyframe.ofFloat(1f, 360f)
+                )
+            ).apply { duration = 2600L; repeatMode = android.animation.ValueAnimator.RESTART }
+            "reveal" -> android.animation.ObjectAnimator.ofPropertyValuesHolder(
+                logoHolder,
+                android.animation.PropertyValuesHolder.ofKeyframe(
+                    "scaleX",
+                    android.animation.Keyframe.ofFloat(0f, 0f),
+                    android.animation.Keyframe.ofFloat(0.25f, 1.08f),
+                    android.animation.Keyframe.ofFloat(0.33f, 1f),
+                    android.animation.Keyframe.ofFloat(0.85f, 1f),
+                    android.animation.Keyframe.ofFloat(0.95f, 0f),
+                    android.animation.Keyframe.ofFloat(1f, 0f)
+                ),
+                android.animation.PropertyValuesHolder.ofKeyframe(
+                    "scaleY",
+                    android.animation.Keyframe.ofFloat(0f, 0f),
+                    android.animation.Keyframe.ofFloat(0.25f, 1.08f),
+                    android.animation.Keyframe.ofFloat(0.33f, 1f),
+                    android.animation.Keyframe.ofFloat(0.85f, 1f),
+                    android.animation.Keyframe.ofFloat(0.95f, 0f),
+                    android.animation.Keyframe.ofFloat(1f, 0f)
+                )
+            ).apply { duration = 2600L; repeatMode = android.animation.ValueAnimator.RESTART }
+            else -> null
         }
-        if (animators.isEmpty()) return
-        animators.forEach { animator ->
-            animator.repeatCount = android.animation.ValueAnimator.INFINITE
-            if (mode == "spin") {
-                animator.duration = 6000L
-                animator.repeatMode = android.animation.ValueAnimator.RESTART
-                animator.interpolator = android.view.animation.LinearInterpolator()
-            } else {
-                animator.duration = if (mode == "fade") 1200L else 900L
-                animator.repeatMode = android.animation.ValueAnimator.REVERSE
-                animator.interpolator = android.view.animation.AccelerateDecelerateInterpolator()
-            }
-        }
-        val set = android.animation.AnimatorSet()
-        set.playTogether(animators)
-        set.start()
-        logoAnimator = set
+        if (animator == null) return
+        animator.repeatCount = android.animation.ValueAnimator.INFINITE
+        animator.interpolator = android.view.animation.LinearInterpolator()
+        animator.start()
+        logoAnimator = animator
     }
 
     private fun addSafely(parent: ViewGroup, child: View, params: ViewGroup.LayoutParams? = null) {
@@ -312,7 +366,7 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
         RoyalTVBroadcastSettings.initialize(context)
         val visible = RoyalTVBroadcastSettings.isIdentityVisible(context)
         visibility = if (visible) View.VISIBLE else View.GONE
-        logo.visibility = if (RoyalTVBroadcastSettings.isLogoEnabled(context)) View.VISIBLE else View.GONE
+        logoHolder.visibility = if (RoyalTVBroadcastSettings.isLogoEnabled(context)) View.VISIBLE else View.GONE
         clockColumn.visibility = if (RoyalTVBroadcastSettings.isClockEnabled(context)) View.VISIBLE else View.GONE
         date.visibility = if (RoyalTVBroadcastSettings.isDateEnabled(context)) View.VISIBLE else View.GONE
         liveRow.visibility = if (RoyalTVBroadcastSettings.isLiveEnabled(context)) View.VISIBLE else View.GONE
@@ -335,9 +389,11 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
         }
         if (logo.drawable == null) logo.setImageResource(R.drawable.royal_tv_logo)
         val logoSize = (48f * RoyalTVBroadcastSettings.getLogoSizePercent(context) / 100f).toInt().coerceAtLeast(24)
-        logo.layoutParams = (logo.layoutParams as? LayoutParams)?.apply {
+        logoSizePx = dp(logoSize)
+        logoHolder.layoutParams = (logoHolder.layoutParams as? LayoutParams)?.apply {
             width = dp(logoSize); height = dp(logoSize)
         } ?: LayoutParams(dp(logoSize), dp(logoSize))
+        logoSheen.layoutParams = FrameLayout.LayoutParams(dp(logoSize / 2), FrameLayout.LayoutParams.MATCH_PARENT)
         // Match the identity row height to the configured logo size; never crop half of the logo.
         (getChildAt(0) as? LinearLayout)?.let { mainRow ->
             mainRow.layoutParams = mainRow.layoutParams.apply {

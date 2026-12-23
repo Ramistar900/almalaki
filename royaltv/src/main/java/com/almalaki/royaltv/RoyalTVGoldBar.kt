@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -19,14 +18,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.material3.Text
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.Dp
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.key
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -193,23 +198,21 @@ fun RoyalTVGoldBar(modifier: Modifier = Modifier) {
                 if (logoEnabled) {
                     // key يعيد بناء الحركة عند تغيير نمطها، فتبقى استدعاءات الحركة متوافقة مع Compose.
                     key(logoMotionMode) {
-                        if (customLogo != null) {
-                            Image(
-                                bitmap = customLogo,
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .royalLogoMotion(logoMotionMode),
-                                contentScale = ContentScale.Fit
-                            )
-                        } else {
-                            Image(
-                                painter = painterResource(id = R.drawable.ic_royal_crown_gold),
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .royalLogoMotion(logoMotionMode)
-                            )
+                        RoyalLogoMotionBox(mode = logoMotionMode, logoSize = 34.dp) {
+                            if (customLogo != null) {
+                                Image(
+                                    bitmap = customLogo,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(34.dp),
+                                    contentScale = ContentScale.Fit
+                                )
+                            } else {
+                                Image(
+                                    painter = painterResource(id = R.drawable.ic_royal_crown_gold),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(34.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -253,70 +256,130 @@ fun RoyalTVGoldBar(modifier: Modifier = Modifier) {
 }
 
 /**
- * يطبّق نمط حركة الشعار نفسه المستخدم في الهوية العائمة.
- * استدعِ هذه الدالة داخل key(mode) حتى تبقى الحركات متوافقة مع Compose عند تغيير النمط.
+ * حاوية حركة الشعار بأسلوب قنوات البث: لمعة تمر، توهّج ذهبي، قلب ثلاثي الأبعاد، وظهور ثم تلاشٍ.
+ * استدعِها داخل key(mode) حتى تبقى الحركات متوافقة مع Compose عند تغيير النمط.
  */
 @Composable
-private fun Modifier.royalLogoMotion(mode: String): Modifier = when (mode) {
-    "pulse" -> {
-        val t = rememberInfiniteTransition(label = "logoPulse")
-        val scale by t.animateFloat(
-            initialValue = 1f,
-            targetValue = 1.12f,
-            animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
-            label = "pulseScale"
-        )
-        this.graphicsLayer { scaleX = scale; scaleY = scale }
+private fun RoyalLogoMotionBox(
+    mode: String,
+    logoSize: Dp,
+    content: @Composable () -> Unit
+) {
+    when (mode) {
+        "shine" -> {
+            val t = rememberInfiniteTransition(label = "logoShine")
+            val x by t.animateFloat(
+                initialValue = -0.75f,
+                targetValue = 0.75f,
+                animationSpec = infiniteRepeatable(
+                    animation = keyframes {
+                        durationMillis = 2400
+                        -0.75f at 0
+                        0.75f at 1440
+                        0.75f at 2400
+                    },
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "shineX"
+            )
+            Box(modifier = Modifier.size(logoSize).clipToBounds(), contentAlignment = Alignment.Center) {
+                content()
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .width(logoSize / 2)
+                        .graphicsLayer {
+                            translationX = x * logoSize.toPx()
+                            rotationZ = 20f
+                        }
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color.Transparent, Color(0xB0FFFFFF), Color.Transparent)
+                            )
+                        )
+                )
+            }
+        }
+        "glow" -> {
+            val t = rememberInfiniteTransition(label = "logoGlow")
+            val a by t.animateFloat(
+                initialValue = 0.35f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(tween(1200), RepeatMode.Reverse),
+                label = "glowAlpha"
+            )
+            val s by t.animateFloat(
+                initialValue = 0.85f,
+                targetValue = 1.15f,
+                animationSpec = infiniteRepeatable(tween(1200), RepeatMode.Reverse),
+                label = "glowScale"
+            )
+            Box(modifier = Modifier.size(logoSize), contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .size(logoSize)
+                        .graphicsLayer { alpha = a; scaleX = s; scaleY = s }
+                        .background(
+                            Brush.radialGradient(listOf(BarGoldSoft, Color.Transparent)),
+                            CircleShape
+                        )
+                )
+                content()
+            }
+        }
+        "flip" -> {
+            val t = rememberInfiniteTransition(label = "logoFlip")
+            val angle by t.animateFloat(
+                initialValue = 0f,
+                targetValue = 360f,
+                animationSpec = infiniteRepeatable(
+                    animation = keyframes {
+                        durationMillis = 2600
+                        0f at 0
+                        0f at 1560
+                        180f at 2210
+                        360f at 2600
+                    },
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "flipAngle"
+            )
+            Box(
+                modifier = Modifier
+                    .size(logoSize)
+                    .graphicsLayer {
+                        rotationY = angle
+                        cameraDistance = 16f * density
+                    },
+                contentAlignment = Alignment.Center
+            ) { content() }
+        }
+        "reveal" -> {
+            val t = rememberInfiniteTransition(label = "logoReveal")
+            val scale by t.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = keyframes {
+                        durationMillis = 2600
+                        0f at 0
+                        1.08f at 650
+                        1f at 860
+                        1f at 2210
+                        0f at 2470
+                        0f at 2600
+                    },
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "revealScale"
+            )
+            Box(
+                modifier = Modifier
+                    .size(logoSize)
+                    .graphicsLayer { scaleX = scale; scaleY = scale },
+                contentAlignment = Alignment.Center
+            ) { content() }
+        }
+        else -> Box(modifier = Modifier.size(logoSize), contentAlignment = Alignment.Center) { content() }
     }
-    "fade" -> {
-        val t = rememberInfiniteTransition(label = "logoFade")
-        val alpha by t.animateFloat(
-            initialValue = 1f,
-            targetValue = 0.35f,
-            animationSpec = infiniteRepeatable(tween(1200), RepeatMode.Reverse),
-            label = "fadeAlpha"
-        )
-        this.graphicsLayer { this.alpha = alpha }
-    }
-    "spin" -> {
-        val t = rememberInfiniteTransition(label = "logoSpin")
-        val angle by t.animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(tween(6000, easing = LinearEasing), RepeatMode.Restart),
-            label = "spinAngle"
-        )
-        this.graphicsLayer { rotationZ = angle }
-    }
-    "float" -> {
-        val t = rememberInfiniteTransition(label = "logoFloat")
-        val y by t.animateFloat(
-            initialValue = 0f,
-            targetValue = -6f,
-            animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
-            label = "floatY"
-        )
-        this.graphicsLayer { translationY = y * density }
-    }
-    "bounce" -> {
-        val t = rememberInfiniteTransition(label = "logoBounce")
-        val y by t.animateFloat(
-            initialValue = 0f,
-            targetValue = -10f,
-            animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
-            label = "bounceY"
-        )
-        this.graphicsLayer { translationY = y * density }
-    }
-    "swing" -> {
-        val t = rememberInfiniteTransition(label = "logoSwing")
-        val angle by t.animateFloat(
-            initialValue = -8f,
-            targetValue = 8f,
-            animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
-            label = "swingAngle"
-        )
-        this.graphicsLayer { rotationZ = angle }
-    }
-    else -> this
 }
