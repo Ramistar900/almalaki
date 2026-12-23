@@ -821,11 +821,12 @@ private fun RoyalTVChannelScreen(
 
     val productClassificationTime = System.currentTimeMillis()
     val newStoreProducts = storeSnapshot?.products.orEmpty()
-        .filter { product -> (product.newBadgeUntilMs ?: 0L) > productClassificationTime }
+        .filter { product -> product.isAvailable && product.isNewNow(productClassificationTime) }
         .sortedByDescending { it.newBadgeUntilMs ?: 0L }
-    // «العروض» is the complete non-new catalog, not only discounted products.
+    // «العروض» is every available current product without an active new badge,
+    // whether or not a discount is enabled.
     val offerStoreProducts = storeSnapshot?.products.orEmpty()
-        .filter { product -> (product.newBadgeUntilMs ?: 0L) <= productClassificationTime }
+        .filter { product -> product.isAvailable && !product.isNewNow(productClassificationTime) }
 
     var productIndex by remember {
         mutableIntStateOf(0)
@@ -1185,8 +1186,11 @@ modifier = Modifier.fillMaxSize()
                             InfoPanel(
                                 title = "العروض",
                                 subtitle = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.let { product ->
-                                    if (product.discountEnabled && product.discountPercent > 0) "${product.name} • خصم ${product.discountPercent}%"
-                                    else product.name
+                                    if (product.hasDiscount) {
+                                        "${product.name} • قبل الخصم ${String.format(Locale.US, "%.2f", product.price)} • خصم ${product.discountPercent}% • الآن ${String.format(Locale.US, "%.2f", product.effectivePrice)}"
+                                    } else {
+                                        "${product.name} • السعر ${String.format(Locale.US, "%.2f", product.price)}"
+                                    }
                                 } ?: "لا توجد منتجات حالياً",
                                 accent = RoyalBurgundy,
                                 imageUri = adsImageUris.getOrNull(adsImageIndex),
@@ -2636,6 +2640,15 @@ private fun NewProductsPanel(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (product != null) {
+                    Text(
+                        text = "السعر: " + String.format(Locale.US, "%.2f", product.price),
+                        color = RoyalGold,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
     }
 }
