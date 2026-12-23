@@ -438,7 +438,7 @@ private fun RoyalTVOrdersOnlineSplitPanel(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     if (item.imageUrl.startsWith("https://")) {
-                                        RoyalTVRemoteImage(url = item.imageUrl, modifier = Modifier.size(76.dp))
+                                        RoyalTVRemoteImage(imageUrl = item.imageUrl, modifier = Modifier.size(76.dp))
                                     } else {
                                         Box(
                                             modifier = Modifier.size(76.dp).background(Color(0xFF202A35), RoundedCornerShape(7.dp)),
