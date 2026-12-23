@@ -108,7 +108,7 @@ begin
             v_table
         );
         execute format(
-            'create policy %I on public.%I as restrictive for all to authenticated using (private.has_valid_auth_session()) with check (private.has_valid_auth_session())',
+            'create policy %I on public.%I as restrictive for all to authenticated using ((select private.has_valid_auth_session())) with check ((select private.has_valid_auth_session()))',
             'Require active Auth session',
             v_table
         );
