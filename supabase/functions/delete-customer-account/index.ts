@@ -12,28 +12,21 @@ function respond(status: number, body: Record<string, unknown>): Response {
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
-  if (req.method !== "POST") {
-    return respond(405, { error: "Method not allowed" });
-  }
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return respond(405, { error: "Method not allowed" });
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+      console.error("delete-customer-account: missing server configuration");
       return respond(500, { error: "Server configuration is incomplete" });
     }
 
     const authorization = req.headers.get("Authorization") ?? "";
-    const accessToken = authorization.startsWith("Bearer ")
-      ? authorization.slice(7)
-      : "";
-    if (!accessToken) {
-      return respond(401, { error: "Missing session" });
-    }
+    const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    if (!accessToken) return respond(401, { error: "Missing session" });
 
     const userClient = createClient(supabaseUrl, anonKey, {
       global: { headers: { Authorization: `Bearer ${accessToken}` } },
@@ -41,6 +34,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     });
     const { data, error: userError } = await userClient.auth.getUser(accessToken);
     if (userError || !data.user) {
+      console.warn("delete-customer-account: invalid session", userError?.message ?? "user not found");
       return respond(401, { error: "Invalid session" });
     }
 
@@ -49,8 +43,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    // Prevent a customer deletion endpoint from deleting owners/admins or identities
-    // referenced by owner-only records whose foreign keys intentionally restrict deletion.
+    const lookupNames = [
+      "admin_users",
+      "restaurant_members",
+      "owner_activation_codes",
+      "royal_tv_devices",
+      "royal_tv_activation_codes",
+      "restaurant_interface_settings",
+    ] as const;
+
     const protectedLookups = await Promise.all([
       admin.from("admin_users").select("user_id").eq("user_id", userId).maybeSingle(),
       admin.from("restaurant_members").select("user_id").eq("user_id", userId).limit(1),
@@ -64,7 +65,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
         .eq("updated_by", userId).limit(1),
     ]);
 
-    if (protectedLookups.some((result) => result.error)) {
+    const failedLookup = protectedLookups.findIndex((result) => result.error);
+    if (failedLookup !== -1) {
+      const error = protectedLookups[failedLookup].error;
+      console.error("delete-customer-account: protected account lookup failed", {
+        lookup: lookupNames[failedLookup],
+        code: error?.code ?? null,
+        message: error?.message ?? "unknown database error",
+      });
       return respond(500, { error: "Could not verify account type" });
     }
 
@@ -76,16 +84,21 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return respond(403, { error: "This account is not eligible for customer deletion" });
     }
 
-    // Do not detach orders before Auth deletion: the database BEFORE DELETE trigger
-    // needs the original customer_user_id to anonymize orders, sales, archives and reservations.
-    // Auth deletion cascades the customer's profile, registered devices and restaurant links.
+    // Keep the original customer_user_id until the BEFORE DELETE trigger anonymizes
+    // orders, sales, archives and reservations. Auth deletion cascades dependent identity rows.
     const deleted = await admin.auth.admin.deleteUser(userId);
     if (deleted.error) {
+      console.error("delete-customer-account: Auth deletion failed", {
+        code: deleted.error.code ?? null,
+        message: deleted.error.message,
+      });
       return respond(500, { error: "Could not delete account" });
     }
 
     return respond(200, { ok: true });
-  } catch (_error) {
+  } catch (error) {
+    console.error("delete-customer-account: unexpected failure",
+      error instanceof Error ? error.message : String(error));
     return respond(500, { error: "Unexpected error" });
   }
 });

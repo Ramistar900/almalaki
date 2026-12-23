@@ -191,6 +191,12 @@ jobs:
           PGDATABASE: postgres
         run: psql -v ON_ERROR_STOP=1 -f database/tests/fixtures/storage_policies.sql
 
+      - name: Apply owner product controls migration in isolated test database
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261212060000_owner_product_controls.sql
+
+      - name: Apply customer product fields migration in isolated test database
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261213020000_customer_product_fields.sql
+
       - name: Run tenant, customer, reservation and checkout regression fixture
         run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/tenant_isolation_and_checkout.sql
 
