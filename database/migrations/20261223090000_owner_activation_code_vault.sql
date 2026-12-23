@@ -7,7 +7,7 @@ alter table public.owner_activation_codes
     add constraint owner_activation_codes_encrypted_code_format_check
     check (
         encrypted_code is null
-        or encrypted_code ~ '^v1\\.[A-Za-z0-9+/]+=*\\.[A-Za-z0-9+/]+=*$'
+        or encrypted_code ~ '^v1[.][A-Za-z0-9+/]+=*[.][A-Za-z0-9+/]+=*$'
     );
 
 comment on column public.owner_activation_codes.encrypted_code is
