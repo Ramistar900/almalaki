@@ -454,14 +454,20 @@ Deno.serve(async (req: Request) => {
       const orderIds = orders.map((order) => order.id);
       let orderItems: Array<Record<string, unknown>> = [];
       if (orderIds.length > 0) {
-        const { data, error } = await admin
-          .from("order_items")
-          .select("id, order_id, product_id, product_name, unit_price, quantity, item_total")
-          .eq("restaurant_id", restaurantId)
-          .in("order_id", orderIds);
-        if (error) return respond(503, { error: "store_order_items_unavailable" });
+        const rawOrderItems: Array<Record<string, unknown>> = [];
+        for (let offset = 0; ; offset += 500) {
+          const page = await admin
+            .from("order_items")
+            .select("id, order_id, product_id, product_name, unit_price, quantity, item_total")
+            .eq("restaurant_id", restaurantId)
+            .in("order_id", orderIds)
+            .order("id", { ascending: true })
+            .range(offset, offset + 499);
+          if (page.error) return respond(503, { error: "store_order_items_unavailable" });
+          rawOrderItems.push(...((page.data ?? []) as Array<Record<string, unknown>>));
+          if (!page.data || page.data.length < 500) break;
+        }
 
-        const rawOrderItems = data ?? [];
         const productIds = [...new Set(
           rawOrderItems
             .map((item) => Number(item.product_id))
