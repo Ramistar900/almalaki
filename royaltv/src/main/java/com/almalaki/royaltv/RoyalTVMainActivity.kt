@@ -46,7 +46,6 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -533,6 +532,10 @@ private fun RoyalTVChannelScreen(
                 RoyalTVStoreSync.loadCachedSnapshot(context)
             }
         }
+        storeSnapshot?.let { cached ->
+            val now = System.currentTimeMillis()
+            Log.i("RoyalTVStoreSync", "cached snapshot products=${cached.products.size}, new=${cached.products.count { (it.newBadgeUntilMs ?: 0L) > now }}, nonNew=${cached.products.count { (it.newBadgeUntilMs ?: 0L) <= now }}")
+        }
         pendingOnlineOrderAlerts = withContext(Dispatchers.IO) {
             RoyalTVStoreSync.loadPendingOrderAlerts(context)
         }
@@ -548,6 +551,8 @@ private fun RoyalTVChannelScreen(
             while (true) {
                 try {
                     val refreshed = RoyalTVStoreSync.fetchSnapshot(context)
+                    val now = System.currentTimeMillis()
+                    Log.i("RoyalTVStoreSync", "server snapshot products=${refreshed.products.size}, new=${refreshed.products.count { (it.newBadgeUntilMs ?: 0L) > now }}, nonNew=${refreshed.products.count { (it.newBadgeUntilMs ?: 0L) <= now }}, images=${refreshed.products.count { it.imageUrl.isNotBlank() }}")
                     storeSnapshot = refreshed
                     storeSyncError = null
                     pendingOnlineOrderAlerts = withContext(Dispatchers.IO) {
@@ -574,6 +579,7 @@ private fun RoyalTVChannelScreen(
                     break
                 } catch (error: Exception) {
                     storeSyncError = error.message ?: "تعذرت مزامنة بيانات المتجر."
+                    Log.w("RoyalTVStoreSync", "snapshot refresh failed: ${error.javaClass.simpleName}")
                 }
                 delay(15_000L)
             }
@@ -805,13 +811,13 @@ private fun RoyalTVChannelScreen(
         mutableStateOf("----/--/--")
     }
 
-    val newStoreProducts = storeSnapshot?.products.orEmpty().filter { product ->
-        (product.newBadgeUntilMs ?: 0L) > System.currentTimeMillis()
-    }
-    val offerStoreProducts = storeSnapshot?.products.orEmpty().filter { product ->
-        product.discountEnabled && product.discountPercent > 0 &&
-            (product.newBadgeUntilMs ?: 0L) <= System.currentTimeMillis()
-    }
+    val productClassificationTime = System.currentTimeMillis()
+    val newStoreProducts = storeSnapshot?.products.orEmpty()
+        .filter { product -> (product.newBadgeUntilMs ?: 0L) > productClassificationTime }
+        .sortedByDescending { it.newBadgeUntilMs ?: 0L }
+    // «العروض» is the complete non-new catalog, not only discounted products.
+    val offerStoreProducts = storeSnapshot?.products.orEmpty()
+        .filter { product -> (product.newBadgeUntilMs ?: 0L) <= productClassificationTime }
 
     var productIndex by remember {
         mutableIntStateOf(0)
@@ -875,21 +881,19 @@ BackHandler {
             SimpleDateFormat(
                 "h:mm a",
                 Locale("ar")
-            ).apply {
-                timeZone =
-                    TimeZone.getTimeZone("Asia/Damascus")
-            }
+            )
 
         val dateFormatter =
             SimpleDateFormat(
                 "EEEE d/M/yyyy",
                 Locale("ar")
-            ).apply {
-                timeZone =
-                    TimeZone.getTimeZone("Asia/Damascus")
-            }
+            )
 
         while (true) {
+            // تُقرأ المنطقة الزمنية في كل ثانية حتى يطبَّق تغييرها فورًا.
+            val zone = RoyalTVBroadcastSettings.currentTimeZone()
+            timeFormatter.timeZone = zone
+            dateFormatter.timeZone = zone
             val now = Date()
 
             currentTime = royalLatinDigits(timeFormatter.format(now))
@@ -902,11 +906,9 @@ BackHandler {
     /*
      * تغيير المنتج كل 20 ثانية.
      */
-    LaunchedEffect(Unit) {
-
+    LaunchedEffect(newStoreProducts.size, offerStoreProducts.size) {
         while (true) {
             delay(20_000L)
-
             productIndex = if (newStoreProducts.isEmpty()) 0 else
                 (productIndex + 1) % newStoreProducts.size
             offerProductIndex = if (offerStoreProducts.isEmpty()) 0 else
@@ -1174,7 +1176,10 @@ modifier = Modifier.fillMaxSize()
                         if (storeActivated) {
                             InfoPanel(
                                 title = "العروض",
-                                subtitle = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.let { "${it.name} • خصم ${it.discountPercent}%" } ?: "لا توجد عروض حالياً",
+                                subtitle = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.let { product ->
+                                    if (product.discountEnabled && product.discountPercent > 0) "${product.name} • خصم ${product.discountPercent}%"
+                                    else product.name
+                                } ?: "لا توجد منتجات حالياً",
                                 accent = RoyalBurgundy,
                                 imageUri = adsImageUris.getOrNull(adsImageIndex),
                                 remoteImageUrl = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.imageUrl,
@@ -2772,120 +2777,3 @@ private fun RoyalOrnamentalDivider(
 
 
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun BottomIdentityBar(
-    currentTime: String,
-    currentDate: String,
-    tickerText: String,
-    compact: Boolean,
-    modifier: Modifier = Modifier
-) {
-
-    val logoSize =
-        if (compact) 14.sp else 20.sp
-
-    val tickerSize =
-        if (compact) 10.sp else 13.sp
-
-    val timeSize =
-        if (compact) 12.sp else 16.sp
-
-    val dateSize =
-        if (compact) 8.sp else 10.sp
-
-    Row(
-        modifier = modifier,
-        horizontalArrangement =
-            Arrangement.spacedBy(6.dp),
-        verticalAlignment =
-            Alignment.CenterVertically
-    ) {
-
-        /*
-         * موضع الشعار.
-         */
-        Column(
-            modifier = Modifier
-                .clip(RoundedCornerShape(7.dp))
-                .background(RoyalCharcoal)
-                .border(
-                    1.dp,
-                    RoyalGold,
-                    RoundedCornerShape(7.dp)
-                )
-                .padding(
-                    horizontal = if (compact) 6.dp else 12.dp,
-                    vertical = 5.dp
-                ),
-            horizontalAlignment =
-                Alignment.CenterHorizontally,
-            verticalArrangement =
-                Arrangement.Center
-        ) {
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_royal_crown_gold),
-                        contentDescription = null,
-                        modifier = Modifier.size(if (compact) 14.dp else 20.dp)
-                    )
-                    Text(
-                        text = "Royal TV",
-                        color = RoyalGold,
-                        fontSize = logoSize,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1
-                    )
-                }
-
-                Text(
-                    text = currentTime,
-                    color = RoyalGold,
-                    fontSize = timeSize,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1
-                )
-            }
-        }
-
-        /*
-         * الشريط المتحرك.
-         */
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(7.dp))
-                .background(RoyalCharcoal)
-                .border(
-                    1.dp,
-                    RoyalGold.copy(alpha = 0.8f),
-                    RoundedCornerShape(7.dp)
-                )
-                .padding(horizontal = 8.dp),
-            contentAlignment = Alignment.CenterStart
-        ) {
-
-            Text(
-                text = tickerText,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .basicMarquee(
-                        iterations = Int.MAX_VALUE
-                    ),
-                color = RoyalPearl,
-                fontSize = tickerSize,
-                maxLines = 1,
-                overflow = TextOverflow.Clip
-            )
-        }
-
-    }
-}

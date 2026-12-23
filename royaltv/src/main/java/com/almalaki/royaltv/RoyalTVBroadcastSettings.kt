@@ -26,6 +26,17 @@ object RoyalTVBroadcastSettings {
     private const val KEY_LOGO_MOTION_MODE = "logo_motion_mode"
     private val validLogoMotionModes = setOf("none", "pulse", "fade", "spin", "float", "bounce", "swing")
     private const val KEY_BAR_STYLE = "bar_style"
+    private const val KEY_TIMEZONE_ID = "timezone_id"
+
+    /** رموز الدول لأشهر المناطق الزمنية، لاستخراج اسم الدولة تلقائيًا من موقع الجهاز. */
+    private val countryCodeByZone = mapOf(
+        "Asia/Damascus" to "SY", "Asia/Riyadh" to "SA", "Asia/Mecca" to "SA", "Asia/Aden" to "YE",
+        "Europe/Istanbul" to "TR", "Africa/Cairo" to "EG", "Asia/Beirut" to "LB", "Asia/Amman" to "JO",
+        "Asia/Baghdad" to "IQ", "Asia/Dubai" to "AE", "Asia/Kuwait" to "KW", "Asia/Qatar" to "QA",
+        "Asia/Bahrain" to "BH", "Asia/Muscat" to "OM", "Africa/Tripoli" to "LY", "Africa/Tunis" to "TN",
+        "Africa/Algiers" to "DZ", "Africa/Casablanca" to "MA", "Europe/London" to "GB", "Europe/Berlin" to "DE",
+        "Europe/Paris" to "FR", "America/New_York" to "US", "Asia/Kolkata" to "IN", "Asia/Karachi" to "PK"
+    )
     private val validBarStyles = setOf("identity", "gold")
 
     private val _identityEnabled = MutableStateFlow(true)
@@ -61,6 +72,9 @@ object RoyalTVBroadcastSettings {
     private val _tickerMotionMode = MutableStateFlow("vertical")
     val tickerMotionMode: StateFlow<String> = _tickerMotionMode.asStateFlow()
 
+    private val _timeZoneId = MutableStateFlow(deviceTimeZoneId())
+    val timeZoneId: StateFlow<String> = _timeZoneId.asStateFlow()
+
     private val _barStyle = MutableStateFlow("identity")
     val barStyle: StateFlow<String> = _barStyle.asStateFlow()
 
@@ -70,7 +84,7 @@ object RoyalTVBroadcastSettings {
     private val _logoUri = MutableStateFlow<String?>(null)
     val logoUri: StateFlow<String?> = _logoUri.asStateFlow()
 
-    private val _regionLabel = MutableStateFlow("دمشق")
+    private val _regionLabel = MutableStateFlow(autoRegionLabel())
     val regionLabel: StateFlow<String> = _regionLabel.asStateFlow()
 
     @Volatile
@@ -103,10 +117,12 @@ object RoyalTVBroadcastSettings {
                 ?.takeIf { it == "horizontal" || it == "vertical" } ?: "vertical"
             _logoMotionMode.value = prefs.getString(KEY_LOGO_MOTION_MODE, "none")
                 ?.takeIf { it in validLogoMotionModes } ?: "none"
+            _timeZoneId.value = prefs.getString(KEY_TIMEZONE_ID, null)
+                ?.takeIf { isValidTimeZoneId(it) } ?: deviceTimeZoneId()
             _barStyle.value = prefs.getString(KEY_BAR_STYLE, "identity")
                 ?.takeIf { it in validBarStyles } ?: "identity"
             _logoUri.value = prefs.getString(KEY_LOGO_URI, null)
-            _regionLabel.value = prefs.getString(KEY_REGION_LABEL, "دمشق") ?: "دمشق"
+            _regionLabel.value = prefs.getString(KEY_REGION_LABEL, null)?.takeIf { it.isNotBlank() } ?: autoRegionLabel()
             initialized = true
         }
     }
@@ -173,8 +189,13 @@ object RoyalTVBroadcastSettings {
     fun setRegionLabel(context: Context, value: String) {
         initialize(context)
         val cleanValue = value.trim().take(32)
-        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit().putString(KEY_REGION_LABEL, cleanValue).apply()
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (cleanValue.isEmpty() || cleanValue == autoRegionLabel()) {
+            prefs.edit().remove(KEY_REGION_LABEL).apply()
+            _regionLabel.value = autoRegionLabel()
+            return
+        }
+        prefs.edit().putString(KEY_REGION_LABEL, cleanValue).apply()
         _regionLabel.value = cleanValue
     }
 
@@ -240,6 +261,43 @@ object RoyalTVBroadcastSettings {
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit().putString(KEY_TICKER_MOTION_MODE, safeMode).apply()
         _tickerMotionMode.value = safeMode
+    }
+
+    fun isValidTimeZoneId(id: String): Boolean =
+        id.isNotBlank() && java.util.TimeZone.getAvailableIDs().contains(id)
+
+    /** المنطقة الزمنية لموقع الجهاز، وهي الافتراضي عندما لا يكتب المستخدم شيئًا. */
+    fun deviceTimeZoneId(): String = java.util.TimeZone.getDefault().id
+
+    /** اسم الدولة بالعربية حسب موقع الجهاز، ويُستخدم عندما لا يكتب المستخدم اسمًا. */
+    fun autoRegionLabel(): String {
+        val zone = deviceTimeZoneId()
+        val code = countryCodeByZone[zone]
+        val country = code?.let { java.util.Locale("", it).getDisplayCountry(java.util.Locale("ar")) }
+        return if (!country.isNullOrBlank()) country else zone.substringAfterLast('/').replace('_', ' ')
+    }
+
+    /** المنطقة الزمنية الحالية للساعة والتاريخ: الاختيار اليدوي إن وُجد، وإلا توقيت الجهاز. */
+    fun currentTimeZone(): java.util.TimeZone =
+        java.util.TimeZone.getTimeZone(_timeZoneId.value.takeIf { isValidTimeZoneId(it) } ?: deviceTimeZoneId())
+
+    /**
+     * يحفظ المنطقة الزمنية. الحقل الفارغ أو الذي يطابق توقيت الجهاز يعيد التوقيت التلقائي.
+     * يعيد false إن كان الاسم غير معروف.
+     */
+    fun setTimeZoneId(context: Context, id: String): Boolean {
+        initialize(context)
+        val cleanId = id.trim()
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (cleanId.isEmpty() || cleanId == deviceTimeZoneId()) {
+            prefs.edit().remove(KEY_TIMEZONE_ID).apply()
+            _timeZoneId.value = deviceTimeZoneId()
+            return true
+        }
+        if (!isValidTimeZoneId(cleanId)) return false
+        prefs.edit().putString(KEY_TIMEZONE_ID, cleanId).apply()
+        _timeZoneId.value = cleanId
+        return true
     }
 
     fun setBarStyle(context: Context, style: String) {

@@ -212,7 +212,7 @@ insert into public.restaurant_members (restaurant_id, user_id, role, is_active) 
 
 \ir ../migrations/20261107050000_royal_tv_device_realtime_isolation.sql
 \ir ../migrations/20261206010000_royal_tv_owner_code_compatibility.sql
-\ir ../migrations/20261221120000_royal_tv_activation_code_format_repair.sql
+\ir ../migrations/20261221042314_royal_tv_activation_code_format_repair.sql
 
 -- Seed unrelated application topics to verify their legacy readers are migrated
 -- to narrowly authorized private-channel rules without losing visible updates.
