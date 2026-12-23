@@ -50,6 +50,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -66,6 +71,7 @@ private val BarNavyDeep = Color(0xFF081528)
 private val BarGold = Color(0xFFD4AF37)
 private val BarGoldSoft = Color(0xFFF2D675)
 private val BarPearl = Color(0xFFF4EBD0)
+private const val TICKER_LOGO_ID = "tickerLogo"
 
 /**
  * يحوّل الأرقام الهندية (العربية) إلى أرقام لاتينية 0-9 مع إبقاء باقي النص كما هو.
@@ -126,6 +132,21 @@ fun RoyalTVGoldBar(modifier: Modifier = Modifier) {
         )
     }
 
+    // كل رمز & في الشريط يتحول إلى الشعار المعتمد للهوية العائمة (المخصص إن وُجد، وإلا الافتراضي).
+    val tickerAnnotated = remember(tickerText) {
+        buildAnnotatedString {
+            val parts = tickerText.split('&')
+            parts.forEachIndexed { index, part ->
+                append(part)
+                if (index < parts.lastIndex) {
+                    append("   ")
+                    appendInlineContent(TICKER_LOGO_ID, "[logo]")
+                    append("   ")
+                }
+            }
+        }
+    }
+
     val customLogo = remember(logoUri) {
         logoUri?.takeIf { it.isNotBlank() }?.let { uri ->
             runCatching {
@@ -134,6 +155,20 @@ fun RoyalTVGoldBar(modifier: Modifier = Modifier) {
                 }
             }.getOrNull()?.asImageBitmap()
         }
+    }
+
+    val tickerInlineContent = remember(customLogo) {
+        mapOf(
+            TICKER_LOGO_ID to InlineTextContent(
+                Placeholder(16.sp, 16.sp, PlaceholderVerticalAlign.TextCenter)
+            ) {
+                if (customLogo != null) {
+                    Image(painter = BitmapPainter(customLogo), contentDescription = null)
+                } else {
+                    Image(painter = painterResource(id = R.drawable.royal_tv_logo), contentDescription = null)
+                }
+            }
+        )
     }
 
     // الترتيب يبقى ثابتًا: الساعة يسارًا و«مباشر» يمينًا مهما كان اتجاه اللغة.
@@ -219,7 +254,8 @@ fun RoyalTVGoldBar(modifier: Modifier = Modifier) {
                 }
                 if (tickerEnabled) {
                     Text(
-                        text = tickerText.replace("&", "   ◆   "),
+                        text = tickerAnnotated,
+                        inlineContent = tickerInlineContent,
                         modifier = Modifier
                             .weight(1f)
                             .basicMarquee(iterations = Int.MAX_VALUE),
