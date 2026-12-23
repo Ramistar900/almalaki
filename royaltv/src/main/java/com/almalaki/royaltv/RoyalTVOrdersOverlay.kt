@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -80,6 +81,7 @@ fun RoyalTVOrdersOverlay(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val panelHeight = (LocalConfiguration.current.screenHeightDp.dp - 120.dp).coerceAtLeast(260.dp)
     var selectedTab by remember { mutableStateOf("online") }
     var tableNumber by remember { mutableStateOf("") }
     var details by remember { mutableStateOf("") }
@@ -132,7 +134,7 @@ fun RoyalTVOrdersOverlay(
                 RoyalTVOrdersOnlineSplitPanel(
                     snapshot = snapshot,
                     syncError = syncError,
-                    modifier = Modifier.fillMaxWidth().height(520.dp)
+                    modifier = Modifier.fillMaxWidth().height(panelHeight)
                 )
             }
             "local" -> {
