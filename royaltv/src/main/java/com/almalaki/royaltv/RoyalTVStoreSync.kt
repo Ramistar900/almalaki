@@ -33,6 +33,7 @@ data class RoyalTVStoreOrder(
     val number: String,
     val customerName: String,
     val customerPhone: String,
+    val deliveryAddress: String = "",
     val fulfillmentType: String,
     val total: Double,
     val status: String,
@@ -48,7 +49,8 @@ data class RoyalTVStoreOrderItem(
     val name: String,
     val unitPrice: Double,
     val quantity: Int,
-    val total: Double
+    val total: Double,
+    val imageUrl: String = ""
 )
 
 data class RoyalTVStoreSnapshot(
@@ -147,6 +149,7 @@ object RoyalTVStoreSync {
                             .put("number", order.number)
                             .put("customer_name", order.customerName)
                             .put("customer_phone", order.customerPhone)
+                            .put("delivery_address", order.deliveryAddress)
                             .put("fulfillment_type", order.fulfillmentType)
                             .put("total", order.total)
                             .put("status", order.status)
@@ -217,6 +220,7 @@ object RoyalTVStoreSync {
                     number = item.optString("number"),
                     customerName = item.optString("customer_name"),
                     customerPhone = item.optString("customer_phone"),
+                    deliveryAddress = item.optString("delivery_address"),
                     fulfillmentType = item.optString("fulfillment_type"),
                     total = item.optDouble("total"),
                     status = item.optString("status"),
@@ -257,6 +261,7 @@ object RoyalTVStoreSync {
                     .put("number", order.number)
                     .put("customer_name", order.customerName)
                     .put("customer_phone", order.customerPhone)
+                    .put("delivery_address", order.deliveryAddress)
                     .put("fulfillment_type", order.fulfillmentType)
                     .put("total", order.total)
                     .put("status", order.status)
@@ -355,6 +360,7 @@ object RoyalTVStoreSync {
             .put("order_number", item.number)
             .put("customer_name", item.customerName)
             .put("customer_phone", item.customerPhone)
+            .put("delivery_address", item.deliveryAddress)
             .put("fulfillment_type", item.fulfillmentType)
             .put("total_amount", item.total)
             .put("status", item.status)
@@ -374,7 +380,8 @@ object RoyalTVStoreSync {
                 .put("product_name", item.name)
                 .put("unit_price", item.unitPrice)
                 .put("quantity", item.quantity)
-                .put("item_total", item.total))
+                .put("item_total", item.total)
+                .put("image_url", item.imageUrl))
         }
         return JSONObject()
             .put("restaurant", JSONObject()
@@ -496,7 +503,8 @@ object RoyalTVStoreSync {
                     name = item.optString("product_name"),
                     unitPrice = item.optDouble("unit_price"),
                     quantity = item.optInt("quantity"),
-                    total = item.optDouble("item_total")
+                    total = item.optDouble("item_total"),
+                    imageUrl = item.optString("image_url")
                 )
             },
             syncedAt = json.optString("synced_at")
@@ -510,6 +518,7 @@ object RoyalTVStoreSync {
                 number = item.optString("order_number"),
                 customerName = item.optString("customer_name"),
                 customerPhone = item.optString("customer_phone"),
+                deliveryAddress = item.optString("delivery_address"),
                 fulfillmentType = item.optString("fulfillment_type"),
                 total = item.optDouble("total_amount"),
                 status = item.optString("status"),
