@@ -155,6 +155,12 @@ jobs:
       - name: Apply tenant appearance settings migration in isolated test database
         run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261207010000_restaurant_appearance_settings.sql
 
+      - name: Apply encrypted owner activation code vault migration
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261223090000_owner_activation_code_vault.sql
+
+      - name: Verify encrypted owner activation code schema
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/owner_activation_code_vault.sql
+
       - name: Apply owner activation join-code repair migration
         run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261211090000_owner_activation_creates_join_code.sql
 

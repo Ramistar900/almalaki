@@ -20,10 +20,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,7 +64,8 @@ private data class OwnerActivationRecord(
     val note: String,
     val createdAt: String,
     val redeemedAt: String,
-    val redeemedOwnerName: String
+    val redeemedOwnerName: String,
+    val code: String
 )
 
 private fun requestOwnerActivation(
@@ -121,7 +124,8 @@ private fun parseOwnerActivations(json: JSONObject): List<OwnerActivationRecord>
                     note = item.optString("note"),
                     createdAt = item.optString("created_at"),
                     redeemedAt = item.optString("redeemed_at"),
-                    redeemedOwnerName = item.optString("redeemed_owner_name")
+                    redeemedOwnerName = item.optString("redeemed_owner_name"),
+                    code = item.optString("code").takeUnless { it.isBlank() || it == "null" }.orEmpty()
                 )
             )
         }
@@ -141,6 +145,8 @@ fun DeveloperAdminScreen(
     var records by remember { mutableStateOf<List<OwnerActivationRecord>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var issuing by remember { mutableStateOf(false) }
+    var pendingDeleteRecord by remember { mutableStateOf<OwnerActivationRecord?>(null) }
+    var pendingRevokeRecord by remember { mutableStateOf<OwnerActivationRecord?>(null) }
     var message by remember { mutableStateOf("تم التحقق من صلاحية المطوّر من الخادم.") }
     var isError by remember { mutableStateOf(false) }
 
@@ -193,6 +199,22 @@ fun DeveloperAdminScreen(
         }
     }
 
+    fun deleteActivation(id: String) {
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    requestOwnerActivation(accessToken, JSONObject().put("action", "delete").put("id", id))
+                }
+                records = records.filterNot { it.id == id }
+                message = "تم حذف الرمز غير المستخدم نهائياً."
+                isError = false
+            } catch (error: Exception) {
+                message = error.message ?: "تعذر حذف الرمز."
+                isError = true
+            }
+        }
+    }
+
     fun issueCode() {
         if (ownerName.trim().length !in 2..120) {
             message = "اكتب اسماً من حرفين إلى 120 حرفاً."
@@ -215,7 +237,7 @@ fun DeveloperAdminScreen(
                 if (latestCode.isBlank()) {
                     throw Exception("لم تُرجع الخدمة رمز التفعيل.")
                 }
-                message = "تم إصدار الرمز. انسخه الآن؛ لن يظهر كاملاً مرة أخرى."
+                message = "تم إصدار الرمز وحفظه مشفّراً؛ يمكنك نسخه مجدداً من سجل الرموز ما دام غير مستخدم."
                 isError = false
                 loadActivations()
             } catch (error: Exception) {
@@ -477,16 +499,43 @@ fun DeveloperAdminScreen(
                             items(records, key = { it.id }) { record ->
                                 DevCodeCard(
                                     record = record,
-                                    onCopy = {
-                                        copyText(record.prefix, "تم نسخ الجزء المعروض من الرمز.")
-                                    },
-                                    onStatus = { status -> updateActivation(record.id, status) }
+                                    onCopy = { code -> copyText(code, "تم نسخ رمز المالك كاملاً.") },
+                                    onStatus = { status -> if (status == "revoked") pendingRevokeRecord = record else updateActivation(record.id, status) },
+                                    onDelete = { pendingDeleteRecord = record }
                                 )
                             }
                         }
                     }
                 }
             }
+        }
+        pendingRevokeRecord?.let { record ->
+            AlertDialog(
+                onDismissRequest = { pendingRevokeRecord = null },
+                title = { Text("تأكيد إلغاء الرمز") },
+                text = { Text("سيصبح رمز " + record.note.ifBlank { "المالك" } + " غير صالح نهائياً، ولن يمكن إعادة تفعيله. يمكنك حذف سجله لاحقاً ما دام غير مستخدم.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        pendingRevokeRecord = null
+                        updateActivation(record.id, "revoked")
+                    }) { Text("إلغاء الرمز نهائياً") }
+                },
+                dismissButton = { TextButton(onClick = { pendingRevokeRecord = null }) { Text("تراجع") } }
+            )
+        }
+        pendingDeleteRecord?.let { record ->
+            AlertDialog(
+                onDismissRequest = { pendingDeleteRecord = null },
+                title = { Text("تأكيد حذف الرمز") },
+                text = { Text("سيُحذف رمز " + record.note.ifBlank { "المالك" } + " نهائياً من السجل. لا يمكن حذف رمز سبق استخدامه، ولن تتأثر بيانات المتجر.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        pendingDeleteRecord = null
+                        deleteActivation(record.id)
+                    }) { Text("حذف نهائياً") }
+                },
+                dismissButton = { TextButton(onClick = { pendingDeleteRecord = null }) { Text("تراجع") } }
+            )
         }
     }
 }
@@ -718,8 +767,9 @@ private fun DevStatusPill(label: String, color: Color) {
 @Composable
 private fun DevCodeCard(
     record: OwnerActivationRecord,
-    onCopy: () -> Unit,
-    onStatus: (String) -> Unit
+    onCopy: (String) -> Unit,
+    onStatus: (String) -> Unit,
+    onDelete: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -770,18 +820,24 @@ private fun DevCodeCard(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f)
             )
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(DevCardRaised)
-                    .clickable(onClick = onCopy)
-                    .padding(horizontal = 10.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                DevIcon(DevIconKind.COPY, DevGold, Modifier.size(14.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("نسخ الرمز", color = DevGold, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            if (record.code.isNotBlank() && record.status in listOf("active", "paused")) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(DevCardRaised)
+                        .clickable(onClick = { onCopy(record.code) })
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    DevIcon(DevIconKind.COPY, DevGold, Modifier.size(14.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("نسخ كاملاً", color = DevGold, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
+        }
+
+        if (record.status in listOf("active", "paused") && record.code.isBlank()) {
+            Text("هذا رمز قديم لم تُحفظ نسخته القابلة للاسترجاع؛ لا يمكن نسخ الرمز الكامل.", color = DevAmber, fontSize = 11.sp)
         }
 
         if (record.redeemedOwnerName.isNotBlank() && record.redeemedOwnerName != "null") {
@@ -792,7 +848,7 @@ private fun DevCodeCard(
             )
         }
 
-        if (record.status != "redeemed" && record.status != "revoked") {
+        if (record.status != "redeemed") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (record.status == "active") {
                     DevOutlineButton(
@@ -809,12 +865,20 @@ private fun DevCodeCard(
                         modifier = Modifier.weight(1f)
                     ) { onStatus("active") }
                 }
+                if (record.status != "revoked") {
+                    DevOutlineButton(
+                        label = "إلغاء الرمز",
+                        icon = DevIconKind.BAN,
+                        tint = DevRed,
+                        modifier = Modifier.weight(1f)
+                    ) { onStatus("revoked") }
+                }
                 DevOutlineButton(
-                    label = "إلغاء الرمز",
+                    label = "حذف",
                     icon = DevIconKind.BAN,
                     tint = DevRed,
                     modifier = Modifier.weight(1f)
-                ) { onStatus("revoked") }
+                ) { onDelete() }
             }
         }
     }
