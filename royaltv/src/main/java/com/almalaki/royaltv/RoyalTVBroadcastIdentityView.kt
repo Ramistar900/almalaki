@@ -322,7 +322,8 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
      * يحوّل الرمز & إلى الشعار المختار حاليًا، وليس إلى صورة ثابتة.
      * يعاد بناء النص عند تغيير الشعار حتى يظهر الاختيار الجديد مباشرة.
      */
-    private fun buildTickerText(value: String, logoUri: String?): CharSequence {
+    /** يحوّل كل رمز & في النص إلى الشعار المعتمد؛ تستخدمه الهوية العائمة وخدمة الطبقة فوق الشاشة. */
+    fun buildTickerText(value: String, logoUri: String?): CharSequence {
         val selectedLogo: Drawable? = if (!logoUri.isNullOrBlank()) {
             runCatching {
                 context.contentResolver.openInputStream(Uri.parse(logoUri))?.use {

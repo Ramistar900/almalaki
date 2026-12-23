@@ -53,6 +53,7 @@ class RoyalTVBroadcastOverlayService : Service() {
     private var timeView: TextView? = null
     private var dateView: TextView? = null
     private var regionView: TextView? = null
+    private var lastTickerKey: String? = null
     private var liveDot: View? = null
     private var liveRow: LinearLayout? = null
     private var logoView: ImageView? = null
@@ -96,14 +97,18 @@ class RoyalTVBroadcastOverlayService : Service() {
             overlayView?.visibility = if (RoyalTVBroadcastSettings.isIdentityVisible(applicationContext)) View.VISIBLE else View.GONE
 
             if (enabled) {
-                val latestText = tickerDisplayText(
+                val rawText = tickerDisplayText(
                     RoyalTVTickerManager.getText()
                 )
+                val logoKey = RoyalTVBroadcastSettings.logoUri.value
 
                 tickerView?.let { ticker ->
-                    if (ticker.text.toString() != latestText) {
+                    if (lastTickerKey != rawText + "|" + logoKey) {
+                        lastTickerKey = rawText + "|" + logoKey
                         ticker.isSelected = false
-                        ticker.text = latestText
+                        // كل & تتحول إلى الشعار المعتمد للهوية العائمة في جميع الأقسام.
+                        ticker.text = (overlayView as? RoyalTVBroadcastIdentityView)
+                            ?.buildTickerText(rawText, logoKey) ?: rawText
 
                         ticker.post {
                             ticker.isSelected = true
