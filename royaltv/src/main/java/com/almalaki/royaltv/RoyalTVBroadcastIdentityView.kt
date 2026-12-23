@@ -76,6 +76,10 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
         }
     }
 
+    /** يحوّل مدة الحركة بحسب سرعة الشريط المختارة (100% = الأصل). */
+    private fun speedScaled(baseMillis: Long): Long =
+        (baseMillis * 100L / RoyalTVBroadcastSettings.getTickerSpeedPercent(context).coerceAtLeast(1)).coerceAtLeast(50L)
+
     private val tickerCycle = object : Runnable {
         override fun run() {
             if (!isAttachedToWindow || tickerBox.visibility != View.VISIBLE) {
@@ -98,7 +102,7 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
                 ticker.translationY = travel
                 ticker.animate()
                     .translationY(0f)
-                    .setDuration(500L)
+                    .setDuration(speedScaled(500L))
                     .withEndAction {
                         clockHandler.postDelayed({
                             if (!isAttachedToWindow || tickerBox.visibility != View.VISIBLE ||
@@ -108,7 +112,7 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
                             } else {
                                 ticker.animate()
                                     .translationY(-travel)
-                                    .setDuration(500L)
+                                    .setDuration(speedScaled(500L))
                                     .withEndAction {
                                         tickerMessageIndex = (tickerMessageIndex + 1) % tickerMessages.size.coerceAtLeast(1)
                                         showTickerMessage()
@@ -117,7 +121,7 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
                                     }
                                     .start()
                             }
-                        }, 10_000L)
+                        }, speedScaled(10_000L))
                     }
                     .start()
             }
