@@ -41,7 +41,7 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
     private var tickerMessages: List<String> = listOf("مرحباً بكم في ROYAL TV")
     private var tickerMessageIndex: Int = 0
 
-    private var logoAnimator: android.animation.Animator? = null
+    private var logoAnimator: android.animation.ObjectAnimator? = null
     private var appliedLogoMotion: String? = null
     /** حاوية الشعار: تحتوي على توهج خلفي وشعار ولمعة تمر فوقه، وتُقص الحركة داخل حدود الشعار. */
     private val logoHolder = FrameLayout(context)
@@ -245,7 +245,7 @@ class RoyalTVBroadcastIdentityView(context: Context) : LinearLayout(context) {
         logoSheen.translationX = 0f
         logoHolder.cameraDistance = resources.displayMetrics.density * 12000f
         val size = logoSizePx.toFloat()
-        val animator: android.animation.Animator? = when (mode) {
+        val animator: android.animation.ObjectAnimator? = when (mode) {
             "shine" -> android.animation.ObjectAnimator.ofPropertyValuesHolder(
                 logoSheen,
                 android.animation.PropertyValuesHolder.ofKeyframe(
