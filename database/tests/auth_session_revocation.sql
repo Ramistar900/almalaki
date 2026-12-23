@@ -87,6 +87,30 @@ begin
     if not v_rejected then
         raise exception 'A revoked Auth session was able to insert a customer profile';
     end if;
+
+    v_rejected := false;
+    begin
+        perform * from public.link_customer_restaurant('INVALID-CODE');
+    exception
+        when sqlstate '28000' then
+            v_rejected := true;
+    end;
+    if not v_rejected then
+        raise exception 'A revoked Auth session was able to call customer restaurant-link RPC';
+    end if;
+
+    v_rejected := false;
+    begin
+        perform * from public.create_restaurant_reservation(
+            null, '', '', now() + interval '1 day', 1, ''
+        );
+    exception
+        when sqlstate '28000' then
+            v_rejected := true;
+    end;
+    if not v_rejected then
+        raise exception 'A revoked Auth session was able to call reservation RPC';
+    end if;
 end;
 $revoked_session$;
 
