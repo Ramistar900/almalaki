@@ -197,7 +197,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       if (error || !data) {
         return respond(500, { error: "Could not issue an owner activation code" });
       }
-      // The full secret is returned only once; only its SHA-256 hash is stored.
+      // The plaintext is returned to the authenticated developer; the database stores only its hash and AES-GCM ciphertext.
       return respond(200, { ok: true, code, activation: data });
     }
 
