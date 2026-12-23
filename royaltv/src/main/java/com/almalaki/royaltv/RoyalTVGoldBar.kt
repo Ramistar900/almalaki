@@ -112,6 +112,7 @@ fun RoyalTVGoldBar(modifier: Modifier = Modifier) {
     val tickerText by RoyalTVTickerManager.text.collectAsState()
     val logoMotionMode by RoyalTVBroadcastSettings.logoMotionMode.collectAsState()
     val timeZoneId by RoyalTVBroadcastSettings.timeZoneId.collectAsState()
+    val tickerSpeed by RoyalTVBroadcastSettings.tickerSpeedPercent.collectAsState()
 
     var now by remember { mutableStateOf(Date()) }
     LaunchedEffect(Unit) {
@@ -259,7 +260,10 @@ fun RoyalTVGoldBar(modifier: Modifier = Modifier) {
                         inlineContent = tickerInlineContent,
                         modifier = Modifier
                             .weight(1f)
-                            .basicMarquee(iterations = Int.MAX_VALUE),
+                            .basicMarquee(
+                                iterations = Int.MAX_VALUE,
+                                velocity = (30 * tickerSpeed / 100f).dp
+                            ),
                         color = BarPearl,
                         fontSize = 14.sp,
                         maxLines = 1,

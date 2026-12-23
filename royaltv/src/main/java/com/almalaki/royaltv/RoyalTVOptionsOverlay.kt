@@ -21,6 +21,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -718,6 +719,7 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
     val logoUri by RoyalTVBroadcastSettings.logoUri.collectAsState()
     val logoSize by RoyalTVBroadcastSettings.logoSizePercent.collectAsState()
     val tickerSize by RoyalTVBroadcastSettings.tickerSizePercent.collectAsState()
+    val tickerSpeed by RoyalTVBroadcastSettings.tickerSpeedPercent.collectAsState()
     val tickerMotionMode by RoyalTVBroadcastSettings.tickerMotionMode.collectAsState()
     val logoMotionMode by RoyalTVBroadcastSettings.logoMotionMode.collectAsState()
     val barStyle by RoyalTVBroadcastSettings.barStyle.collectAsState()
@@ -789,6 +791,23 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
+                // معاينة مباشرة للشريط المختار، تتحدث فور تغيير أي إعداد.
+                Text("معاينة", color = OptionsGold)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(64.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFF0B0F14))
+                        .padding(4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (barStyle == "gold") {
+                        RoyalTVGoldBar(modifier = Modifier.fillMaxWidth())
+                    } else {
+                        RoyalTVBroadcastIdentity(modifier = Modifier.fillMaxWidth().height(56.dp))
+                    }
+                }
                 @Composable
                 fun settingToggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
                     Row(
@@ -1023,6 +1042,14 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                         }
                     }
                 }
+                Text("سرعة الشريط: $tickerSpeed%", color = OptionsText)
+                androidx.compose.material3.Slider(
+                    value = tickerSpeed.toFloat(),
+                    onValueChange = {
+                        RoyalTVBroadcastSettings.setTickerSpeedPercent(context, it.toInt())
+                    },
+                    valueRange = 50f..200f
+                )
                 Text("حجم الشريط: $tickerSize%", color = OptionsText)
                 androidx.compose.material3.Slider(
                     value = tickerSize.toFloat(),

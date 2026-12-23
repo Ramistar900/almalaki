@@ -22,6 +22,7 @@ object RoyalTVBroadcastSettings {
     private const val KEY_SPORTS_MODE = "sports_mode"
     private const val KEY_LOGO_SIZE_PERCENT = "logo_size_percent"
     private const val KEY_TICKER_SIZE_PERCENT = "ticker_size_percent"
+    private const val KEY_TICKER_SPEED_PERCENT = "ticker_speed_percent"
     private const val KEY_TICKER_MOTION_MODE = "ticker_motion_mode"
     private const val KEY_LOGO_MOTION_MODE = "logo_motion_mode"
     private val validLogoMotionModes = setOf("none", "shine", "glow", "flip", "reveal")
@@ -69,6 +70,9 @@ object RoyalTVBroadcastSettings {
     private val _tickerSizePercent = MutableStateFlow(100)
     val tickerSizePercent: StateFlow<Int> = _tickerSizePercent.asStateFlow()
 
+    private val _tickerSpeedPercent = MutableStateFlow(100)
+    val tickerSpeedPercent: StateFlow<Int> = _tickerSpeedPercent.asStateFlow()
+
     private val _tickerMotionMode = MutableStateFlow("vertical")
     val tickerMotionMode: StateFlow<String> = _tickerMotionMode.asStateFlow()
 
@@ -113,6 +117,7 @@ object RoyalTVBroadcastSettings {
             _sportsMode.value = prefs.getBoolean(KEY_SPORTS_MODE, false)
             _logoSizePercent.value = prefs.getInt(KEY_LOGO_SIZE_PERCENT, 100).coerceIn(60, 160)
             _tickerSizePercent.value = prefs.getInt(KEY_TICKER_SIZE_PERCENT, 100).coerceIn(60, 160)
+            _tickerSpeedPercent.value = prefs.getInt(KEY_TICKER_SPEED_PERCENT, 100).coerceIn(50, 200)
             _tickerMotionMode.value = prefs.getString(KEY_TICKER_MOTION_MODE, "vertical")
                 ?.takeIf { it == "horizontal" || it == "vertical" } ?: "vertical"
             _logoMotionMode.value = prefs.getString(KEY_LOGO_MOTION_MODE, "none")
@@ -165,6 +170,11 @@ object RoyalTVBroadcastSettings {
     fun getLogoSizePercent(context: Context): Int {
         initialize(context)
         return _logoSizePercent.value
+    }
+
+    fun getTickerSpeedPercent(context: Context): Int {
+        initialize(context)
+        return _tickerSpeedPercent.value
     }
 
     fun getTickerSizePercent(context: Context): Int {
@@ -314,6 +324,15 @@ object RoyalTVBroadcastSettings {
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit().putString(KEY_LOGO_MOTION_MODE, safeMode).apply()
         _logoMotionMode.value = safeMode
+    }
+
+    /** سرعة الشريط الإخباري بالنسبة المئوية: 100% هي السرعة الافتراضية. */
+    fun setTickerSpeedPercent(context: Context, value: Int) {
+        initialize(context)
+        val safeValue = value.coerceIn(50, 200)
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putInt(KEY_TICKER_SPEED_PERCENT, safeValue).apply()
+        _tickerSpeedPercent.value = safeValue
     }
 
     fun setTickerSizePercent(context: Context, value: Int) {
