@@ -33,7 +33,7 @@ The migration filename prefix is the Supabase migration version. Keep it identic
 ## Edge Functions
 
 - `supabase/functions/owner-license/index.ts` — serves the owner's permanent store code, registers the owner's app devices, and exposes owner-authorized TV device management and store snapshot access.
-- `supabase/functions/owner-activation/index.ts` — issues one-time owner activation codes, lists and pauses/revokes them for dashboard administrators, and redeems an active code only after the new owner's email is confirmed. The full code is returned once; only its SHA-256 hash is stored.
+- `supabase/functions/owner-activation/index.ts` — issues one-time owner activation codes, lists and pauses/revokes them for dashboard administrators, returns the full code for repeat copying only while unused (stored AES-256-GCM encrypted), deletes unused codes on explicit admin request, and redeems an active code only after the new owner's email is confirmed. SHA-256 remains the redemption lookup value.
 
 ## Applied migration source recovery
 
@@ -152,3 +152,10 @@ the original 64-character hexadecimal issuer, then verifies the generated code
 format, stored SHA-256 hash, redemption, and existing permanent-code device
 binding/revocation behavior. Apply this new migration to production only after
 the isolated CI test passes.
+
+
+## Developer owner activation-code vault
+
+The additive migration `20261223090000_owner_activation_code_vault.sql` adds nullable `encrypted_code` storage for newly issued owner codes. The Edge Function encrypts the full code with AES-256-GCM using a domain-separated key derived from the server-only Supabase service-role secret. Plaintext is returned only to an authenticated dashboard administrator through the Edge Function. Existing codes have no encrypted copy and cannot be reconstructed from their SHA-256 hash.
+
+The developer screen can copy active/paused codes repeatedly, pause/reactivate or revoke unused codes, and permanently delete unused active/paused/revoked records after confirmation. Redeemed records remain preserved and cannot be deleted. Apply this migration to production only after isolated CI passes.
