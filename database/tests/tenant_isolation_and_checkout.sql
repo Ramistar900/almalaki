@@ -50,6 +50,17 @@ VALUES
 (990000000000001, 'Tenant A Product', 'A Drinks', 3.50, '22222222-2222-4222-8222-222222222201'),
 (990000000000002, 'Tenant B Product', 'B Drinks', 8.25, '22222222-2222-4222-8222-222222222202');
 
+-- Product controls are deliberately different per tenant and are exposed only
+-- through the matching permanent customer join code.
+UPDATE public.products
+   SET description = 'B product description',
+       availability_status = 'limited',
+       stock_quantity = 5,
+       new_badge_until_ms = 1999999999999,
+       discount_enabled = true,
+       discount_percent = 15
+ WHERE id = 990000000000002;
+
 -- Register one active Almalaki device/session for each owner fixture.
 -- Strict owner RLS now requires the JWT session_id to match that active device.
 SET LOCAL ROLE service_role;
@@ -378,6 +389,27 @@ BEGIN
       FROM public.get_restaurant_products('ROYAL-B1B2C3D4E5F6')
      WHERE id = 990000000000002;
     IF v_count <> 1 THEN RAISE EXCEPTION 'Restaurant B menu RPC returned the wrong product'; END IF;
+
+    SELECT count(*) INTO v_count
+      FROM public.get_restaurant_products('ROYAL-B1B2C3D4E5F6')
+     WHERE id = 990000000000002
+       AND description = 'B product description'
+       AND availability_status = 'limited'
+       AND stock_quantity = 5
+       AND new_badge_until_ms = 1999999999999
+       AND discount_enabled = true
+       AND discount_percent = 15;
+    IF v_count <> 1 THEN RAISE EXCEPTION 'Restaurant B menu RPC did not return all product controls'; END IF;
+
+    SELECT count(*) INTO v_count
+      FROM public.get_restaurant_products('ROYAL-A1B2C3D4E5F6')
+     WHERE id = 990000000000002;
+    IF v_count <> 0 THEN RAISE EXCEPTION 'Restaurant A menu RPC leaked Restaurant B product'; END IF;
+
+    SELECT count(*) INTO v_count
+      FROM public.get_restaurant_products('ROYAL-B1B2C3D4E5F6')
+     WHERE id = 990000000000001;
+    IF v_count <> 0 THEN RAISE EXCEPTION 'Restaurant B menu RPC leaked Restaurant A product'; END IF;
 
     -- First attempt creates one order and calculates 2 * 3.50 = 7.00 on server.
     SELECT * INTO v_first
