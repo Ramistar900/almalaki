@@ -479,6 +479,7 @@ private fun RoyalTVChannelScreen(
     var showOrdersOverlay by remember { mutableStateOf(false) }
     var showStoreActivationDialog by remember { mutableStateOf(false) }
     var pendingOnlineOrderAlerts by remember { mutableStateOf<List<RoyalTVStoreOrder>>(emptyList()) }
+    var lastPeerOrderSoundId by remember { mutableStateOf<String?>(null) }
     val barStyle by RoyalTVBroadcastSettings.barStyle.collectAsState()
     val peerMessages by RoyalTVPeerTransport.inbound.collectAsState()
     val peerConnectionStatus by RoyalTVPeerTransport.connectionStatus.collectAsState()
@@ -588,6 +589,13 @@ private fun RoyalTVChannelScreen(
 
     LaunchedEffect(peerMessages) {
         peerMessages.forEach { message ->
+            if (message.messageType == "INTERNET_ORDER" &&
+                RoyalTVLocalOrderBus.isInternetAlertsEnabled(context) &&
+                lastPeerOrderSoundId != message.id
+            ) {
+                lastPeerOrderSoundId = message.id
+                RoyalTVLocalOrderBus.playPeerOrderAlertSound(context)
+            }
             when (message.messageType) {
                 "STORE_SNAPSHOT" -> if (RoyalTVPeerPairing.isSecondary(context)) {
                     runCatching {
@@ -1201,6 +1209,7 @@ modifier = Modifier.fillMaxSize()
                     ) {
                         if (storeActivated) {
                             RoyalTVOrdersEntryPanel(
+                                snapshot = storeSnapshot,
                                 onOpen = { showOrdersOverlay = true },
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -1528,32 +1537,7 @@ modifier = Modifier.fillMaxSize()
             RoyalTVOrdersOverlay(
                 snapshot = storeSnapshot,
                 syncError = storeSyncError,
-                onClose = { showOrdersOverlay = false },
-                onUpdateOrderStatus = { orderId, status ->
-                    try {
-                        if (RoyalTVPeerPairing.isSecondary(context)) {
-                            val queued = withContext(Dispatchers.IO) {
-                                RoyalTVPeerTransport.sendToAll(
-                                    context,
-                                    "UPDATE_ORDER_STATUS",
-                                    org.json.JSONObject()
-                                        .put("order_id", orderId)
-                                        .put("status", status),
-                                    eventKey = "order-status:$orderId:$status"
-                                )
-                            }
-                            check(queued > 0) { "لا توجد شاشة أساسية متصلة لتنفيذ تحديث الطلب." }
-                        } else {
-                            RoyalTVStoreSync.updateOrderStatus(context, orderId, status)
-                            storeSnapshot = RoyalTVStoreSync.fetchSnapshot(context)
-                            storeSyncError = null
-                        }
-                    } catch (error: SecurityException) {
-                        storeSnapshot = null
-                        onPairingInvalid()
-                        throw error
-                    }
-                }
+                onClose = { showOrdersOverlay = false }
             )
         }
 

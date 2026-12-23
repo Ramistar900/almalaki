@@ -1,8 +1,14 @@
 package com.almalaki.royaltv
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,9 +43,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -66,19 +77,19 @@ private val OrdersText = Color(0xFFF3F0E8)
 fun RoyalTVOrdersOverlay(
     snapshot: RoyalTVStoreSnapshot?,
     syncError: String?,
-    onClose: () -> Unit,
-    onUpdateOrderStatus: suspend (Long, String) -> Unit
+    onClose: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val panelHeight = (LocalConfiguration.current.screenHeightDp.dp - 120.dp).coerceAtLeast(260.dp)
     var selectedTab by remember { mutableStateOf("online") }
     var tableNumber by remember { mutableStateOf("") }
     var details by remember { mutableStateOf("") }
     var localOrders by remember { mutableStateOf<List<RoyalTVLocalOrder>>(emptyList()) }
     var localAlertsEnabled by remember { mutableStateOf(RoyalTVLocalOrderBus.isLocalAlertsEnabled(context)) }
     var internetAlertsEnabled by remember { mutableStateOf(RoyalTVLocalOrderBus.isInternetAlertsEnabled(context)) }
+    var orderSoundEnabled by remember { mutableStateOf(RoyalTVLocalOrderBus.isOrderSoundEnabled(context)) }
     var actionMessage by remember { mutableStateOf<String?>(null) }
-    var updatingOrderId by remember { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -89,6 +100,7 @@ fun RoyalTVOrdersOverlay(
         }
     }
 
+    BackHandler(onBack = onClose)
     Column(
         modifier = Modifier.fillMaxSize().background(Color(0xF507090D)).padding(18.dp)
             .verticalScroll(rememberScrollState()),
@@ -119,61 +131,11 @@ fun RoyalTVOrdersOverlay(
         }
         when (selectedTab) {
             "online" -> {
-                Text("طلبات الشراء من تطبيق الملكي", color = OrdersText, fontWeight = FontWeight.Bold)
-                if (syncError != null) Text(syncError, color = Color(0xFFFF8A80))
-                val orders = snapshot?.orders.orEmpty()
-                if (orders.isEmpty()) Text("لا توجد طلبات إلكترونية حالياً.", color = OrdersText)
-                actionMessage?.let { Text(it, color = OrdersGold, fontSize = 12.sp) }
-                orders.forEach { order ->
-                    val items = snapshot?.orderItems.orEmpty().filter { it.orderId == order.id }
-                    Card(colors = CardDefaults.cardColors(containerColor = OrdersPanel), modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("طلب #${order.number}", color = OrdersGold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                Text(orderStatusLabel(order.status), color = OrdersText)
-                            }
-                            Text(listOf(order.customerName, order.fulfillmentType).filter { it.isNotBlank() }.joinToString(" • "), color = OrdersText)
-                            if (order.customerPhone.isNotBlank()) Text("حساب العميل / الهاتف: ${order.customerPhone}", color = OrdersText, fontSize = 12.sp)
-                            items.forEach { item -> Text("• ${item.name} × ${item.quantity}", color = OrdersText) }
-                            Text("الإجمالي: ${String.format(Locale.US, "%.2f", order.total)}", color = OrdersGold)
-                            Text("الدفع: ${order.paymentStatus}", color = OrdersText, fontSize = 12.sp)
-                            Text("وقت الطلب: ${order.createdAt}", color = OrdersText, fontSize = 11.sp)
-                            val nextStatus = when (order.status.lowercase()) {
-                                "new" -> "preparing"
-                                "preparing" -> "ready"
-                                "ready" -> "completed"
-                                else -> null
-                            }
-                            if (nextStatus != null) {
-                                TextButton(
-                                    enabled = updatingOrderId != order.id,
-                                    onClick = {
-                                        scope.launch {
-                                            updatingOrderId = order.id
-                                            runCatching { onUpdateOrderStatus(order.id, nextStatus) }
-                                                .onSuccess {
-                                                    actionMessage = "تم تحديث الطلب #${order.number}."
-                                                }
-                                                .onFailure {
-                                                    actionMessage = it.message ?: "تعذر تحديث حالة الطلب."
-                                                }
-                                            updatingOrderId = null
-                                        }
-                                    }
-                                ) {
-                                    Text(
-                                        when (nextStatus) {
-                                            "preparing" -> "بدء التحضير"
-                                            "ready" -> "تحديد الطلب جاهز"
-                                            else -> "تأكيد التسليم"
-                                        },
-                                        color = OrdersGold
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+                RoyalTVOrdersOnlineSplitPanel(
+                    snapshot = snapshot,
+                    syncError = syncError,
+                    modifier = Modifier.fillMaxWidth().height(panelHeight)
+                )
             }
             "local" -> {
                 Text("طلبات المحل والبث المحلي دون إنترنت", color = OrdersText, fontWeight = FontWeight.Bold)
@@ -268,6 +230,17 @@ fun RoyalTVOrdersOverlay(
                 }
                 Card(colors = CardDefaults.cardColors(containerColor = OrdersPanel), modifier = Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(if (orderSoundEnabled) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsOff, contentDescription = null, tint = OrdersGold)
+                        Spacer(Modifier.width(8.dp))
+                        Text("صوت تنبيه الطلبات الجديدة", color = OrdersText, modifier = Modifier.weight(1f))
+                        TextButton(onClick = {
+                            orderSoundEnabled = !orderSoundEnabled
+                            RoyalTVLocalOrderBus.setOrderSoundEnabled(context, orderSoundEnabled)
+                        }) { Text(if (orderSoundEnabled) "مفعّل" else "صامت") }
+                    }
+                }
+                Card(colors = CardDefaults.cardColors(containerColor = OrdersPanel), modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(if (localAlertsEnabled) Icons.Outlined.Campaign else Icons.Outlined.NotificationsOff, contentDescription = null, tint = OrdersGold)
                         Spacer(Modifier.width(8.dp))
                         Text("تنبيهات طلبات المحل المحلية", color = OrdersText, modifier = Modifier.weight(1f))
@@ -286,13 +259,21 @@ fun RoyalTVOrdersOverlay(
 
 
 @Composable
-fun RoyalTVOrdersEntryPanel(onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun RoyalTVOrdersEntryPanel(
+    snapshot: RoyalTVStoreSnapshot?,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     var lastOkAt by remember { mutableStateOf(0L) }
+    val orders = snapshot?.orders.orEmpty()
+    val newCount = orders.count { it.status.equals("new", ignoreCase = true) }
+    val preparingCount = orders.count { it.status.equals("preparing", ignoreCase = true) }
     Column(
         modifier = modifier
             .background(Color(0xFF17151C), RoundedCornerShape(9.dp))
             .border(1.dp, Color(0x66D4AF37), RoundedCornerShape(9.dp))
-            .padding(8.dp)
+            .padding(horizontal = 9.dp, vertical = 7.dp)
+            .focusable()
             .pointerInput(onOpen) {
                 detectTapGestures(onDoubleTap = { onOpen() })
             }
@@ -313,16 +294,247 @@ fun RoyalTVOrdersEntryPanel(onOpen: () -> Unit, modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(Icons.Outlined.ShoppingBag, contentDescription = "الطلبات", tint = OrdersGold, modifier = Modifier.height(30.dp))
-        Text("الطلبات", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
-        Text("انقر مرتين لفتح إدارة الطلبات", color = Color.White.copy(alpha = 0.85f), fontSize = 10.sp)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Icon(Icons.Outlined.ShoppingBag, contentDescription = "الطلبات", tint = OrdersGold, modifier = Modifier.size(25.dp))
+            Spacer(Modifier.width(7.dp))
+            Text("الطلبات", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+            if (newCount > 0) {
+                Spacer(Modifier.width(6.dp))
+                Box(
+                    modifier = Modifier.background(OrdersGold, RoundedCornerShape(50)).padding(horizontal = 7.dp, vertical = 2.dp)
+                ) {
+                    Text(newCount.toString(), color = Color(0xFF171717), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+            }
+        }
+        Text(
+            text = "${newCount} جديدة  •  ${preparingCount} قيد التجهيز",
+            color = if (newCount > 0) Color(0xFF72D6A0) else Color.White.copy(alpha = 0.88f),
+            fontSize = 10.sp,
+            maxLines = 1
+        )
+        Text("انقر مرتين لفتح الطلبات", color = Color.White.copy(alpha = 0.78f), fontSize = 9.sp)
     }
 }
 
+@Composable
+private fun RoyalTVOrdersOnlineSplitPanel(
+    snapshot: RoyalTVStoreSnapshot?,
+    syncError: String?,
+    modifier: Modifier = Modifier
+) {
+    val orders = snapshot?.orders.orEmpty().sortedByDescending { it.id }
+    var selectedOrderId by remember(snapshot?.restaurantId) { mutableStateOf<Long?>(null) }
+    LaunchedEffect(orders.map { it.id }) {
+        if (selectedOrderId == null || orders.none { it.id == selectedOrderId }) {
+            selectedOrderId = orders.firstOrNull()?.id
+        }
+    }
+    val selectedOrder = orders.firstOrNull { it.id == selectedOrderId }
+    val selectedItems = snapshot?.orderItems.orEmpty().filter { it.orderId == selectedOrder?.id }
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Column(
+            modifier = modifier
+                .background(Color(0xFF090C11), RoundedCornerShape(12.dp))
+                .border(1.dp, Color(0x55D4AF37), RoundedCornerShape(12.dp))
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (syncError != null) {
+                Text(syncError, color = Color(0xFFFF8A80), fontSize = 12.sp)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+                OrdersCountCard("جديدة", orders.count { it.status.equals("new", true) }, Color(0xFF50C878), Modifier.weight(1f))
+                OrdersCountCard("قيد التجهيز", orders.count { it.status.equals("preparing", true) }, OrdersGold, Modifier.weight(1f))
+                OrdersCountCard("جاهزة", orders.count { it.status.equals("ready", true) }, Color(0xFF8CCBFF), Modifier.weight(1f))
+                OrdersCountCard("مكتملة", orders.count { it.status.equals("completed", true) }, Color(0xFFB7C5D8), Modifier.weight(1f))
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                // RTL: first column is the right-hand order list.
+                Column(
+                    modifier = Modifier.weight(0.40f).fillMaxHeight()
+                        .background(OrdersPanel, RoundedCornerShape(9.dp))
+                        .padding(8.dp)
+                ) {
+                    Text("قائمة الطلبات  •  ${orders.size}", color = OrdersGold, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Spacer(Modifier.height(6.dp))
+                    if (orders.isEmpty()) {
+                        Text("لا توجد طلبات لهذا المتجر حالياً.", color = OrdersText, fontSize = 13.sp)
+                    } else {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            orders.forEach { order ->
+                                val selected = order.id == selectedOrderId
+                                Card(
+                                    modifier = Modifier.fillMaxWidth()
+                                        .border(if (selected) 2.dp else 1.dp, if (selected) OrdersGold else Color(0x334F5968), RoundedCornerShape(9.dp))
+                                        .onFocusChanged { if (it.isFocused) selectedOrderId = order.id }
+                                        .focusable()
+                                        .clickable { selectedOrderId = order.id },
+                                    colors = CardDefaults.cardColors(containerColor = if (selected) Color(0xFF302817) else Color(0xFF111821)),
+                                    shape = RoundedCornerShape(9.dp)
+                                ) {
+                                    Column(Modifier.fillMaxWidth().padding(9.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text("طلب #${order.number}", color = OrdersGold, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                                            Text(orderStatusLabel(order.status), color = orderStatusColor(order.status), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                        Text(order.customerName.ifBlank { "عميل" }, color = OrdersText, fontSize = 12.sp, maxLines = 1)
+                                        Text("${order.fulfillmentType}  •  ${formatOrderAmount(order.total)}", color = OrdersText.copy(alpha = 0.78f), fontSize = 10.sp, maxLines = 1)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(0.60f).fillMaxHeight()
+                        .background(OrdersPanel, RoundedCornerShape(9.dp))
+                        .padding(10.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (selectedOrder == null) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(
+                                if (orders.isEmpty()) "ستظهر تفاصيل الطلب هنا عند وصول طلب جديد."
+                                else "اختر طلباً من القائمة لعرض تفاصيله.",
+                                color = OrdersText,
+                                fontSize = 16.sp
+                            )
+                        }
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("تفاصيل الطلب #${selectedOrder.number}", color = OrdersGold, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                                Text(selectedOrder.createdAt, color = OrdersText.copy(alpha = 0.7f), fontSize = 11.sp)
+                            }
+                            Text(orderStatusLabel(selectedOrder.status), color = orderStatusColor(selectedOrder.status), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        }
+                        OrderDetailLine("اسم الزبون", selectedOrder.customerName.ifBlank { "غير متوفر" })
+                        OrderDetailLine("رقم الهاتف", selectedOrder.customerPhone.ifBlank { "غير متوفر" })
+                        OrderDetailLine("نوع الطلب", selectedOrder.fulfillmentType.ifBlank { "غير محدد" })
+                        if (selectedOrder.deliveryAddress.isNotBlank()) {
+                            OrderDetailLine("عنوان التوصيل", selectedOrder.deliveryAddress)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+                            OrderDetailPill("طريقة الدفع", paymentMethodLabel(selectedOrder.paymentMethod), Modifier.weight(1f))
+                            OrderDetailPill("حالة الدفع", paymentStatusLabel(selectedOrder.paymentStatus), Modifier.weight(1f))
+                        }
+                        Text("المنتجات المطلوبة", color = OrdersGold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        if (selectedItems.isEmpty()) {
+                            Text("لا توجد تفاصيل منتجات محفوظة لهذا الطلب.", color = OrdersText, fontSize = 12.sp)
+                        } else {
+                            selectedItems.forEach { item ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth()
+                                        .background(Color(0xFF0D1219), RoundedCornerShape(8.dp))
+                                        .padding(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    if (item.imageUrl.startsWith("https://")) {
+                                        RoyalTVRemoteImage(imageUrl = item.imageUrl, modifier = Modifier.size(76.dp))
+                                    } else {
+                                        Box(
+                                            modifier = Modifier.size(76.dp).background(Color(0xFF202A35), RoundedCornerShape(7.dp)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(Icons.Outlined.ShoppingBag, contentDescription = null, tint = OrdersGold, modifier = Modifier.size(30.dp))
+                                        }
+                                    }
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text(item.name, color = OrdersText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                        Text("${formatOrderAmount(item.unitPrice)} × ${item.quantity}", color = OrdersText.copy(alpha = 0.78f), fontSize = 11.sp)
+                                        Text("مجموع المنتج: ${formatOrderAmount(item.total)}", color = OrdersGold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    }
+                                }
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().background(Color(0xFF302817), RoundedCornerShape(8.dp)).padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("الإجمالي", color = OrdersText, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text(formatOrderAmount(selectedOrder.total), color = OrdersGold, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Text("تُحدّث حالة الطلب من تطبيق الملكي، وتنعكس هنا تلقائياً.", color = OrdersText.copy(alpha = 0.68f), fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OrdersCountCard(title: String, count: Int, color: Color, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.background(Color(0xFF151C25), RoundedCornerShape(7.dp))
+            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(7.dp))
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(count.toString(), color = color, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+        Text(title, color = OrdersText, fontSize = 10.sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun OrderDetailLine(label: String, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(label, color = OrdersGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text(value, color = OrdersText, fontSize = 13.sp)
+    }
+}
+
+@Composable
+private fun OrderDetailPill(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.background(Color(0xFF0D1219), RoundedCornerShape(7.dp)).padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Text(label, color = OrdersGold, fontSize = 10.sp)
+        Text(value, color = OrdersText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+private fun formatOrderAmount(value: Double): String =
+    java.text.DecimalFormat("#,##0.##", java.text.DecimalFormatSymbols(Locale("ar"))).format(value)
+
+private fun paymentMethodLabel(value: String): String = when (value.lowercase()) {
+    "cash" -> "نقداً"
+    "card" -> "بطاقة"
+    "transfer" -> "تحويل"
+    else -> value.ifBlank { "غير محدد" }
+}
+
+private fun paymentStatusLabel(value: String): String = when (value.lowercase()) {
+    "paid" -> "مدفوع"
+    "unpaid" -> "غير مدفوع"
+    "refunded" -> "مسترد"
+    else -> value.ifBlank { "غير محدد" }
+}
+
+private fun orderStatusColor(status: String): Color = when (status.lowercase()) {
+    "new" -> Color(0xFF50C878)
+    "preparing" -> OrdersGold
+    "ready" -> Color(0xFF8CCBFF)
+    "completed" -> Color(0xFFB7C5D8)
+    "cancelled" -> Color(0xFFFF8A80)
+    "archived" -> Color(0xFF9AA4B2)
+    else -> OrdersText
+}
 
 private fun orderStatusLabel(status: String): String = when (status.lowercase()) {
     "new" -> "جديد"
-    "preparing" -> "قيد التحضير"
+    "preparing" -> "قيد التجهيز"
     "ready" -> "جاهز للاستلام"
     "completed" -> "مكتمل"
     "cancelled" -> "ملغي"

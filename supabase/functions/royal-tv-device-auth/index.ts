@@ -382,7 +382,7 @@ Deno.serve(async (req: Request) => {
             .eq("restaurant_id", restaurantId)
             .order("sort_order", { ascending: true }),
           admin.from("orders")
-            .select("id, order_number, customer_name, customer_phone, fulfillment_type, total_amount, status, created_at, payment_method, payment_status")
+            .select("id, order_number, customer_name, customer_phone, delivery_address, fulfillment_type, total_amount, status, created_at, payment_method, payment_status")
             .eq("restaurant_id", restaurantId)
             .order("created_at", { ascending: false })
             .limit(500),
@@ -432,14 +432,14 @@ Deno.serve(async (req: Request) => {
 
       const newOrders: Array<{
         id: number; order_number: string; customer_name: string | null; customer_phone: string | null;
-        fulfillment_type: string; total_amount: number; status: string; created_at: string;
+        delivery_address: string | null; fulfillment_type: string; total_amount: number; status: string; created_at: string;
         payment_method: string; payment_status: string;
       }> = [];
 
       if (hasCursor && maxOrderId > requestedCursor) {
         for (let from = 0; ; from += 500) {
           const page = await admin.from("orders")
-            .select("id, order_number, customer_name, customer_phone, fulfillment_type, total_amount, status, created_at, payment_method, payment_status")
+            .select("id, order_number, customer_name, customer_phone, delivery_address, fulfillment_type, total_amount, status, created_at, payment_method, payment_status")
             .eq("restaurant_id", restaurantId)
             .gt("id", requestedCursor)
             .lte("id", maxOrderId)
@@ -452,15 +452,45 @@ Deno.serve(async (req: Request) => {
       }
 
       const orderIds = orders.map((order) => order.id);
-      let orderItems: unknown[] = [];
+      let orderItems: Array<Record<string, unknown>> = [];
       if (orderIds.length > 0) {
-        const { data, error } = await admin
-          .from("order_items")
-          .select("id, order_id, product_id, product_name, unit_price, quantity, item_total")
-          .eq("restaurant_id", restaurantId)
-          .in("order_id", orderIds);
-        if (error) return respond(503, { error: "store_order_items_unavailable" });
-        orderItems = data ?? [];
+        const rawOrderItems: Array<Record<string, unknown>> = [];
+        for (let offset = 0; ; offset += 500) {
+          const page = await admin
+            .from("order_items")
+            .select("id, order_id, product_id, product_name, unit_price, quantity, item_total")
+            .eq("restaurant_id", restaurantId)
+            .in("order_id", orderIds)
+            .order("id", { ascending: true })
+            .range(offset, offset + 499);
+          if (page.error) return respond(503, { error: "store_order_items_unavailable" });
+          rawOrderItems.push(...((page.data ?? []) as Array<Record<string, unknown>>));
+          if (!page.data || page.data.length < 500) break;
+        }
+
+        const productIds = [...new Set(
+          rawOrderItems
+            .map((item) => Number(item.product_id))
+            .filter((id) => Number.isSafeInteger(id) && id > 0),
+        )];
+        const productImageById = new Map<number, string | null>();
+        for (let offset = 0; offset < productIds.length; offset += 500) {
+          const page = await admin
+            .from("products")
+            .select("id, image_url")
+            .eq("restaurant_id", restaurantId)
+            .in("id", productIds.slice(offset, offset + 500));
+          if (page.error) return respond(503, { error: "store_order_product_images_unavailable" });
+          for (const product of page.data ?? []) {
+            productImageById.set(Number(product.id), clean(product.image_url, 2048) || null);
+          }
+        }
+        orderItems = rawOrderItems.map((item) => ({
+          ...item,
+          image_url: item.product_id == null
+            ? null
+            : productImageById.get(Number(item.product_id)) ?? null,
+        }));
       }
 
       return respond(200, {
