@@ -17,6 +17,7 @@ as $function$
               from auth.sessions s
              where s.id::text = (select auth.jwt() ->> 'session_id')
                and s.user_id = (select auth.uid())
+               and (s.not_after is null or s.not_after > now())
         );
 $function$;
 
