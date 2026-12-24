@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.BorderStroke
@@ -316,26 +317,45 @@ Box(
                     Text(
                         text = "ROYAL TV",
                         color = OptionsGold,
-                        fontSize = 21.sp
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.ExtraBold
                     )
 
                     Text(
                         text = "خيارات القناة والاتصال",
-                        color = OptionsText,
+                        color = OptionsText.copy(alpha = 0.85f),
                         fontSize = 12.sp
                     )
                 }
 
-                RoyalTVIcon(
-                    name = "close",
-                    tint = OptionsGold,
-                    modifier = Modifier.size(22.dp)
-                        .clip(CircleShape)
-                        .clickable {
-                            menuOpen = false
-                        }
-                        .padding(10.dp)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .border(1.dp, OptionsGold.copy(alpha = 0.8f), RoundedCornerShape(20.dp))
+                            .clickable { menuOpen = false }
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text("خيارات", color = OptionsGold, fontSize = 13.sp)
+                        RoyalTVIcon(name = "settings", tint = OptionsGold, modifier = Modifier.size(16.dp))
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .border(1.dp, OptionsGold.copy(alpha = 0.5f), CircleShape)
+                            .clickable { menuOpen = false },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        RoyalTVIcon(name = "close", tint = OptionsText, modifier = Modifier.size(18.dp))
+                    }
+                }
             }
 
             Box(
@@ -374,7 +394,7 @@ Box(
                                 }
                             )
                             .border(
-                                width = 1.dp,
+                                width = if (isSelected) 1.5.dp else 1.dp,
                                 color = if (isSelected) {
                                     OptionsGold
                                 } else {
@@ -416,12 +436,21 @@ Box(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        RoyalTVIcon(
-                            name = option.icon,
-                            tint = OptionsGold,
-                            modifier = Modifier.size(24.dp),
-                            contentDescription = option.title
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(52.dp)
+                                .clip(CircleShape)
+                                .background(OptionsGold.copy(alpha = 0.12f))
+                                .border(1.5.dp, OptionsGold.copy(alpha = if (isSelected) 1f else 0.7f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            RoyalTVIcon(
+                                name = option.icon,
+                                tint = OptionsGold,
+                                modifier = Modifier.size(24.dp),
+                                contentDescription = option.title
+                            )
+                        }
 
                         Column(
                             modifier = Modifier.weight(1f),
@@ -429,14 +458,15 @@ Box(
                         ) {
                             Text(
                                 text = option.title,
-                                color = OptionsGold,
-                                fontSize = 14.sp
+                                color = if (isSelected) OptionsGold else OptionsText,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
                             )
 
                             Text(
                                 text = option.description,
-                                color = OptionsText.copy(alpha = 0.8f),
-                                fontSize = 11.sp
+                                color = OptionsText.copy(alpha = 0.75f),
+                                fontSize = 12.sp
                             )
                         }
 
@@ -449,26 +479,41 @@ Box(
                 }
             }
 
-            Text(
-                text = selectedOption?.let { option ->
-                    "تم اختيار: ${option.title}\n" +
-                        if (
-                            option.title ==
-                            HOME_SCREEN_BROADCAST_TITLE
-                        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(OptionsCard)
+                    .border(1.dp, OptionsGold.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                val selected = selectedOption
+                if (selected == null) {
+                    Text("اختر قسمًا لعرض خياراته.", color = OptionsText, fontSize = 12.sp)
+                } else {
+                    Text(
+                        text = androidx.compose.ui.text.buildAnnotatedString {
+                            withStyle(androidx.compose.ui.text.SpanStyle(color = OptionsGold, fontWeight = FontWeight.Bold)) {
+                                append("تم اختيار: ")
+                            }
+                            withStyle(androidx.compose.ui.text.SpanStyle(color = OptionsText, fontWeight = FontWeight.Bold)) {
+                                append(selected.title)
+                            }
+                        },
+                        fontSize = 13.sp
+                    )
+                    Text(
+                        text = if (selected.title == HOME_SCREEN_BROADCAST_TITLE) {
                             "تم طلب فتح إذن مشاركة الشاشة."
                         } else {
                             "تم فتح الوظيفة المرتبطة بهذا الخيار."
-                        }
-                } ?: "اختر قسمًا لعرض خياراته.",
-                color = OptionsText,
-                fontSize = 12.sp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(OptionsCard)
-                    .padding(12.dp)
-            )
+                        },
+                        color = OptionsText.copy(alpha = 0.75f),
+                        fontSize = 12.sp
+                    )
+                }
+            }
         }
     }
 
