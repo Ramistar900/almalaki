@@ -1186,11 +1186,12 @@ modifier = Modifier.fillMaxSize()
                             InfoPanel(
                                 title = "العروض",
                                 subtitle = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.let { product ->
-                                    if (product.hasDiscount) {
+                                    val base = if (product.hasDiscount) {
                                         "${product.name} • قبل الخصم ${String.format(Locale.US, "%.2f", product.price)} • خصم ${product.discountPercent}% • الآن ${String.format(Locale.US, "%.2f", product.effectivePrice)}"
                                     } else {
                                         "${product.name} • السعر ${String.format(Locale.US, "%.2f", product.price)}"
                                     }
+                                    if (product.availability == "limited") "$base • كمية محدودة" else base
                                 } ?: "لا توجد منتجات حالياً",
                                 accent = RoyalBurgundy,
                                 imageUri = adsImageUris.getOrNull(adsImageIndex),
