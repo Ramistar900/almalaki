@@ -67,6 +67,16 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Visibility
 
 private val OptionsGold: Color get() = if (RoyalTVAppearanceSettings.isDayMode) Color(0xFF8A6500) else Color(0xFFD4AF37)
 private val OptionsBlack: Color
@@ -773,14 +783,14 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     color = OptionsGold,
                     modifier = Modifier.weight(1f)
                 )
-                TextButton(
-                    onClick = { saveIdentityChanges() },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Transparent,
-                        contentColor = OptionsGold
-                    )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .border(1.dp, Color(0x99D4AF37), RoundedCornerShape(20.dp))
+                        .clickable { saveIdentityChanges() }
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
                 ) {
-                    Text("حفظ")
+                    Text("حفظ", color = OptionsGold)
                 }
             }
         },
@@ -962,27 +972,11 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     fontSize = 11.sp
                 )
                 Text("طريقة حركة الشريط", color = OptionsGold)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    TextButton(
-                        onClick = { RoyalTVBroadcastSettings.setTickerMotionMode(context, "horizontal") },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.Transparent,
-                            contentColor = if (tickerMotionMode == "horizontal") OptionsButtonText else OptionsText
-                        )
-                    ) { Text("أفقي متحرك") }
-                    TextButton(
-                        onClick = { RoyalTVBroadcastSettings.setTickerMotionMode(context, "vertical") },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.Transparent,
-                            contentColor = if (tickerMotionMode == "vertical") OptionsButtonText else OptionsText
-                        )
-                    ) { Text("عمودي من الأسفل للأعلى") }
-                }
+                DialogSegmentedPill(
+                    options = listOf("horizontal" to "أفقي متحرك", "vertical" to "عمودي"),
+                    selected = tickerMotionMode,
+                    onSelect = { RoyalTVBroadcastSettings.setTickerMotionMode(context, it) }
+                )
                 Text(
                     if (tickerMotionMode == "horizontal")
                         "تتحرك الرسالة أفقيًا باستمرار من اليمين إلى اليسار."
@@ -992,88 +986,221 @@ private fun RoyalTVBroadcastIdentitySettingsDialog(
                     fontSize = 11.sp
                 )
                 Text("شكل الشريط السفلي", color = OptionsGold)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf(
-                        "identity" to "الهوية العائمة",
-                        "gold" to "الشريط الذهبي"
-                    ).forEach { (style, label) ->
-                        TextButton(
-                            onClick = { RoyalTVBroadcastSettings.setBarStyle(context, style) },
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color.Transparent,
-                                contentColor = if (barStyle == style) OptionsButtonText else OptionsText
-                            )
-                        ) { Text(label) }
+                DialogBarStyleCard(
+                    style = barStyle,
+                    onToggle = {
+                        RoyalTVBroadcastSettings.setBarStyle(context, if (barStyle == "gold") "identity" else "gold")
                     }
-                }
+                )
                 Text(
                     "يبدّل الشريط السفلي في الواجهة الرئيسية بين الشكلين. خدمة الهوية العائمة لا تتأثر.",
                     color = OptionsText.copy(alpha = 0.8f),
                     fontSize = 11.sp
                 )
                 Text("حركة الشعار", color = OptionsGold)
-                listOf(
-                    "none" to "بدون حركة",
-                    "shine" to "لمعة تمر",
-                    "glow" to "توهج ذهبي",
-                    "flip" to "قلب ثلاثي الأبعاد",
-                    "reveal" to "ظهور وتلاشٍ"
-                ).chunked(2).forEach { pair ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        pair.forEach { (mode, label) ->
-                            TextButton(
-                                onClick = { RoyalTVBroadcastSettings.setLogoMotionMode(context, mode) },
-                                modifier = Modifier.weight(1f),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color.Transparent,
-                                    contentColor = if (logoMotionMode == mode) OptionsButtonText else OptionsText
-                                )
-                            ) { Text(label) }
-                        }
-                        if (pair.size == 1) {
-                            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-                        }
-                    }
-                }
-                Text("سرعة الشريط: $tickerSpeed%", color = OptionsText)
-                androidx.compose.material3.Slider(
-                    value = tickerSpeed.toFloat(),
-                    onValueChange = {
-                        RoyalTVBroadcastSettings.setTickerSpeedPercent(context, it.toInt())
-                    },
-                    valueRange = 50f..200f
+                DialogLogoMotionGrid(
+                    selected = logoMotionMode,
+                    onSelect = { RoyalTVBroadcastSettings.setLogoMotionMode(context, it) }
                 )
-                Text("حجم الشريط: $tickerSize%", color = OptionsText)
-                androidx.compose.material3.Slider(
-                    value = tickerSize.toFloat(),
-                    onValueChange = {
-                        RoyalTVBroadcastSettings.setTickerSizePercent(context, it.toInt())
-                    },
-                    valueRange = 60f..160f
+                DialogSliderRow(
+                    label = "سرعة الشريط",
+                    value = tickerSpeed,
+                    range = 50f..200f,
+                    onChange = { RoyalTVBroadcastSettings.setTickerSpeedPercent(context, it) }
+                )
+                DialogSliderRow(
+                    label = "حجم الشريط",
+                    value = tickerSize,
+                    range = 60f..160f,
+                    onChange = { RoyalTVBroadcastSettings.setTickerSizePercent(context, it) }
                 )
             }
         },
         confirmButton = {
-            TextButton(
+            Button(
                 onClick = { saveIdentityChanges() },
+                shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.Transparent,
-                    contentColor = OptionsGold
+                    containerColor = DialogGoldSolid,
+                    contentColor = Color(0xFF1A1206)
                 )
-            ) { Text("حفظ التغييرات") }
+            ) { Text("حفظ التغييرات", fontWeight = FontWeight.Bold) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("إغلاق", color = OptionsText)
+            OutlinedButton(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(24.dp),
+                border = BorderStroke(1.dp, Color(0x66D4AF37)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = OptionsText)
+            ) { Text("إغلاق") }
+        }
+    )
+}
+
+private val DialogGoldSolid = Color(0xFFE7C36B)
+private val DialogCardBg = Color(0xFF161C26)
+private val DialogCardBorder = Color(0x33D4AF37)
+
+@Composable
+private fun DialogSegmentedPill(
+    options: List<Pair<String, String>>,
+    selected: String,
+    onSelect: (String) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(DialogCardBg)
+            .border(1.dp, DialogCardBorder, RoundedCornerShape(24.dp))
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        options.forEach { (value, label) ->
+            val isSelected = value == selected
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(if (isSelected) DialogGoldSolid else Color.Transparent)
+                    .clickable { onSelect(value) }
+                    .padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    label,
+                    color = if (isSelected) Color(0xFF1A1206) else OptionsText,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun DialogBarStyleCard(style: String, onToggle: () -> Unit) {
+    val isGold = style == "gold"
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(DialogCardBg)
+            .border(1.dp, DialogCardBorder, RoundedCornerShape(16.dp))
+            .clickable { onToggle() }
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 64.dp, height = 40.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color(0xFF0B0F14))
+                .border(1.dp, Color(0x66D4AF37), RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (isGold) {
+                Box(modifier = Modifier.fillMaxWidth().height(10.dp).background(DialogGoldSolid))
+            } else {
+                Box(modifier = Modifier.size(14.dp).clip(RoundedCornerShape(7.dp)).background(DialogGoldSolid))
+            }
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                if (isGold) "الشريط الذهبي" else "الهوية العائمة",
+                color = OptionsText,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                if (isGold) "ساعة وتاريخ وإقليم وشريط أخبار ومؤشر مباشر"
+                else "الشريط الافتراضي بالشعار والساعة وشريط الأخبار",
+                color = OptionsText.copy(alpha = 0.8f),
+                fontSize = 11.sp
+            )
+        }
+        Text("⌄", color = OptionsGold, fontSize = 18.sp)
+    }
+}
+
+@Composable
+private fun DialogLogoMotionGrid(selected: String, onSelect: (String) -> Unit) {
+    val items = listOf(
+        Triple("none", "بدون حركة", Icons.Filled.Pause),
+        Triple("shine", "لمعة تمر", Icons.Filled.Star),
+        Triple("glow", "توهج ذهبي", Icons.Filled.WbSunny),
+        Triple("flip", "قلب ثلاثي الأبعاد", Icons.Filled.Refresh),
+        Triple("reveal", "ظهور وتلاشٍ", Icons.Filled.Visibility)
+    )
+    items.chunked(2).forEach { pair ->
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            pair.forEach { (mode, label, icon) ->
+                val isSelected = mode == selected
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (isSelected) Color(0xFF2A2412) else DialogCardBg)
+                        .border(
+                            1.dp,
+                            if (isSelected) DialogGoldSolid else DialogCardBorder,
+                            RoundedCornerShape(14.dp)
+                        )
+                        .clickable { onSelect(mode) }
+                        .padding(vertical = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(imageVector = icon, contentDescription = null, tint = OptionsGold)
+                    Text(
+                        label,
+                        color = if (isSelected) OptionsGold else OptionsText,
+                        fontSize = 12.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                    )
+                }
+            }
+            if (pair.size == 1) {
+                Spacer(modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun DialogSliderRow(
+    label: String,
+    value: Int,
+    range: ClosedFloatingPointRange<Float>,
+    onChange: (Int) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(label, color = OptionsText)
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(DialogCardBg)
+                .border(1.dp, DialogCardBorder, RoundedCornerShape(12.dp))
+                .padding(horizontal = 10.dp, vertical = 2.dp)
+        ) {
+            Text("$value%", color = OptionsGold, fontSize = 12.sp)
+        }
+    }
+    androidx.compose.material3.Slider(
+        value = value.toFloat(),
+        onValueChange = { onChange(it.toInt()) },
+        valueRange = range,
+        colors = SliderDefaults.colors(
+            thumbColor = DialogGoldSolid,
+            activeTrackColor = DialogGoldSolid,
+            inactiveTrackColor = Color(0xFF2A3140)
+        )
     )
 }
 

@@ -31,6 +31,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.key
 import androidx.compose.runtime.Composable
@@ -310,64 +314,61 @@ private fun RoyalLogoMotionBox(
     when (mode) {
         "shine" -> {
             val t = rememberInfiniteTransition(label = "logoShine")
-            val x by t.animateFloat(
-                initialValue = -0.75f,
-                targetValue = 0.75f,
+            val p by t.animateFloat(
+                initialValue = -0.3f,
+                targetValue = 1.3f,
                 animationSpec = infiniteRepeatable(
                     animation = keyframes {
                         durationMillis = 2400
-                        -0.75f at 0
-                        0.75f at 1440
-                        0.75f at 2400
+                        -0.3f at 0
+                        1.3f at 1440
+                        1.3f at 2400
                     },
                     repeatMode = RepeatMode.Restart
                 ),
-                label = "shineX"
+                label = "shineP"
             )
-            Box(modifier = Modifier.size(logoSize).clipToBounds(), contentAlignment = Alignment.Center) {
-                content()
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .width(logoSize / 2)
-                        .graphicsLayer {
-                            translationX = x * logoSize.toPx()
-                            rotationZ = 20f
-                        }
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(Color.Transparent, Color(0xB0FFFFFF), Color.Transparent)
-                            )
+            // اللمعة تُرسم بوضع SrcAtop فتظهر فقط فوق بكسلات الشعار الظاهرة، فتبدو جزءًا منه لا طبقة فوقه.
+            Box(
+                modifier = Modifier
+                    .size(logoSize)
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        val w = size.width
+                        val band = w * 0.35f
+                        val center = p * w
+                        drawRect(
+                            brush = Brush.linearGradient(
+                                colors = listOf(Color.Transparent, Color(0xD9FFFFFF), Color.Transparent),
+                                start = Offset(center - band, 0f),
+                                end = Offset(center + band, size.height)
+                            ),
+                            blendMode = BlendMode.SrcAtop
                         )
-                )
-            }
+                    },
+                contentAlignment = Alignment.Center
+            ) { content() }
         }
         "glow" -> {
             val t = rememberInfiniteTransition(label = "logoGlow")
             val a by t.animateFloat(
-                initialValue = 0.35f,
-                targetValue = 1f,
+                initialValue = 0.15f,
+                targetValue = 0.7f,
                 animationSpec = infiniteRepeatable(tween(1200), RepeatMode.Reverse),
                 label = "glowAlpha"
             )
-            val s by t.animateFloat(
-                initialValue = 0.85f,
-                targetValue = 1.15f,
-                animationSpec = infiniteRepeatable(tween(1200), RepeatMode.Reverse),
-                label = "glowScale"
-            )
-            Box(modifier = Modifier.size(logoSize), contentAlignment = Alignment.Center) {
-                Box(
-                    modifier = Modifier
-                        .size(logoSize)
-                        .graphicsLayer { alpha = a; scaleX = s; scaleY = s }
-                        .background(
-                            Brush.radialGradient(listOf(BarGoldSoft, Color.Transparent)),
-                            CircleShape
-                        )
-                )
-                content()
-            }
+            // توهج ذهبي يُمزج مع شكل الشعار نفسه، فيضيء الشعار من داخله دون هالة منفصلة.
+            Box(
+                modifier = Modifier
+                    .size(logoSize)
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(color = BarGoldSoft.copy(alpha = a), blendMode = BlendMode.SrcAtop)
+                    },
+                contentAlignment = Alignment.Center
+            ) { content() }
         }
         "flip" -> {
             val t = rememberInfiniteTransition(label = "logoFlip")
