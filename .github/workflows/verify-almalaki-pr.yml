@@ -182,6 +182,9 @@ jobs:
           PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261206030000_royal_tv_activation_code_format.sql
           PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261208090000_strict_owner_device_transfer.sql
 
+      - name: Apply live Auth session revocation guard
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261223100000_auth_session_revocation_guard.sql
+
       - name: Verify permanent store codes and strict owner device transfer
         run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/restaurant_tv_license.sql
 
@@ -205,6 +208,9 @@ jobs:
 
       - name: Run tenant, customer, reservation and checkout regression fixture
         run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/tenant_isolation_and_checkout.sql
+
+      - name: Verify revoked Auth sessions are rejected immediately
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/auth_session_revocation.sql
 
       - name: Verify online payment method is rejected
         run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/cash_only_payment_method.sql

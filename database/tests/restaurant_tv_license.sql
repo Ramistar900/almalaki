@@ -12,6 +12,10 @@ INSERT INTO auth.users (
     now(), '{}'::jsonb, '{}'::jsonb, now(), now(), false, false
 );
 
+INSERT INTO auth.sessions (id, user_id, created_at, updated_at) VALUES
+('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111131', now(), now()),
+('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '11111111-1111-4111-8111-111111111131', now(), now());
+
 INSERT INTO public.restaurants (id, name, status) VALUES
 ('22222222-2222-4222-8222-222222222231', 'License Tenant A', 'active'),
 ('22222222-2222-4222-8222-222222222232', 'License Tenant B', 'active');
