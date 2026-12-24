@@ -103,13 +103,6 @@ fun RoyalTVHomeHeader(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                "ROYAL TV",
-                color = HomeGoldSoft,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 1
-            )
             if (identityVisible && (clockEnabled || dateEnabled)) {
                 Spacer(modifier = Modifier.width(14.dp))
                 Row(
@@ -131,6 +124,8 @@ fun RoyalTVHomeHeader(
                     }
                 }
             }
+            // شريط الأخبار بجانب الساعة والشعار، ويعمل كما في الهوية العائمة.
+            RoyalTVTickerLine(modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
             if (identityVisible && logoEnabled) {
                 Spacer(modifier = Modifier.width(14.dp))
                 if (customLogo != null) {
@@ -377,5 +372,21 @@ fun RoyalTVBackToBroadcastPill(onClick: () -> Unit, modifier: Modifier = Modifie
             .padding(horizontal = 12.dp, vertical = 5.dp)
     ) {
         Text("رجوع إلى البث", color = HomeGoldSoft, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** علامة صغيرة في زاوية الشاشة خارج الإطار الرئيسي: ROYAL TV مع اسم القناة تحته. */
+@Composable
+fun RoyalTVBrandBadge(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .border(1.dp, Color(0x66D4AF37), RoundedCornerShape(10.dp))
+            .background(HomeCard)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("ROYAL TV", color = HomeGoldSoft, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text("RAMİ ALAHMED", color = HomePearl.copy(alpha = 0.85f), fontSize = 9.sp, maxLines = 1)
     }
 }

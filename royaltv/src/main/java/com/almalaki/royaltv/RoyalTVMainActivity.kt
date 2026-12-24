@@ -1301,29 +1301,32 @@ modifier = Modifier.fillMaxSize()
                                 modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)
                             )
                         }
-                        RoyalTVTickerLine(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .padding(start = 10.dp, end = 56.dp, bottom = 6.dp)
-                        )
                     }
                 }
 
                 // شريط المصادر السفلي.
-                RoyalTVSourcesBar(
-                    selected = if (bigPanel == "menu") "المتجر" else selectedSourceState.value,
-                    onSelect = { key ->
-                        if (key == "المتجر") {
-                            selectedSourceState.value = null
-                            bigPanel = "menu"
-                        } else {
-                            bigPanel = null
-                            selectedSourceState.value = key
-                        }
-                    },
-                    modifier = Modifier.height(if (compact) 92.dp else 104.dp)
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(if (compact) 92.dp else 104.dp),
+                    horizontalArrangement = Arrangement.spacedBy(gap),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RoyalTVSourcesBar(
+                        selected = if (bigPanel == "menu") "المتجر" else selectedSourceState.value,
+                        onSelect = { key ->
+                            if (key == "المتجر") {
+                                selectedSourceState.value = null
+                                bigPanel = "menu"
+                            } else {
+                                bigPanel = null
+                                selectedSourceState.value = key
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    RoyalTVBrandBadge()
+                }
             }
         }
 
