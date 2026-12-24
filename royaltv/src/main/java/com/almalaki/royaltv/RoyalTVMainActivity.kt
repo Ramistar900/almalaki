@@ -1141,6 +1141,7 @@ modifier = Modifier.fillMaxSize()
                     currentTime = currentTime,
                     currentDate = currentDate,
                     sidePadding = if (compact) 150.dp else 200.dp,
+                    onFullscreen = { fullscreen = true },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(if (compact) 52.dp else 64.dp)

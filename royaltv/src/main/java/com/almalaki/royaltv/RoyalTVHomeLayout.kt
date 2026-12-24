@@ -68,6 +68,7 @@ fun RoyalTVHomeHeader(
     currentTime: String,
     currentDate: String,
     sidePadding: Dp,
+    onFullscreen: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -147,6 +148,17 @@ fun RoyalTVHomeHeader(
                         contentScale = ContentScale.Fit
                     )
                 }
+            }
+            Spacer(modifier = Modifier.width(14.dp))
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .border(1.dp, HomeGold, RoundedCornerShape(10.dp))
+                    .clickable { onFullscreen() },
+                contentAlignment = Alignment.Center
+            ) {
+                RoyalTVIcon(name = "fullscreen", tint = HomeGoldSoft, modifier = Modifier.size(22.dp), contentDescription = "ملء الشاشة")
             }
         }
     }
