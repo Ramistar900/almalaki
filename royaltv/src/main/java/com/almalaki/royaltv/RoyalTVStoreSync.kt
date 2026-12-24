@@ -17,8 +17,22 @@ data class RoyalTVStoreProduct(
     val description: String,
     val newBadgeUntilMs: Long?,
     val discountEnabled: Boolean,
-    val discountPercent: Int
-)
+    val discountPercent: Int,
+    val availability: String = "available",
+    val stockQuantity: Int? = null
+) {
+    fun isNewNow(nowMs: Long = System.currentTimeMillis()): Boolean =
+        (newBadgeUntilMs ?: 0L) > nowMs
+
+    val isAvailable: Boolean
+        get() = availability != "unavailable" && stockQuantity != 0
+
+    val hasDiscount: Boolean
+        get() = discountEnabled && discountPercent in 1..90
+
+    val effectivePrice: Double
+        get() = if (hasDiscount) kotlin.math.round(price * (100 - discountPercent)) / 100.0 else price
+}
 
 data class RoyalTVStoreSection(
     val key: String,
@@ -33,6 +47,7 @@ data class RoyalTVStoreOrder(
     val number: String,
     val customerName: String,
     val customerPhone: String,
+    val deliveryAddress: String = "",
     val fulfillmentType: String,
     val total: Double,
     val status: String,
@@ -48,7 +63,8 @@ data class RoyalTVStoreOrderItem(
     val name: String,
     val unitPrice: Double,
     val quantity: Int,
-    val total: Double
+    val total: Double,
+    val imageUrl: String = ""
 )
 
 data class RoyalTVStoreSnapshot(
@@ -137,6 +153,9 @@ object RoyalTVStoreSync {
                 val snapshot = parseSnapshot(json)
                 if (RoyalTVLocalOrderBus.isInternetAlertsEnabled(context)) {
                     enqueuePendingOrderAlerts(context, snapshot.newOrders)
+                    snapshot.newOrders.maxOfOrNull { it.id }?.let { newestOrderId ->
+                        RoyalTVLocalOrderBus.announceNewInternetOrders(context, newestOrderId)
+                    }
                 }
                 // Queue each online-order alert durably for paired displays before
                 // advancing the server cursor, so a restart cannot lose the event.
@@ -147,6 +166,7 @@ object RoyalTVStoreSync {
                             .put("number", order.number)
                             .put("customer_name", order.customerName)
                             .put("customer_phone", order.customerPhone)
+                            .put("delivery_address", order.deliveryAddress)
                             .put("fulfillment_type", order.fulfillmentType)
                             .put("total", order.total)
                             .put("status", order.status)
@@ -217,6 +237,7 @@ object RoyalTVStoreSync {
                     number = item.optString("number"),
                     customerName = item.optString("customer_name"),
                     customerPhone = item.optString("customer_phone"),
+                    deliveryAddress = item.optString("delivery_address"),
                     fulfillmentType = item.optString("fulfillment_type"),
                     total = item.optDouble("total"),
                     status = item.optString("status"),
@@ -257,6 +278,7 @@ object RoyalTVStoreSync {
                     .put("number", order.number)
                     .put("customer_name", order.customerName)
                     .put("customer_phone", order.customerPhone)
+                    .put("delivery_address", order.deliveryAddress)
                     .put("fulfillment_type", order.fulfillmentType)
                     .put("total", order.total)
                     .put("status", order.status)
@@ -335,6 +357,8 @@ object RoyalTVStoreSync {
                 .put("price", item.price)
                 .put("image_url", item.imageUrl)
                 .put("description", item.description)
+                .put("availability_status", item.availability)
+                .put("stock_quantity", item.stockQuantity)
                 .put("new_badge_until_ms", item.newBadgeUntilMs)
                 .put("discount_enabled", item.discountEnabled)
                 .put("discount_percent", item.discountPercent))
@@ -355,6 +379,7 @@ object RoyalTVStoreSync {
             .put("order_number", item.number)
             .put("customer_name", item.customerName)
             .put("customer_phone", item.customerPhone)
+            .put("delivery_address", item.deliveryAddress)
             .put("fulfillment_type", item.fulfillmentType)
             .put("total_amount", item.total)
             .put("status", item.status)
@@ -374,7 +399,8 @@ object RoyalTVStoreSync {
                 .put("product_name", item.name)
                 .put("unit_price", item.unitPrice)
                 .put("quantity", item.quantity)
-                .put("item_total", item.total))
+                .put("item_total", item.total)
+                .put("image_url", item.imageUrl))
         }
         return JSONObject()
             .put("restaurant", JSONObject()
@@ -471,6 +497,8 @@ object RoyalTVStoreSync {
                     price = item.optDouble("price"),
                     imageUrl = item.optString("image_url"),
                     description = item.optString("description"),
+                    availability = item.optString("availability_status", "available"),
+                    stockQuantity = if (item.isNull("stock_quantity")) null else item.optInt("stock_quantity"),
                     newBadgeUntilMs = if (item.isNull("new_badge_until_ms")) null else item.optLong("new_badge_until_ms"),
                     discountEnabled = item.optBoolean("discount_enabled", false),
                     discountPercent = item.optInt("discount_percent", 0)
@@ -496,7 +524,8 @@ object RoyalTVStoreSync {
                     name = item.optString("product_name"),
                     unitPrice = item.optDouble("unit_price"),
                     quantity = item.optInt("quantity"),
-                    total = item.optDouble("item_total")
+                    total = item.optDouble("item_total"),
+                    imageUrl = item.optString("image_url")
                 )
             },
             syncedAt = json.optString("synced_at")
@@ -510,6 +539,7 @@ object RoyalTVStoreSync {
                 number = item.optString("order_number"),
                 customerName = item.optString("customer_name"),
                 customerPhone = item.optString("customer_phone"),
+                deliveryAddress = item.optString("delivery_address"),
                 fulfillmentType = item.optString("fulfillment_type"),
                 total = item.optDouble("total_amount"),
                 status = item.optString("status"),

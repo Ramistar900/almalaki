@@ -479,6 +479,7 @@ private fun RoyalTVChannelScreen(
     var showOrdersOverlay by remember { mutableStateOf(false) }
     var showStoreActivationDialog by remember { mutableStateOf(false) }
     var pendingOnlineOrderAlerts by remember { mutableStateOf<List<RoyalTVStoreOrder>>(emptyList()) }
+    var lastPeerOrderSoundId by remember { mutableStateOf<String?>(null) }
     val barStyle by RoyalTVBroadcastSettings.barStyle.collectAsState()
     val peerMessages by RoyalTVPeerTransport.inbound.collectAsState()
     val peerConnectionStatus by RoyalTVPeerTransport.connectionStatus.collectAsState()
@@ -588,6 +589,13 @@ private fun RoyalTVChannelScreen(
 
     LaunchedEffect(peerMessages) {
         peerMessages.forEach { message ->
+            if (message.messageType == "INTERNET_ORDER" &&
+                RoyalTVLocalOrderBus.isInternetAlertsEnabled(context) &&
+                lastPeerOrderSoundId != message.id
+            ) {
+                lastPeerOrderSoundId = message.id
+                RoyalTVLocalOrderBus.playPeerOrderAlertSound(context)
+            }
             when (message.messageType) {
                 "STORE_SNAPSHOT" -> if (RoyalTVPeerPairing.isSecondary(context)) {
                     runCatching {
@@ -813,11 +821,12 @@ private fun RoyalTVChannelScreen(
 
     val productClassificationTime = System.currentTimeMillis()
     val newStoreProducts = storeSnapshot?.products.orEmpty()
-        .filter { product -> (product.newBadgeUntilMs ?: 0L) > productClassificationTime }
+        .filter { product -> product.isAvailable && product.isNewNow(productClassificationTime) }
         .sortedByDescending { it.newBadgeUntilMs ?: 0L }
-    // «العروض» is the complete non-new catalog, not only discounted products.
+    // «العروض» is every available current product without an active new badge,
+    // whether or not a discount is enabled.
     val offerStoreProducts = storeSnapshot?.products.orEmpty()
-        .filter { product -> (product.newBadgeUntilMs ?: 0L) <= productClassificationTime }
+        .filter { product -> product.isAvailable && !product.isNewNow(productClassificationTime) }
 
     var productIndex by remember {
         mutableIntStateOf(0)
@@ -1177,8 +1186,11 @@ modifier = Modifier.fillMaxSize()
                             InfoPanel(
                                 title = "العروض",
                                 subtitle = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.let { product ->
-                                    if (product.discountEnabled && product.discountPercent > 0) "${product.name} • خصم ${product.discountPercent}%"
-                                    else product.name
+                                    if (product.hasDiscount) {
+                                        "${product.name} • قبل الخصم ${String.format(Locale.US, "%.2f", product.price)} • خصم ${product.discountPercent}% • الآن ${String.format(Locale.US, "%.2f", product.effectivePrice)}"
+                                    } else {
+                                        "${product.name} • السعر ${String.format(Locale.US, "%.2f", product.price)}"
+                                    }
                                 } ?: "لا توجد منتجات حالياً",
                                 accent = RoyalBurgundy,
                                 imageUri = adsImageUris.getOrNull(adsImageIndex),
@@ -1201,6 +1213,7 @@ modifier = Modifier.fillMaxSize()
                     ) {
                         if (storeActivated) {
                             RoyalTVOrdersEntryPanel(
+                                snapshot = storeSnapshot,
                                 onOpen = { showOrdersOverlay = true },
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -1528,32 +1541,7 @@ modifier = Modifier.fillMaxSize()
             RoyalTVOrdersOverlay(
                 snapshot = storeSnapshot,
                 syncError = storeSyncError,
-                onClose = { showOrdersOverlay = false },
-                onUpdateOrderStatus = { orderId, status ->
-                    try {
-                        if (RoyalTVPeerPairing.isSecondary(context)) {
-                            val queued = withContext(Dispatchers.IO) {
-                                RoyalTVPeerTransport.sendToAll(
-                                    context,
-                                    "UPDATE_ORDER_STATUS",
-                                    org.json.JSONObject()
-                                        .put("order_id", orderId)
-                                        .put("status", status),
-                                    eventKey = "order-status:$orderId:$status"
-                                )
-                            }
-                            check(queued > 0) { "لا توجد شاشة أساسية متصلة لتنفيذ تحديث الطلب." }
-                        } else {
-                            RoyalTVStoreSync.updateOrderStatus(context, orderId, status)
-                            storeSnapshot = RoyalTVStoreSync.fetchSnapshot(context)
-                            storeSyncError = null
-                        }
-                    } catch (error: SecurityException) {
-                        storeSnapshot = null
-                        onPairingInvalid()
-                        throw error
-                    }
-                }
+                onClose = { showOrdersOverlay = false }
             )
         }
 
@@ -2652,6 +2640,15 @@ private fun NewProductsPanel(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (product != null) {
+                    Text(
+                        text = "السعر: " + String.format(Locale.US, "%.2f", product.price),
+                        color = RoyalGold,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
     }
 }
