@@ -192,7 +192,7 @@ Deno.serve(async (req: Request) => {
           discount_percent: discountPercent,
           availability_status: availability || "available",
           is_available: availability !== "unavailable" &&
-            !(Number.isFinite(Number(product.stock_quantity)) && Number(product.stock_quantity) <= 0),
+            !(product.stock_quantity !== null && product.stock_quantity !== undefined && Number.isFinite(Number(product.stock_quantity)) && Number(product.stock_quantity) <= 0),
           stock_quantity: product.stock_quantity,
           is_new: badgeUntil > Date.now(),
         });
