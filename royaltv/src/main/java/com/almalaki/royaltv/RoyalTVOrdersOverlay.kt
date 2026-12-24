@@ -43,6 +43,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.runtime.CompositionLocalProvider
@@ -382,7 +383,7 @@ private fun RoyalTVOrdersOnlineSplitPanel(
                                 ) {
                                     Column(Modifier.fillMaxWidth().padding(9.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text("طلب #${order.number}", color = OrdersGold, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                                            Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {\n                                                Text("طلب", color = OrdersGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)\n                                                Spacer(Modifier.width(4.dp))\n                                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {\n                                                    Text("#${order.number}", color = OrdersGold, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, softWrap = false)\n                                                }\n                                            }
                                             Text(orderStatusLabel(order.status), color = orderStatusColor(order.status), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                         }
                                         Text(order.customerName.ifBlank { "عميل" }, color = OrdersText, fontSize = 12.sp, maxLines = 1)
@@ -412,7 +413,7 @@ private fun RoyalTVOrdersOnlineSplitPanel(
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text("تفاصيل الطلب #${selectedOrder.number}", color = OrdersGold, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                                Row(verticalAlignment = Alignment.CenterVertically) {\n                                                    Text("تفاصيل الطلب", color = OrdersGold, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)\n                                                    Spacer(Modifier.width(6.dp))\n                                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {\n                                                        Text("#${selectedOrder.number}", color = OrdersGold, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)\n                                                    }\n                                                }
                                 Text(selectedOrder.createdAt, color = OrdersText.copy(alpha = 0.7f), fontSize = 11.sp)
                             }
                             Text(orderStatusLabel(selectedOrder.status), color = orderStatusColor(selectedOrder.status), fontWeight = FontWeight.Bold, fontSize = 13.sp)
