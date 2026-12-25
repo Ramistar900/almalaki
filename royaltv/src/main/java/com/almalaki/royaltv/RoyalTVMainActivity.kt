@@ -1360,10 +1360,14 @@ modifier = Modifier.fillMaxSize()
 
 
         if (showPeerSetup) {
-            AlertDialog(
-                onDismissRequest = { showPeerSetup = false },
-                title = { Text("ربط شاشات ROYAL TV", color = RoyalGold) },
-                text = {
+            RoyalTVDialogFrame(
+                onDismiss = { showPeerSetup = false },
+                title = "ربط شاشات ROYAL TV",
+                subtitle = "اقتران الشاشات داخل المتجر",
+                footer = {
+                    RoyalDialogButton("إغلاق", primary = true, onClick = { showPeerSetup = false })
+                }
+            ) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("اختر دور هذه الشاشة. الشاشة الأساسية توافق على كل شاشة تابعة بعد مطابقة رمز الأمان.", color = RoyalPearl)
                         TextButton(onClick = { showPeerWifiDirect = !showPeerWifiDirect }) {
@@ -1519,62 +1523,41 @@ modifier = Modifier.fillMaxSize()
                         }
                         pairingMessage?.let { Text(it, color = RoyalTurquoise) }
                     }
-                },
-                confirmButton = {
-                    TextButton(onClick = { showPeerSetup = false }) { Text("إغلاق") }
-                },
-                containerColor = RoyalCharcoal
-            )
+                }
         }
 
         incomingPairRequest?.let { request ->
-            AlertDialog(
-                onDismissRequest = { RoyalTVPeerPairing.approveIncoming(request.requestId, false) },
-                title = { Text("طلب اقتران شاشة جديدة", color = RoyalGold) },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("اسم الشاشة: ${request.peerName}", color = RoyalPearl)
-                        Text("رمز التحقق: ${request.verificationCode}", color = RoyalTurquoise, fontWeight = FontWeight.Bold)
-                        Text("تأكد أن الرمز الظاهر على الشاشة التابعة مطابق تماماً قبل الموافقة.", color = RoyalPearl)
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { RoyalTVPeerPairing.approveIncoming(request.requestId, true) }) {
-                        Text("الرمز مطابق، موافقة")
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { RoyalTVPeerPairing.approveIncoming(request.requestId, false) }) {
-                        Text("رفض")
-                    }
-                },
-                containerColor = RoyalCharcoal
-            )
+            RoyalTVDialogFrame(
+                onDismiss = { RoyalTVPeerPairing.approveIncoming(request.requestId, false) },
+                title = "طلب اقتران شاشة جديدة",
+                footer = {
+                    RoyalDialogButton("الرمز مطابق، موافقة", primary = true, onClick = { RoyalTVPeerPairing.approveIncoming(request.requestId, true) })
+                    RoyalDialogButton("رفض", onClick = { RoyalTVPeerPairing.approveIncoming(request.requestId, false) })
+                }
+            ) {
+                RoyalDialogCard {
+                    Text("اسم الشاشة: ${request.peerName}", color = RoyalPearl)
+                    Text("رمز التحقق: ${request.verificationCode}", color = RoyalTurquoise, fontWeight = FontWeight.Bold)
+                }
+                Text("تأكد أن الرمز الظاهر على الشاشة التابعة مطابق تماماً قبل الموافقة.", color = RoyalPearl)
+            }
         }
 
         outgoingPairConfirmation?.let { confirmation ->
-            AlertDialog(
-                onDismissRequest = { RoyalTVPeerPairing.confirmOutgoing(confirmation.requestId, false) },
-                title = { Text("تأكيد أمان الشاشة الأساسية", color = RoyalGold) },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("الشاشة الأساسية: ${confirmation.primaryName}", color = RoyalPearl)
-                        Text("رمز التحقق: ${confirmation.verificationCode}", color = RoyalTurquoise, fontWeight = FontWeight.Bold)
-                        Text("لا توافق إلا إذا كان الرمز مطابقاً لما يظهر على الشاشة الأساسية.", color = RoyalPearl)
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { RoyalTVPeerPairing.confirmOutgoing(confirmation.requestId, true) }) {
-                        Text("الرمز مطابق، تأكيد")
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { RoyalTVPeerPairing.confirmOutgoing(confirmation.requestId, false) }) {
-                        Text("إلغاء")
-                    }
-                },
-                containerColor = RoyalCharcoal
-            )
+            RoyalTVDialogFrame(
+                onDismiss = { RoyalTVPeerPairing.confirmOutgoing(confirmation.requestId, false) },
+                title = "تأكيد أمان الشاشة الأساسية",
+                footer = {
+                    RoyalDialogButton("الرمز مطابق، تأكيد", primary = true, onClick = { RoyalTVPeerPairing.confirmOutgoing(confirmation.requestId, true) })
+                    RoyalDialogButton("إلغاء", onClick = { RoyalTVPeerPairing.confirmOutgoing(confirmation.requestId, false) })
+                }
+            ) {
+                RoyalDialogCard {
+                    Text("الشاشة الأساسية: ${confirmation.primaryName}", color = RoyalPearl)
+                    Text("رمز التحقق: ${confirmation.verificationCode}", color = RoyalTurquoise, fontWeight = FontWeight.Bold)
+                }
+                Text("لا توافق إلا إذا كان الرمز مطابقاً لما يظهر على الشاشة الأساسية.", color = RoyalPearl)
+            }
         }
 
         if (showStoreActivationDialog) {
@@ -1605,36 +1588,32 @@ modifier = Modifier.fillMaxSize()
         }
 
         pendingOnlineOrderAlerts.firstOrNull()?.let { order ->
-            AlertDialog(
-                onDismissRequest = {
+            RoyalTVDialogFrame(
+                onDismiss = {
                     RoyalTVStoreSync.dismissPendingOrderAlert(context, order.id)
                     pendingOnlineOrderAlerts = RoyalTVStoreSync.loadPendingOrderAlerts(context)
                 },
-                title = { RoyalTVIconLabel(text = "طلب جديد من الإنترنت", icon = "orders", color = RoyalGold, fontWeight = FontWeight.Bold) },
-                text = {
+                title = "طلب جديد من الإنترنت",
+                footer = {
+                    RoyalDialogButton("عرض الطلب", primary = true, onClick = {
+                        RoyalTVStoreSync.dismissPendingOrderAlert(context, order.id)
+                        pendingOnlineOrderAlerts = RoyalTVStoreSync.loadPendingOrderAlerts(context)
+                        showOrdersOverlay = true
+                    })
+                    RoyalDialogButton("لاحقاً", onClick = {
+                        RoyalTVStoreSync.dismissPendingOrderAlert(context, order.id)
+                        pendingOnlineOrderAlerts = RoyalTVStoreSync.loadPendingOrderAlerts(context)
+                    })
+                }
+            ) {
+                RoyalDialogCard {
                     Text(
                         "وصل طلب #${order.number} من ${order.customerName}. " +
                             "المتبقي في قائمة التنبيهات: ${pendingOnlineOrderAlerts.size}.",
                         color = RoyalPearl
                     )
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        RoyalTVStoreSync.dismissPendingOrderAlert(context, order.id)
-                        pendingOnlineOrderAlerts = RoyalTVStoreSync.loadPendingOrderAlerts(context)
-                        showOrdersOverlay = true
-                    }) {
-                        Text("عرض الطلب")
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = {
-                        RoyalTVStoreSync.dismissPendingOrderAlert(context, order.id)
-                        pendingOnlineOrderAlerts = RoyalTVStoreSync.loadPendingOrderAlerts(context)
-                    }) { Text("لاحقاً") }
-                },
-                containerColor = RoyalCharcoal
-            )
+                }
+            }
         }
 
         peerMessages.firstOrNull { message ->
@@ -1658,77 +1637,35 @@ modifier = Modifier.fillMaxSize()
                 else -> "طلب محلي جديد"
             }
             val tableLabel = if (peerMessage.messageType == "INTERNET_ORDER") "رقم الطلب" else "الطاولة"
-            AlertDialog(
-                onDismissRequest = { RoyalTVPeerTransport.markInboxHandled(context, peerMessage.id) },
-                title = { RoyalTVIconLabel(text = title, icon = "orders", color = RoyalGold, fontWeight = FontWeight.Bold) },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("$tableLabel: $table", color = RoyalPearl)
-                        Text(message, color = RoyalPearl)
-                        if (details.isNotBlank()) Text(details, color = RoyalPearl)
-                        Text("المصدر: شاشة مقترنة", color = RoyalTurquoise)
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { RoyalTVPeerTransport.markInboxHandled(context, peerMessage.id) }) {
-                        Text("تم الاستلام")
-                    }
-                },
-                containerColor = RoyalCharcoal
-            )
+            RoyalTVDialogFrame(
+                onDismiss = { RoyalTVPeerTransport.markInboxHandled(context, peerMessage.id) },
+                title = title,
+                subtitle = "المصدر: شاشة مقترنة",
+                footer = {
+                    RoyalDialogButton("تم الاستلام", primary = true, onClick = { RoyalTVPeerTransport.markInboxHandled(context, peerMessage.id) })
+                }
+            ) {
+                RoyalDialogCard {
+                    Text("$tableLabel: $table", color = RoyalPearl)
+                    Text(message, color = RoyalPearl)
+                    if (details.isNotBlank()) Text(details, color = RoyalPearl)
+                }
+            }
         }
 
         if (showExitDialog) {
-            AlertDialog(
-                onDismissRequest = {
-                    showExitDialog = false
-                },
-                title = {
-                    RoyalTVIconLabel(
-                        text = "الخروج من القناة",
-                        icon = "exit",
-                        color = RoyalGold,
-                        fontWeight = FontWeight.Bold,
-                        iconSize = 24.dp
-                    )
-                },
-                text = {
-                    Text(
-                        text = "هل تريد الخروج من القناة؟",
-                        color = RoyalPearl
-                    )
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            showExitDialog = false
-                            (context as? android.app.Activity)?.finish()
-                        }
-                    ) {
-                        RoyalTVIconLabel(
-                            text = "نعم، خروج",
-                            icon = "exit",
-                            color = RoyalGold,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = {
-                            showExitDialog = false
-                        }
-                    ) {
-                        RoyalTVIconLabel(
-                            text = "إلغاء",
-                            icon = "close",
-                            color = RoyalPearl,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                },
-                containerColor = RoyalCharcoal
-            )
+            RoyalTVDialogFrame(
+                onDismiss = { showExitDialog = false },
+                title = "الخروج من القناة",
+                subtitle = "هل تريد الخروج من القناة؟",
+                footer = {
+                    RoyalDialogButton("نعم، خروج", primary = true, onClick = {
+                        showExitDialog = false
+                        (context as? android.app.Activity)?.finish()
+                    })
+                    RoyalDialogButton("إلغاء", onClick = { showExitDialog = false })
+                }
+            ) {}
         }
     }
 }

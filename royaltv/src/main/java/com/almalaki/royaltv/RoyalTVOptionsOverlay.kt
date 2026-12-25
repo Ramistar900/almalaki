@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.BorderStroke
@@ -316,26 +317,45 @@ Box(
                     Text(
                         text = "ROYAL TV",
                         color = OptionsGold,
-                        fontSize = 21.sp
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.ExtraBold
                     )
 
                     Text(
                         text = "خيارات القناة والاتصال",
-                        color = OptionsText,
+                        color = OptionsText.copy(alpha = 0.85f),
                         fontSize = 12.sp
                     )
                 }
 
-                RoyalTVIcon(
-                    name = "close",
-                    tint = OptionsGold,
-                    modifier = Modifier.size(22.dp)
-                        .clip(CircleShape)
-                        .clickable {
-                            menuOpen = false
-                        }
-                        .padding(10.dp)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .border(1.dp, OptionsGold.copy(alpha = 0.8f), RoundedCornerShape(20.dp))
+                            .clickable { menuOpen = false }
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text("خيارات", color = OptionsGold, fontSize = 13.sp)
+                        RoyalTVIcon(name = "settings", tint = OptionsGold, modifier = Modifier.size(16.dp))
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .border(1.dp, OptionsGold.copy(alpha = 0.5f), CircleShape)
+                            .clickable { menuOpen = false },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        RoyalTVIcon(name = "close", tint = OptionsText, modifier = Modifier.size(18.dp))
+                    }
+                }
             }
 
             Box(
@@ -374,7 +394,7 @@ Box(
                                 }
                             )
                             .border(
-                                width = 1.dp,
+                                width = if (isSelected) 1.5.dp else 1.dp,
                                 color = if (isSelected) {
                                     OptionsGold
                                 } else {
@@ -416,12 +436,21 @@ Box(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        RoyalTVIcon(
-                            name = option.icon,
-                            tint = OptionsGold,
-                            modifier = Modifier.size(24.dp),
-                            contentDescription = option.title
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(52.dp)
+                                .clip(CircleShape)
+                                .background(OptionsGold.copy(alpha = 0.12f))
+                                .border(1.5.dp, OptionsGold.copy(alpha = if (isSelected) 1f else 0.7f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            RoyalTVIcon(
+                                name = option.icon,
+                                tint = OptionsGold,
+                                modifier = Modifier.size(24.dp),
+                                contentDescription = option.title
+                            )
+                        }
 
                         Column(
                             modifier = Modifier.weight(1f),
@@ -429,14 +458,15 @@ Box(
                         ) {
                             Text(
                                 text = option.title,
-                                color = OptionsGold,
-                                fontSize = 14.sp
+                                color = if (isSelected) OptionsGold else OptionsText,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
                             )
 
                             Text(
                                 text = option.description,
-                                color = OptionsText.copy(alpha = 0.8f),
-                                fontSize = 11.sp
+                                color = OptionsText.copy(alpha = 0.75f),
+                                fontSize = 12.sp
                             )
                         }
 
@@ -449,26 +479,41 @@ Box(
                 }
             }
 
-            Text(
-                text = selectedOption?.let { option ->
-                    "تم اختيار: ${option.title}\n" +
-                        if (
-                            option.title ==
-                            HOME_SCREEN_BROADCAST_TITLE
-                        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(OptionsCard)
+                    .border(1.dp, OptionsGold.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                val selected = selectedOption
+                if (selected == null) {
+                    Text("اختر قسمًا لعرض خياراته.", color = OptionsText, fontSize = 12.sp)
+                } else {
+                    Text(
+                        text = androidx.compose.ui.text.buildAnnotatedString {
+                            withStyle(androidx.compose.ui.text.SpanStyle(color = OptionsGold, fontWeight = FontWeight.Bold)) {
+                                append("تم اختيار: ")
+                            }
+                            withStyle(androidx.compose.ui.text.SpanStyle(color = OptionsText, fontWeight = FontWeight.Bold)) {
+                                append(selected.title)
+                            }
+                        },
+                        fontSize = 13.sp
+                    )
+                    Text(
+                        text = if (selected.title == HOME_SCREEN_BROADCAST_TITLE) {
                             "تم طلب فتح إذن مشاركة الشاشة."
                         } else {
                             "تم فتح الوظيفة المرتبطة بهذا الخيار."
-                        }
-                } ?: "اختر قسمًا لعرض خياراته.",
-                color = OptionsText,
-                fontSize = 12.sp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(OptionsCard)
-                    .padding(12.dp)
-            )
+                        },
+                        color = OptionsText.copy(alpha = 0.75f),
+                        fontSize = 12.sp
+                    )
+                }
+            }
         }
     }
 
@@ -564,121 +609,120 @@ Box(
 
     if (showSleepTimer) {
         var minutes by remember { mutableIntStateOf(30) }
-        AlertDialog(
-            onDismissRequest = { showSleepTimer = false },
-            containerColor = OptionsBlack,
-            title = { Text("مؤقت النوم", color = OptionsGold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("إغلاق ROYAL TV بعد المدة المحددة: $minutes دقيقة", color = OptionsText)
-                    androidx.compose.material3.Slider(
-                        value = minutes.toFloat(),
-                        onValueChange = { minutes = (it.toInt() / 5 * 5).coerceIn(5, 240) },
-                        valueRange = 5f..240f,
-                        steps = 46
-                    )
-                    Text(
-                        "عند انتهاء المؤقت سيغلق التطبيق ويترك الشاشة للنظام. إطفاء الجهاز بالكامل يحتاج صلاحية نظام لا يملكها التطبيق العادي.",
-                        color = OptionsText.copy(alpha = 0.82f),
-                        fontSize = 11.sp
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onStartSleepTimer(minutes.toLong())
-                        showSleepTimer = false
-                        Toast.makeText(context, "تم ضبط مؤقت النوم لمدة $minutes دقيقة", Toast.LENGTH_LONG).show()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = OptionsGold)
-                ) { Text("بدء المؤقت") }
-            },
-            dismissButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = {
-                        onCancelSleepTimer()
-                        Toast.makeText(context, "تم إلغاء مؤقت النوم", Toast.LENGTH_SHORT).show()
-                    }) { Text("إلغاء المؤقت", color = OptionsGold) }
-                    TextButton(onClick = {
-                        showSleepTimer = false
-                        openRoyalSystemSettings(context, Settings.ACTION_DISPLAY_SETTINGS)
-                    }) { Text("إعدادات سكون الشاشة", color = OptionsText) }
-                }
+        RoyalTVDialogFrame(
+            onDismiss = { showSleepTimer = false },
+            title = "مؤقت النوم",
+            subtitle = "إغلاق ROYAL TV تلقائيًا بعد مدة محددة",
+            footer = {
+                RoyalDialogButton("بدء المؤقت", primary = true, onClick = {
+                    onStartSleepTimer(minutes.toLong())
+                    showSleepTimer = false
+                    Toast.makeText(context, "تم ضبط مؤقت النوم لمدة $minutes دقيقة", Toast.LENGTH_LONG).show()
+                })
+                RoyalDialogButton("إلغاء المؤقت", onClick = {
+                    onCancelSleepTimer()
+                    Toast.makeText(context, "تم إلغاء مؤقت النوم", Toast.LENGTH_SHORT).show()
+                })
+                RoyalDialogButton("إعدادات سكون الشاشة", onClick = {
+                    showSleepTimer = false
+                    openRoyalSystemSettings(context, Settings.ACTION_DISPLAY_SETTINGS)
+                })
             }
-        )
+        ) {
+            RoyalDialogCard {
+                Text("مدة الإغلاق: $minutes دقيقة", color = OptionsGold, fontWeight = FontWeight.Bold)
+                androidx.compose.material3.Slider(
+                    value = minutes.toFloat(),
+                    onValueChange = { minutes = (it.toInt() / 5 * 5).coerceIn(5, 240) },
+                    valueRange = 5f..240f,
+                    steps = 46
+                )
+            }
+            Text(
+                "عند انتهاء المؤقت سيغلق التطبيق ويترك الشاشة للنظام. إطفاء الجهاز بالكامل يحتاج صلاحية نظام لا يملكها التطبيق العادي.",
+                color = OptionsText.copy(alpha = 0.82f),
+                fontSize = 11.sp
+            )
+        }
     }
     if (showSoundSettings) {
-        AlertDialog(
-            onDismissRequest = { showSoundSettings = false },
-            containerColor = OptionsBlack,
-            title = { Text("الأصوات والإشعارات", color = OptionsGold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("أصوات التطبيق", color = OptionsGold, fontWeight = FontWeight.Bold)
-                            Text("إيقاف هذا المفتاح يكتم أصوات الأزرار والتنقل والتنبيهات داخل ROYAL TV", color = OptionsText, fontSize = 11.sp)
-                        }
-                        Switch(checked = soundsEnabled, onCheckedChange = {
-                            soundsEnabled = it
-                            RoyalUiSounds.setEnabled(context, it)
-                        })
-                    }
-                    Text("مستوى الصوت: ${(soundsVolume * 100).toInt()}%", color = OptionsText)
-                    Slider(
-                        value = soundsVolume,
-                        onValueChange = { value ->
-                            soundsVolume = value.coerceIn(0f, 1f)
-                            RoyalUiSounds.setVolume(context, soundsVolume)
-                        },
-                        valueRange = 0f..1f,
-                        enabled = soundsEnabled
-                    )
-                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        Text("هادئ", color = OptionsText, fontSize = 11.sp)
-                        Text("مرتفع", color = OptionsText, fontSize = 11.sp)
-                    }
-                    Text("يمكنك اختيار 0% لكتم الصوت تماماً، أو إيقاف المفتاح لإلغاء جميع مؤثرات التطبيق.", color = OptionsText.copy(alpha = 0.78f), fontSize = 11.sp)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showSoundSettings = false }) { Text("تم", color = OptionsGold) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
+        RoyalTVDialogFrame(
+            onDismiss = { showSoundSettings = false },
+            title = "الأصوات والإشعارات",
+            subtitle = "تحكّم في أصوات الأزرار والتنقل والتنبيهات",
+            footer = {
+                RoyalDialogButton("إغلاق", primary = true, onClick = { showSoundSettings = false })
+                RoyalDialogButton("معاينة الصوت", onClick = {
                     if (soundsEnabled) RoyalUiSounds.play(RoyalUiSound.NAV_SELECT)
-                }) { Text("معاينة الصوت", color = OptionsText) }
+                })
             }
-        )
+        ) {
+            RoyalDialogCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("أصوات التطبيق", color = OptionsGold, fontWeight = FontWeight.Bold)
+                        Text("إيقاف هذا المفتاح يكتم أصوات الأزرار والتنقل والتنبيهات داخل ROYAL TV", color = OptionsText, fontSize = 11.sp)
+                    }
+                    Switch(checked = soundsEnabled, onCheckedChange = {
+                        soundsEnabled = it
+                        RoyalUiSounds.setEnabled(context, it)
+                    })
+                }
+                Text("مستوى الصوت: ${(soundsVolume * 100).toInt()}%", color = OptionsGold, fontWeight = FontWeight.Bold)
+                Slider(
+                    value = soundsVolume,
+                    onValueChange = { value ->
+                        soundsVolume = value.coerceIn(0f, 1f)
+                        RoyalUiSounds.setVolume(context, soundsVolume)
+                    },
+                    valueRange = 0f..1f,
+                    enabled = soundsEnabled
+                )
+                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                    Text("هادئ", color = OptionsText, fontSize = 11.sp)
+                    Text("مرتفع", color = OptionsText, fontSize = 11.sp)
+                }
+            }
+            Text("يمكنك اختيار 0% لكتم الصوت تماماً، أو إيقاف المفتاح لإلغاء جميع مؤثرات التطبيق.", color = OptionsText.copy(alpha = 0.78f), fontSize = 11.sp)
+        }
     }
     if (showAppearance) {
-        AlertDialog(
-            onDismissRequest = { showAppearance = false },
-            containerColor = OptionsBlack,
-            title = { Text("وضع الليل والنهار", color = OptionsGold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("اختر مظهر التطبيق:", color = OptionsText)
-                    listOf("night" to "الوضع الليلي", "day" to "الوضع النهاري", "auto" to "تلقائي (نهار 06:00 - ليل 18:00)").forEach { (mode, label) ->
-                        TextButton(
-                            onClick = {
+        RoyalTVDialogFrame(
+            onDismiss = { showAppearance = false },
+            title = "وضع الليل والنهار",
+            subtitle = "اختر مظهر التطبيق",
+            footer = {
+                RoyalDialogButton("إغلاق", onClick = { showAppearance = false })
+            }
+        ) {
+            RoyalDialogCard {
+                listOf("night" to "الوضع الليلي", "day" to "الوضع النهاري", "auto" to "تلقائي (نهار 06:00 - ليل 18:00)").forEach { (mode, label) ->
+                    val selected = RoyalTVAppearanceSettings.mode == mode
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .border(1.dp, if (selected) OptionsGold else Color.Transparent, RoundedCornerShape(12.dp))
+                            .clickable {
                                 RoyalTVAppearanceSettings.setMode(context, mode)
                                 showAppearance = false
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color.Transparent,
-                                contentColor = if (RoyalTVAppearanceSettings.mode == mode) OptionsGold else OptionsText
-                            )
-                        ) { Text(label, fontWeight = FontWeight.Bold) }
+                            }
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            label,
+                            color = if (selected) OptionsGold else OptionsText,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (selected) {
+                            RoyalTVIcon(name = "favorite", tint = OptionsGold, modifier = Modifier.size(18.dp))
+                        }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showAppearance = false }) { Text("إغلاق", color = OptionsText) }
             }
-        )
+        }
     }
     if (showBroadcastSettings) {
         RoyalTVBroadcastIdentitySettingsDialog(onDismiss = { showBroadcastSettings = false })
@@ -686,27 +730,29 @@ Box(
     if (showScreenManager) RoyalTVScreenManagerDialog(onDismiss = { showScreenManager = false })
     if (showAutoConnect) RoyalTVAutoConnectDialog(onDismiss = { showAutoConnect = false })
     if (showBackupRestore) {
-        AlertDialog(
-            onDismissRequest = { showBackupRestore = false },
-            containerColor = OptionsBlack,
-            title = { Text("الحفظ والاستعادة", color = OptionsGold) },
-            text = { Text("احفظ إعدادات الهوية والشعار ونصوص الشريط وخيارات الاتصال في ملف JSON، ثم استعدها على هذا الجهاز أو جهاز آخر.", color = OptionsText) },
-            confirmButton = {
-                TextButton(onClick = {
+        RoyalTVDialogFrame(
+            onDismiss = { showBackupRestore = false },
+            title = "الحفظ والاستعادة",
+            subtitle = "نسخ احتياطي لإعدادات ROYAL TV",
+            footer = {
+                RoyalDialogButton("حفظ نسخة", primary = true, onClick = {
                     showBackupRestore = false
                     backupExportLauncher.launch("royal-tv-settings-backup.json")
-                }, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = OptionsGold)) { Text("حفظ نسخة") }
-            },
-            dismissButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TextButton(onClick = {
-                        showBackupRestore = false
-                        backupImportLauncher.launch(arrayOf("application/json", "text/json", "*/*"))
-                    }) { Text("استعادة نسخة", color = OptionsGold) }
-                    TextButton(onClick = { showBackupRestore = false }) { Text("إغلاق", color = OptionsText) }
-                }
+                })
+                RoyalDialogButton("استعادة نسخة", onClick = {
+                    showBackupRestore = false
+                    backupImportLauncher.launch(arrayOf("application/json", "text/json", "*/*"))
+                })
+                RoyalDialogButton("إغلاق", onClick = { showBackupRestore = false })
             }
-        )
+        ) {
+            RoyalDialogCard {
+                Text(
+                    "احفظ إعدادات الهوية والشعار ونصوص الشريط وخيارات الاتصال في ملف JSON، ثم استعدها على هذا الجهاز أو جهاز آخر.",
+                    color = OptionsText
+                )
+            }
+        }
     }
 }
 
@@ -1224,25 +1270,26 @@ private fun RoyalTVAutoConnectDialog(onDismiss: () -> Unit) {
     val prefs = remember { context.getSharedPreferences("royal_tv_options", android.content.Context.MODE_PRIVATE) }
     var enabled by remember { mutableStateOf(RoyalTVConnectionSettings.isAutoReconnectEnabled(context)) }
     val lastDevice = prefs.getString("last_wifi_direct_device", null)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = OptionsBlack,
-        title = { Text("الاتصال التلقائي", color = OptionsGold) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("إعادة الاتصال بالجهاز المحفوظ عند البحث", color = OptionsText, modifier = Modifier.weight(1f))
-                    Switch(checked = enabled, onCheckedChange = {
-                        enabled = it
-                        RoyalTVConnectionSettings.setAutoReconnectEnabled(context, it)
-                    })
-                }
-                Text(if (lastDevice.isNullOrBlank()) "لم يتم حفظ شاشة بعد. افتح إدارة الشاشات واتصل بجهاز أولًا." else "الجهاز المحفوظ: $lastDevice", color = OptionsText.copy(alpha = 0.8f))
-                Text("تتم إعادة المحاولة عند فتح إدارة الشاشات وبدء البحث. لا يستطيع Android ضمان الاتصال في الخلفية إذا أوقف النظام التطبيق أو Wi-Fi Direct.", color = OptionsText.copy(alpha = 0.7f))
+    RoyalTVDialogFrame(
+        onDismiss = onDismiss,
+        title = "الاتصال التلقائي",
+        subtitle = "إعادة المحاولة عند فتح إدارة الشاشات",
+        footer = {
+            RoyalDialogButton("تم", primary = true, onClick = onDismiss)
+        }
+    ) {
+        RoyalDialogCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("إعادة الاتصال بالجهاز المحفوظ عند البحث", color = OptionsText, modifier = Modifier.weight(1f))
+                Switch(checked = enabled, onCheckedChange = {
+                    enabled = it
+                    RoyalTVConnectionSettings.setAutoReconnectEnabled(context, it)
+                })
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("تم", color = OptionsGold) } }
-    )
+            Text(if (lastDevice.isNullOrBlank()) "لم يتم حفظ شاشة بعد. افتح إدارة الشاشات واتصل بجهاز أولًا." else "الجهاز المحفوظ: $lastDevice", color = OptionsText.copy(alpha = 0.8f))
+        }
+        Text("تتم إعادة المحاولة عند فتح إدارة الشاشات وبدء البحث. لا يستطيع Android ضمان الاتصال في الخلفية إذا أوقف النظام التطبيق أو Wi-Fi Direct.", color = OptionsText.copy(alpha = 0.7f), fontSize = 11.sp)
+    }
 }
 
 @Composable
@@ -1312,38 +1359,41 @@ private fun RoyalTVScreenManagerDialog(onDismiss: () -> Unit) {
             scan()
         }
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = OptionsBlack,
-        title = { Text("إدارة الشاشات القريبة", color = OptionsGold) },
-        text = {
-            Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(status, color = OptionsText)
-                Text("هذا القسم يكتشف أجهزة Wi-Fi Direct ويطلب الاتصال بها. الاتصال وحده لا ينقل صورة الشاشة أو الفيديو؛ يلزم مستقبل ROYAL TV وبروتوكول استقبال متوافق.", color = OptionsText.copy(alpha = 0.72f), fontSize = 11.sp)
-                devices.forEach { device ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(OptionsCard).clickable {
-                            prefs.edit().putString("last_wifi_direct_device", device.deviceAddress).apply()
-                            status = "إرسال طلب الاتصال إلى ${device.deviceName}..."
-                            manager.connect(device)
-                        }.padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(device.deviceName.ifBlank { "جهاز بدون اسم" }, color = OptionsGold)
-                            Text(device.deviceAddress, color = OptionsText.copy(alpha = 0.7f), fontSize = 10.sp)
-                        }
-                        Text("اتصال", color = OptionsGold)
+    RoyalTVDialogFrame(
+        onDismiss = onDismiss,
+        title = "إدارة الشاشات القريبة",
+        subtitle = "اكتشاف أجهزة Wi-Fi Direct المحيطة",
+        footer = {
+            RoyalDialogButton("بحث عن أجهزة", primary = true, onClick = { scan() })
+            RoyalDialogButton("حالة الاتصال", onClick = { manager.requestConnectionInfo() })
+            RoyalDialogButton("إغلاق", onClick = onDismiss)
+        }
+    ) {
+        RoyalDialogCard {
+            Text(status, color = OptionsText)
+        }
+        devices.forEach { device ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(OptionsCard)
+                    .border(1.dp, OptionsGold.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
+                    .clickable {
+                        prefs.edit().putString("last_wifi_direct_device", device.deviceAddress).apply()
+                        status = "إرسال طلب الاتصال إلى ${device.deviceName}..."
+                        manager.connect(device)
                     }
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(device.deviceName.ifBlank { "جهاز بدون اسم" }, color = OptionsGold, fontWeight = FontWeight.Bold)
+                    Text(device.deviceAddress, color = OptionsText.copy(alpha = 0.7f), fontSize = 10.sp)
                 }
-            }
-        },
-        confirmButton = { TextButton(onClick = { scan() }, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = OptionsGold)) { Text("بحث عن أجهزة") } },
-        dismissButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = { manager.requestConnectionInfo() }) { Text("حالة الاتصال", color = OptionsGold) }
-                TextButton(onClick = onDismiss) { Text("إغلاق", color = OptionsText) }
+                Text("اتصال", color = OptionsGold, fontWeight = FontWeight.Bold)
             }
         }
-    )
+        Text("هذا القسم يكتشف أجهزة Wi-Fi Direct ويطلب الاتصال بها. الاتصال وحده لا ينقل صورة الشاشة أو الفيديو؛ يلزم مستقبل ROYAL TV وبروتوكول استقبال متوافق.", color = OptionsText.copy(alpha = 0.72f), fontSize = 11.sp)
+    }
 }
