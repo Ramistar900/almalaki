@@ -85,7 +85,7 @@ jobs:
       - name: Prepare next Almalaki version
         id: version
         env:
-          GITHUB_RUN_NUMBER: \${{ github.run_number }}
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
         shell: bash
         run: |
           set -euo pipefail
@@ -125,8 +125,8 @@ jobs:
 
       - name: Write Almalaki release metadata
         env:
-          RELEASE_VERSION: \${{ steps.version.outputs.new_version }}
-          RELEASE_VERSION_CODE: \${{ steps.version.outputs.new_code }}
+          RELEASE_VERSION: ${{ steps.version.outputs.new_version }}
+          RELEASE_VERSION_CODE: ${{ steps.version.outputs.new_code }}
         run: |
           set -euo pipefail
           printf '%s\n%s\n' "$RELEASE_VERSION" "$RELEASE_VERSION_CODE" > "$RUNNER_TEMP/almalaki-release-version.txt"
@@ -166,6 +166,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Almalaki-Release-Metadata
-          path: \${{ runner.temp }}/almalaki-release-version.txt
+          path: ${{ runner.temp }}/almalaki-release-version.txt
           if-no-files-found: error
           
