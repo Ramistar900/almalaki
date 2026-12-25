@@ -14,7 +14,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $function$
 BEGIN
-    IF pg_catalog.nullif(pg_catalog.btrim(coalesce(p_code, '')), '') IS NULL THEN
+    IF NULLIF(pg_catalog.btrim(coalesce(p_code, '')), '') IS NULL THEN
         RAISE EXCEPTION 'Invalid or inactive restaurant code';
     END IF;
 
@@ -50,7 +50,7 @@ AS $function$
 DECLARE
     v_result record;
 BEGIN
-    IF pg_catalog.nullif(pg_catalog.btrim(coalesce(p_code, '')), '') IS NULL THEN
+    IF NULLIF(pg_catalog.btrim(coalesce(p_code, '')), '') IS NULL THEN
         RAISE EXCEPTION 'Invalid or inactive restaurant code';
     END IF;
 
