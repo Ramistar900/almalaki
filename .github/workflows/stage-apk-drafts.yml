@@ -33,7 +33,7 @@ jobs:
           grep -F "github.event.workflow_run.conclusion == 'success'" .github/workflows/stage-apk-drafts.yml
           grep -F "github.event.workflow_run.head_branch == 'main'" .github/workflows/stage-apk-drafts.yml
           grep -F "secrets.GH_RELEASE_TOKEN" .github/workflows/stage-apk-drafts.yml
-          grep -F "gh release create" .github/workflows/stage-apk-drafts.yml | grep -F -- "--draft"
+          grep -A8 -F "gh release create" .github/workflows/stage-apk-drafts.yml | grep -F -- "--draft"
           grep -F "isDraft" .github/workflows/stage-apk-drafts.yml
           if grep -F -- "--draft=false" .github/workflows/stage-apk-drafts.yml; then
             echo "::error::Publishing a stable release automatically is forbidden."
