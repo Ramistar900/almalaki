@@ -844,6 +844,9 @@ val selectedAppState = remember {
     mutableStateOf<RoyalTVInstalledApp?>(null)
 }
 
+// القسم المعروض في المربع الكبير: null يعني البث، وغير ذلك: products / offers / orders / menu.
+var bigPanel by rememberSaveable { mutableStateOf<String?>(null) }
+
 var showExitDialog by remember {
     mutableStateOf(false)
 }
@@ -1131,116 +1134,108 @@ modifier = Modifier.fillMaxSize()
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(outerPadding),
-                verticalArrangement =
-                    Arrangement.spacedBy(gap)
+                verticalArrangement = Arrangement.spacedBy(gap)
             ) {
+                // الهوية العائمة في الأعلى: العنوان والساعة والتاريخ والشعار.
+                RoyalTVHomeHeader(
+                    currentTime = currentTime,
+                    currentDate = currentDate,
+                    sidePadding = if (compact) 150.dp else 200.dp,
+                    onFullscreen = { fullscreen = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(if (compact) 52.dp else 64.dp)
+                )
 
-                /*
-                 * منطقة المحتوى الرئيسية.
-                 * البث كبير، والخانات الجانبية بجواره.
-                 */
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    horizontalArrangement =
-                        Arrangement.spacedBy(gap),
+                    horizontalArrangement = Arrangement.spacedBy(gap),
                     verticalAlignment = Alignment.Top
                 ) {
 
+                    // اللوحة اليمنى: بطاقات المنتجات والعروض والطلبات، والنقر على أي بطاقة يعرضها في المربع الكبير.
                     Column(
                         modifier = Modifier
                             .weight(sideFraction)
                             .fillMaxHeight(),
-                        verticalArrangement =
-                            Arrangement.spacedBy(gap)
+                        verticalArrangement = Arrangement.spacedBy(gap)
                     ) {
-
-
-                    Box(
-                        modifier = Modifier
-                            .weight(2.2f)
-                            .fillMaxWidth()
-                    ) {
-                        if (storeActivated) {
-                            NewProductsPanel(
-                                product = newStoreProducts.getOrNull(productIndex.coerceIn(0, (newStoreProducts.size - 1).coerceAtLeast(0))),
-                                imageUri = productImageUris.getOrNull(productImageIndex),
-                                onChooseImage = { productImagePicker.launch(arrayOf("image/*")) },
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        } else {
-                            RoyalTVStoreLockedTile(title = "جديدنا")
+                        Box(
+                            modifier = Modifier
+                                .weight(2.2f)
+                                .fillMaxWidth()
+                                .clickable { bigPanel = "products" }
+                        ) {
+                            if (storeActivated) {
+                                NewProductsPanel(
+                                    product = newStoreProducts.getOrNull(productIndex.coerceIn(0, (newStoreProducts.size - 1).coerceAtLeast(0))),
+                                    imageUri = productImageUris.getOrNull(productImageIndex),
+                                    onChooseImage = { productImagePicker.launch(arrayOf("image/*")) },
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                RoyalTVStoreLockedTile(title = "جديدنا")
+                            }
                         }
-                    
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                    ) {
-                        if (storeActivated) {
-                            InfoPanel(
-                                title = "العروض",
-                                subtitle = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.let { product ->
-                                    if (product.hasDiscount) {
-                                        "${product.name} • قبل الخصم ${String.format(Locale.US, "%.2f", product.price)} • خصم ${product.discountPercent}% • الآن ${String.format(Locale.US, "%.2f", product.effectivePrice)}"
-                                    } else {
-                                        "${product.name} • السعر ${String.format(Locale.US, "%.2f", product.price)}"
-                                    }
-                                } ?: "لا توجد منتجات حالياً",
-                                accent = RoyalBurgundy,
-                                imageUri = adsImageUris.getOrNull(adsImageIndex),
-                                remoteImageUrl = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.imageUrl,
-                                onChooseImage = { adsImagePicker.launch(arrayOf("image/*")) },
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        } else {
-                            RoyalTVStoreLockedTile(title = "العروض")
-                        }
-                        
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                    ) {
-                        if (storeActivated) {
-                            RoyalTVOrdersEntryPanel(
-                                snapshot = storeSnapshot,
-                                onOpen = { showOrdersOverlay = true },
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        } else {
-                            RoyalTVStoreLockedTile(title = "الطلبات")
-                        }
-                        
-                    }
-                    
-
-                    
-                    }
-                    Column(
-                        modifier = Modifier
-                            .weight(1f - sideFraction)
-                            .fillMaxHeight(),
-                        verticalArrangement =
-                            Arrangement.spacedBy(gap)
-                    ) {
 
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
+                                .clickable { bigPanel = "offers" }
                         ) {
+                            if (storeActivated) {
+                                InfoPanel(
+                                    title = "العروض",
+                                    subtitle = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.let { product ->
+                                        val base = if (product.hasDiscount) {
+                                            "${product.name} • قبل الخصم ${String.format(Locale.US, "%.2f", product.price)} • خصم ${product.discountPercent}% • الآن ${String.format(Locale.US, "%.2f", product.effectivePrice)}"
+                                        } else {
+                                            "${product.name} • السعر ${String.format(Locale.US, "%.2f", product.price)}"
+                                        }
+                                        if (product.availability == "limited") "$base • كمية محدودة" else base
+                                    } ?: "لا توجد منتجات حالياً",
+                                    accent = RoyalBurgundy,
+                                    imageUri = adsImageUris.getOrNull(adsImageIndex),
+                                    remoteImageUrl = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.imageUrl,
+                                    onChooseImage = { adsImagePicker.launch(arrayOf("image/*")) },
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                RoyalTVStoreLockedTile(title = "العروض")
+                            }
+                        }
 
-                            BroadcastWindow(
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .clickable { bigPanel = "orders" }
+                        ) {
+                            if (storeActivated) {
+                                RoyalTVOrdersEntryPanel(
+                                    snapshot = storeSnapshot,
+                                    onOpen = { showOrdersOverlay = true },
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                RoyalTVStoreLockedTile(title = "الطلبات")
+                            }
+                        }
+                    }
+
+                    // المربع الكبير: البث أو المحتوى المختار (المصادر، العروض، الطلبات، المتجر).
+                    Box(
+                        modifier = Modifier
+                            .weight(1f - sideFraction)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(16.dp))
+                            .border(1.dp, Color(0x66D4AF37), RoundedCornerShape(16.dp))
+                    ) {
+                        when (bigPanel) {
+                            null -> BroadcastWindow(
                                 liveAlpha = liveAlpha,
                                 fullscreen = false,
                                 selectedSourceState = selectedSourceState,
@@ -1254,22 +1249,86 @@ modifier = Modifier.fillMaxSize()
                                 },
                                 modifier = Modifier.fillMaxSize()
                             )
+                            "products" -> if (storeActivated) {
+                                NewProductsPanel(
+                                    product = newStoreProducts.getOrNull(productIndex.coerceIn(0, (newStoreProducts.size - 1).coerceAtLeast(0))),
+                                    imageUri = productImageUris.getOrNull(productImageIndex),
+                                    onChooseImage = { productImagePicker.launch(arrayOf("image/*")) },
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                RoyalTVStoreLockedTile(title = "جديدنا")
+                            }
+                            "offers" -> if (storeActivated) {
+                                InfoPanel(
+                                    title = "العروض",
+                                    subtitle = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.let { product ->
+                                        val base = if (product.hasDiscount) {
+                                            "${product.name} • قبل الخصم ${String.format(Locale.US, "%.2f", product.price)} • خصم ${product.discountPercent}% • الآن ${String.format(Locale.US, "%.2f", product.effectivePrice)}"
+                                        } else {
+                                            "${product.name} • السعر ${String.format(Locale.US, "%.2f", product.price)}"
+                                        }
+                                        if (product.availability == "limited") "$base • كمية محدودة" else base
+                                    } ?: "لا توجد منتجات حالياً",
+                                    accent = RoyalBurgundy,
+                                    imageUri = adsImageUris.getOrNull(adsImageIndex),
+                                    remoteImageUrl = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.imageUrl,
+                                    onChooseImage = { adsImagePicker.launch(arrayOf("image/*")) },
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                RoyalTVStoreLockedTile(title = "العروض")
+                            }
+                            "orders" -> if (storeActivated) {
+                                RoyalTVOrdersEntryPanel(
+                                    snapshot = storeSnapshot,
+                                    onOpen = { showOrdersOverlay = true },
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                RoyalTVStoreLockedTile(title = "الطلبات")
+                            }
+                            else -> RoyalTVBigMenuPanel(
+                                onStoreData = { showStoreDashboard = true },
+                                onPeerSetup = { showPeerSetup = true },
+                                onOrders = { showOrdersOverlay = true },
+                                modifier = Modifier.fillMaxSize()
+                            )
                         }
 
-                        if (barStyle == "gold") {
-                            RoyalTVGoldBar(modifier = Modifier.fillMaxWidth())
-                        } else {
-                            RoyalTVBroadcastIdentity(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(56.dp)
+                        RoyalTVLivePill(modifier = Modifier.align(Alignment.TopStart).padding(10.dp))
+                        if (bigPanel != null) {
+                            RoyalTVBackToBroadcastPill(
+                                onClick = { bigPanel = null },
+                                modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)
                             )
                         }
                     }
                 }
 
-
-
+                // شريط المصادر السفلي.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(if (compact) 92.dp else 104.dp),
+                    horizontalArrangement = Arrangement.spacedBy(gap),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RoyalTVSourcesBar(
+                        selected = if (bigPanel == "menu") "المتجر" else selectedSourceState.value,
+                        onSelect = { key ->
+                            if (key == "المتجر") {
+                                selectedSourceState.value = null
+                                bigPanel = "menu"
+                            } else {
+                                bigPanel = null
+                                selectedSourceState.value = key
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    RoyalTVBrandBadge()
+                }
             }
         }
 
