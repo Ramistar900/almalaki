@@ -42,39 +42,18 @@ internal fun RoyalTVStoreActivationDialog(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
 
-    AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text("تنشيط المتجر", color = StoreActivationGold, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("أدخل رمز المتجر الدائم الصادر من تطبيق الملكي. يُربط تلفاز واحد فقط بهذا الرمز.", color = StoreActivationText)
-                OutlinedTextField(
-                    value = code,
-                    onValueChange = {
-                        code = it.filter(Char::isLetterOrDigit).take(64).uppercase()
-                        error = ""
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !busy,
-                    label = { Text("رمز متجر المالك") },
-                    placeholder = { Text("ROYAL-STORE-…") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
-                )
-                if (error.isNotBlank()) Text(error, color = Color(0xFFFF7777), fontSize = 12.sp)
-                if (busy) CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                    color = StoreActivationGold,
-                    strokeWidth = 2.dp
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = !busy, onClick = {
+    RoyalTVDialogFrame(
+        onDismiss = { if (!busy) onDismiss() },
+        title = "تنشيط المتجر",
+        subtitle = "رمز المالك الدائم لتلفاز واحد",
+        dismissOnOutsideClick = !busy,
+        footer = {
+            RoyalDialogButton("تنشيط وربط التلفاز", primary = !busy, onClick = {
+                if (busy) return@RoyalDialogButton
                 val normalized = code.trim().uppercase()
                 if (!normalized.matches(Regex("^ROYALSTORE[A-HJ-NP-Z2-9]{32}$"))) {
                     error = "الرمز غير مكتمل أو غير صحيح."
-                    return@TextButton
+                    return@RoyalDialogButton
                 }
                 busy = true
                 scope.launch {
@@ -87,12 +66,31 @@ internal fun RoyalTVStoreActivationDialog(
                         busy = false
                     }
                 }
-            }) { Text("تنشيط وربط التلفاز", color = StoreActivationGold, fontWeight = FontWeight.Bold) }
-        },
-        dismissButton = {
-            TextButton(enabled = !busy, onClick = onDismiss) { Text("إلغاء", color = StoreActivationText) }
+            })
+            RoyalDialogButton("إلغاء", onClick = { if (!busy) onDismiss() })
         }
-    )
+    ) {
+        Text("أدخل رمز المتجر الدائم الصادر من تطبيق الملكي. يُربط تلفاز واحد فقط بهذا الرمز.", color = StoreActivationText)
+        OutlinedTextField(
+            value = code,
+            onValueChange = {
+                code = it.filter(Char::isLetterOrDigit).take(64).uppercase()
+                error = ""
+            },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !busy,
+            label = { Text("رمز متجر المالك") },
+            placeholder = { Text("ROYAL-STORE-…") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
+        )
+        if (error.isNotBlank()) Text(error, color = Color(0xFFFF7777), fontSize = 12.sp)
+        if (busy) CircularProgressIndicator(
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+            color = StoreActivationGold,
+            strokeWidth = 2.dp
+        )
+    }
 }
 
 @Composable
