@@ -33,6 +33,13 @@ INSERT INTO auth.users (
     pg_catalog.now(), '{}'::jsonb, '{}'::jsonb, pg_catalog.now(), pg_catalog.now(), false, false
 );
 
+-- JWT session_id values used by authenticated RLS fixtures must exist in auth.sessions.
+INSERT INTO auth.sessions (id, user_id, created_at, updated_at) VALUES
+('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111101', now(), now()),
+('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '11111111-1111-4111-8111-111111111102', now(), now()),
+('cccccccc-cccc-4ccc-8ccc-cccccccccccc', '11111111-1111-4111-8111-111111111103', now(), now()),
+('dddddddd-dddd-4ddd-8ddd-dddddddddddd', '11111111-1111-4111-8111-111111111104', now(), now());
+
 INSERT INTO public.restaurants (id, name, status) VALUES
 ('22222222-2222-4222-8222-222222222201', 'Tenant Test Restaurant A', 'active'),
 ('22222222-2222-4222-8222-222222222202', 'Tenant Test Restaurant B', 'active');
@@ -49,6 +56,17 @@ INSERT INTO public.products (id, name, category, price, restaurant_id)
 VALUES
 (990000000000001, 'Tenant A Product', 'A Drinks', 3.50, '22222222-2222-4222-8222-222222222201'),
 (990000000000002, 'Tenant B Product', 'B Drinks', 8.25, '22222222-2222-4222-8222-222222222202');
+
+-- Product controls are deliberately different per tenant and are exposed only
+-- through the matching permanent customer join code.
+UPDATE public.products
+   SET description = 'B product description',
+       availability_status = 'limited',
+       stock_quantity = 5,
+       new_badge_until_ms = 1999999999999,
+       discount_enabled = true,
+       discount_percent = 15
+ WHERE id = 990000000000002;
 
 -- Register one active Almalaki device/session for each owner fixture.
 -- Strict owner RLS now requires the JWT session_id to match that active device.
@@ -113,7 +131,7 @@ VALUES
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111104', true);
 SELECT pg_catalog.set_config(
     'request.jwt.claims',
-    '{"sub":"11111111-1111-4111-8111-111111111104","role":"authenticated"}',
+    '{"sub":"11111111-1111-4111-8111-111111111104","role":"authenticated","session_id":"dddddddd-dddd-4ddd-8ddd-dddddddddddd"}',
     true
 );
 SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
@@ -303,7 +321,7 @@ SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111103', true);
 SELECT pg_catalog.set_config(
     'request.jwt.claims',
-    '{"sub":"11111111-1111-4111-8111-111111111103","role":"authenticated"}',
+    '{"sub":"11111111-1111-4111-8111-111111111103","role":"authenticated","session_id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc"}',
     true
 );
 SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
@@ -378,6 +396,27 @@ BEGIN
       FROM public.get_restaurant_products('ROYAL-B1B2C3D4E5F6')
      WHERE id = 990000000000002;
     IF v_count <> 1 THEN RAISE EXCEPTION 'Restaurant B menu RPC returned the wrong product'; END IF;
+
+    SELECT count(*) INTO v_count
+      FROM public.get_restaurant_products('ROYAL-B1B2C3D4E5F6')
+     WHERE id = 990000000000002
+       AND description = 'B product description'
+       AND availability_status = 'limited'
+       AND stock_quantity = 5
+       AND new_badge_until_ms = 1999999999999
+       AND discount_enabled = true
+       AND discount_percent = 15;
+    IF v_count <> 1 THEN RAISE EXCEPTION 'Restaurant B menu RPC did not return all product controls'; END IF;
+
+    SELECT count(*) INTO v_count
+      FROM public.get_restaurant_products('ROYAL-A1B2C3D4E5F6')
+     WHERE id = 990000000000002;
+    IF v_count <> 0 THEN RAISE EXCEPTION 'Restaurant A menu RPC leaked Restaurant B product'; END IF;
+
+    SELECT count(*) INTO v_count
+      FROM public.get_restaurant_products('ROYAL-B1B2C3D4E5F6')
+     WHERE id = 990000000000001;
+    IF v_count <> 0 THEN RAISE EXCEPTION 'Restaurant B menu RPC leaked Restaurant A product'; END IF;
 
     -- First attempt creates one order and calculates 2 * 3.50 = 7.00 on server.
     SELECT * INTO v_first
@@ -680,7 +719,7 @@ SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111103', true);
 SELECT pg_catalog.set_config(
     'request.jwt.claims',
-    '{"sub":"11111111-1111-4111-8111-111111111103","role":"authenticated"}',
+    '{"sub":"11111111-1111-4111-8111-111111111103","role":"authenticated","session_id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc"}',
     true
 );
 SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
@@ -732,7 +771,7 @@ SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111104', true);
 SELECT pg_catalog.set_config(
     'request.jwt.claims',
-    '{"sub":"11111111-1111-4111-8111-111111111104","role":"authenticated"}',
+    '{"sub":"11111111-1111-4111-8111-111111111104","role":"authenticated","session_id":"dddddddd-dddd-4ddd-8ddd-dddddddddddd"}',
     true
 );
 SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
@@ -834,7 +873,7 @@ SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111103', true);
 SELECT pg_catalog.set_config(
     'request.jwt.claims',
-    '{"sub":"11111111-1111-4111-8111-111111111103","role":"authenticated"}',
+    '{"sub":"11111111-1111-4111-8111-111111111103","role":"authenticated","session_id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc"}',
     true
 );
 SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);

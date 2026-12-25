@@ -17,8 +17,22 @@ data class RoyalTVStoreProduct(
     val description: String,
     val newBadgeUntilMs: Long?,
     val discountEnabled: Boolean,
-    val discountPercent: Int
-)
+    val discountPercent: Int,
+    val availability: String = "available",
+    val stockQuantity: Int? = null
+) {
+    fun isNewNow(nowMs: Long = System.currentTimeMillis()): Boolean =
+        (newBadgeUntilMs ?: 0L) > nowMs
+
+    val isAvailable: Boolean
+        get() = availability != "unavailable" && stockQuantity != 0
+
+    val hasDiscount: Boolean
+        get() = discountEnabled && discountPercent in 1..90
+
+    val effectivePrice: Double
+        get() = if (hasDiscount) kotlin.math.round(price * (100 - discountPercent)) / 100.0 else price
+}
 
 data class RoyalTVStoreSection(
     val key: String,
@@ -221,9 +235,9 @@ object RoyalTVStoreSync {
                 RoyalTVStoreOrder(
                     id = item.optLong("id"),
                     number = item.optString("number"),
-                    customerName = item.optString("customer_name"),
-                    customerPhone = item.optString("customer_phone"),
-                    deliveryAddress = item.optString("delivery_address"),
+                    customerName = item.optNullableText("customer_name"),
+                    customerPhone = item.optNullableText("customer_phone"),
+                    deliveryAddress = item.optNullableText("delivery_address"),
                     fulfillmentType = item.optString("fulfillment_type"),
                     total = item.optDouble("total"),
                     status = item.optString("status"),
@@ -343,6 +357,8 @@ object RoyalTVStoreSync {
                 .put("price", item.price)
                 .put("image_url", item.imageUrl)
                 .put("description", item.description)
+                .put("availability_status", item.availability)
+                .put("stock_quantity", item.stockQuantity)
                 .put("new_badge_until_ms", item.newBadgeUntilMs)
                 .put("discount_enabled", item.discountEnabled)
                 .put("discount_percent", item.discountPercent))
@@ -481,6 +497,8 @@ object RoyalTVStoreSync {
                     price = item.optDouble("price"),
                     imageUrl = item.optString("image_url"),
                     description = item.optString("description"),
+                    availability = item.optString("availability_status", "available"),
+                    stockQuantity = if (item.isNull("stock_quantity")) null else item.optInt("stock_quantity"),
                     newBadgeUntilMs = if (item.isNull("new_badge_until_ms")) null else item.optLong("new_badge_until_ms"),
                     discountEnabled = item.optBoolean("discount_enabled", false),
                     discountPercent = item.optInt("discount_percent", 0)
@@ -519,9 +537,9 @@ object RoyalTVStoreSync {
             RoyalTVStoreOrder(
                 id = item.optLong("id"),
                 number = item.optString("order_number"),
-                customerName = item.optString("customer_name"),
-                customerPhone = item.optString("customer_phone"),
-                deliveryAddress = item.optString("delivery_address"),
+                customerName = item.optNullableText("customer_name"),
+                customerPhone = item.optNullableText("customer_phone"),
+                deliveryAddress = item.optNullableText("delivery_address"),
                 fulfillmentType = item.optString("fulfillment_type"),
                 total = item.optDouble("total_amount"),
                 status = item.optString("status"),
@@ -550,3 +568,7 @@ object RoyalTVStoreSync {
         }
     }
 }
+
+
+/** Android's optString returns the literal "null" for JSON null; treat it as empty. */
+private fun JSONObject.optNullableText(key: String): String = if (isNull(key)) "" else optString(key)
