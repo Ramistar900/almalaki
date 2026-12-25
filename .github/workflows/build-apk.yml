@@ -82,6 +82,182 @@ jobs:
             -alias "$ALMALAKI_KEY_ALIAS"
 
 
+      - name: Prepare next Almalaki version
+        id: version
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import re
+
+          path = pathlib.Path("app/build.gradle.kts")
+          content = path.read_text(encoding="utf-8")
+          code_match = re.search(r'(?m)^(\s*versionCode\s*=\s*)(\d+)\s*        env:
+          ALMALAKI_STORE_PASSWORD: ${{ secrets.ALMALAKI_STORE_PASSWORD }}
+          ALMALAKI_KEY_ALIAS: ${{ secrets.ALMALAKI_KEY_ALIAS }}
+          ALMALAKI_KEY_PASSWORD: ${{ secrets.ALMALAKI_KEY_PASSWORD }}
+        run: |
+          gradle :app:assembleDebug :app:assembleRelease --no-daemon
+          
+      - name: Verify Almalaki Release APK Signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          
+
+      - name: Upload Almalaki Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Almalaki-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Upload Almalaki Signed Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Almalaki-Release-APK
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+      - name: Upload Almalaki release metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: Almalaki-Release-Metadata
+          path: ${{ runner.temp }}/almalaki-release-version.txt
+          if-no-files-found: error
+          
+, content)
+          name_match = re.search(r'(?m)^(\s*versionName\s*=\s*)"([^"]+)"\s*        env:
+          ALMALAKI_STORE_PASSWORD: ${{ secrets.ALMALAKI_STORE_PASSWORD }}
+          ALMALAKI_KEY_ALIAS: ${{ secrets.ALMALAKI_KEY_ALIAS }}
+          ALMALAKI_KEY_PASSWORD: ${{ secrets.ALMALAKI_KEY_PASSWORD }}
+        run: |
+          gradle :app:assembleDebug :app:assembleRelease --no-daemon
+          
+      - name: Verify Almalaki Release APK Signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          
+
+      - name: Upload Almalaki Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Almalaki-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Upload Almalaki Signed Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Almalaki-Release-APK
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          
+, content)
+          if not code_match or not name_match:
+              raise SystemExit("Could not safely find Almalaki versionCode and versionName.")
+          old_code = int(code_match.group(2))
+          old_name = name_match.group(2)
+          parts = old_name.split(".")
+          if len(parts) < 2 or not all(part.isdigit() for part in parts):
+              raise SystemExit(f"Unsupported Almalaki versionName format: {old_name}")
+          run_number = int(os.environ["GITHUB_RUN_NUMBER"])
+          new_code = max(old_code + 1, run_number)
+          increment = new_code - old_code
+          parts[1] = str(int(parts[1]) + increment)
+          if len(parts) > 2:
+              parts[2:] = ["0"] * (len(parts) - 2)
+          new_name = ".".join(parts)
+          content = re.sub(r'(?m)^(\s*versionCode\s*=\s*)\d+\s*        env:
+          ALMALAKI_STORE_PASSWORD: ${{ secrets.ALMALAKI_STORE_PASSWORD }}
+          ALMALAKI_KEY_ALIAS: ${{ secrets.ALMALAKI_KEY_ALIAS }}
+          ALMALAKI_KEY_PASSWORD: ${{ secrets.ALMALAKI_KEY_PASSWORD }}
+        run: |
+          gradle :app:assembleDebug :app:assembleRelease --no-daemon
+          
+      - name: Verify Almalaki Release APK Signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          
+
+      - name: Upload Almalaki Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Almalaki-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Upload Almalaki Signed Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Almalaki-Release-APK
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          
+,
+                           lambda m: m.group(1) + str(new_code), content, count=1)
+          content = re.sub(r'(?m)^(\s*versionName\s*=\s*)"[^"]+"\s*        env:
+          ALMALAKI_STORE_PASSWORD: ${{ secrets.ALMALAKI_STORE_PASSWORD }}
+          ALMALAKI_KEY_ALIAS: ${{ secrets.ALMALAKI_KEY_ALIAS }}
+          ALMALAKI_KEY_PASSWORD: ${{ secrets.ALMALAKI_KEY_PASSWORD }}
+        run: |
+          gradle :app:assembleDebug :app:assembleRelease --no-daemon
+          
+      - name: Verify Almalaki Release APK Signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          
+
+      - name: Upload Almalaki Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Almalaki-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Upload Almalaki Signed Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Almalaki-Release-APK
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          
+,
+                           lambda m: m.group(1) + '"' + new_name + '"', content, count=1)
+          path.write_text(content, encoding="utf-8")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"new_version={new_name}\n")
+              output.write(f"new_code={new_code}\n")
+          print(f"Almalaki version: {old_name} -> {new_name}")
+          PY
+
+      - name: Write Almalaki release metadata
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.new_version }}
+          RELEASE_VERSION_CODE: ${{ steps.version.outputs.new_code }}
+        run: |
+          set -euo pipefail
+          printf '%s\n%s\n' "$RELEASE_VERSION" "$RELEASE_VERSION_CODE" > "$RUNNER_TEMP/almalaki-release-version.txt"
+
       - name: Build Almalaki Debug and Release
         env:
           ALMALAKI_STORE_PASSWORD: ${{ secrets.ALMALAKI_STORE_PASSWORD }}
