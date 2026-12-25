@@ -35,7 +35,7 @@ jobs:
           grep -F "secrets.GH_RELEASE_TOKEN" .github/workflows/stage-apk-drafts.yml
           grep -A8 -F "gh release create" .github/workflows/stage-apk-drafts.yml | grep -F -- "--draft"
           grep -F "isDraft" .github/workflows/stage-apk-drafts.yml
-          if grep -F -- "--draft=false" .github/workflows/stage-apk-drafts.yml; then
+          if grep -E -- "--draft[=]false" .github/workflows/stage-apk-drafts.yml; then
             echo "::error::Publishing a stable release automatically is forbidden."
             exit 1
           fi
