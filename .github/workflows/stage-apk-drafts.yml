@@ -134,9 +134,9 @@ jobs:
           VERSION_FILE="$(find "$RUNNER_TEMP/apk-release" -type f -name '*release-version.txt' -print -quit)"
           test -n "$APK"
           test -n "$VERSION_FILE"
-          VERSION="$(head -n 1 "$VERSION_FILE" | tr -d '\\r\\n')"
-          VERSION_CODE="$(sed -n '2p' "$VERSION_FILE" | tr -d '\\r\\n')"
-          if ! [[ "$VERSION" =~ ^[0-9]+(\\.[0-9]+){1,2}$ ]] || ! [[ "$VERSION_CODE" =~ ^[0-9]+$ ]]; then
+          VERSION="$(head -n 1 "$VERSION_FILE" | tr -d '\r\n')"
+          VERSION_CODE="$(sed -n '2p' "$VERSION_FILE" | tr -d '\r\n')"
+          if ! [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || ! [[ "$VERSION_CODE" =~ ^[0-9]+$ ]]; then
             echo "::error::Invalid release version metadata."
             exit 1
           fi
