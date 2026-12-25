@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
@@ -112,21 +113,21 @@ fun RoyalTVOrdersOverlay(
             Text("إدارة الطلبات", color = OrdersGold, fontSize = 25.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             TextButton(onClick = onClose) { Text("إغلاق", color = OrdersText) }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { selectedTab = "online" }) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = { selectedTab = "online" }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) {
                 Icon(Icons.Outlined.ShoppingBag, contentDescription = null)
                 Spacer(Modifier.width(5.dp))
-                Text("طلبات الإنترنت")
+                Text("طلبات الإنترنت", maxLines = 1, softWrap = false)
             }
-            Button(onClick = { selectedTab = "local" }) {
+            Button(onClick = { selectedTab = "local" }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) {
                 Icon(Icons.Outlined.Storefront, contentDescription = null)
                 Spacer(Modifier.width(5.dp))
-                Text("طلبات المحل")
+                Text("طلبات المحل", maxLines = 1, softWrap = false)
             }
-            Button(onClick = { selectedTab = "screens" }) {
+            Button(onClick = { selectedTab = "screens" }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) {
                 Icon(Icons.Outlined.NotificationsActive, contentDescription = null)
                 Spacer(Modifier.width(5.dp))
-                Text("الإشعارات")
+                Text("الإشعارات", maxLines = 1, softWrap = false)
             }
         }
         when (selectedTab) {
