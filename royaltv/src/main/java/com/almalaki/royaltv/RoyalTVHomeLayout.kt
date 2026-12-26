@@ -62,7 +62,7 @@ private val HomeCard = Color(0xFF181B22)
 private val HomePearl = Color(0xFFF4EBD0)
 private const val HOME_TICKER_LOGO_ID = "homeTickerLogo"
 
-/** الهوية العائمة في أعلى الواجهة: عنوان، الساعة والتاريخ والإقليم، والشعار. */
+/** الهوية العائمة في أعلى الواجهة: الشعار والساعة والتاريخ والإقليم، العنوان الذهبي، شريط الأخبار، وملء الشاشة. */
 @Composable
 fun RoyalTVHomeHeader(
     currentTime: String,
@@ -94,22 +94,39 @@ fun RoyalTVHomeHeader(
             .clip(RoundedCornerShape(16.dp))
             .background(HomeCard)
             .border(1.dp, Color(0x66D4AF37), RoundedCornerShape(16.dp)),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.CenterStart
     ) {
+        // RTL: العنصر الأول يظهر في أقصى اليمين.
         Row(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = sidePadding),
-            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (identityVisible && logoEnabled) {
+                if (customLogo != null) {
+                    Image(
+                        bitmap = customLogo,
+                        contentDescription = null,
+                        modifier = Modifier.size(46.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                } else {
+                    Image(
+                        painter = androidx.compose.ui.res.painterResource(id = R.drawable.royal_tv_logo),
+                        contentDescription = null,
+                        modifier = Modifier.size(46.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+            }
             if (identityVisible && (clockEnabled || dateEnabled)) {
-                Spacer(modifier = Modifier.width(14.dp))
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
                         .border(1.dp, HomeGold, RoundedCornerShape(20.dp))
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                        .padding(horizontal = 12.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -123,31 +140,20 @@ fun RoyalTVHomeHeader(
                         Text(regionLabel, color = HomePearl.copy(alpha = 0.8f), fontSize = 11.sp, maxLines = 1)
                     }
                 }
+                Spacer(modifier = Modifier.width(10.dp))
             }
-            // شريط الأخبار بجانب الساعة والشعار، ويعمل كما في الهوية العائمة.
-            RoyalTVTickerLine(modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
-            if (identityVisible && logoEnabled) {
-                Spacer(modifier = Modifier.width(14.dp))
-                if (customLogo != null) {
-                    Image(
-                        bitmap = customLogo,
-                        contentDescription = null,
-                        modifier = Modifier.size(42.dp),
-                        contentScale = ContentScale.Fit
-                    )
-                } else {
-                    Image(
-                        painter = androidx.compose.ui.res.painterResource(id = R.drawable.royal_tv_logo),
-                        contentDescription = null,
-                        modifier = Modifier.size(42.dp),
-                        contentScale = ContentScale.Fit
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(14.dp))
+            Text(
+                "ROYAL TV",
+                color = HomeGoldSoft,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1
+            )
+            // شريط الأخبار يأخذ المساحة المتبقية، ويعمل كما في الهوية العائمة.
+            RoyalTVTickerLine(modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(40.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .border(1.dp, HomeGold, RoundedCornerShape(10.dp))
                     .clickable { onFullscreen() },
@@ -279,7 +285,7 @@ private fun RoyalTVSourceIcon(
     ) {
         Box(
             modifier = Modifier
-                .size(58.dp)
+                .size(70.dp)
                 .graphicsLayer {
                     val base = if (selected) 1.08f else 1f
                     scaleX = base * pulse.value
@@ -294,10 +300,10 @@ private fun RoyalTVSourceIcon(
                 Image(
                     painter = androidx.compose.ui.res.painterResource(id = iconRes),
                     contentDescription = label,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(42.dp)
                 )
             } else if (iconName != null) {
-                RoyalTVIcon(name = iconName, tint = HomeGoldSoft, modifier = Modifier.size(28.dp), contentDescription = label)
+                RoyalTVIcon(name = iconName, tint = HomeGoldSoft, modifier = Modifier.size(36.dp), contentDescription = label)
             }
         }
         Text(label, color = if (selected) HomeGoldSoft else HomePearl, fontSize = 12.sp, maxLines = 1)
@@ -379,4 +385,34 @@ fun RoyalTVHomeIdleBox(modifier: Modifier = Modifier) {
         modifier = modifier,
         contentScale = ContentScale.Crop
     )
+}
+
+/** شارة «جودة فاخرة» بجانب شارة البث المباشر. */
+@Composable
+fun RoyalTVQualityPill(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xCC2A2412))
+            .border(1.dp, Color(0x99D4AF37), RoundedCornerShape(14.dp))
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+    ) {
+        Text("جودة فاخرة", color = HomeGoldSoft, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+/** عنوان «البث المباشر» مع أيقونة التلفاز في زاوية الفيديو. */
+@Composable
+fun RoyalTVBroadcastLabel(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0x99000000))
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        RoyalTVIcon(name = "tv", tint = HomeGoldSoft, modifier = Modifier.size(18.dp), contentDescription = "البث المباشر")
+        Text("البث المباشر", color = HomeGoldSoft, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
 }
