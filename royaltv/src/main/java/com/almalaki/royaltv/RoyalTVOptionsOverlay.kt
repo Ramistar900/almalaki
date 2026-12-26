@@ -320,7 +320,7 @@ Box(
                     )
 
                     Text(
-                        text = "خيارات القناة والاتصال",
+                        text = "إعدادات القناة والاتصال",
                         color = OptionsText.copy(alpha = 0.85f),
                         fontSize = 12.sp
                     )
@@ -571,8 +571,7 @@ Box(
                 fontSize = 12.sp
             )
         }
-    
-        }
+    }
 
     if (showSleepTimer) {
         var minutes by remember { mutableIntStateOf(30) }
