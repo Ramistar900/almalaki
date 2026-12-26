@@ -370,42 +370,13 @@ fun RoyalTVBackToBroadcastPill(onClick: () -> Unit, modifier: Modifier = Modifie
     }
 }
 
-/** الشاشة الرئيسية عندما لا يكون مصدر بث مختاراً: صورة الخلفية والشعار الكبير واسم المالك تحته. */
+/** الشاشة الرئيسية عندما لا يكون مصدر بث مختاراً: الصورة المعتمدة كاملة (تتضمن الشعار واسم المالك). */
 @Composable
 fun RoyalTVHomeIdleBox(modifier: Modifier = Modifier) {
-    Box(modifier = modifier) {
-        Image(
-            painter = androidx.compose.ui.res.painterResource(id = R.drawable.royal_tv_home_bg),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0x66050609))
-        )
-        Column(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .fillMaxWidth()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Image(
-                painter = androidx.compose.ui.res.painterResource(id = R.drawable.royal_tv_logo),
-                contentDescription = "ROYAL TV",
-                modifier = Modifier.fillMaxHeight(0.62f).fillMaxWidth(0.8f),
-                contentScale = ContentScale.Fit
-            )
-            Text(
-                "RAMİ ALAHMED",
-                color = HomeGoldSoft,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1
-            )
-        }
-    }
+    Image(
+        painter = androidx.compose.ui.res.painterResource(id = R.drawable.royal_tv_home_bg),
+        contentDescription = "ROYAL TV",
+        modifier = modifier,
+        contentScale = ContentScale.Crop
+    )
 }

@@ -2412,17 +2412,9 @@ private fun NewProductsPanel(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(9.dp))
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(Color(0xCC3B203E), Color(0xCC1D1322))
-                )
-            )
-            .border(
-                1.dp,
-                RoyalGold.copy(alpha = 0.6f),
-                RoundedCornerShape(9.dp)
-            )
-            .padding(5.dp),
+            .background(Color(0xFF181B22), RoundedCornerShape(14.dp))
+            .border(1.dp, Color(0x66D4AF37), RoundedCornerShape(14.dp))
+            .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         
@@ -2580,20 +2572,9 @@ private fun InfoPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(9.dp))
-            .background(
-                Brush.horizontalGradient(
-                    colors = listOf(
-                        accent.copy(alpha = 0.92f),
-                        RoyalCharcoal
-                    )
-                )
-            )
-            .border(
-                1.dp,
-                RoyalGold.copy(alpha = 0.6f),
-                RoundedCornerShape(9.dp)
-            )
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFF181B22), RoundedCornerShape(14.dp))
+            .border(1.dp, Color(0x66D4AF37), RoundedCornerShape(14.dp))
             .clickable(onClick = onChooseImage)
             .padding(
                 horizontal = 6.dp,

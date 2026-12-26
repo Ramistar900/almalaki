@@ -270,8 +270,8 @@ fun RoyalTVOrdersEntryPanel(
     val preparingCount = orders.count { it.status.equals("preparing", ignoreCase = true) }
     Column(
         modifier = modifier
-            .background(Color(0xFF17151C), RoundedCornerShape(9.dp))
-            .border(1.dp, Color(0x66D4AF37), RoundedCornerShape(9.dp))
+            .background(Color(0xFF181B22), RoundedCornerShape(14.dp))
+            .border(1.dp, Color(0x66D4AF37), RoundedCornerShape(14.dp))
             .padding(horizontal = 9.dp, vertical = 7.dp)
             .focusable()
             .pointerInput(onOpen) {
