@@ -15,8 +15,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -227,6 +231,13 @@ fun ProductCard(
                         modifier = Modifier.padding(6.dp)
                     )
                 }
+                ProductBadges(
+                    product = product,
+                    showBadges = appearance.showBadges,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(5.dp)
+                )
             }
 
             Row(
@@ -249,58 +260,33 @@ fun ProductCard(
                     verticalArrangement =
                         Arrangement.spacedBy(3.dp)
                 ) {
-                    if (product.isNewNow && appearance.showBadges) {
-                        Text(
-                            text = "جديد",
-                            color = Color.White,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(Color(0xFFE0A526))
-                                .padding(horizontal = 6.dp, vertical = 1.dp)
-                        )
-                    }
-
-                    if (product.isUnavailable) {
-                        Text(
-                            text = "غير متوفر",
-                            color = Color(0xFFC0392B),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
-                    }
+                    // حالة المنتج تظهر دائماً في الصف نفسه لتتطابق البطاقات
+                    Text(
+                        text = if (product.isUnavailable) "غير متوفر" else " ",
+                        color = Color(0xFFC0392B),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
 
                     Text(
                         text = product.name,
                         color = productGreen,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
+                        minLines = 2,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
 
-                    if (product.availability == "limited") {
-                        Text(
-                            text = "كمية محدودة${product.stockQuantity?.let { " • المتبقي: $it" } ?: ""}",
-                            color = Color(0xFF9A6700),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
-                    }
-
-                    if (product.description.isNotBlank()) {
-                        Text(
-                            text = product.description,
-                            color = productGreen.copy(alpha = 0.78f),
-                            fontSize = 10.sp,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        text = product.description.ifBlank { " " },
+                        color = productGreen.copy(alpha = 0.78f),
+                        fontSize = 10.sp,
+                        minLines = 1,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
 
                     Row(
                         verticalAlignment =
@@ -350,7 +336,13 @@ fun ProductCard(
                         text = if (product.isUnavailable) "غير متوفر" else appearance.buyButtonText,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(27.dp),
+                            .height(27.dp)
+                            .clickable(enabled = !product.isUnavailable) {
+                                if (product.stockQuantity == null || quantity < product.stockQuantity) {
+                                    AppSounds.productAdded(context)
+                                    onAdd()
+                                }
+                            },
                         color = if (product.isUnavailable) Color.Gray else Color(appearance.buttonColor),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Black,
@@ -523,3 +515,78 @@ fun SmallCartButton(
 
 private fun darkGreenButtonColor(): Color =
     Color(0xFF032817)
+
+/** شارات المنتج الناعمة فوق الصورة: جديد، خصم، كمية محدودة. */
+@Composable
+private fun ProductBadges(
+    product: Product,
+    showBadges: Boolean,
+    modifier: Modifier = Modifier
+) {
+    if (!showBadges) return
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalAlignment = Alignment.Start
+    ) {
+        if (product.isNewNow) {
+            SoftBadge(
+                text = "جديد",
+                icon = R.drawable.ic_badge_new,
+                textColor = Color(0xFFECFDF5),
+                background = Color(0xCC1B2B26),
+                stroke = Color(0x806EE7B7)
+            )
+        }
+        if (product.discountEnabled && product.discountPercent in 1..90) {
+            SoftBadge(
+                text = "خصم ${product.discountPercent}%",
+                icon = R.drawable.ic_badge_discount,
+                textColor = Color(0xFFFEF3C7),
+                background = Color(0xCC2B2418),
+                stroke = Color(0x80FCD34D)
+            )
+        }
+        if (product.availability == "limited") {
+            SoftBadge(
+                text = "كمية محدودة" + (product.stockQuantity?.let { " • $it" } ?: ""),
+                icon = R.drawable.ic_badge_limited,
+                textColor = Color(0xFFFFEDD5),
+                background = Color(0xCC2D1F18),
+                stroke = Color(0x80FDBA74)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SoftBadge(
+    text: String,
+    icon: Int,
+    textColor: Color,
+    background: Color,
+    stroke: Color
+) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(background)
+            .border(1.dp, stroke, RoundedCornerShape(50))
+            .padding(horizontal = 7.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Image(
+            painter = painterResource(icon),
+            contentDescription = null,
+            modifier = Modifier.size(12.dp)
+        )
+        Spacer(Modifier.width(4.dp))
+        Text(
+            text = text,
+            color = textColor,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
+    }
+}
