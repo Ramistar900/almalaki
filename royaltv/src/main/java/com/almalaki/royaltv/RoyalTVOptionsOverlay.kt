@@ -479,41 +479,7 @@ Box(
                 }
             }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(OptionsCard)
-                    .border(1.dp, OptionsGold.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                val selected = selectedOption
-                if (selected == null) {
-                    Text("اختر قسمًا لعرض خياراته.", color = OptionsText, fontSize = 12.sp)
-                } else {
-                    Text(
-                        text = androidx.compose.ui.text.buildAnnotatedString {
-                            withStyle(androidx.compose.ui.text.SpanStyle(color = OptionsGold, fontWeight = FontWeight.Bold)) {
-                                append("تم اختيار: ")
-                            }
-                            withStyle(androidx.compose.ui.text.SpanStyle(color = OptionsText, fontWeight = FontWeight.Bold)) {
-                                append(selected.title)
-                            }
-                        },
-                        fontSize = 13.sp
-                    )
-                    Text(
-                        text = if (selected.title == HOME_SCREEN_BROADCAST_TITLE) {
-                            "تم طلب فتح إذن مشاركة الشاشة."
-                        } else {
-                            "تم فتح الوظيفة المرتبطة بهذا الخيار."
-                        },
-                        color = OptionsText.copy(alpha = 0.75f),
-                        fontSize = 12.sp
-                    )
-                }
-            }
+
         }
     }
 
