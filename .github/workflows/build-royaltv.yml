@@ -153,6 +153,14 @@ jobs:
           ROYALTV_KEY_PASSWORD: ${{ secrets.ROYALTV_KEY_PASSWORD }}
         run: gradle :royaltv:assembleDebug :royaltv:assembleRelease --no-daemon
 
+      - name: Write ROYAL TV release metadata
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.new_version }}
+          RELEASE_VERSION_CODE: ${{ steps.version.outputs.new_code }}
+        run: |
+          set -euo pipefail
+          printf '%s\n%s\n' "$RELEASE_VERSION" "$RELEASE_VERSION_CODE" > "$RUNNER_TEMP/royaltv-release-version.txt"
+
       - name: Audit ROYAL TV Debug APK
         shell: bash
         run: |
@@ -189,4 +197,11 @@ jobs:
         with:
           name: ROYAL-TV-Release-APK
           path: royaltv/build/outputs/apk/release/royaltv-release.apk
+          if-no-files-found: error
+
+      - name: Upload ROYAL TV release metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: ROYAL-TV-Release-Metadata
+          path: ${{ runner.temp }}/royaltv-release-version.txt
           if-no-files-found: error
