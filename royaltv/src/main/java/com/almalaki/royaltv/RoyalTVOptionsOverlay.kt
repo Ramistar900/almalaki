@@ -255,9 +255,7 @@ Box(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Color.Black.copy(alpha = 0.58f)
-                )
+                .background(OptionsBlack)
                 .clickable {
                     menuOpen = false
                 }
@@ -341,7 +339,7 @@ Box(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text("خيارات", color = OptionsGold, fontSize = 13.sp)
+                        Text("إغلاق", color = OptionsGold, fontSize = 13.sp)
                         RoyalTVIcon(name = "settings", tint = OptionsGold, modifier = Modifier.size(16.dp))
                     }
 
@@ -532,46 +530,49 @@ Box(
         )
 
         Text(
-            text = "خيارات",
+            text = if (menuOpen) "إغلاق" else "الإعدادات",
             color = OptionsGold,
             fontSize = 12.sp
         )
     }
 
-    // زر خروج مستقل عن قائمة الخيارات.
-    Row(
-        modifier = Modifier
-            .align(Alignment.TopStart)
-            .padding(8.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(OptionsBlack)
-            .border(
-                width = 1.5.dp,
-                color = OptionsGold,
-                shape = RoundedCornerShape(14.dp)
+    if (!menuOpen) {
+        // زر خروج مستقل عن قائمة الخيارات.
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(8.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(OptionsBlack)
+                .border(
+                    width = 1.5.dp,
+                    color = OptionsGold,
+                    shape = RoundedCornerShape(14.dp)
+                )
+                .clickable {
+                    onRequestExit()
+                }
+                .padding(
+                    horizontal = 12.dp,
+                    vertical = 9.dp
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            RoyalTVIcon(
+                name = "exit",
+                tint = OptionsGold,
+                modifier = Modifier.size(22.dp),
+                contentDescription = "الخروج من القناة"
             )
-            .clickable {
-                onRequestExit()
-            }
-            .padding(
-                horizontal = 12.dp,
-                vertical = 9.dp
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        RoyalTVIcon(
-            name = "exit",
-            tint = OptionsGold,
-            modifier = Modifier.size(22.dp),
-            contentDescription = "الخروج من القناة"
-        )
-        Text(
-            text = "خروج",
-            color = OptionsGold,
-            fontSize = 12.sp
-        )
-    }
+            Text(
+                text = "خروج",
+                color = OptionsGold,
+                fontSize = 12.sp
+            )
+        }
+    
+        }
 
     if (showSleepTimer) {
         var minutes by remember { mutableIntStateOf(30) }
