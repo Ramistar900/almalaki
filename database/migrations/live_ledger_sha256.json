@@ -1,6 +1,6 @@
 {
   "source": "supabase_migrations.schema_migrations (read-only extraction)",
-  "extracted_on": "2026-12-01",
+  "extracted_on": "2026-12-25",
   "hash_algorithm": "SHA-256",
   "canonicalization": "UTF-8 bytes of the statements array joined with two LF characters; no additional newline is appended",
   "migrations": [
@@ -118,6 +118,11 @@
       "version": "20261105021223",
       "name": "fix_idempotent_checkout_nullif_expression",
       "sha256": "ae8dd8dd31c6126ff8b49d34284cc525bfba6720dd54dca3ec3c1672b59da78e"
+    },
+    {
+      "version": "20261225025057",
+      "name": "owner_activation_audit_log",
+      "sha256": "243472a6d481027c1e68c73253746c9834c72b9b822659aa079fc28ff0ffad99"
     }
   ]
 }

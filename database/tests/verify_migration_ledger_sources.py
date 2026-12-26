@@ -41,8 +41,8 @@ for entry in entries:
             f"(expected {expected}, got {actual})"
         )
 
-if len(entries) != 23:
-    errors.append(f"expected 23 applied ledger entries, found {len(entries)}")
+if len(entries) != 24:
+    errors.append(f"expected 24 applied ledger entries, found {len(entries)}")
 
 if errors:
     print("Applied migration source integrity FAILED:")

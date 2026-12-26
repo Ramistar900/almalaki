@@ -44,8 +44,7 @@ their original version numbers and names.
 
 The two earlier Git-history recoveries
 (`20261029021146` and `20261029021342`) were also compared with the stored
-migration statements and matched exactly. All 23 versions in the live migration
-history now have corresponding SQL files in `database/migrations`.
+migration statements and matched exactly. The source ledger now includes 24 applied versions with corresponding SQL files in `database/migrations`. The live project contains additional historical versions that are not yet represented in this recovered source ledger; do not claim full from-zero reproducibility until those are reconciled.
 
 The file `database/migrations/live_ledger_sha256.json` records the SHA-256
 checksums of the exact applied statements (UTF-8, statement strings joined by two
@@ -159,3 +158,10 @@ the isolated CI test passes.
 The additive migration `20261223090000_owner_activation_code_vault.sql` adds nullable `encrypted_code` storage for newly issued owner codes. The Edge Function encrypts the full code with AES-256-GCM using a domain-separated key derived from the server-only Supabase service-role secret. Plaintext is returned only to an authenticated dashboard administrator through the Edge Function. Existing codes have no encrypted copy and cannot be reconstructed from their SHA-256 hash.
 
 The developer screen can copy active/paused codes repeatedly, pause/reactivate or revoke unused codes, and permanently delete unused active/paused/revoked records after confirmation. Redeemed records remain preserved and cannot be deleted. Apply this migration to production only after isolated CI passes.
+
+
+## Owner activation audit history
+
+The applied migration `20261225025057_owner_activation_audit_log.sql` adds a server-only audit table for owner activation-code issuance, status changes, and deletion. A database trigger records each event, including the activation record ID, actor ID, previous/new status, code prefix, and owner note. It never stores the plaintext activation code. Row-level security is enabled and direct access is revoked from `anon` and `authenticated`; the trusted Edge Function service role is the only API role granted access.
+
+The migration was applied to the Almalaki project and verified against the live catalog on 2026-12-25. The owner-activation Edge Function and developer UI still need to expose and display the event history before this is considered complete end-to-end.

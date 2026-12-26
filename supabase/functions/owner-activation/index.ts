@@ -246,12 +246,32 @@ Deno.serve(async (req: Request): Promise<Response> => {
         };
       }));
 
-      return respond(200, { ok: true, activations });
+      const { data: auditEvents, error: auditError } = await adminClient
+        .from("owner_activation_audit_events")
+        .select("id, activation_id, actor_user_id, action, previous_status, new_status, code_prefix, note, created_at")
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      return respond(200, {
+        ok: true,
+        activations,
+        audit_events: auditEvents ?? [],
+        audit_warning: auditError ? "تعذر تحميل سجل التدقيق حالياً." : null,
+      });
     }
 
     if (action === "delete") {
       const deleteId = typeof body.id === "string" ? body.id.trim() : "";
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(deleteId)) return respond(400, { error: "Invalid activation record" });
+      const { data: prepared, error: prepareError } = await adminClient.from("owner_activation_codes")
+        .update({ last_modified_by: userData.user.id })
+        .eq("id", deleteId)
+        .in("status", ["active", "paused", "revoked"])
+        .select("id")
+        .maybeSingle();
+      if (prepareError) return respond(500, { error: "Could not prepare unused activation code deletion" });
+      if (!prepared) return respond(409, { error: "Used or unavailable activation codes cannot be deleted" });
+
       const { data: deleted, error: deleteError } = await adminClient.from("owner_activation_codes")
         .delete().eq("id", deleteId).in("status", ["active", "paused", "revoked"]).select("id").maybeSingle();
       if (deleteError) return respond(500, { error: "Could not delete unused activation code" });
@@ -269,7 +289,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
     const { data, error } = await adminClient
       .from("owner_activation_codes")
-      .update({ status: nextStatus, updated_at: new Date().toISOString() })
+      .update({ status: nextStatus, updated_at: new Date().toISOString(), last_modified_by: userData.user.id })
       .eq("id", id)
       .in("status", ["active", "paused"])
       .select("id, code_prefix, status, updated_at")
