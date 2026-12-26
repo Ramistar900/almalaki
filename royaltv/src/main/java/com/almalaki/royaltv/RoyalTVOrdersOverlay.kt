@@ -1,5 +1,6 @@
 package com.almalaki.royaltv
 
+import androidx.compose.ui.draw.clip
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -272,9 +273,10 @@ fun RoyalTVOrdersEntryPanel(
     val preparingCount = orders.count { it.status.equals("preparing", ignoreCase = true) }
     Column(
         modifier = modifier
-            .background(Color(0xFF17151C), RoundedCornerShape(9.dp))
-            .border(1.dp, Color(0x66D4AF37), RoundedCornerShape(9.dp))
-            .padding(horizontal = 9.dp, vertical = 7.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFF181B22), RoundedCornerShape(14.dp))
+            .border(1.dp, Color(0x66D4AF37), RoundedCornerShape(14.dp))
+            .padding(12.dp)
             .focusable()
             .pointerInput(onOpen) {
                 detectTapGestures(onDoubleTap = { onOpen() })
@@ -293,29 +295,32 @@ fun RoyalTVOrdersEntryPanel(
                     } else false
                 } else false
             },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            Icon(Icons.Outlined.ShoppingBag, contentDescription = "الطلبات", tint = OrdersGold, modifier = Modifier.size(25.dp))
-            Spacer(Modifier.width(7.dp))
+        // RTL: الأيقونة على اليمين ثم العنوان.
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Outlined.ShoppingBag, contentDescription = "الطلبات", tint = OrdersGold, modifier = Modifier.size(24.dp))
             Text("الطلبات", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
-            if (newCount > 0) {
-                Spacer(Modifier.width(6.dp))
-                Box(
-                    modifier = Modifier.background(OrdersGold, RoundedCornerShape(50)).padding(horizontal = 7.dp, vertical = 2.dp)
-                ) {
-                    Text(newCount.toString(), color = Color(0xFF171717), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                }
-            }
         }
-        Text(
-            text = "${newCount} جديدة  •  ${preparingCount} قيد التجهيز",
-            color = if (newCount > 0) Color(0xFF72D6A0) else Color.White.copy(alpha = 0.88f),
-            fontSize = 10.sp,
-            maxLines = 1
-        )
-        Text("انقر مرتين لفتح الطلبات", color = Color.White.copy(alpha = 0.78f), fontSize = 9.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            EntryCountPill("$newCount جديدة", if (newCount > 0) Color(0xFF72D6A0) else Color(0xFF9AA3AE))
+            EntryCountPill("$preparingCount قيد التجهيز", OrdersGold)
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        Text("انقر مرتين لفتح الطلبات", color = Color(0xFF9AA3AE), fontSize = 10.sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun EntryCountPill(text: String, color: Color) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color(0xFF222831), RoundedCornerShape(20.dp))
+            .border(1.dp, color.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
+            .padding(horizontal = 10.dp, vertical = 3.dp)
+    ) {
+        Text(text, color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 

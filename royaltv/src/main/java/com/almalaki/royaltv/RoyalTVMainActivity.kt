@@ -1,5 +1,13 @@
 package com.almalaki.royaltv
 
+import androidx.compose.material3.Icon
+
+import androidx.compose.material.icons.filled.Pause
+
+import androidx.compose.material.icons.filled.VolumeUp
+
+import androidx.compose.material.icons.Icons
+
 import com.almalaki.royalsounds.RoyalUiSound
 import com.almalaki.royalsounds.RoyalUiSounds
 
@@ -1140,7 +1148,7 @@ modifier = Modifier.fillMaxSize()
                 RoyalTVHomeHeader(
                     currentTime = currentTime,
                     currentDate = currentDate,
-                    sidePadding = if (compact) 150.dp else 200.dp,
+                    sidePadding = if (compact) 96.dp else 130.dp,
                     onFullscreen = { fullscreen = true },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1296,7 +1304,38 @@ modifier = Modifier.fillMaxSize()
                             )
                         }
 
-                        RoyalTVLivePill(modifier = Modifier.align(Alignment.TopStart).padding(10.dp))
+                        Row(
+                            modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (bigPanel == null) RoyalTVQualityPill()
+                            RoyalTVLivePill()
+                        }
+                        if (bigPanel == null) {
+                            RoyalTVBroadcastLabel(modifier = Modifier.align(Alignment.TopEnd).padding(10.dp))
+                            // شريط التحكم السفلي كما في المحاكاة؛ ملء الشاشة فقط يعمل، والباقي للعرض.
+                            Row(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .background(Color(0xB3000000))
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                RoyalTVIcon(
+                                    name = "fullscreen",
+                                    tint = RoyalGold,
+                                    modifier = Modifier.size(22.dp).clickable { fullscreen = true },
+                                    contentDescription = "ملء الشاشة"
+                                )
+                                Spacer(modifier = Modifier.weight(1f))
+                                Text("LIVE", color = RoyalPearl, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Icon(Icons.Filled.VolumeUp, contentDescription = "الصوت", tint = RoyalPearl, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Filled.Pause, contentDescription = "إيقاف مؤقت", tint = RoyalPearl, modifier = Modifier.size(20.dp))
+                            }
+                        }
                         if (bigPanel != null) {
                             RoyalTVBackToBroadcastPill(
                                 onClick = { bigPanel = null },
@@ -1327,7 +1366,6 @@ modifier = Modifier.fillMaxSize()
                         },
                         modifier = Modifier.weight(1f)
                     )
-                    RoyalTVBrandBadge()
                 }
             }
         }
@@ -2128,90 +2166,7 @@ selectedSource == "الفيديو" -> {
             }
 
             // قائمة المصادر الرئيسية.
-            displayState.source == RoyalTVSource.IDLE -> {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = "ROYAL TV",
-                        color = RoyalGold,
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    
-                    Text(
-                        text = "اختر مصدر البث",
-                        color = RoyalPearl,
-                        fontSize = 15.sp
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        RoyalTVSourceTile(
-                            "التطبيقات",
-                            "اكتشاف تطبيقات الجهاز",
-                            R.drawable.ic_royal_apps,
-                            Modifier.weight(1f)
-                        ) {
-                            selectedSource = "التطبيقات"
-                        }
-
-                        RoyalTVSourceTile(
-                            "يوتيوب",
-                            "YouTube Web",
-                            R.drawable.ic_royal_youtube,
-                            Modifier.weight(1f)
-                        ) {
-                            selectedSource = "يوتيوب"
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        RoyalTVSourceTile(
-                            "موسيقى",
-                            "مكتبة الموسيقى",
-                            R.drawable.ic_royal_music,
-                            Modifier.weight(1f)
-                        ) {
-                            selectedSource = "موسيقى"
-                        }
-
-                        RoyalTVSourceTile(
-                            "الفيديو",
-                            "مكتبة الصور والفيديو",
-                            R.drawable.ic_royal_video,
-                            Modifier.weight(1f)
-                        ) {
-                            selectedSource = "الفيديو"
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        RoyalTVSourceTile(
-                            "بث الملكي",
-                            "استقبال H.264",
-                            R.drawable.ic_royal_cast,
-                            Modifier.fillMaxWidth(0.5f)
-                        ) {
-                            incomingStreamActive = false
-                            selectedSource = "بث الملكي"
-                        }
-                    }
-                }
-            }
+            displayState.source == RoyalTVSource.IDLE -> RoyalTVHomeIdleBox(modifier = Modifier.fillMaxSize())
 
             // عرض حالة المحتوى القادم من نظام ROYAL TV.
             else -> {
@@ -2486,169 +2441,107 @@ private fun RoyalTVSourceTile(
 
 
 @Composable
+private fun RoyalPricePill(text: String) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color(0xFF2A2412))
+            .border(1.dp, Color(0x99D4AF37), RoundedCornerShape(20.dp))
+            .padding(horizontal = 10.dp, vertical = 3.dp)
+    ) {
+        Text(text, color = Color(0xFFF2D675), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+@Composable
 private fun NewProductsPanel(
     product: RoyalTVStoreProduct?,
     imageUri: android.net.Uri?,
     onChooseImage: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(9.dp))
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(Color(0xCC3B203E), Color(0xCC1D1322))
-                )
-            )
-            .border(
-                1.dp,
-                RoyalGold.copy(alpha = 0.6f),
-                RoundedCornerShape(9.dp)
-            )
-            .padding(5.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFF181B22), RoundedCornerShape(14.dp))
+            .border(1.dp, Color(0x66D4AF37), RoundedCornerShape(14.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        
-
         Text(
-            text = "جديدنا",
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(5.dp))
-                .padding(vertical = 5.dp),
-            color = RoyalPearl,
-            fontSize = 15.sp,
+            text = "المنتجات",
+            modifier = Modifier.fillMaxWidth(),
+            color = Color.White,
+            fontSize = 17.sp,
             fontWeight = FontWeight.ExtraBold,
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.End,
             maxLines = 1
         )
-
-        Spacer(
-            modifier = Modifier.height(5.dp)
-        )
-
-        /*
-         * عنصر واحد ظاهر في كل مرة.
-         */
-        
-        /*
-         * عرض المنتج الحالي دون AnimatedContent.
-         */
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(6.dp))
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            RoyalEmerald.copy(alpha = 0.65f),
-                            RoyalCharcoal,
-                            RoyalBlack
-                        )
-                    )
-                )
-                .border(
-                    1.dp,
-                    RoyalGold.copy(alpha = 0.7f),
-                    RoundedCornerShape(6.dp)
-                )
+        Row(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            // RTL: النص على اليمين والصورة على اليسار كما في المحاكاة.
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(5.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.88f)
-                        .weight(1f)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(
-                            RoyalPearl.copy(alpha = 0.08f)
-                        )
-                        .border(
-                            1.dp,
-                            RoyalGold,
-                            RoundedCornerShape(6.dp)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                                        if (imageUri != null) {
-                        AndroidView(
-                            factory = { viewContext ->
-                                ImageView(viewContext).apply {
-                                    scaleType =
-                                        ImageView.ScaleType.CENTER_CROP
-                                }
-                            },
-                            update = { imageView ->
-                                imageView.setImageURI(imageUri)
-                            },
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clickable {
-                                    onChooseImage()
-                                }
-                        )
-                    } else if (!product?.imageUrl.isNullOrBlank()) {
-                        RoyalTVRemoteImage(
-                            imageUrl = product?.imageUrl,
-                            modifier = Modifier.fillMaxSize().clickable(onClick = onChooseImage)
-                        )
-                    } else {
-                        Text(
-                            text = if (product == null) "لا توجد منتجات جديدة حالياً\nاضغط لاختيار صورة من الجهاز" else "اضغط لاختيار صورة المنتج",
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clickable { onChooseImage() }
-                                .padding(6.dp),
-                            color = RoyalPearl,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-
-                Spacer(
-                    modifier = Modifier.height(6.dp)
-                )
-
                 Text(
-                    text = product?.name ?: "جديدنا من متجر الملكي",
-                    color = RoyalGold,
-                    fontSize = 13.sp,
+                    text = product?.name ?: "لا توجد منتجات جديدة",
+                    color = Color.White,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
+                    textAlign = TextAlign.End,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-
-                Text(
-                    text = product?.description.orEmpty(),
-                    color = RoyalPearl,
-                    fontSize = 10.sp,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (product != null) {
+                if (!product?.description.isNullOrBlank()) {
                     Text(
-                        text = "السعر: " + String.format(Locale.US, "%.2f", product.price),
-                        color = RoyalGold,
+                        text = product?.description.orEmpty(),
+                        color = Color(0xFF9AA3AE),
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.End,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (product != null) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    RoyalPricePill("السعر: " + String.format(Locale.US, "%.2f", product.price))
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1.1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF0E1116))
+                    .clickable { onChooseImage() },
+                contentAlignment = Alignment.Center
+            ) {
+                if (imageUri != null) {
+                    AndroidView(
+                        factory = { viewContext ->
+                            ImageView(viewContext).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+                        },
+                        update = { imageView -> imageView.setImageURI(imageUri) },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else if (!product?.imageUrl.isNullOrBlank()) {
+                    RoyalTVRemoteImage(imageUrl = product?.imageUrl, modifier = Modifier.fillMaxSize())
+                } else {
+                    Text(
+                        text = if (product == null) "اضغط لاختيار صورة" else "اضغط لاختيار صورة المنتج",
+                        color = Color(0xFF9AA3AE),
+                        fontSize = 11.sp,
                         textAlign = TextAlign.Center
                     )
                 }
             }
+        }
     }
-}
-
 }
 
 @Composable
@@ -2661,80 +2554,86 @@ private fun InfoPanel(
     onChooseImage: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // الأجزاء مفصولة بـ "•": الاسم أولاً، ثم سطر السعر أو الخصم كشارات.
+    val parts = subtitle.split(" • ")
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(9.dp))
-            .background(
-                Brush.horizontalGradient(
-                    colors = listOf(
-                        accent.copy(alpha = 0.92f),
-                        RoyalCharcoal
-                    )
-                )
-            )
-            .border(
-                1.dp,
-                RoyalGold.copy(alpha = 0.6f),
-                RoundedCornerShape(9.dp)
-            )
-            .clickable(onClick = onChooseImage)
-            .padding(
-                horizontal = 6.dp,
-                vertical = 7.dp
-            ),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFF181B22), RoundedCornerShape(14.dp))
+            .border(1.dp, Color(0x66D4AF37), RoundedCornerShape(14.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
             text = title,
+            modifier = Modifier.fillMaxWidth(),
             color = Color.White,
-            fontSize = 15.sp,
+            fontSize = 17.sp,
             fontWeight = FontWeight.ExtraBold,
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.End,
             maxLines = 1
         )
-
-        Spacer(
-            modifier = Modifier.height(3.dp)
-        )
-
-        if (imageUri != null) {
-            AndroidView(
-                factory = { viewContext ->
-                    ImageView(viewContext).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
-                },
-                update = { imageView -> imageView.setImageURI(imageUri) },
-                modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(5.dp))
-            )
-        } else if (!remoteImageUrl.isNullOrBlank()) {
-            RoyalTVRemoteImage(imageUrl = remoteImageUrl, modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(5.dp)))
-        } else {
-            Text(
-                text = "لا توجد عروض حالياً • اضغط لإضافة صورة",
-                color = RoyalGold,
-                fontSize = 10.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.clickable(onClick = onChooseImage)
-            )
+        Row(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = parts.firstOrNull().orEmpty(),
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.End,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                parts.drop(1).forEach { part ->
+                    if (part.startsWith("قبل الخصم")) {
+                        Text(part, color = Color(0xFF9AA3AE), fontSize = 11.sp, textAlign = TextAlign.End, maxLines = 1)
+                    } else {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        RoyalPricePill(part)
+                    }
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1.1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF0E1116))
+                    .clickable(onClick = onChooseImage),
+                contentAlignment = Alignment.Center
+            ) {
+                if (imageUri != null) {
+                    AndroidView(
+                        factory = { viewContext ->
+                            ImageView(viewContext).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+                        },
+                        update = { imageView -> imageView.setImageURI(imageUri) },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else if (!remoteImageUrl.isNullOrBlank()) {
+                    RoyalTVRemoteImage(imageUrl = remoteImageUrl, modifier = Modifier.fillMaxSize())
+                } else {
+                    Text(
+                        text = "اضغط لإضافة صورة",
+                        color = Color(0xFF9AA3AE),
+                        fontSize = 11.sp,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
         }
-
-        Spacer(
-            modifier = Modifier.height(3.dp)
-        )
-
-        Text(
-            text = subtitle,
-            color = RoyalPearl,
-            fontSize = 10.sp,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }
 
-        
 @Composable
 private fun RoyalPanelFrame(
     modifier: Modifier = Modifier
