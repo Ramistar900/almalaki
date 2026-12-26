@@ -79,71 +79,30 @@ jobs:
             -storepass "$ROYALTV_STORE_PASSWORD" \
             -alias "$ROYALTV_KEY_ALIAS"
 
-      - name: Prepare next ROYAL TV version
-        id: version
-        env:
-          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+      - name: Verify ROYAL TV version metadata
         shell: bash
         run: |
           set -euo pipefail
-
           python3 - <<'PY'
-          import os
+          import json
           import pathlib
           import re
 
-          path = pathlib.Path("royaltv/build.gradle.kts")
-          content = path.read_text(encoding="utf-8")
-
-          code_match = re.search(
-              r'(?m)^(\s*versionCode\s*=\s*)(\d+)\s*$',
-              content
+          gradle = pathlib.Path("royaltv/build.gradle.kts").read_text(encoding="utf-8")
+          metadata = json.loads(pathlib.Path("updates/versions.json").read_text(encoding="utf-8"))
+          code = int(re.search(r'(?m)^\\s*versionCode\\s*=\\s*(\\d+)', gradle).group(1))
+          name = re.search(r'(?m)^\\s*versionName\\s*=\\s*"([^"]+)"', gradle).group(1)
+          app = metadata["royaltv"]
+          if app["versionCode"] != code or app["versionName"] != name:
+              raise SystemExit(f"Version mismatch: Gradle={name}/{code}, updates/versions.json={app['versionName']}/{app['versionCode']}")
+          expected = f"https://github.com/Ramistar900/almalaki/releases/download/royaltv-v{name}/royaltv-release.apk"
+          if app["downloadUrl"] != expected:
+              raise SystemExit(f"Release URL mismatch: expected {expected}")
+          pathlib.Path("royaltv-release-metadata.json").write_text(
+              json.dumps({"versionName": name, "versionCode": code}, ensure_ascii=False, indent=2) + "\\n",
+              encoding="utf-8"
           )
-          name_match = re.search(
-              r'(?m)^(\s*versionName\s*=\s*)"([^"]+)"\s*$',
-              content
-          )
-
-          if not code_match or not name_match:
-              raise SystemExit("Could not safely find versionCode and versionName.")
-
-          old_code = int(code_match.group(2))
-          old_name = name_match.group(2)
-          parts = old_name.split(".")
-
-          if len(parts) < 2 or not all(part.isdigit() for part in parts):
-              raise SystemExit(f"Unsupported versionName format: {old_name}")
-
-          run_number = int(os.environ["GITHUB_RUN_NUMBER"])
-          new_code = max(old_code + 1, run_number)
-          increment = new_code - old_code
-          parts[1] = str(int(parts[1]) + increment)
-
-          if len(parts) > 2:
-              parts[2:] = ["0"] * (len(parts) - 2)
-
-          new_name = ".".join(parts)
-
-          content = re.sub(
-              r'(?m)^(\s*versionCode\s*=\s*)\d+\s*$',
-              lambda match: match.group(1) + str(new_code),
-              content,
-              count=1
-          )
-          content = re.sub(
-              r'(?m)^(\s*versionName\s*=\s*)"[^"]+"\s*$',
-              lambda match: match.group(1) + '"' + new_name + '"',
-              content,
-              count=1
-          )
-          path.write_text(content, encoding="utf-8")
-
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"new_version={new_name}\n")
-              output.write(f"new_code={new_code}\n")
-
-          print(f"ROYAL TV version: {old_name} -> {new_name}")
-          print(f"ROYAL TV versionCode: {old_code} -> {new_code}")
+          print(f"ROYAL TV release metadata verified: {name} ({code})")
           PY
 
       - name: Build ROYAL TV Debug and Release
@@ -182,6 +141,13 @@ jobs:
         with:
           name: ROYAL-TV-APK
           path: royaltv/build/outputs/apk/debug/royaltv-debug.apk
+          if-no-files-found: error
+
+      - name: Upload ROYAL TV Release Metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: ROYAL-TV-Release-Metadata
+          path: royaltv-release-metadata.json
           if-no-files-found: error
 
       - name: Upload ROYAL TV Signed Release APK
