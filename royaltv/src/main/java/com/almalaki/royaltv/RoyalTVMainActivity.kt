@@ -1296,12 +1296,7 @@ modifier = Modifier.fillMaxSize()
                             } else {
                                 RoyalTVStoreLockedTile(title = "الطلبات")
                             }
-                            else -> RoyalTVBigMenuPanel(
-                                onStoreData = { showStoreDashboard = true },
-                                onPeerSetup = { showPeerSetup = true },
-                                onOrders = { showOrdersOverlay = true },
-                                modifier = Modifier.fillMaxSize()
-                            )
+                            else -> RoyalTVStoreMediaSection(modifier = Modifier.fillMaxSize())
                         }
 
                         Row(
