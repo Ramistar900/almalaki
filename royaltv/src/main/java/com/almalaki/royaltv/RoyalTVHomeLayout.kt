@@ -58,7 +58,7 @@ import androidx.compose.ui.unit.sp
 
 private val HomeGold = Color(0xFFD4AF37)
 private val HomeGoldSoft = Color(0xFFF2D675)
-private val HomeCard = Color(0xFF12161D)
+private val HomeCard = Color(0xFF181B22)
 private val HomePearl = Color(0xFFF4EBD0)
 private const val HOME_TICKER_LOGO_ID = "homeTickerLogo"
 
@@ -312,12 +312,7 @@ fun RoyalTVSourcesBar(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(HomeCard)
-            .border(1.dp, Color(0x55D4AF37), RoundedCornerShape(16.dp))
-            .padding(PaddingValues(horizontal = 14.dp, vertical = 6.dp)),
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -375,18 +370,42 @@ fun RoyalTVBackToBroadcastPill(onClick: () -> Unit, modifier: Modifier = Modifie
     }
 }
 
-/** علامة صغيرة في زاوية الشاشة خارج الإطار الرئيسي: ROYAL TV مع اسم القناة تحته. */
+/** الشاشة الرئيسية عندما لا يكون مصدر بث مختاراً: صورة الخلفية والشعار الكبير واسم المالك تحته. */
 @Composable
-fun RoyalTVBrandBadge(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .border(1.dp, Color(0x66D4AF37), RoundedCornerShape(10.dp))
-            .background(HomeCard)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text("ROYAL TV", color = HomeGoldSoft, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-        Text("RAMİ ALAHMED", color = HomePearl.copy(alpha = 0.85f), fontSize = 9.sp, maxLines = 1)
+fun RoyalTVHomeIdleBox(modifier: Modifier = Modifier) {
+    Box(modifier = modifier) {
+        Image(
+            painter = androidx.compose.ui.res.painterResource(id = R.drawable.royal_tv_home_bg),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0x66050609))
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Image(
+                painter = androidx.compose.ui.res.painterResource(id = R.drawable.royal_tv_logo),
+                contentDescription = "ROYAL TV",
+                modifier = Modifier.fillMaxHeight(0.62f).fillMaxWidth(0.8f),
+                contentScale = ContentScale.Fit
+            )
+            Text(
+                "RAMİ ALAHMED",
+                color = HomeGoldSoft,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+        }
     }
 }

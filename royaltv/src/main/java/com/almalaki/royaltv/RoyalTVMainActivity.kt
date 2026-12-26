@@ -1140,7 +1140,7 @@ modifier = Modifier.fillMaxSize()
                 RoyalTVHomeHeader(
                     currentTime = currentTime,
                     currentDate = currentDate,
-                    sidePadding = if (compact) 150.dp else 200.dp,
+                    sidePadding = if (compact) 96.dp else 130.dp,
                     onFullscreen = { fullscreen = true },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1327,7 +1327,6 @@ modifier = Modifier.fillMaxSize()
                         },
                         modifier = Modifier.weight(1f)
                     )
-                    RoyalTVBrandBadge()
                 }
             }
         }
@@ -2128,90 +2127,7 @@ selectedSource == "الفيديو" -> {
             }
 
             // قائمة المصادر الرئيسية.
-            displayState.source == RoyalTVSource.IDLE -> {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = "ROYAL TV",
-                        color = RoyalGold,
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    
-                    Text(
-                        text = "اختر مصدر البث",
-                        color = RoyalPearl,
-                        fontSize = 15.sp
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        RoyalTVSourceTile(
-                            "التطبيقات",
-                            "اكتشاف تطبيقات الجهاز",
-                            R.drawable.ic_royal_apps,
-                            Modifier.weight(1f)
-                        ) {
-                            selectedSource = "التطبيقات"
-                        }
-
-                        RoyalTVSourceTile(
-                            "يوتيوب",
-                            "YouTube Web",
-                            R.drawable.ic_royal_youtube,
-                            Modifier.weight(1f)
-                        ) {
-                            selectedSource = "يوتيوب"
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        RoyalTVSourceTile(
-                            "موسيقى",
-                            "مكتبة الموسيقى",
-                            R.drawable.ic_royal_music,
-                            Modifier.weight(1f)
-                        ) {
-                            selectedSource = "موسيقى"
-                        }
-
-                        RoyalTVSourceTile(
-                            "الفيديو",
-                            "مكتبة الصور والفيديو",
-                            R.drawable.ic_royal_video,
-                            Modifier.weight(1f)
-                        ) {
-                            selectedSource = "الفيديو"
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        RoyalTVSourceTile(
-                            "بث الملكي",
-                            "استقبال H.264",
-                            R.drawable.ic_royal_cast,
-                            Modifier.fillMaxWidth(0.5f)
-                        ) {
-                            incomingStreamActive = false
-                            selectedSource = "بث الملكي"
-                        }
-                    }
-                }
-            }
+            displayState.source == RoyalTVSource.IDLE -> RoyalTVHomeIdleBox(modifier = Modifier.fillMaxSize())
 
             // عرض حالة المحتوى القادم من نظام ROYAL TV.
             else -> {
