@@ -69,4 +69,6 @@ dependencies {
     implementation("io.ktor:ktor-client-android:3.2.1")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
 }
