@@ -495,6 +495,7 @@ private fun RoyalTVChannelScreen(
     val peerConnectionStatus by RoyalTVPeerTransport.connectionStatus.collectAsState()
     var showPeerSetup by remember { mutableStateOf(false) }
     var showPeerWifiDirect by remember { mutableStateOf(false) }
+    var showPairScanner by remember { mutableStateOf(false) }
     var pairedPeers by remember { mutableStateOf<List<RoyalTVPairedPeer>>(emptyList()) }
     var pairingMessage by remember { mutableStateOf<String?>(null) }
     val pairingScope = rememberCoroutineScope()
@@ -1409,6 +1410,48 @@ modifier = Modifier.fillMaxSize()
         }
 
 
+        if (showPairScanner) {
+            RoyalTVDialogFrame(
+                onDismiss = { showPairScanner = false },
+                title = "امسح رمز الشاشة",
+                subtitle = "وجّه الكاميرا إلى رمز QR الظاهر على الشاشة الأساسية",
+                footer = {
+                    RoyalDialogButton("إغلاق", primary = true, onClick = { showPairScanner = false })
+                }
+            ) {
+                RoyalTVPairScanner(onScanned = { text ->
+                    showPairScanner = false
+                    val payload = RoyalTVPairPayload.decode(text)
+                    if (payload == null) {
+                        pairingMessage = "هذا الرمز ليس رمز اقتران لـ ROYAL TV."
+                    } else {
+                        pairingScope.launch {
+                            pairingMessage = "جارٍ الاقتران مع ${payload.deviceName.ifBlank { payload.host }}..."
+                            try {
+                                RoyalTVPeerPairing.requestPairing(
+                                    context,
+                                    RoyalTVPrimaryDiscovery(
+                                        deviceId = payload.deviceId,
+                                        deviceName = payload.deviceName,
+                                        host = payload.host,
+                                        port = payload.port
+                                    )
+                                )
+                                pairedPeers = withContext(Dispatchers.IO) {
+                                    RoyalTVPeerStore(context).use { it.peers() }
+                                }
+                                storeSnapshot = withContext(Dispatchers.IO) {
+                                    RoyalTVStoreSync.loadPeerSnapshot(context)
+                                }
+                                pairingMessage = "تم اقتران الشاشة الأساسية بنجاح."
+                            } catch (error: Exception) {
+                                pairingMessage = error.message ?: "تعذر إكمال الاقتران."
+                            }
+                        }
+                    }
+                })
+            }
+        }
         if (showPeerSetup) {
             RoyalTVDialogFrame(
                 onDismiss = { showPeerSetup = false },
@@ -1468,6 +1511,11 @@ modifier = Modifier.fillMaxSize()
                             },
                             enabled = RoyalTVDeviceAuthManager.hasSession(context)
                         ) { Text("اجعل هذه الشاشة أساسية") }
+                        if (RoyalTVPeerPairing.isPrimary(context)) {
+                            RoyalTVPairQrCard(context)
+                        } else {
+                            Button(onClick = { showPairScanner = true }) { Text("امسح رمز الشاشة الأساسية") }
+                        }
                         if (!RoyalTVDeviceAuthManager.hasSession(context)) {
                             Text("تحتاج الشاشة الأساسية إلى ربط المتجر أولاً. الشاشة التابعة لا تحتاج رمز متجر.", color = RoyalPearl)
                         }
