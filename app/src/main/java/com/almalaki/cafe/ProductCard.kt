@@ -84,16 +84,12 @@ fun ProductCard(
     val adaptiveProfile = LocalRoyalAdaptiveProfile.current
     val appearance = LocalRoyalAppearanceSettings.current
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val productImageHeight = when {
-        adaptiveProfile.isTelevision -> 180.dp
-        screenWidthDp < 360 -> 84.dp
-        screenWidthDp >= 840 -> 148.dp
-        screenWidthDp >= 600 -> 122.dp
-        else -> 96.dp
-    }
     val cartButtonSize = adaptiveProfile.iconSize(32.dp)
         .coerceIn(27.dp, 44.dp)
     var isFocused by remember { mutableStateOf(false) }
+    var isFavorite by remember(product.id) {
+        mutableStateOf(RoyalFavorites.isFavorite(context, product.id))
+    }
 
     val transition =
         rememberInfiniteTransition(label = "royal_border")
@@ -221,7 +217,7 @@ fun ProductCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(productImageHeight)
+                    .aspectRatio(1f)
                     .clip(RoundedCornerShape(7.dp))
                     .background(Color(0xFFE9DFC8)),
                 contentAlignment = Alignment.Center
@@ -244,6 +240,15 @@ fun ProductCard(
                     product = product,
                     showBadges = appearance.showBadges,
                     modifier = Modifier.fillMaxSize()
+                )
+                FavoriteButton(
+                    isFavorite = isFavorite,
+                    onClick = {
+                        isFavorite = RoyalFavorites.toggle(context, product.id)
+                    },
+                    modifier = Modifier
+                        .align(BiasAlignment(if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f, 1f))
+                        .padding(6.dp)
                 )
             }
 
@@ -665,3 +670,42 @@ private fun EdgePillBadge(text: String, modifier: Modifier = Modifier) {
         )
     }
 }
+
+/** زر القلب للمفضلة، يظهر أسفل الصورة من الجهة اليمنى. */
+@Composable
+private fun FavoriteButton(
+    isFavorite: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val heartColor = if (isFavorite) Color(0xFFC0392B) else Color(0xFF6B756F)
+    Box(
+        modifier = modifier
+            .size(30.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.92f))
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(16.dp)) {
+            val w = size.width
+            val h = size.height
+            val heart = Path().apply {
+                moveTo(0.5f * w, 0.85f * h)
+                cubicTo(0.2f * w, 0.62f * h, 0.02f * w, 0.47f * h, 0.02f * w, 0.28f * h)
+                cubicTo(0.02f * w, 0.12f * h, 0.14f * w, 0.02f * h, 0.28f * w, 0.02f * h)
+                cubicTo(0.38f * w, 0.02f * h, 0.46f * w, 0.08f * h, 0.5f * w, 0.16f * h)
+                cubicTo(0.54f * w, 0.08f * h, 0.62f * w, 0.02f * h, 0.72f * w, 0.02f * h)
+                cubicTo(0.86f * w, 0.02f * h, 0.98f * w, 0.12f * h, 0.98f * w, 0.28f * h)
+                cubicTo(0.98f * w, 0.47f * h, 0.8f * w, 0.62f * h, 0.5f * w, 0.85f * h)
+                close()
+            }
+            if (isFavorite) {
+                drawPath(path = heart, color = heartColor)
+            } else {
+                drawPath(path = heart, color = heartColor, style = Stroke(width = 1.4.dp.toPx()))
+            }
+        }
+    }
+}
+
