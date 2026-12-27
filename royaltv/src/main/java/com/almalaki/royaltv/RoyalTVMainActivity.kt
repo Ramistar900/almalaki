@@ -454,14 +454,16 @@ class RoyalTVMainActivity : ComponentActivity() {
         }
         window.navigationBarColor = android.graphics.Color.TRANSPARENT
 
-        val stopOverlayIntent = Intent(
-            this,
-            RoyalTVBroadcastOverlayService::class.java
-        ).apply {
-            action = RoyalTVBroadcastOverlayService.ACTION_STOP
+        // الهوية العائمة تبقى ظاهرة عند فتح قسم التطبيقات، ولا تُوقف عند الرجوع إليه.
+        if (!RoyalTVOverlayPolicy.appsSectionWantsOverlay) {
+            val stopOverlayIntent = Intent(
+                this,
+                RoyalTVBroadcastOverlayService::class.java
+            ).apply {
+                action = RoyalTVBroadcastOverlayService.ACTION_STOP
+            }
+            startService(stopOverlayIntent)
         }
-
-        startService(stopOverlayIntent)
     }
 }
 
@@ -854,6 +856,21 @@ val selectedAppState = remember {
 
 // القسم المعروض في المربع الكبير: null يعني البث، وغير ذلك: products / offers / orders / menu.
 var bigPanel by rememberSaveable { mutableStateOf<String?>(null) }
+
+    // قسم التطبيقات: تظهر الهوية العائمة فوراً عند فتحه، وتتوقف عند مغادرته.
+    val overlayContext = LocalContext.current
+    val appsSectionActive = selectedSourceState.value == "التطبيقات" && bigPanel == null
+    LaunchedEffect(appsSectionActive) {
+        RoyalTVOverlayPolicy.appsSectionWantsOverlay = appsSectionActive
+        val overlayIntent = Intent(overlayContext, RoyalTVBroadcastOverlayService::class.java)
+        if (appsSectionActive) {
+            if (android.provider.Settings.canDrawOverlays(overlayContext)) {
+                overlayContext.startService(overlayIntent.setAction(RoyalTVBroadcastOverlayService.ACTION_START))
+            }
+        } else {
+            overlayContext.startService(overlayIntent.setAction(RoyalTVBroadcastOverlayService.ACTION_STOP))
+        }
+    }
 
 var showExitDialog by remember {
     mutableStateOf(false)
