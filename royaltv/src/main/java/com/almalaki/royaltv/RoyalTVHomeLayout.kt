@@ -263,7 +263,8 @@ private fun RoyalTVSourceIcon(
     iconName: String?,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    ringSize: Dp = 70.dp
 ) {
     var tick by remember { mutableStateOf(0) }
     val pulse = remember { Animatable(1f) }
@@ -285,7 +286,7 @@ private fun RoyalTVSourceIcon(
     ) {
         Box(
             modifier = Modifier
-                .size(70.dp)
+                .size(ringSize)
                 .graphicsLayer {
                     val base = if (selected) 1.08f else 1f
                     scaleX = base * pulse.value
@@ -315,19 +316,20 @@ private fun RoyalTVSourceIcon(
 fun RoyalTVSourcesBar(
     selected: String?,
     onSelect: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    ringSize: Dp = 70.dp
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RoyalTVSourceIcon("بث الملكي", R.drawable.ic_royal_cast, null, selected == "بث الملكي", { onSelect("بث الملكي") }, Modifier.weight(1f))
-        RoyalTVSourceIcon("الفيديو", R.drawable.ic_royal_video, null, selected == "الفيديو", { onSelect("الفيديو") }, Modifier.weight(1f))
-        RoyalTVSourceIcon("موسيقى", R.drawable.ic_royal_music, null, selected == "موسيقى", { onSelect("موسيقى") }, Modifier.weight(1f))
-        RoyalTVSourceIcon("يوتيوب", R.drawable.ic_royal_youtube, null, selected == "يوتيوب", { onSelect("يوتيوب") }, Modifier.weight(1f))
-        RoyalTVSourceIcon("التطبيقات", R.drawable.ic_royal_apps, null, selected == "التطبيقات", { onSelect("التطبيقات") }, Modifier.weight(1f))
-        RoyalTVSourceIcon("المتجر", null, "appearance", selected == "المتجر", { onSelect("المتجر") }, Modifier.weight(1f))
+        RoyalTVSourceIcon("بث الملكي", R.drawable.ic_royal_cast, null, selected == "بث الملكي", { onSelect("بث الملكي") }, Modifier.weight(1f), ringSize)
+        RoyalTVSourceIcon("الفيديو", R.drawable.ic_royal_video, null, selected == "الفيديو", { onSelect("الفيديو") }, Modifier.weight(1f), ringSize)
+        RoyalTVSourceIcon("موسيقى", R.drawable.ic_royal_music, null, selected == "موسيقى", { onSelect("موسيقى") }, Modifier.weight(1f), ringSize)
+        RoyalTVSourceIcon("يوتيوب", R.drawable.ic_royal_youtube, null, selected == "يوتيوب", { onSelect("يوتيوب") }, Modifier.weight(1f), ringSize)
+        RoyalTVSourceIcon("التطبيقات", R.drawable.ic_royal_apps, null, selected == "التطبيقات", { onSelect("التطبيقات") }, Modifier.weight(1f), ringSize)
+        RoyalTVSourceIcon("المتجر", null, "appearance", selected == "المتجر", { onSelect("المتجر") }, Modifier.weight(1f), ringSize)
     }
 }
 
