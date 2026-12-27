@@ -1401,6 +1401,7 @@ modifier = Modifier.fillMaxSize()
                         modifier = Modifier.weight(1f)
                     )
                 }
+            }
             } else {
                 Column(
                     modifier = Modifier
