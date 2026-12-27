@@ -43,6 +43,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -234,9 +241,7 @@ fun ProductCard(
                 ProductBadges(
                     product = product,
                     showBadges = appearance.showBadges,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(5.dp)
+                    modifier = Modifier.matchParentSize()
                 )
             }
 
@@ -516,7 +521,14 @@ fun SmallCartButton(
 private fun darkGreenButtonColor(): Color =
     Color(0xFF032817)
 
-/** شارات المنتج الناعمة فوق الصورة: جديد، خصم، كمية محدودة. */
+
+/**
+ * شارات المنتج فوق الصورة بثلاثة أشكال:
+ * - جديد: شريط مائل في الزاوية اليمنى العليا.
+ * - خصم: مثلث ذهبي في الزاوية اليسرى العليا.
+ * - كمية محدودة: كبسولة ملتصقة بالحافة السفلية اليسرى.
+ * المواضع مطلقة (غير متأثرة باتجاه RTL) حتى لا تتداخل الشارات.
+ */
 @Composable
 private fun ProductBadges(
     product: Product,
@@ -524,66 +536,123 @@ private fun ProductBadges(
     modifier: Modifier = Modifier
 ) {
     if (!showBadges) return
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        horizontalAlignment = Alignment.Start
-    ) {
+    Box(modifier = modifier.fillMaxSize()) {
         if (product.isNewNow) {
-            SoftBadge(
+            CornerRibbonBadge(
                 text = "جديد",
-                icon = R.drawable.ic_badge_new,
-                textColor = Color(0xFFECFDF5),
-                background = Color(0xCC1B2B26),
-                stroke = Color(0x806EE7B7)
+                modifier = Modifier.align(BiasAlignment(1f, -1f))
             )
         }
         if (product.discountEnabled && product.discountPercent in 1..90) {
-            SoftBadge(
-                text = "خصم ${product.discountPercent}%",
-                icon = R.drawable.ic_badge_discount,
-                textColor = Color(0xFFFEF3C7),
-                background = Color(0xCC2B2418),
-                stroke = Color(0x80FCD34D)
+            CornerTriangleBadge(
+                text = "-${product.discountPercent}%",
+                modifier = Modifier.align(BiasAlignment(-1f, -1f))
             )
         }
         if (product.availability == "limited") {
-            SoftBadge(
+            EdgePillBadge(
                 text = "كمية محدودة" + (product.stockQuantity?.let { " • $it" } ?: ""),
-                icon = R.drawable.ic_badge_limited,
-                textColor = Color(0xFFFFEDD5),
-                background = Color(0xCC2D1F18),
-                stroke = Color(0x80FDBA74)
+                modifier = Modifier.align(BiasAlignment(-1f, 1f))
             )
         }
     }
 }
 
+/** شريط مائل يقطع الزاوية اليمنى العليا. */
 @Composable
-private fun SoftBadge(
-    text: String,
-    icon: Int,
-    textColor: Color,
-    background: Color,
-    stroke: Color
-) {
+private fun CornerRibbonBadge(text: String, modifier: Modifier = Modifier) {
+    Box(modifier = modifier.size(64.dp).clipToBounds()) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val path = Path().apply {
+                moveTo(0.39f * w, 0f)
+                lineTo(0.64f * w, 0f)
+                lineTo(w, 0.36f * w)
+                lineTo(w, 0.61f * w)
+                close()
+            }
+            drawPath(
+                path = path,
+                brush = Brush.linearGradient(
+                    colors = listOf(Color(0xFF0F5B45), Color(0xFF0A3D2E))
+                )
+            )
+            drawPath(path = path, color = Color(0xFFD4AF37), style = Stroke(width = 1.dp.toPx()))
+        }
+        Box(
+            modifier = Modifier
+                .offset(x = 18.5.dp, y = 8.5.dp)
+                .size(width = 60.dp, height = 14.dp)
+                .graphicsLayer { rotationZ = 45f },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                color = Color(0xFFECFDF5),
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+/** مثلث ذهبي مقطوع في الزاوية اليسرى العليا. */
+@Composable
+private fun CornerTriangleBadge(text: String, modifier: Modifier = Modifier) {
+    Box(modifier = modifier.size(44.dp).clipToBounds()) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val path = Path().apply {
+                moveTo(0f, 0f)
+                lineTo(0.85f * w, 0f)
+                lineTo(0f, 0.85f * w)
+                close()
+            }
+            drawPath(
+                path = path,
+                brush = Brush.linearGradient(
+                    colors = listOf(Color(0xFFE9C46A), Color(0xFFB8862B))
+                )
+            )
+        }
+        Box(
+            modifier = Modifier
+                .offset(x = 1.dp, y = 8.dp)
+                .size(width = 26.dp, height = 12.dp)
+                .graphicsLayer { rotationZ = -45f },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                color = Color(0xFF2B2418),
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Black,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+/** كبسولة ملتصقة بالحافة السفلية اليسرى، بلا هامش. */
+@Composable
+private fun EdgePillBadge(text: String, modifier: Modifier = Modifier) {
     Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(background)
-            .border(1.dp, stroke, RoundedCornerShape(50))
-            .padding(horizontal = 7.dp, vertical = 2.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(topStart = 0.dp, topEnd = 8.dp, bottomEnd = 0.dp, bottomStart = 7.dp))
+            .background(Color(0xE62D1F18))
+            .padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Image(
-            painter = painterResource(icon),
+            painter = painterResource(R.drawable.ic_badge_limited),
             contentDescription = null,
             modifier = Modifier.size(12.dp)
         )
         Spacer(Modifier.width(4.dp))
         Text(
             text = text,
-            color = textColor,
+            color = Color(0xFFFFEDD5),
             fontSize = 9.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1
