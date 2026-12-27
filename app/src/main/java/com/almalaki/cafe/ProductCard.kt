@@ -60,6 +60,8 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -536,23 +538,27 @@ private fun ProductBadges(
     modifier: Modifier = Modifier
 ) {
     if (!showBadges) return
+    // BiasAlignment ينعكس في RTL، لذلك نعكس الإشارة لتبقى الشارات في أركانها الفعلية.
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val right = if (rtl) -1f else 1f
+    val left = -right
     Box(modifier = modifier.fillMaxSize()) {
         if (product.isNewNow) {
             CornerRibbonBadge(
                 text = "جديد",
-                modifier = Modifier.align(BiasAlignment(1f, -1f))
+                modifier = Modifier.align(BiasAlignment(right, -1f))
             )
         }
         if (product.discountEnabled && product.discountPercent in 1..90) {
             CornerTriangleBadge(
                 text = "-${product.discountPercent}%",
-                modifier = Modifier.align(BiasAlignment(-1f, -1f))
+                modifier = Modifier.align(BiasAlignment(left, -1f))
             )
         }
         if (product.availability == "limited") {
             EdgePillBadge(
                 text = "كمية محدودة" + (product.stockQuantity?.let { " • $it" } ?: ""),
-                modifier = Modifier.align(BiasAlignment(-1f, 1f))
+                modifier = Modifier.align(BiasAlignment(left, 1f))
             )
         }
     }
