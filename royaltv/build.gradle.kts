@@ -62,6 +62,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
+    implementation("com.google.zxing:core:3.5.3")
 
     implementation(platform("io.github.jan-tennert.supabase:bom:3.2.1"))
     implementation("io.github.jan-tennert.supabase:realtime-kt")
