@@ -8,13 +8,13 @@ import java.net.URL
 /** صور المنتجات كلها لمتجر المالك، مرتبة حسب الخانة. */
 fun fetchOwnerProductGallery(accessToken: String, restaurantId: String): Map<Int, List<String>> {
     val connection = URL(
-        "$SUPABASE_URL/rest/v1/product_images" +
+        "$ADMIN_SUPABASE_URL/rest/v1/product_images" +
                 "?select=product_id,image_url,sort_order" +
                 "&restaurant_id=eq.$restaurantId&order=sort_order.asc"
     ).openConnection() as HttpURLConnection
     try {
         connection.requestMethod = "GET"
-        connection.setRequestProperty("apikey", SUPABASE_KEY)
+        connection.setRequestProperty("apikey", ADMIN_SUPABASE_KEY)
         connection.setRequestProperty("Authorization", "Bearer $accessToken")
         val code = connection.responseCode
         if (code !in 200..299) throw Exception("HTTP $code while loading product images")
@@ -33,12 +33,12 @@ fun replaceProductGallery(
     urls: List<String>
 ) {
     val delete = URL(
-        "$SUPABASE_URL/rest/v1/product_images" +
+        "$ADMIN_SUPABASE_URL/rest/v1/product_images" +
                 "?product_id=eq.$productId&restaurant_id=eq.$restaurantId"
     ).openConnection() as HttpURLConnection
     try {
         delete.requestMethod = "DELETE"
-        delete.setRequestProperty("apikey", SUPABASE_KEY)
+        delete.setRequestProperty("apikey", ADMIN_SUPABASE_KEY)
         delete.setRequestProperty("Authorization", "Bearer $accessToken")
         delete.setRequestProperty("Prefer", "return=minimal")
         val code = delete.responseCode
@@ -59,11 +59,11 @@ fun replaceProductGallery(
                 .put("sort_order", index)
         )
     }
-    val insert = URL("$SUPABASE_URL/rest/v1/product_images").openConnection() as HttpURLConnection
+    val insert = URL("$ADMIN_SUPABASE_URL/rest/v1/product_images").openConnection() as HttpURLConnection
     try {
         insert.requestMethod = "POST"
         insert.doOutput = true
-        insert.setRequestProperty("apikey", SUPABASE_KEY)
+        insert.setRequestProperty("apikey", ADMIN_SUPABASE_KEY)
         insert.setRequestProperty("Authorization", "Bearer $accessToken")
         insert.setRequestProperty("Content-Type", "application/json")
         insert.setRequestProperty("Prefer", "return=minimal")
