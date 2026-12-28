@@ -60,37 +60,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 private val PairGold = Color(0xFFE7C36B)
 private val PairPearl = Color(0xFFF4EBD0)
 
-/** بيانات الاقتران التي يحملها رمز QR للشاشة الأساسية. */
-internal data class RoyalTVPairPayload(
-    val deviceId: String,
-    val deviceName: String,
-    val host: String,
-    val port: Int
-) {
-    fun encode(): String = Uri.Builder()
-        .scheme("royaltv")
-        .authority("pair")
-        .appendQueryParameter("host", host)
-        .appendQueryParameter("port", port.toString())
-        .appendQueryParameter("id", deviceId)
-        .appendQueryParameter("name", deviceName.take(80))
-        .build()
-        .toString()
-
-    companion object {
-        /** يقرأ نص الرمز ويعيد null إن لم يكن رمز اقتران صالحاً. */
-        fun decode(text: String): RoyalTVPairPayload? {
-            val uri = runCatching { Uri.parse(text) }.getOrNull() ?: return null
-            if (uri.scheme != "royaltv" || uri.authority != "pair") return null
-            val host = uri.getQueryParameter("host")?.takeIf { it.isNotBlank() } ?: return null
-            val port = uri.getQueryParameter("port")?.toIntOrNull()?.takeIf { it in 1..65535 } ?: return null
-            val id = uri.getQueryParameter("id").orEmpty()
-            val name = uri.getQueryParameter("name").orEmpty()
-            return RoyalTVPairPayload(deviceId = id, deviceName = name, host = host, port = port)
-        }
-    }
-}
-
 internal fun royalTVPairQrBitmap(content: String, size: Int): Bitmap {
     val matrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, size, size)
     val pixels = IntArray(size * size)
