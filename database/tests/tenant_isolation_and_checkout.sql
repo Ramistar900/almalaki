@@ -567,6 +567,39 @@ BEGIN
         RAISE EXCEPTION 'Legacy payment RPC accepted a product from another restaurant';
     END IF;
 
+    -- Legacy RPCs must fail closed when the tenant code is missing.
+    v_rejected := false;
+    BEGIN
+        PERFORM * FROM public.create_restaurant_order(
+            NULL, 'Customer C', '', '', 'داخل المحل', v_items
+        );
+    EXCEPTION WHEN OTHERS THEN
+        IF SQLERRM LIKE '%Invalid or inactive restaurant code%' THEN
+            v_rejected := true;
+        ELSE
+            RAISE;
+        END IF;
+    END;
+    IF NOT v_rejected THEN
+        RAISE EXCEPTION 'Legacy checkout silently fell back to the default restaurant when code was NULL';
+    END IF;
+
+    v_rejected := false;
+    BEGIN
+        PERFORM * FROM public.create_restaurant_order_with_payment(
+            '   ', 'Customer C', '', '', 'داخل المحل', v_items, 'cash'
+        );
+    EXCEPTION WHEN OTHERS THEN
+        IF SQLERRM LIKE '%Invalid or inactive restaurant code%' THEN
+            v_rejected := true;
+        ELSE
+            RAISE;
+        END IF;
+    END;
+    IF NOT v_rejected THEN
+        RAISE EXCEPTION 'Legacy payment checkout silently fell back to the default restaurant when code was blank';
+    END IF;
+
     -- Boundary/validation regressions: all invalid checkouts must be rejected.
     v_rejected := false;
     BEGIN
