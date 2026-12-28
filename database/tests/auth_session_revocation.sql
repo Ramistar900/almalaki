@@ -26,6 +26,9 @@ values (
     now(), now(), now() - interval '1 second'
 );
 
+insert into public.admin_users (user_id)
+values ('71111111-1111-4111-8111-111111111101');
+
 insert into public.customer_profiles (user_id, full_name, phone, address, fulfillment_type)
 values ('71111111-1111-4111-8111-111111111101', 'Session Guard Test', '', '', 'داخل المحل');
 
@@ -43,6 +46,9 @@ declare
 begin
     if not private.has_valid_auth_session() then
         raise exception 'A live Auth session was rejected';
+    end if;
+    if not public.is_dashboard_admin() then
+        raise exception 'A live Auth session was denied dashboard admin authorization';
     end if;
     select count(*) into v_count from public.customer_profiles;
     if v_count <> 1 then
@@ -70,6 +76,9 @@ declare
 begin
     if private.has_valid_auth_session() then
         raise exception 'A revoked Auth session was accepted';
+    end if;
+    if public.is_dashboard_admin() then
+        raise exception 'A revoked Auth session retained dashboard admin authorization';
     end if;
 
     select count(*) into v_count from public.customer_profiles;
@@ -124,6 +133,9 @@ do $expired_session$
 begin
     if private.has_valid_auth_session() then
         raise exception 'An expired Auth session was accepted';
+    end if;
+    if public.is_dashboard_admin() then
+        raise exception 'An expired Auth session retained dashboard admin authorization';
     end if;
 end;
 $expired_session$;
