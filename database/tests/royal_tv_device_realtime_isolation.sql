@@ -168,20 +168,20 @@ create or replace function auth.role()
 returns text
 language sql
 stable
-as $
+as $function$
     select nullif(current_setting('request.jwt.claim.role', true), '');
-$;
+$function$;
 
 create or replace function auth.jwt()
 returns jsonb
 language sql
 stable
-as $
+as $function$
     select jsonb_build_object(
         'session_id',
         nullif(current_setting('request.jwt.claim.session_id', true), '')
     );
-$;
+$function$;
 
 create or replace function realtime.topic()
 returns text
@@ -197,7 +197,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $function$
     select
         (select auth.uid()) is not null
         and nullif((select auth.jwt() ->> 'session_id'), '') is not null
@@ -208,7 +208,7 @@ as $
                and s.user_id = (select auth.uid())
                and (s.not_after is null or s.not_after > now())
         );
-$;
+$function$;
 
 create or replace function public.is_dashboard_admin()
 returns boolean
@@ -216,13 +216,13 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $function$
     select exists (
         select 1
           from public.admin_users
          where user_id = (select auth.uid())
     );
-$;
+$function$;
 
 revoke all on function public.is_dashboard_admin() from public, anon;
 grant execute on function public.is_dashboard_admin() to authenticated;
@@ -233,7 +233,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $function$
     select private.has_valid_auth_session()
        and exists (
         select 1
@@ -243,7 +243,7 @@ as $
            and rm.role = 'owner'
            and rm.is_active
     );
-$;
+$function$;
 
 grant usage on schema auth, private, realtime to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
