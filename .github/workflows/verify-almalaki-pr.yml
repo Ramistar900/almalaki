@@ -206,6 +206,9 @@ jobs:
       - name: Apply customer product fields migration in isolated test database
         run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261213020000_customer_product_fields.sql
 
+      - name: Apply explicit tenant checkout guard migration in isolated test database
+        run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/migrations/20261225050000_require_explicit_restaurant_checkout_code.sql
+
       - name: Run tenant, customer, reservation and checkout regression fixture
         run: PGHOST=127.0.0.1 PGPORT=55432 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -f database/tests/tenant_isolation_and_checkout.sql
 
