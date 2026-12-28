@@ -35,8 +35,7 @@ fun loadRoyalLinkedRestaurants(context: Context): List<RoyalLinkedRestaurant> {
             }
         }
     }.getOrDefault(emptyList())
-    return listOf(RoyalLinkedRestaurant(ROYAL_DEFAULT_RESTAURANT_ID, "الملكي", ROYAL_DEFAULT_RESTAURANT_CODE)) +
-        linked.filterNot { it.id == ROYAL_DEFAULT_RESTAURANT_ID }
+    return linked.distinctBy { it.id }
 }
 
 fun saveRoyalLinkedRestaurants(
@@ -45,7 +44,7 @@ fun saveRoyalLinkedRestaurants(
 ) {
     val array = JSONArray()
     restaurants
-        .filterNot { it.id == ROYAL_DEFAULT_RESTAURANT_ID }
+        .filter { it.id.isNotBlank() && it.name.isNotBlank() && it.joinCode.isNotBlank() }
         .distinctBy { it.id }
         .forEach {
             array.put(
@@ -69,10 +68,11 @@ fun syncRoyalLinkedRestaurants(context: Context): List<RoyalLinkedRestaurant> {
 
 fun loadRoyalActiveRestaurant(context: Context): RoyalLinkedRestaurant {
     val prefs = context.getSharedPreferences(RESTAURANT_LINK_PREFS, Context.MODE_PRIVATE)
-    val id = prefs.getString("active_restaurant_id", ROYAL_DEFAULT_RESTAURANT_ID)
-        ?: ROYAL_DEFAULT_RESTAURANT_ID
-    return loadRoyalLinkedRestaurants(context).firstOrNull { it.id == id }
-        ?: RoyalLinkedRestaurant(ROYAL_DEFAULT_RESTAURANT_ID, "الملكي", ROYAL_DEFAULT_RESTAURANT_CODE)
+    val linked = loadRoyalLinkedRestaurants(context)
+    val savedId = prefs.getString("active_restaurant_id", null)?.trim().orEmpty()
+    return linked.firstOrNull { it.id == savedId }
+        ?: linked.firstOrNull()
+        ?: RoyalLinkedRestaurant("", "يرجى ربط المتجر", "")
 }
 
 fun saveRoyalActiveRestaurant(context: Context, restaurant: RoyalLinkedRestaurant) {
@@ -84,13 +84,14 @@ fun saveRoyalActiveRestaurant(context: Context, restaurant: RoyalLinkedRestauran
 
 fun linkRoyalRestaurant(context: Context, code: String): RoyalLinkedRestaurant {
     val restaurant = RoyalCustomerCloud.linkRestaurant(code)
-    val all = loadRoyalLinkedRestaurants(context)
-        .filterNot { it.id == restaurant.id || it.id == ROYAL_DEFAULT_RESTAURANT_ID } + restaurant
+    val all = (loadRoyalLinkedRestaurants(context).filterNot { it.id == restaurant.id } + restaurant)
+        .distinctBy { it.id }
     saveRoyalLinkedRestaurants(context, all)
     saveRoyalActiveRestaurant(context, restaurant)
-    if (restaurant.id == ROYAL_DEFAULT_RESTAURANT_ID) {
-        setCustomerLinkedDefaultRestaurant(context, true)
-    }
+    setCustomerLinkedDefaultRestaurant(
+        context,
+        all.any { it.id == ROYAL_DEFAULT_RESTAURANT_ID }
+    )
     setCustomerLinkedRestaurant(context, true)
     return restaurant
 }
@@ -117,9 +118,11 @@ fun setCustomerLinkedDefaultRestaurant(context: Context, linked: Boolean) {
 }
 
 fun selectRoyalRestaurant(context: Context, restaurant: RoyalLinkedRestaurant) {
-    // Selecting the default placeholder is not proof that a customer linked a store.
-    // The actual link flow and a verified cloud snapshot set this flag explicitly.
-    saveRoyalActiveRestaurant(context, restaurant)
+    // Only a store returned by the verified linked-store list can be selected.
+    val verified = loadRoyalLinkedRestaurants(context).any {
+        it.id == restaurant.id && it.joinCode == restaurant.joinCode
+    }
+    if (verified) saveRoyalActiveRestaurant(context, restaurant)
 }
 
 fun loadProductsForRestaurantCode(code: String): List<Product> {
