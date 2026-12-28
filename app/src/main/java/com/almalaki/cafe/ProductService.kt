@@ -22,7 +22,9 @@ data class Product(
     val stockQuantity: Int? = null,
     val newBadgeUntilMs: Long? = null,
     val discountEnabled: Boolean = false,
-    val discountPercent: Int = 0
+    val discountPercent: Int = 0,
+    /** كل صور المنتج بالترتيب؛ الصورة الأساسية أولاً. */
+    val imageUrls: List<String> = emptyList()
 ) {
     /** السعر الذي يدفعه الزبون بعد الخصم (إن وُجد). */
     val effectivePrice: Double

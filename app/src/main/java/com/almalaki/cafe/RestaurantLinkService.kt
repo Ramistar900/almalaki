@@ -128,7 +128,7 @@ fun loadProductsForRestaurantCode(code: String): List<Product> {
         JSONObject().put("p_code", code.trim().uppercase())
     )
     val json = JSONArray(response)
-    return buildList {
+    val products = buildList {
         for (i in 0 until json.length()) {
             val item = json.getJSONObject(i)
             add(Product(
@@ -146,6 +146,15 @@ fun loadProductsForRestaurantCode(code: String): List<Product> {
             ))
         }
     }
+    val gallery = runCatching {
+        parseProductGalleryJson(
+            restaurantRpc(
+                "get_restaurant_product_images",
+                JSONObject().put("p_code", code.trim().uppercase())
+            )
+        )
+    }.getOrDefault(emptyMap())
+    return products.withGallery(gallery)
 }
 
 fun loadCustomerSectionsForRestaurantCode(code: String): List<CustomerSection> {

@@ -90,6 +90,7 @@ fun ProductCard(
     var isFavorite by remember(product.id) {
         mutableStateOf(RoyalFavorites.isFavorite(context, product.id))
     }
+    var showDetail by remember(product.id) { mutableStateOf(false) }
 
     val transition =
         rememberInfiniteTransition(label = "royal_border")
@@ -213,6 +214,27 @@ fun ProductCard(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
+            if (showDetail) {
+                ProductDetailDialog(
+                    product = product,
+                    currency = appearance.currencyLabel,
+                    quantity = quantity,
+                    onAdd = {
+                        if (!product.isUnavailable &&
+                            (product.stockQuantity == null || quantity < product.stockQuantity)
+                        ) {
+                            AppSounds.productAdded(context)
+                            onAdd()
+                        }
+                    },
+                    onRemove = {
+                        AppSounds.productClick(context)
+                        onRemove()
+                    },
+                    onDismiss = { showDetail = false }
+                )
+            }
+
             // مساحة صورة أوضح مع زوايا ناعمة، مع إبقاء مصدر الصورة كما هو.
             Box(
                 modifier = Modifier
@@ -222,8 +244,13 @@ fun ProductCard(
                     .background(Color(0xFFE9DFC8)),
                 contentAlignment = Alignment.Center
             ) {
-                if (product.imageUrl.isNotBlank()) {
-                    RemoteProductImage(product.imageUrl)
+                val gallery = product.imageUrls
+                if (gallery.isNotEmpty()) {
+                    ProductImageGallery(
+                        images = gallery,
+                        modifier = Modifier.fillMaxSize(),
+                        onClick = { showDetail = true }
+                    )
                 } else {
                     Text(
                         text = product.name,
