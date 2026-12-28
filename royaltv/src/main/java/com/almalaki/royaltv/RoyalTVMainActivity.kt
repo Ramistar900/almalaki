@@ -1571,7 +1571,8 @@ modifier = Modifier.fillMaxSize()
                         ) { Text("اجعل هذه الشاشة أساسية") }
                         if (RoyalTVPeerPairing.isPrimary(context)) {
                             RoyalTVPairQrCard(context)
-                        } else {
+                        } else if (!royalTVIsTelevisionDevice(context)) {
+                            // الهاتف فقط يملك كاميرا؛ التلفاز التابع يقترن بقائمة الشاشات القريبة.
                             Button(onClick = { showPairScanner = true }) { Text("امسح رمز الشاشة الأساسية") }
                         }
                         if (!RoyalTVDeviceAuthManager.hasSession(context)) {
