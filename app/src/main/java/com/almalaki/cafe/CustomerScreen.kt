@@ -1242,9 +1242,7 @@ LaunchedEffect(customerIdentityReady, syncedCustomerUserId, activeRestaurant.id)
                     }
 
                     else -> {
-val selectedRestaurantId = activeRestaurant.id
-val selectedRestaurantCode = activeRestaurant.joinCode
-    .ifBlank { ROYAL_DEFAULT_RESTAURANT_CODE }
+val selectedRestaurantCode = activeRestaurant.joinCode.trim()
 
 // Persist one key per exact customer/store/cart attempt. The same key is reused
 // after timeouts, but another signed-in customer receives a different key.
@@ -1302,7 +1300,6 @@ val idempotencyKey = if (storedSignature == checkoutSignature && !existingKey.is
                                         totalAmount = totalAmount,
                                         products = products,
                                         cart = cart,
-                                        restaurantId = selectedRestaurantId,
                                         restaurantCode = selectedRestaurantCode,
                                         idempotencyKey = idempotencyKey
                                     )
