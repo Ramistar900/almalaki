@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
@@ -134,7 +135,7 @@ fun OwnerProductEditorDesign(
     name: String,
     category: String,
     price: String,
-    selectedImageUri: Uri?,
+    galleryItems: List<String>,
     editingProduct: Product?,
     categories: List<String>,
     loading: Boolean,
@@ -143,6 +144,7 @@ fun OwnerProductEditorDesign(
     onCategoryChange: (String) -> Unit,
     onPriceChange: (String) -> Unit,
     onPickImage: () -> Unit,
+    onRemoveImage: (Int) -> Unit = {},
     onSaveProduct: () -> Unit,
     onCancelEdit: () -> Unit,
     onDeleteProduct: () -> Unit
@@ -187,37 +189,11 @@ fun OwnerProductEditorDesign(
         // بيانات المنتج الأساسية
         EditSectionTitle("بيانات المنتج الأساسية")
         EditCard {
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(120.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFFF4F1EA))
-                        .clickable { onPickImage() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    when {
-                        selectedImageUri != null -> SelectedProductImage(selectedImageUri)
-                        editingProduct != null && editingProduct.imageUrl.isNotBlank() -> RemoteProductImage(editingProduct.imageUrl)
-                        else -> Text("أضف صورة", color = EditMuted, fontSize = 12.sp)
-                    }
-                }
-                Text(
-                    "تغيير الصورة",
-                    color = EditInk,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .clip(RoundedCornerShape(50))
-                        .background(Color.White)
-                        .clickable { onPickImage() }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                )
-            }
+            ProductGalleryEditor(
+                items = galleryItems,
+                onPickImage = onPickImage,
+                onRemoveImage = onRemoveImage
+            )
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 colors = royalOutlinedTextFieldColors(),
@@ -576,4 +552,66 @@ private fun SelectedProductImage(uri: Uri) {
     } else {
         Text("جارٍ تحميل الصورة...", color = EditMuted, fontSize = 12.sp, textAlign = TextAlign.Center)
     }
+}
+
+@Composable
+private fun ProductGalleryEditor(
+    items: List<String>,
+    onPickImage: () -> Unit,
+    onRemoveImage: (Int) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items.forEachIndexed { index, item ->
+            Box(
+                modifier = Modifier
+                    .size(84.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFF4F1EA))
+            ) {
+                if (item.startsWith("http")) {
+                    RemoteProductImage(item)
+                } else {
+                    SelectedProductImage(Uri.parse(item))
+                }
+                Text(
+                    text = "×",
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .clip(CircleShape)
+                        .background(Color(0xCC000000))
+                        .clickable { onRemoveImage(index) }
+                        .padding(horizontal = 6.dp)
+                )
+            }
+        }
+        if (items.size < 5) {
+            Box(
+                modifier = Modifier
+                    .size(84.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFF4F1EA))
+                    .clickable { onPickImage() },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "+ أضف صورة",
+                    color = EditMuted,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+    Text(
+        text = "${items.size} / 5 صور",
+        color = EditMuted,
+        fontSize = 11.sp,
+        modifier = Modifier.padding(top = 4.dp)
+    )
 }
