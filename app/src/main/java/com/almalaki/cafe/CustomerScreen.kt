@@ -229,9 +229,8 @@ fun syncCustomerAccount() {
         }
 
         prepareRoyalCustomerLocalAccount(context, currentUserId)
-        // Re-read the account-scoped link flag after account preparation; never
-        // carry a previous customer's linked-store state into this session.
-        isRestaurantLinked = hasCustomerLinkedRestaurant(context)
+        // Only a store present in this account's persisted, code-bearing link list
+        // is considered linked. Legacy boolean flags alone are not sufficient.
         if (
             syncGeneration != customerSyncGeneration ||
             RoyalSupabaseAuth.currentUserId() != currentUserId
@@ -241,6 +240,15 @@ fun syncCustomerAccount() {
         customerOrderHistory = loadRoyalCustomerOrders(context)
         linkedRestaurants = loadRoyalLinkedRestaurants(context)
         activeRestaurant = loadRoyalActiveRestaurant(context)
+        val hasVerifiedLocalLink = linkedRestaurants.any {
+            it.id == activeRestaurant.id && it.joinCode.isNotBlank()
+        }
+        isRestaurantLinked = hasVerifiedLocalLink
+        setCustomerLinkedRestaurant(context, hasVerifiedLocalLink)
+        setCustomerLinkedDefaultRestaurant(
+            context,
+            linkedRestaurants.any { it.id == ROYAL_DEFAULT_RESTAURANT_ID }
+        )
         syncedCustomerUserId = currentUserId
         customerIdentityReady = true
 
