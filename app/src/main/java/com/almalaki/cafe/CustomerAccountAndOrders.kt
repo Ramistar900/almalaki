@@ -760,7 +760,7 @@ fun RoyalCustomerAccountPortal(
                                     authenticated()
                                 }
                             } catch (error: Exception) {
-                                statusMessage = error.message?.take(220)
+                                statusMessage = customerAuthErrorArabic(error.message, "تعذر تسجيل الدخول. حاول مرة أخرى.")
                                     ?: "تعذر إكمال العملية. تحقق من البيانات والاتصال."
                             } finally {
                                 isBusy = false
@@ -779,7 +779,7 @@ fun RoyalCustomerAccountPortal(
                                     RoyalSupabaseAuth.sendPasswordReset(email)
                                     statusMessage = "تم إرسال رابط تعيين كلمة المرور إلى بريدك الإلكتروني."
                                 } catch (error: Exception) {
-                                    statusMessage = error.message?.take(220)
+                                    statusMessage = customerAuthErrorArabic(error.message, "تعذر إرسال رابط الاستعادة. حاول مرة أخرى.")
                                         ?: "تعذر إرسال طلب الاستعادة."
                                 } finally {
                                     isBusy = false
@@ -896,5 +896,23 @@ private fun CustomerPrivacyNotice() {
                 lineHeight = 16.sp
             )
         }
+    }
+}
+
+/** يحوّل أخطاء Supabase إلى رسالة عربية مفهومة دون عرض الرابط أو الترويسات. */
+private fun customerAuthErrorArabic(raw: String?, fallback: String): String {
+    val text = raw.orEmpty()
+    return when {
+        text.contains("Invalid login credentials", ignoreCase = true) ||
+            text.contains("invalid_credentials", ignoreCase = true) ->
+            "البريد الإلكتروني أو كلمة المرور غير صحيحة."
+        text.contains("Email not confirmed", ignoreCase = true) ->
+            "لم يتم تأكيد البريد الإلكتروني بعد."
+        text.contains("rate limit", ignoreCase = true) || text.contains("too many", ignoreCase = true) ->
+            "محاولات كثيرة. انتظر قليلاً ثم أعد المحاولة."
+        text.contains("Unable to resolve", ignoreCase = true) || text.contains("timeout", ignoreCase = true) ->
+            "تعذر الاتصال بالخادم. تحقق من الإنترنت."
+        text.contains("أدخل") -> text.take(220)
+        else -> fallback
     }
 }
