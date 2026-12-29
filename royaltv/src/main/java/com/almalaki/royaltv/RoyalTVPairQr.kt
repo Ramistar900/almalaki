@@ -200,3 +200,10 @@ private fun decodeQr(proxy: androidx.camera.core.ImageProxy): String? {
         reader.reset()
     }
 }
+
+/** التلفاز لا يحوي كاميرا، لذلك لا يعرض زر المسح إلا على الهاتف. */
+internal fun royalTVIsTelevisionDevice(context: Context): Boolean {
+    val pm = context.packageManager
+    return pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) ||
+        !pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN)
+}
