@@ -1571,6 +1571,13 @@ modifier = Modifier.fillMaxSize()
                         ) { Text("اجعل هذه الشاشة أساسية") }
                         if (RoyalTVPeerPairing.isPrimary(context)) {
                             RoyalTVPairQrCard(context)
+                            if (!royalTVIsTelevisionDevice(context)) {
+                                // الهاتف الأساسي لا يستطيع مسح رمز شاشة أخرى، لذلك نوقف دوره أولاً.
+                                TextButton(onClick = {
+                                    RoyalTVPeerPairing.clearRole(context)
+                                    pairingMessage = "أوقف الهاتف دور الشاشة الأساسية. يمكنك الآن مسح رمز الشاشة الأساسية."
+                                }) { Text("أوقف دور الشاشة الأساسية", color = RoyalGold) }
+                            }
                         } else if (!royalTVIsTelevisionDevice(context)) {
                             // الهاتف فقط يملك كاميرا؛ التلفاز التابع يقترن بقائمة الشاشات القريبة.
                             Button(onClick = { showPairScanner = true }) { Text("امسح رمز الشاشة الأساسية") }
@@ -1585,10 +1592,14 @@ modifier = Modifier.fillMaxSize()
                         }
                         Text(primaryPeerStatus, color = RoyalTurquoise)
                         Text("الشاشات الأساسية القريبة", color = RoyalGold, fontWeight = FontWeight.Bold)
-                        if (discoveredPrimaries.isEmpty()) {
+                        // استبعاد الجهاز نفسه من القائمة (الهاتف قد يكتشف نفسه كشاشة أساسية).
+                        val otherPrimaries = discoveredPrimaries.filter {
+                            it.deviceId != RoyalTVDeviceIdentity.getDeviceId(context)
+                        }
+                        if (otherPrimaries.isEmpty()) {
                             Text("لا توجد شاشة أساسية مكتشفة حالياً. تأكد من اتصال الشاشتين بالشبكة المحلية.", color = RoyalPearl)
                         } else {
-                            discoveredPrimaries.forEach { primary ->
+                            otherPrimaries.forEach { primary ->
                                 TextButton(onClick = {
                                     pairingScope.launch {
                                         pairingMessage = "جارٍ الاتصال بـ ${primary.deviceName}..."
