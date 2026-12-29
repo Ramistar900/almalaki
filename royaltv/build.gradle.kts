@@ -12,8 +12,8 @@ android {
         applicationId = "com.almalaki.royaltv"
         minSdk = 23
         targetSdk = 35
-        versionCode = 36
-versionName = "1.35"
+        versionCode = 37
+versionName = "1.36"
     }
 
     signingConfigs {
