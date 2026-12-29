@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -186,7 +187,7 @@ LaunchedEffect(message) {
 }
 
 val imagePicker = rememberLauncherForActivityResult(
-    contract = ActivityResultContracts.GetMultipleContents()
+    contract = ActivityResultContracts.PickMultipleVisualMedia(5)
 ) { uris ->
     if (uris.isNotEmpty()) {
         galleryItems = (galleryItems + uris.map { it.toString() }).take(5)
@@ -680,7 +681,7 @@ Column(
                 galleryItems = galleryItems, editingProductId = editingProductId, loading = loading, productDraft = productDraft,
                 accessToken = accessToken, context = context, restaurantId = selectedOwnerRestaurant?.id.orEmpty(), restaurantName = selectedOwnerRestaurant?.name.orEmpty(), restaurantJoinCode = selectedOwnerRestaurant?.joinCode.orEmpty(), onShowRestaurantCode = { showRestaurantCodeDialog = true }, onNameChange = { name = it },
                 onCategoryChange = { category = it }, onPriceChange = { price = it },
-                onPickImage = { imagePicker.launch("image/*") },
+                onPickImage = { imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 onRemoveImage = { index -> galleryItems = galleryItems.filterIndexed { i, _ -> i != index } },
                 onEditProduct = {
                     editingProductId = it.id; name = it.name; category = it.category; price = it.price.toString(); productDraft.loadFrom(it); galleryItems = it.imageUrls
@@ -855,7 +856,7 @@ Column(
                 galleryItems = galleryItems, editingProductId = editingProductId, loading = loading, productDraft = productDraft,
                 accessToken = accessToken, context = context, restaurantId = selectedOwnerRestaurant?.id.orEmpty(), restaurantName = selectedOwnerRestaurant?.name.orEmpty(), restaurantJoinCode = selectedOwnerRestaurant?.joinCode.orEmpty(), onShowRestaurantCode = { showRestaurantCodeDialog = true }, onNameChange = { name = it },
                 onCategoryChange = { category = it }, onPriceChange = { price = it },
-                onPickImage = { imagePicker.launch("image/*") },
+                onPickImage = { imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 onRemoveImage = { index -> galleryItems = galleryItems.filterIndexed { i, _ -> i != index } },
                 onEditProduct = {
                     editingProductId = it.id; name = it.name; category = it.category; price = it.price.toString(); productDraft.loadFrom(it); galleryItems = it.imageUrls
