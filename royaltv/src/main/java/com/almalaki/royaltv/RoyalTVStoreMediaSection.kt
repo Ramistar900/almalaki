@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import android.widget.VideoView
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -75,7 +76,7 @@ fun RoyalTVStoreMediaSection(modifier: Modifier = Modifier) {
         if (items.isNotEmpty()) index = (safeIndex + 1) % items.size
     }
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
         if (uris.isNotEmpty()) {
             scope.launch {
                 message = "جارٍ الإضافة..."
@@ -84,7 +85,9 @@ fun RoyalTVStoreMediaSection(modifier: Modifier = Modifier) {
             }
         }
     }
-    val pickFromDevice = { picker.launch(arrayOf("image/*", "video/*")) }
+    val pickFromDevice = {
+        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+    }
 
     Box(
         modifier = modifier
