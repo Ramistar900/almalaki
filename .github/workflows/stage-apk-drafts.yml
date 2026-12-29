@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   validate-publish-workflow:
-    name: Validate automatic release workflow
+    name: Validate manual-approval release workflow
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
@@ -26,15 +26,22 @@ jobs:
       - name: Parse workflow YAML
         run: ruby -e 'require "yaml"; YAML.load_file(".github/workflows/stage-apk-drafts.yml")'
 
-      - name: Confirm publishing is restricted to successful main builds
+      - name: Enforce draft-only behavior
         shell: bash
         run: |
+          set -euo pipefail
           grep -F "github.event.workflow_run.conclusion == 'success'" .github/workflows/stage-apk-drafts.yml
           grep -F "github.event.workflow_run.head_branch == 'main'" .github/workflows/stage-apk-drafts.yml
           grep -F "secrets.GH_RELEASE_TOKEN" .github/workflows/stage-apk-drafts.yml
+          grep -A8 -F "gh release create" .github/workflows/stage-apk-drafts.yml | grep -F -- "--draft"
+          grep -F "isDraft" .github/workflows/stage-apk-drafts.yml
+          if grep -E -- "--draft[=]false" .github/workflows/stage-apk-drafts.yml; then
+            echo "::error::Publishing a stable release automatically is forbidden."
+            exit 1
+          fi
 
   stage-draft:
-    name: Create or refresh the app draft
+    name: Create or refresh a private review draft
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_branch == 'main' &&
@@ -59,14 +66,16 @@ jobs:
           case "$WORKFLOW_NAME" in
             "Build Almalaki APK")
               echo "artifact=Almalaki-Release-APK" >> "$GITHUB_OUTPUT"
-              echo "tag=almalaki-build-$RUN_ID" >> "$GITHUB_OUTPUT"
-              echo "title=Almalaki staged build $RUN_ID" >> "$GITHUB_OUTPUT"
+              echo "metadata_artifact=Almalaki-Release-Metadata" >> "$GITHUB_OUTPUT"
+              echo "tag_prefix=almalaki" >> "$GITHUB_OUTPUT"
+              echo "title_prefix=Almalaki" >> "$GITHUB_OUTPUT"
               echo "filename=almalaki-release.apk" >> "$GITHUB_OUTPUT"
               ;;
             "Build ROYAL TV APK")
               echo "artifact=ROYAL-TV-Release-APK" >> "$GITHUB_OUTPUT"
-              echo "tag=royaltv-build-$RUN_ID" >> "$GITHUB_OUTPUT"
-              echo "title=ROYAL TV staged build $RUN_ID" >> "$GITHUB_OUTPUT"
+              echo "metadata_artifact=ROYAL-TV-Release-Metadata" >> "$GITHUB_OUTPUT"
+              echo "tag_prefix=royaltv" >> "$GITHUB_OUTPUT"
+              echo "title_prefix=ROYAL TV" >> "$GITHUB_OUTPUT"
               echo "filename=royaltv-release.apk" >> "$GITHUB_OUTPUT"
               ;;
             *)
@@ -82,6 +91,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           ARTIFACT: ${{ steps.release.outputs.artifact }}
+          METADATA_ARTIFACT: ${{ steps.release.outputs.metadata_artifact }}
         shell: bash
         run: |
           set -euo pipefail
@@ -91,36 +101,70 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --name "$ARTIFACT" \
             --dir "$RUNNER_TEMP/apk-release"
+          gh run download "$RUN_ID" \
+            --repo "$GITHUB_REPOSITORY" \
+            --name "$METADATA_ARTIFACT" \
+            --dir "$RUNNER_TEMP/apk-release"
 
           COUNT="$(find "$RUNNER_TEMP/apk-release" \
             -type f -name '*.apk' | wc -l)"
+
 
           if [ "$COUNT" -ne 1 ]; then
             echo "Expected exactly one APK, found $COUNT"
             exit 1
           fi
 
-      - name: Publish signed APK release automatically
+      - name: Create or refresh draft only
         env:
           GH_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
-          TAG: ${{ steps.release.outputs.tag }}
-          TITLE: ${{ steps.release.outputs.title }}
+          TAG_PREFIX: ${{ steps.release.outputs.tag_prefix }}
+          TITLE_PREFIX: ${{ steps.release.outputs.title_prefix }}
           SOURCE_SHA: ${{ steps.release.outputs.source_sha }}
           FILENAME: ${{ steps.release.outputs.filename }}
         shell: bash
         run: |
           set -euo pipefail
           if [ -z "${GH_TOKEN:-}" ]; then
-            echo "::error::Configure repository secret GH_RELEASE_TOKEN with Contents: Read and write and Workflows: Read and write permissions."
+            echo "::error::Configure repository secret GH_RELEASE_TOKEN with Contents: Read and write permission."
             exit 1
           fi
-          APK="$(find "$RUNNER_TEMP/apk-release" -type f -name "*.apk" -print -quit)"
+
+          APK="$(find "$RUNNER_TEMP/apk-release" -type f -name '*.apk' -print -quit)"
+          VERSION_FILE="$(find "$RUNNER_TEMP/apk-release" -type f -name '*release-version.txt' -print -quit)"
           test -n "$APK"
-          mv "$APK" "$RUNNER_TEMP/$FILENAME"
-          NOTES="Automatically published signed APK from successful build of commit $SOURCE_SHA."
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$RUNNER_TEMP/$FILENAME" --repo "$GITHUB_REPOSITORY" --clobber
-            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --title "$TITLE" --notes "$NOTES"
-          else
-            gh release create "$TAG" "$RUNNER_TEMP/$FILENAME" --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" --title "$TITLE" --notes "$NOTES"
+          test -n "$VERSION_FILE"
+          VERSION="$(head -n 1 "$VERSION_FILE" | tr -d '\r\n')"
+          VERSION_CODE="$(sed -n '2p' "$VERSION_FILE" | tr -d '\r\n')"
+          if ! [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || ! [[ "$VERSION_CODE" =~ ^[0-9]+$ ]]; then
+            echo "::error::Invalid release version metadata."
+            exit 1
           fi
+          TAG="$TAG_PREFIX-v$VERSION"
+          TITLE="$TITLE_PREFIX v$VERSION"
+          mv "$APK" "$RUNNER_TEMP/$FILENAME"
+          NOTES="Signed review APK v$VERSION (versionCode $VERSION_CODE) from successful build of commit $SOURCE_SHA. This is a draft and is not a public stable release. Publish only after manual review and explicit approval."
+
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            IS_DRAFT="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')"
+            if [ "$IS_DRAFT" != "true" ]; then
+              echo "::error::Refusing to modify published release $TAG. Published releases must never be silently replaced by build automation."
+              exit 1
+            fi
+            gh release upload "$TAG" "$RUNNER_TEMP/$FILENAME" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes "$NOTES"
+          else
+            gh release create "$TAG" "$RUNNER_TEMP/$FILENAME" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$SOURCE_SHA" \
+              --title "$TITLE" \
+              --notes "$NOTES" \
+              --draft
+          fi
+
+          IS_DRAFT="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')"
+          if [ "$IS_DRAFT" != "true" ]; then
+            echo "::error::Release $TAG is not a draft after staging."
+            exit 1
+          fi
+          echo "Verified: $TAG remains a draft; no public release was published."
