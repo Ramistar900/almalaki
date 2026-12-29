@@ -269,6 +269,13 @@ internal object RoyalTVPeerPairing {
     suspend fun requestPairing(context: Context, primary: RoyalTVPrimaryDiscovery) =
         withContext(Dispatchers.IO) {
             val app = context.applicationContext
+            // شاشة مقترنة مسبقاً وما زالت محفوظة: لا نطلب رمز تحقق جديداً في كل مرة.
+            if (primary.deviceId.isNotBlank() && !isPrimary(app) &&
+                RoyalTVPeerStore(app).use { it.peer(primary.deviceId) != null }
+            ) {
+                startSecondary(app)
+                return@withContext
+            }
             val requestId = UUID.randomUUID().toString()
             val localId = RoyalTVDeviceIdentity.getDeviceId(app)
             val localName = RoyalTVDeviceIdentity.getDeviceName(app)
