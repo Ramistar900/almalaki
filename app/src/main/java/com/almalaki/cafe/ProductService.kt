@@ -22,7 +22,9 @@ data class Product(
     val stockQuantity: Int? = null,
     val newBadgeUntilMs: Long? = null,
     val discountEnabled: Boolean = false,
-    val discountPercent: Int = 0
+    val discountPercent: Int = 0,
+    /** كل صور المنتج بالترتيب؛ الصورة الأساسية أولاً. */
+    val imageUrls: List<String> = emptyList()
 ) {
     /** السعر الذي يدفعه الزبون بعد الخصم (إن وُجد). */
     val effectivePrice: Double
@@ -151,7 +153,9 @@ fun loadProducts(accessToken: String? = null, restaurantId: String? = null): Lis
         )
     }
 
-    return result
+    val gallery = runCatching { fetchOwnerProductGallery(accessToken, scopedRestaurantId) }
+        .getOrDefault(emptyMap())
+    return result.withGallery(gallery)
 }
 
 fun addProduct(
@@ -162,7 +166,7 @@ fun addProduct(
     imageUrl: String,
     restaurantId: String? = null,
     extras: ProductEditorExtras? = null
-) {
+): Long? {
 
     val scopedRestaurantId = restaurantId?.takeIf { it.isNotBlank() }
         ?: resolveOwnerRestaurantId(accessToken)
@@ -193,7 +197,7 @@ fun addProduct(
 
     connection.setRequestProperty(
         "Prefer",
-        "return=minimal"
+        "return=representation"
     )
 
     val body =
@@ -258,7 +262,9 @@ fun addProduct(
         )
     }
 
+    val response = connection.inputStream.bufferedReader().use { it.readText() }
     connection.disconnect()
+    return JSONArray(response).optJSONObject(0)?.optLong("id")?.takeIf { it > 0 }
 }
 
 fun deleteProduct(
