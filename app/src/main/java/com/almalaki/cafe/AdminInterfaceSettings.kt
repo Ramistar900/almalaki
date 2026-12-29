@@ -556,6 +556,9 @@ fun loadRoyalInterfaceSettings(
     restaurantId: String = ROYAL_DEFAULT_RESTAURANT_ID
 ): RoyalInterfaceSettings {
 
+    // لا يوجد متجر مرتبط بعد: نعرض الإعدادات الافتراضية بدل إيقاف التطبيق.
+    if (restaurantId.isBlank()) return RoyalInterfaceSettings()
+
     val prefs = interfacePrefs(context, restaurantId)
 
     /*
