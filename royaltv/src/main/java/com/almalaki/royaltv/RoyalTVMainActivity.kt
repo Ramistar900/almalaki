@@ -1238,16 +1238,8 @@ modifier = Modifier.fillMaxSize()
                             else -> RoyalTVStoreMediaSection(modifier = Modifier.fillMaxSize())
                         }
 
-                        Row(
-                            modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            if (bigPanel == null) RoyalTVQualityPill()
-                            RoyalTVLivePill()
-                        }
+                        // المربع نظيف: بلا شارات نصية (مباشر، جودة فاخرة، البث المباشر).
                         if (bigPanel == null) {
-                            RoyalTVBroadcastLabel(modifier = Modifier.align(Alignment.TopEnd).padding(10.dp))
                             // شريط التحكم السفلي كما في المحاكاة؛ ملء الشاشة فقط يعمل، والباقي للعرض.
                             Row(
                                 modifier = Modifier
@@ -1265,7 +1257,6 @@ modifier = Modifier.fillMaxSize()
                                     contentDescription = "ملء الشاشة"
                                 )
                                 Spacer(modifier = Modifier.weight(1f))
-                                Text("LIVE", color = RoyalPearl, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 Icon(Icons.Filled.VolumeUp, contentDescription = "الصوت", tint = RoyalPearl, modifier = Modifier.size(20.dp))
                                 Icon(Icons.Filled.Pause, contentDescription = "إيقاف مؤقت", tint = RoyalPearl, modifier = Modifier.size(20.dp))
                             }
