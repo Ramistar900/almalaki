@@ -67,6 +67,7 @@
     <application
         android:name=".RoyalTvRemoteIconApplication"
         android:allowBackup="false"
+        android:usesCleartextTraffic="true"
         android:icon="@mipmap/royal_tv_launcher"
         android:banner="@drawable/royal_tv_banner"
         android:label="ROYAL TV"

@@ -369,6 +369,9 @@ class RoyalTVMainActivity : ComponentActivity() {
         window.navigationBarColor =
             android.graphics.Color.rgb(8, 12, 18)
 
+        // خادم الرفع يعمل دائماً ليستقبل الملفات من الهواتف المقترنة؛ الوصول محمي بإثبات الاقتران.
+        RoyalTVStoreUploadServer.ensureStarted(applicationContext)
+
         setContent {
             var deviceRegistered by remember {
                 mutableStateOf(

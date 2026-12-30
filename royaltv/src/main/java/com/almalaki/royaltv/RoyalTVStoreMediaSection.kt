@@ -77,7 +77,19 @@ fun RoyalTVStoreMediaSection(modifier: Modifier = Modifier) {
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
-        if (uris.isNotEmpty()) {
+        if (uris.isNotEmpty() && RoyalTVPeerPairing.isSecondary(context)) {
+            scope.launch {
+                message = "جارٍ الإرسال إلى التلفاز..."
+                val count = withContext(Dispatchers.IO) {
+                    runCatching { RoyalTVStoreRemoteUpload.uploadToPrimary(context, uris) }.getOrDefault(0)
+                }
+                message = if (count > 0) {
+                    "تم إرسال $count ملف إلى التلفاز"
+                } else {
+                    "تعذر الإرسال إلى التلفاز. تأكد من أنه متصل بالشبكة نفسها."
+                }
+            }
+        } else if (uris.isNotEmpty()) {
             scope.launch {
                 message = "جارٍ الإضافة..."
                 val count = withContext(Dispatchers.IO) { uris.count { RoyalTVStoreMedia.importUri(context, it) } }
@@ -224,12 +236,12 @@ private fun RoyalTVStoreQrDialog(onDismiss: () -> Unit) {
     val address = remember { RoyalTVStoreUploadServer.localAddress() }
     val url = address?.let { "http://$it:${RoyalTVStoreUploadServer.PORT}" }
     val context = LocalContext.current
-    val server = remember { RoyalTVStoreUploadServer(context) { } }
     val started = remember { mutableStateOf(false) }
 
     DisposableEffect(url) {
-        started.value = url != null && server.start()
-        onDispose { server.stop() }
+        started.value = url != null && RoyalTVStoreUploadServer.ensureStarted(context)
+        RoyalTVStoreUploadServer.browserUploadOpen = true
+        onDispose { RoyalTVStoreUploadServer.browserUploadOpen = false }
     }
 
     RoyalTVDialogFrame(
