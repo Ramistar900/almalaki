@@ -66,9 +66,20 @@ class RoyalTVStoreUploadServer(
             it.substringBefore(':').trim().lowercase() to it.substringAfter(':').trim()
         }
 
+        val remoteAllowed = RoyalTVStoreRemoteUpload.isAuthorized(context, headers["x-royal-proof"].orEmpty())
+        val browserAllowed = browserUploadOpen
+
         when {
-            method == "GET" && path == "/" -> respond(output, "200 OK", "text/html; charset=utf-8", PAGE.toByteArray())
+            method == "GET" && path == "/" -> if (browserAllowed) {
+                respond(output, "200 OK", "text/html; charset=utf-8", PAGE.toByteArray())
+            } else {
+                respond(output, "403 Forbidden", "text/plain; charset=utf-8", "الرفع من المتصفح غير مفعّل".toByteArray())
+            }
             method == "POST" && path == "/upload" -> {
+                if (!remoteAllowed && !browserAllowed) {
+                    respond(output, "403 Forbidden", "text/plain; charset=utf-8", "غير مصرّح".toByteArray())
+                    return
+                }
                 val boundary = headers["content-type"]?.substringAfter("boundary=", "")?.trim()?.trim('"').orEmpty()
                 val length = headers["content-length"]?.toLongOrNull() ?: 0L
                 if (boundary.isBlank() || length <= 0L || length > MAX_UPLOAD_BYTES) {
@@ -198,6 +209,24 @@ class RoyalTVStoreUploadServer(
 
     companion object {
         const val PORT = 8787
+
+        @Volatile private var instance: RoyalTVStoreUploadServer? = null
+
+        /** نافذة رفع المتصفح (شاشة QR) مفتوحة فقط أثناء عرضها. */
+        @Volatile var browserUploadOpen = false
+
+        /** يشغّل الخادم مرة واحدة ويبقيه يعمل، ليستقبل الهواتف المقترنة في أي وقت. */
+        @Synchronized
+        fun ensureStarted(context: Context): Boolean {
+            if (instance != null) return true
+            val created = RoyalTVStoreUploadServer(context.applicationContext) { }
+            return if (created.start()) {
+                instance = created
+                true
+            } else {
+                false
+            }
+        }
         private const val MAX_HEAD_CHARS = 16 * 1024
         private const val MAX_UPLOAD_BYTES = 2L * 1024 * 1024 * 1024
 
