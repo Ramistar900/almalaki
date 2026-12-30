@@ -33,6 +33,13 @@ INSERT INTO auth.users (
     pg_catalog.now(), '{}'::jsonb, '{}'::jsonb, pg_catalog.now(), pg_catalog.now(), false, false
 );
 
+-- JWT session_id values used by authenticated RLS fixtures must exist in auth.sessions.
+INSERT INTO auth.sessions (id, user_id, created_at, updated_at) VALUES
+('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111101', now(), now()),
+('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '11111111-1111-4111-8111-111111111102', now(), now()),
+('cccccccc-cccc-4ccc-8ccc-cccccccccccc', '11111111-1111-4111-8111-111111111103', now(), now()),
+('dddddddd-dddd-4ddd-8ddd-dddddddddddd', '11111111-1111-4111-8111-111111111104', now(), now());
+
 INSERT INTO public.restaurants (id, name, status) VALUES
 ('22222222-2222-4222-8222-222222222201', 'Tenant Test Restaurant A', 'active'),
 ('22222222-2222-4222-8222-222222222202', 'Tenant Test Restaurant B', 'active');
@@ -124,7 +131,7 @@ VALUES
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111104', true);
 SELECT pg_catalog.set_config(
     'request.jwt.claims',
-    '{"sub":"11111111-1111-4111-8111-111111111104","role":"authenticated"}',
+    '{"sub":"11111111-1111-4111-8111-111111111104","role":"authenticated","session_id":"dddddddd-dddd-4ddd-8ddd-dddddddddddd"}',
     true
 );
 SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
@@ -314,7 +321,7 @@ SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111103', true);
 SELECT pg_catalog.set_config(
     'request.jwt.claims',
-    '{"sub":"11111111-1111-4111-8111-111111111103","role":"authenticated"}',
+    '{"sub":"11111111-1111-4111-8111-111111111103","role":"authenticated","session_id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc"}',
     true
 );
 SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
@@ -324,6 +331,8 @@ DECLARE
     v_count integer;
     v_first record;
     v_retry record;
+    v_legacy record;
+    v_legacy_payment record;
     v_reservation_a bigint;
     v_reservation_b bigint;
     v_reservation_status_a text;
@@ -468,6 +477,53 @@ BEGIN
        AND payment_status = 'unpaid';
     IF v_count <> 1 THEN RAISE EXCEPTION 'Cash payment tracking did not remain unpaid'; END IF;
 
+    -- Legacy RPCs must still complete valid tenant-scoped orders after the
+    -- fail-closed guard is installed. This protects older supported clients.
+    SELECT * INTO v_legacy
+      FROM public.create_restaurant_order(
+          'ROYAL-A1B2C3D4E5F6',
+          'Customer C Legacy',
+          '',
+          '',
+          'داخل المحل',
+          v_items
+      );
+    IF v_legacy.order_number IS NULL OR v_legacy.total_amount <> 7.00 THEN
+        RAISE EXCEPTION 'Legacy checkout rejected a valid tenant order';
+    END IF;
+
+    SELECT count(*) INTO v_count
+      FROM public.orders
+     WHERE order_number = v_legacy.order_number
+       AND restaurant_id = '22222222-2222-4222-8222-222222222201';
+    IF v_count <> 1 THEN
+        RAISE EXCEPTION 'Legacy checkout did not retain the selected tenant';
+    END IF;
+
+    SELECT * INTO v_legacy_payment
+      FROM public.create_restaurant_order_with_payment(
+          'ROYAL-A1B2C3D4E5F6',
+          'Customer C Legacy Cash',
+          '',
+          '',
+          'داخل المحل',
+          v_items,
+          'cash'
+      );
+    IF v_legacy_payment.order_number IS NULL OR v_legacy_payment.total_amount <> 7.00 THEN
+        RAISE EXCEPTION 'Legacy cash checkout rejected a valid tenant order';
+    END IF;
+
+    SELECT count(*) INTO v_count
+      FROM public.orders
+     WHERE order_number = v_legacy_payment.order_number
+       AND restaurant_id = '22222222-2222-4222-8222-222222222201'
+       AND payment_method = 'cash'
+       AND payment_status = 'unpaid';
+    IF v_count <> 1 THEN
+        RAISE EXCEPTION 'Legacy cash checkout did not preserve tenant/payment tracking';
+    END IF;
+
     -- A reused key with a changed payload must fail and must not create a second order.
     BEGIN
         PERFORM * FROM public.create_restaurant_order_with_payment_idempotent(
@@ -558,6 +614,39 @@ BEGIN
     END;
     IF NOT v_rejected THEN
         RAISE EXCEPTION 'Legacy payment RPC accepted a product from another restaurant';
+    END IF;
+
+    -- Legacy RPCs must fail closed when the tenant code is missing.
+    v_rejected := false;
+    BEGIN
+        PERFORM * FROM public.create_restaurant_order(
+            NULL, 'Customer C', '', '', 'داخل المحل', v_items
+        );
+    EXCEPTION WHEN OTHERS THEN
+        IF SQLERRM LIKE '%Invalid or inactive restaurant code%' THEN
+            v_rejected := true;
+        ELSE
+            RAISE;
+        END IF;
+    END;
+    IF NOT v_rejected THEN
+        RAISE EXCEPTION 'Legacy checkout silently fell back to the default restaurant when code was NULL';
+    END IF;
+
+    v_rejected := false;
+    BEGIN
+        PERFORM * FROM public.create_restaurant_order_with_payment(
+            '   ', 'Customer C', '', '', 'داخل المحل', v_items, 'cash'
+        );
+    EXCEPTION WHEN OTHERS THEN
+        IF SQLERRM LIKE '%Invalid or inactive restaurant code%' THEN
+            v_rejected := true;
+        ELSE
+            RAISE;
+        END IF;
+    END;
+    IF NOT v_rejected THEN
+        RAISE EXCEPTION 'Legacy payment checkout silently fell back to the default restaurant when code was blank';
     END IF;
 
     -- Boundary/validation regressions: all invalid checkouts must be rejected.
@@ -712,7 +801,7 @@ SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111103', true);
 SELECT pg_catalog.set_config(
     'request.jwt.claims',
-    '{"sub":"11111111-1111-4111-8111-111111111103","role":"authenticated"}',
+    '{"sub":"11111111-1111-4111-8111-111111111103","role":"authenticated","session_id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc"}',
     true
 );
 SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
@@ -764,7 +853,7 @@ SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111104', true);
 SELECT pg_catalog.set_config(
     'request.jwt.claims',
-    '{"sub":"11111111-1111-4111-8111-111111111104","role":"authenticated"}',
+    '{"sub":"11111111-1111-4111-8111-111111111104","role":"authenticated","session_id":"dddddddd-dddd-4ddd-8ddd-dddddddddddd"}',
     true
 );
 SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);
@@ -866,7 +955,7 @@ SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111103', true);
 SELECT pg_catalog.set_config(
     'request.jwt.claims',
-    '{"sub":"11111111-1111-4111-8111-111111111103","role":"authenticated"}',
+    '{"sub":"11111111-1111-4111-8111-111111111103","role":"authenticated","session_id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc"}',
     true
 );
 SELECT pg_catalog.set_config('request.jwt.claim.role', 'authenticated', true);

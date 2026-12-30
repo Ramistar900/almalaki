@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
@@ -44,6 +45,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.runtime.CompositionLocalProvider
@@ -113,21 +115,21 @@ fun RoyalTVOrdersOverlay(
             Text("إدارة الطلبات", color = OrdersGold, fontSize = 25.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             TextButton(onClick = onClose) { Text("إغلاق", color = OrdersText) }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { selectedTab = "online" }) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = { selectedTab = "online" }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) {
                 Icon(Icons.Outlined.ShoppingBag, contentDescription = null)
                 Spacer(Modifier.width(5.dp))
-                Text("طلبات الإنترنت")
+                Text("طلبات الإنترنت", maxLines = 1, softWrap = false)
             }
-            Button(onClick = { selectedTab = "local" }) {
+            Button(onClick = { selectedTab = "local" }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) {
                 Icon(Icons.Outlined.Storefront, contentDescription = null)
                 Spacer(Modifier.width(5.dp))
-                Text("طلبات المحل")
+                Text("طلبات المحل", maxLines = 1, softWrap = false)
             }
-            Button(onClick = { selectedTab = "screens" }) {
+            Button(onClick = { selectedTab = "screens" }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) {
                 Icon(Icons.Outlined.NotificationsActive, contentDescription = null)
                 Spacer(Modifier.width(5.dp))
-                Text("الإشعارات")
+                Text("الإشعارات", maxLines = 1, softWrap = false)
             }
         }
         when (selectedTab) {
@@ -387,7 +389,13 @@ private fun RoyalTVOrdersOnlineSplitPanel(
                                 ) {
                                     Column(Modifier.fillMaxWidth().padding(9.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text("طلب #${order.number}", color = OrdersGold, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                                            Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                                                Text("طلب", color = OrdersGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                                Spacer(Modifier.width(4.dp))
+                                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                                    Text("#${order.number}", color = OrdersGold, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, softWrap = false)
+                                                }
+                                            }
                                             Text(orderStatusLabel(order.status), color = orderStatusColor(order.status), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                         }
                                         Text(order.customerName.ifBlank { "عميل" }, color = OrdersText, fontSize = 12.sp, maxLines = 1)
@@ -417,7 +425,13 @@ private fun RoyalTVOrdersOnlineSplitPanel(
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text("تفاصيل الطلب #${selectedOrder.number}", color = OrdersGold, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    Text("تفاصيل الطلب", color = OrdersGold, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                                                    Spacer(Modifier.width(6.dp))
+                                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                                        Text("#${selectedOrder.number}", color = OrdersGold, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                                                    }
+                                                }
                                 Text(selectedOrder.createdAt, color = OrdersText.copy(alpha = 0.7f), fontSize = 11.sp)
                             }
                             Text(orderStatusLabel(selectedOrder.status), color = orderStatusColor(selectedOrder.status), fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -425,8 +439,11 @@ private fun RoyalTVOrdersOnlineSplitPanel(
                         OrderDetailLine("اسم الزبون", selectedOrder.customerName.ifBlank { "غير متوفر" })
                         OrderDetailLine("رقم الهاتف", selectedOrder.customerPhone.ifBlank { "غير متوفر" })
                         OrderDetailLine("نوع الطلب", selectedOrder.fulfillmentType.ifBlank { "غير محدد" })
-                        if (selectedOrder.deliveryAddress.isNotBlank()) {
-                            OrderDetailLine("عنوان التوصيل", selectedOrder.deliveryAddress)
+                        val deliveryAddress = selectedOrder.deliveryAddress.trim().takeUnless {
+                            it.isBlank() || it.equals("null", ignoreCase = true) || it.equals("undefined", ignoreCase = true)
+                        }
+                        if (deliveryAddress != null) {
+                            OrderDetailLine("عنوان التوصيل", deliveryAddress)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
                             OrderDetailPill("طريقة الدفع", paymentMethodLabel(selectedOrder.paymentMethod), Modifier.weight(1f))
@@ -445,7 +462,13 @@ private fun RoyalTVOrdersOnlineSplitPanel(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     if (item.imageUrl.startsWith("https://")) {
-                                        RoyalTVRemoteImage(imageUrl = item.imageUrl, modifier = Modifier.size(76.dp))
+                                        Box(
+                                            modifier = Modifier.size(76.dp)
+                                                .clip(RoundedCornerShape(7.dp))
+                                                .background(Color(0xFF202A35))
+                                        ) {
+                                            RoyalTVRemoteImage(imageUrl = item.imageUrl, modifier = Modifier.fillMaxSize())
+                                        }
                                     } else {
                                         Box(
                                             modifier = Modifier.size(76.dp).background(Color(0xFF202A35), RoundedCornerShape(7.dp)),

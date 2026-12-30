@@ -39,8 +39,7 @@ fun createOrder(
     @Suppress("UNUSED_PARAMETER") totalAmount: Double,
     products: List<Product>,
     cart: Map<Int, Int>,
-    @Suppress("UNUSED_PARAMETER") restaurantId: String = ROYAL_DEFAULT_RESTAURANT_ID,
-    restaurantCode: String = ROYAL_DEFAULT_RESTAURANT_CODE,
+    restaurantCode: String,
     idempotencyKey: String
 ): OrderResult {
     val normalizedName = customerName.trim()

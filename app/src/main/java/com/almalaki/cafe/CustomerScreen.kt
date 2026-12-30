@@ -220,13 +220,8 @@ fun syncCustomerAccount() {
             customerOrderHistory = emptyList()
             saveRoyalLinkedRestaurants(context, emptyList())
             linkedRestaurants = loadRoyalLinkedRestaurants(context)
-            val defaultRestaurant = RoyalLinkedRestaurant(
-                ROYAL_DEFAULT_RESTAURANT_ID,
-                "الملكي",
-                ROYAL_DEFAULT_RESTAURANT_CODE
-            )
-            selectRoyalRestaurant(context, defaultRestaurant)
-            activeRestaurant = defaultRestaurant
+            setCustomerLinkedDefaultRestaurant(context, false)
+            activeRestaurant = loadRoyalActiveRestaurant(context)
             isRestaurantLinked = false
             syncedCustomerUserId = null
             customerIdentityReady = true
@@ -234,9 +229,8 @@ fun syncCustomerAccount() {
         }
 
         prepareRoyalCustomerLocalAccount(context, currentUserId)
-        // Re-read the account-scoped link flag after account preparation; never
-        // carry a previous customer's linked-store state into this session.
-        isRestaurantLinked = hasCustomerLinkedRestaurant(context)
+        // Only a store present in this account's persisted, code-bearing link list
+        // is considered linked. Legacy boolean flags alone are not sufficient.
         if (
             syncGeneration != customerSyncGeneration ||
             RoyalSupabaseAuth.currentUserId() != currentUserId
@@ -246,6 +240,15 @@ fun syncCustomerAccount() {
         customerOrderHistory = loadRoyalCustomerOrders(context)
         linkedRestaurants = loadRoyalLinkedRestaurants(context)
         activeRestaurant = loadRoyalActiveRestaurant(context)
+        val hasVerifiedLocalLink = linkedRestaurants.any {
+            it.id == activeRestaurant.id && it.joinCode.isNotBlank()
+        }
+        isRestaurantLinked = hasVerifiedLocalLink
+        setCustomerLinkedRestaurant(context, hasVerifiedLocalLink)
+        setCustomerLinkedDefaultRestaurant(
+            context,
+            linkedRestaurants.any { it.id == ROYAL_DEFAULT_RESTAURANT_ID }
+        )
         syncedCustomerUserId = currentUserId
         customerIdentityReady = true
 
@@ -277,37 +280,31 @@ fun syncCustomerAccount() {
             // restaurant. Never let that older response erase a link created while
             // the request was in flight; merge the latest local links with the cloud.
             val latestLocalLinks = loadRoyalLinkedRestaurants(context)
-                .filterNot { it.id == ROYAL_DEFAULT_RESTAURANT_ID }
             val mergedRestaurantLinks = (latestLocalLinks + snapshot.restaurants)
                 .distinctBy { it.id }
             saveRoyalLinkedRestaurants(context, mergedRestaurantLinks)
             linkedRestaurants = loadRoyalLinkedRestaurants(context)
             val savedActiveRestaurant = loadRoyalActiveRestaurant(context)
-            // On a fresh install or another device, local preferences may still
-            // point to the default placeholder while the cloud account already
-            // has linked stores. Restore the saved tenant, or the first verified
-            // cloud link, instead of leaving the customer on the empty placeholder.
+            // Restore only a store that exists in the verified local/cloud link set.
+            // An empty account stays on an empty placeholder, never on the legacy ROYAL store.
             val restoredActiveRestaurant =
                 snapshot.restaurants.firstOrNull { it.id == savedActiveRestaurant.id }
                     ?: latestLocalLinks.firstOrNull { it.id == savedActiveRestaurant.id }
                     ?: snapshot.restaurants.firstOrNull()
+                    ?: latestLocalLinks.firstOrNull()
                     ?: savedActiveRestaurant
             if (restoredActiveRestaurant.id != savedActiveRestaurant.id) {
                 saveRoyalActiveRestaurant(context, restoredActiveRestaurant)
             }
             activeRestaurant = restoredActiveRestaurant
-            // The built-in Royal store shares its ID with the default placeholder,
-            // so only a verified cloud/local link or an existing account link flag
-            // can establish that the customer actually linked it.
-            if (snapshot.restaurants.any { it.id == ROYAL_DEFAULT_RESTAURANT_ID }) {
-                setCustomerLinkedDefaultRestaurant(context, true)
-            }
-            val hasVerifiedActiveLink = if (activeRestaurant.id == ROYAL_DEFAULT_RESTAURANT_ID) {
-                hasCustomerLinkedDefaultRestaurant(context)
-            } else {
-                snapshot.restaurants.any { it.id == activeRestaurant.id } ||
-                    latestLocalLinks.any { it.id == activeRestaurant.id }
-            }
+            val hasVerifiedActiveLink = activeRestaurant.id.isNotBlank() &&
+                activeRestaurant.joinCode.isNotBlank() &&
+                (snapshot.restaurants.any { it.id == activeRestaurant.id } ||
+                    latestLocalLinks.any { it.id == activeRestaurant.id })
+            setCustomerLinkedDefaultRestaurant(
+                context,
+                mergedRestaurantLinks.any { it.id == ROYAL_DEFAULT_RESTAURANT_ID }
+            )
             isRestaurantLinked = hasVerifiedActiveLink
             setCustomerLinkedRestaurant(context, hasVerifiedActiveLink)
             customerOrderHistory = snapshot.orders
@@ -540,6 +537,10 @@ LaunchedEffect(activeRestaurant.id, activeRestaurant.joinCode, customerIdentityR
     selectedCategory = "الكل"
     showCart = false
     showCheckout = false
+    if (!isRestaurantLinked || activeRestaurant.id.isBlank() || activeRestaurant.joinCode.isBlank()) {
+        loading = false
+        return@LaunchedEffect
+    }
     try {
         val (loadedProducts, loadedSections) = fetchCustomerMenu(activeRestaurant.joinCode)
         products = loadedProducts.filter { it.category !in customerHiddenCategories }
@@ -1242,9 +1243,7 @@ LaunchedEffect(customerIdentityReady, syncedCustomerUserId, activeRestaurant.id)
                     }
 
                     else -> {
-val selectedRestaurantId = activeRestaurant.id
-val selectedRestaurantCode = activeRestaurant.joinCode
-    .ifBlank { ROYAL_DEFAULT_RESTAURANT_CODE }
+val selectedRestaurantCode = activeRestaurant.joinCode.trim()
 
 // Persist one key per exact customer/store/cart attempt. The same key is reused
 // after timeouts, but another signed-in customer receives a different key.
@@ -1302,7 +1301,6 @@ val idempotencyKey = if (storedSignature == checkoutSignature && !existingKey.is
                                         totalAmount = totalAmount,
                                         products = products,
                                         cart = cart,
-                                        restaurantId = selectedRestaurantId,
                                         restaurantCode = selectedRestaurantCode,
                                         idempotencyKey = idempotencyKey
                                     )
@@ -1547,13 +1545,12 @@ if (showRestaurantLinks) {
         },
         onSelect = { restaurant ->
             selectRoyalRestaurant(context, restaurant)
-            // The built-in Royal placeholder is always present in the picker;
-            // selecting it alone must not be treated as proof of a customer link.
-            val selectedStoreIsLinked = if (restaurant.id == ROYAL_DEFAULT_RESTAURANT_ID) {
-                hasCustomerLinkedDefaultRestaurant(context)
-            } else {
-                true
-            }
+            // Picker entries come only from the verified linked-store list.
+            val selectedStoreIsLinked = restaurant.id.isNotBlank() && restaurant.joinCode.isNotBlank()
+            setCustomerLinkedDefaultRestaurant(
+                context,
+                linkedRestaurants.any { it.id == ROYAL_DEFAULT_RESTAURANT_ID }
+            )
             setCustomerLinkedRestaurant(context, selectedStoreIsLinked)
             isRestaurantLinked = selectedStoreIsLinked
             selectedCategory = "الكل"

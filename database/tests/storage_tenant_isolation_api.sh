@@ -239,4 +239,15 @@ assert_denied "anonymous user cannot upload product image" \
   -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ANON_KEY" \
   -H "Content-Type: image/png" -H "x-upsert: false" --data-binary "@$png_file"
 
-echo "Storage API tenant-isolation checks passed."
+# Revoking the Auth session must also block Storage owner policies immediately,
+# even while the previously issued access token has not yet reached exp.
+psql "$DB_URL" -v ON_ERROR_STOP=1 -v session_a="$owner_a_session" <<SQL
+DELETE FROM auth.sessions WHERE id = :'session_a'::uuid;
+SQL
+
+assert_denied "revoked owner session cannot upload product image" \
+  -X POST "$API_URL/storage/v1/object/product-images/$restaurant_a/revoked-session.png" \
+  -H "apikey: $ANON_KEY" -H "Authorization: Bearer $owner_a_token" \
+  -H "Content-Type: image/png" -H "x-upsert: false" --data-binary "@$png_file"
+
+echo "Storage API tenant-isolation and session-revocation checks passed."

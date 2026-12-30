@@ -19,6 +19,12 @@ create table auth.users (
     email text unique
 );
 
+create table auth.sessions (
+    id uuid primary key,
+    user_id uuid not null references auth.users(id),
+    not_after timestamptz
+);
+
 create table public.restaurants (
     id uuid primary key,
     name text not null,
@@ -31,6 +37,11 @@ create table public.restaurant_members (
     role text not null,
     is_active boolean not null default true,
     primary key (restaurant_id, user_id)
+);
+
+create table public.admin_users (
+    user_id uuid primary key references auth.users(id),
+    created_at timestamptz not null default now()
 );
 
 
@@ -157,9 +168,20 @@ create or replace function auth.role()
 returns text
 language sql
 stable
-as $$
+as $function$
     select nullif(current_setting('request.jwt.claim.role', true), '');
-$$;
+$function$;
+
+create or replace function auth.jwt()
+returns jsonb
+language sql
+stable
+as $function$
+    select jsonb_build_object(
+        'session_id',
+        nullif(current_setting('request.jwt.claim.session_id', true), '')
+    );
+$function$;
 
 create or replace function realtime.topic()
 returns text
@@ -169,14 +191,51 @@ as $$
     select nullif(current_setting('realtime.topic', true), '');
 $$;
 
+create or replace function private.has_valid_auth_session()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+    select
+        (select auth.uid()) is not null
+        and nullif((select auth.jwt() ->> 'session_id'), '') is not null
+        and exists (
+            select 1
+              from auth.sessions s
+             where s.id::text = (select auth.jwt() ->> 'session_id')
+               and s.user_id = (select auth.uid())
+               and (s.not_after is null or s.not_after > now())
+        );
+$function$;
+
+create or replace function public.is_dashboard_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+    select exists (
+        select 1
+          from public.admin_users
+         where user_id = (select auth.uid())
+    );
+$function$;
+
+revoke all on function public.is_dashboard_admin() from public, anon;
+grant execute on function public.is_dashboard_admin() to authenticated;
+
 create or replace function private.is_restaurant_owner(p_restaurant_id uuid)
 returns boolean
 language sql
 stable
 security definer
 set search_path = ''
-as $$
-    select exists (
+as $function$
+    select private.has_valid_auth_session()
+       and exists (
         select 1
           from public.restaurant_members rm
          where rm.restaurant_id = p_restaurant_id
@@ -184,11 +243,13 @@ as $$
            and rm.role = 'owner'
            and rm.is_active
     );
-$$;
+$function$;
 
 grant usage on schema auth, private, realtime to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 grant execute on function auth.role() to authenticated, service_role;
+grant execute on function auth.jwt() to authenticated, service_role;
+grant execute on function private.has_valid_auth_session() to authenticated, service_role;
 grant execute on function realtime.topic() to anon, authenticated, service_role;
 grant execute on function private.is_restaurant_owner(uuid) to authenticated, service_role;
 
@@ -202,6 +263,16 @@ insert into auth.users (id, email) values
 ('d4000000-0000-4000-8000-000000000004', 'tv-d-store-code@royal-tv.invalid'),
 ('a5000000-0000-4000-8000-000000000005', 'tv-a-second-copy@royal-tv.invalid');
 
+insert into auth.sessions (id, user_id) values
+('7f000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001'),
+('7f000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000002'),
+('7f000000-0000-4000-8000-000000000003', 'a1000000-0000-4000-8000-000000000001'),
+('7f000000-0000-4000-8000-000000000004', 'b2000000-0000-4000-8000-000000000002'),
+('7f000000-0000-4000-8000-000000000005', 'a3000000-0000-4000-8000-000000000003'),
+('7f000000-0000-4000-8000-000000000006', 'c4000000-0000-4000-8000-000000000004'),
+('7f000000-0000-4000-8000-000000000007', 'd4000000-0000-4000-8000-000000000004'),
+('7f000000-0000-4000-8000-000000000008', 'a5000000-0000-4000-8000-000000000005');
+
 insert into public.restaurants (id, name, status) values
 ('aaaaaaaa-0000-4000-8000-000000000001', 'Restaurant A', 'active'),
 ('bbbbbbbb-0000-4000-8000-000000000002', 'Restaurant B', 'active');
@@ -213,6 +284,7 @@ insert into public.restaurant_members (restaurant_id, user_id, role, is_active) 
 \ir ../migrations/20261107050000_royal_tv_device_realtime_isolation.sql
 \ir ../migrations/20261206010000_royal_tv_owner_code_compatibility.sql
 \ir ../migrations/20261221042314_royal_tv_activation_code_format_repair.sql
+\ir ../migrations/20261228040000_require_live_sessions_for_admin_and_realtime.sql
 
 -- Seed unrelated application topics to verify their legacy readers are migrated
 -- to narrowly authorized private-channel rules without losing visible updates.
@@ -270,6 +342,7 @@ $owner_store_code_pairing$;
 set role authenticated;
 select set_config('request.jwt.claim.role', 'authenticated', false);
 select set_config('request.jwt.claim.sub', 'd4000000-0000-4000-8000-000000000004', false);
+select set_config('request.jwt.claim.session_id', '7f000000-0000-4000-8000-000000000007', false);
 select set_config('realtime.topic', 'royal-tv-ROYAL-TV-DDDDDDDDDDDD', false);
 
 do $owner_managed_tv_initial_access$
@@ -279,6 +352,35 @@ begin
     end if;
 end;
 $owner_managed_tv_initial_access$;
+
+-- A still-registered TV loses Realtime access immediately when its Auth session
+-- is removed, even though the JWT still presents the old session identifier.
+reset role;
+delete from auth.sessions
+ where id = '7f000000-0000-4000-8000-000000000007';
+set role authenticated;
+select set_config('request.jwt.claim.role', 'authenticated', false);
+select set_config('request.jwt.claim.sub', 'd4000000-0000-4000-8000-000000000004', false);
+select set_config('request.jwt.claim.session_id', '7f000000-0000-4000-8000-000000000007', false);
+select set_config('realtime.topic', 'royal-tv-ROYAL-TV-DDDDDDDDDDDD', false);
+do $revoked_tv_auth_session$
+declare
+    v_count integer;
+begin
+    if private.royal_tv_can_receive_topic() then
+        raise exception 'A TV with a revoked Auth session can still receive its broadcast';
+    end if;
+    select count(*) into v_count
+      from realtime.messages
+     where topic = realtime.topic();
+    if v_count <> 0 then
+        raise exception 'A TV with a revoked Auth session can still read its broadcast';
+    end if;
+end;
+$revoked_tv_auth_session$;
+reset role;
+insert into auth.sessions (id, user_id)
+values ('7f000000-0000-4000-8000-000000000007', 'd4000000-0000-4000-8000-000000000004');
 
 reset role;
 set role service_role;
@@ -292,6 +394,7 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.role', 'authenticated', false);
 select set_config('request.jwt.claim.sub', 'd4000000-0000-4000-8000-000000000004', false);
+select set_config('request.jwt.claim.session_id', '7f000000-0000-4000-8000-000000000007', false);
 select set_config('realtime.topic', 'royal-tv-ROYAL-TV-DDDDDDDDDDDD', false);
 
 do $owner_managed_tv_revocation$
@@ -354,6 +457,7 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.role', 'authenticated', false);
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claim.session_id', '7f000000-0000-4000-8000-000000000001', false);
 select activation_code as code_a
   from public.issue_royal_tv_activation_code('aaaaaaaa-0000-4000-8000-000000000001')
 \gset
@@ -363,6 +467,7 @@ select activation_code as code_a_second
 \gset
 
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claim.session_id', '7f000000-0000-4000-8000-000000000002', false);
 select activation_code as code_b
   from public.issue_royal_tv_activation_code('bbbbbbbb-0000-4000-8000-000000000002')
 \gset
@@ -422,6 +527,7 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.role', 'authenticated', false);
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claim.session_id', '7f000000-0000-4000-8000-000000000001', false);
 select activation_code as active_duplicate_code
   from public.issue_royal_tv_activation_code('aaaaaaaa-0000-4000-8000-000000000001')
 \gset
@@ -495,6 +601,7 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.role', 'authenticated', false);
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claim.session_id', '7f000000-0000-4000-8000-000000000001', false);
 select activation_code as expired_code
   from public.issue_royal_tv_activation_code('aaaaaaaa-0000-4000-8000-000000000001')
 \gset
@@ -550,6 +657,7 @@ $privileges$;
 set role authenticated;
 select set_config('request.jwt.claim.role', 'authenticated', false);
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claim.session_id', '7f000000-0000-4000-8000-000000000001', false);
 select set_config('realtime.topic', 'royal-tv-ROYAL-TV-001', false);
 insert into realtime.messages(topic, extension, payload)
 values ('royal-tv-ROYAL-TV-001', 'broadcast', '{"command":"A"}');
@@ -578,12 +686,14 @@ $$;
 
 -- Owner B can publish only to B's TV.
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claim.session_id', '7f000000-0000-4000-8000-000000000002', false);
 select set_config('realtime.topic', 'royal-tv-ROYAL-TV-BBBBBBBBBBBB', false);
 insert into realtime.messages(topic, extension, payload)
 values ('royal-tv-ROYAL-TV-BBBBBBBBBBBB', 'broadcast', '{"command":"B"}');
 
 -- Private order notifications are joinable only by restaurant owners.
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claim.session_id', '7f000000-0000-4000-8000-000000000001', false);
 select set_config('realtime.topic', 'royal-orders', false);
 do $order_owner$
 declare
@@ -608,8 +718,41 @@ begin
 end;
 $order_owner$;
 
+-- Revoking an Auth session blocks the existing owner JWT from order notifications.
+reset role;
+delete from auth.sessions
+ where id = '7f000000-0000-4000-8000-000000000001';
+set role authenticated;
+select set_config('request.jwt.claim.role', 'authenticated', false);
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claim.session_id', '7f000000-0000-4000-8000-000000000001', false);
+select set_config('realtime.topic', 'royal-orders', false);
+do $revoked_owner_order_session$
+declare
+    v_count integer;
+begin
+    if private.royal_orders_can_join_topic() then
+        raise exception 'A revoked owner Auth session can still join order notifications';
+    end if;
+    select count(*) into v_count
+      from realtime.messages
+     where topic = realtime.topic();
+    if v_count <> 0 then
+        raise exception 'A revoked owner Auth session can still read order notifications';
+    end if;
+end;
+$revoked_owner_order_session$;
+reset role;
+insert into auth.sessions (id, user_id)
+values ('7f000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001');
+set role authenticated;
+select set_config('request.jwt.claim.role', 'authenticated', false);
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claim.session_id', '7f000000-0000-4000-8000-000000000001', false);
+
 -- A registered TV identity is not an owner and cannot join order notifications.
 select set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claim.session_id', '7f000000-0000-4000-8000-000000000003', false);
 do $order_device$
 declare
     v_count integer;
@@ -632,6 +775,7 @@ reset role;
 set role anon;
 select set_config('request.jwt.claim.role', 'anon', false);
 select set_config('request.jwt.claim.sub', '', false);
+select set_config('request.jwt.claim.session_id', '', false);
 select set_config('realtime.topic', 'restaurant-interface-aaaaaaaa-0000-4000-8000-000000000001', false);
 do $interface_customer$
 declare
@@ -682,6 +826,7 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.role', 'authenticated', false);
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claim.session_id', '7f000000-0000-4000-8000-000000000001', false);
 select set_config('realtime.topic', 'royal-orders:restaurant-b', false);
 -- Existing policies for unrelated topics remain effective.
 select set_config('realtime.topic', 'royal-orders:restaurant-b', false);
@@ -702,6 +847,7 @@ $$;
 
 -- TV A receives A's message, never B's, and cannot publish commands.
 select set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claim.session_id', '7f000000-0000-4000-8000-000000000003', false);
 select set_config('realtime.topic', 'royal-tv-ROYAL-TV-001', false);
 do $$
 declare
@@ -751,6 +897,7 @@ reset role;
 set role anon;
 select set_config('request.jwt.claim.role', 'anon', false);
 select set_config('request.jwt.claim.sub', '', false);
+select set_config('request.jwt.claim.session_id', '', false);
 select set_config('realtime.topic', 'royal-tv-ROYAL-TV-001', false);
 do $$
 declare
@@ -784,6 +931,7 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.role', 'authenticated', false);
 select set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claim.session_id', '7f000000-0000-4000-8000-000000000003', false);
 select set_config('realtime.topic', 'royal-tv-ROYAL-TV-001', false);
 do $$
 begin
@@ -794,6 +942,7 @@ end;
 $$;
 
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claim.session_id', '7f000000-0000-4000-8000-000000000001', false);
 do $$
 begin
     if private.royal_tv_owner_can_send_topic() then
@@ -806,6 +955,7 @@ $$;
 set role authenticated;
 select set_config('request.jwt.claim.role', 'authenticated', false);
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claim.session_id', '7f000000-0000-4000-8000-000000000001', false);
 select set_config('test.reactivation_code', :'code_a', true);
 reset role;
 
@@ -849,6 +999,7 @@ set role authenticated;
 select set_config('request.jwt.claim.role', 'authenticated', false);
 select set_config('realtime.topic', 'royal-tv-ROYAL-TV-001', false);
 select set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claim.session_id', '7f000000-0000-4000-8000-000000000003', false);
 do $old_identity$
 begin
     if private.royal_tv_can_receive_topic() then
@@ -858,6 +1009,7 @@ end;
 $old_identity$;
 
 select set_config('request.jwt.claim.sub', 'a3000000-0000-4000-8000-000000000003', false);
+select set_config('request.jwt.claim.session_id', '7f000000-0000-4000-8000-000000000005', false);
 do $new_identity$
 begin
     if not private.royal_tv_can_receive_topic() then

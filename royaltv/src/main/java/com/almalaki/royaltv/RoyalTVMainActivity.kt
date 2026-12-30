@@ -101,6 +101,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -1101,10 +1102,18 @@ modifier = Modifier.fillMaxSize()
                                 InfoPanel(
                                     title = "العروض",
                                     subtitle = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.let { product ->
+                                        val details = listOf(
+                                            product.description.takeIf { it.isNotBlank() },
+                                            product.category.takeIf { it.isNotBlank() }?.let { "التصنيف: $it" }
+                                        ).filterNotNull()
                                         val base = if (product.hasDiscount) {
-                                            "${product.name} • قبل الخصم ${String.format(Locale.US, "%.2f", product.price)} • خصم ${product.discountPercent}% • الآن ${String.format(Locale.US, "%.2f", product.effectivePrice)}"
+                                            (listOf(product.name) + details + listOf(
+                                                "قبل الخصم ${formatRoyalStorePrice(product.price)}",
+                                                "خصم ${product.discountPercent}%",
+                                                "الآن ${formatRoyalStorePrice(product.effectivePrice)}"
+                                            )).joinToString(" • ")
                                         } else {
-                                            "${product.name} • السعر ${String.format(Locale.US, "%.2f", product.price)}"
+                                            (listOf(product.name) + details + listOf("السعر ${formatRoyalStorePrice(product.price)}")).joinToString(" • ")
                                         }
                                         if (product.availability == "limited") "$base • كمية محدودة" else base
                                     } ?: "لا توجد منتجات حالياً",
@@ -1195,10 +1204,18 @@ modifier = Modifier.fillMaxSize()
                                 InfoPanel(
                                     title = "العروض",
                                     subtitle = offerStoreProducts.getOrNull(offerProductIndex.coerceIn(0, (offerStoreProducts.size - 1).coerceAtLeast(0)))?.let { product ->
+                                        val details = listOf(
+                                            product.description.takeIf { it.isNotBlank() },
+                                            product.category.takeIf { it.isNotBlank() }?.let { "التصنيف: $it" }
+                                        ).filterNotNull()
                                         val base = if (product.hasDiscount) {
-                                            "${product.name} • قبل الخصم ${String.format(Locale.US, "%.2f", product.price)} • خصم ${product.discountPercent}% • الآن ${String.format(Locale.US, "%.2f", product.effectivePrice)}"
+                                            (listOf(product.name) + details + listOf(
+                                                "قبل الخصم ${formatRoyalStorePrice(product.price)}",
+                                                "خصم ${product.discountPercent}%",
+                                                "الآن ${formatRoyalStorePrice(product.effectivePrice)}"
+                                            )).joinToString(" • ")
                                         } else {
-                                            "${product.name} • السعر ${String.format(Locale.US, "%.2f", product.price)}"
+                                            (listOf(product.name) + details + listOf("السعر ${formatRoyalStorePrice(product.price)}")).joinToString(" • ")
                                         }
                                         if (product.availability == "limited") "$base • كمية محدودة" else base
                                     } ?: "لا توجد منتجات حالياً",
@@ -2528,13 +2545,24 @@ private fun NewProductsPanel(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                if (!product?.category.isNullOrBlank()) {
+                    Text(
+                        text = "التصنيف: ${product?.category.orEmpty()}",
+                        color = RoyalTurquoise,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.End,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 if (product != null) {
                     Spacer(modifier = Modifier.height(6.dp))
                     val shownPrice = if (product.hasDiscount) product.effectivePrice else product.price
-                    RoyalPricePill("السعر: " + String.format(Locale.US, "%.2f", shownPrice))
+                    RoyalPricePill("السعر: " + formatRoyalStorePrice(shownPrice))
                     if (product.hasDiscount) {
                         Text(
-                            text = String.format(Locale.US, "%.2f", product.price),
+                            text = formatRoyalStorePrice(product.price),
                             color = Color(0xFF8E95A9),
                             fontSize = 11.sp,
                             textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough
@@ -2574,6 +2602,9 @@ private fun NewProductsPanel(
         }
     }
 }
+
+private fun formatRoyalStorePrice(price: Double): String =
+    java.text.DecimalFormat("#,##0.##", java.text.DecimalFormatSymbols(Locale("ar"))).format(price)
 
 @Composable
 private fun InfoPanel(
@@ -2625,11 +2656,35 @@ private fun InfoPanel(
                     overflow = TextOverflow.Ellipsis
                 )
                 parts.drop(1).forEach { part ->
-                    if (part.startsWith("قبل الخصم")) {
-                        Text(part, color = Color(0xFF9AA3AE), fontSize = 11.sp, textAlign = TextAlign.End, maxLines = 1)
-                    } else {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        RoyalPricePill(part)
+                    when {
+                        part.startsWith("قبل الخصم") -> Text(
+                            part.removePrefix("قبل الخصم "),
+                            color = Color(0xFF9AA3AE),
+                            fontSize = 11.sp,
+                            textAlign = TextAlign.End,
+                            maxLines = 1,
+                            textDecoration = TextDecoration.LineThrough
+                        )
+                        part.startsWith("التصنيف:") -> Text(
+                            part,
+                            color = RoyalTurquoise,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.End,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        part.startsWith("خصم ") -> RoyalPricePill(part)
+                        part.startsWith("الآن ") -> RoyalPricePill("السعر بعد الخصم: " + part.removePrefix("الآن "))
+                        part.startsWith("السعر ") -> RoyalPricePill(part)
+                        else -> Text(
+                            part,
+                            color = Color(0xFF9AA3AE),
+                            fontSize = 10.sp,
+                            textAlign = TextAlign.End,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }

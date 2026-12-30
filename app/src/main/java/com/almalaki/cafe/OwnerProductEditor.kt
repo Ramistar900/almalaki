@@ -1,6 +1,8 @@
 package com.almalaki.cafe
 
 import android.net.Uri
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,11 +11,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
@@ -24,18 +28,24 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /*
  * حالة شاشة تعديل المنتج (الحقول الإضافية). كل القيم هنا تُحفظ فعلياً مع المنتج.
@@ -125,7 +135,7 @@ fun OwnerProductEditorDesign(
     name: String,
     category: String,
     price: String,
-    selectedImageUri: Uri?,
+    galleryItems: List<String>,
     editingProduct: Product?,
     categories: List<String>,
     loading: Boolean,
@@ -134,6 +144,7 @@ fun OwnerProductEditorDesign(
     onCategoryChange: (String) -> Unit,
     onPriceChange: (String) -> Unit,
     onPickImage: () -> Unit,
+    onRemoveImage: (Int) -> Unit = {},
     onSaveProduct: () -> Unit,
     onCancelEdit: () -> Unit,
     onDeleteProduct: () -> Unit
@@ -178,39 +189,14 @@ fun OwnerProductEditorDesign(
         // بيانات المنتج الأساسية
         EditSectionTitle("بيانات المنتج الأساسية")
         EditCard {
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(120.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFFF4F1EA))
-                        .clickable { onPickImage() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    when {
-                        selectedImageUri != null -> Text("تم اختيار صورة المنتج", color = EditGreen, fontSize = 12.sp, textAlign = TextAlign.Center)
-                        editingProduct != null && editingProduct.imageUrl.isNotBlank() -> RemoteProductImage(editingProduct.imageUrl)
-                        else -> Text("أضف صورة", color = EditMuted, fontSize = 12.sp)
-                    }
-                }
-                Text(
-                    "تغيير الصورة",
-                    color = EditInk,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .clip(RoundedCornerShape(50))
-                        .background(Color.White)
-                        .clickable { onPickImage() }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                )
-            }
+            ProductGalleryEditor(
+                items = galleryItems,
+                onPickImage = onPickImage,
+                onRemoveImage = onRemoveImage
+            )
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
+                colors = royalOutlinedTextFieldColors(),
                 value = name,
                 onValueChange = onNameChange,
                 label = { Text("اسم المنتج") },
@@ -230,6 +216,7 @@ fun OwnerProductEditorDesign(
                     modifier = Modifier.weight(1f)
                 )
                 OutlinedTextField(
+                    colors = royalOutlinedTextFieldColors(),
                     value = price,
                     onValueChange = onPriceChange,
                     label = { Text("السعر الأساسي ($currency)") },
@@ -240,6 +227,7 @@ fun OwnerProductEditorDesign(
             }
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(
+                colors = royalOutlinedTextFieldColors(),
                 value = draft.description,
                 onValueChange = { draft.description = it },
                 label = { Text("وصف المنتج (اختياري)") },
@@ -305,6 +293,7 @@ fun OwnerProductEditorDesign(
             if (draft.newEnabled) {
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
+                    colors = royalOutlinedTextFieldColors(),
                     value = draft.newDaysText,
                     onValueChange = { value -> draft.newDaysText = value.filter { it.isDigit() }.take(3) },
                     label = { Text("مدة ظهور الشارة (بالأيام)") },
@@ -339,6 +328,7 @@ fun OwnerProductEditorDesign(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         OutlinedTextField(
+                            colors = royalOutlinedTextFieldColors(),
                             value = draft.discountText,
                             onValueChange = { value -> draft.discountText = value.filter { it.isDigit() }.take(2) },
                             label = { Text("نسبة الخصم (%)") },
@@ -465,6 +455,7 @@ private fun CategoryPicker(
     Box(modifier = modifier) {
         // حقل قابل للكتابة: يمكن كتابة تصنيف جديد، وزر السهم يعرض التصنيفات الموجودة.
         OutlinedTextField(
+            colors = royalOutlinedTextFieldColors(),
             value = selected,
             onValueChange = onSelect,
             label = { Text("التصنيف") },
@@ -537,5 +528,90 @@ private fun EditPill(
             .background(if (filled) EditGreen else EditChip)
             .clickable { onClick() }
             .padding(horizontal = 14.dp, vertical = 8.dp)
+    )
+}
+
+@Composable
+private fun SelectedProductImage(uri: Uri) {
+    val context = LocalContext.current
+    val bitmap by produceState<android.graphics.Bitmap?>(initialValue = null, uri) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            }.getOrNull()
+        }
+    }
+    val loaded = bitmap
+    if (loaded != null) {
+        Image(
+            bitmap = loaded.asImageBitmap(),
+            contentDescription = "صورة المنتج",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+    } else {
+        Text("جارٍ تحميل الصورة...", color = EditMuted, fontSize = 12.sp, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun ProductGalleryEditor(
+    items: List<String>,
+    onPickImage: () -> Unit,
+    onRemoveImage: (Int) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items.forEachIndexed { index, item ->
+            Box(
+                modifier = Modifier
+                    .size(84.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFF4F1EA))
+            ) {
+                if (item.startsWith("http")) {
+                    RemoteProductImage(item)
+                } else {
+                    SelectedProductImage(Uri.parse(item))
+                }
+                Text(
+                    text = "×",
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .clip(CircleShape)
+                        .background(Color(0xCC000000))
+                        .clickable { onRemoveImage(index) }
+                        .padding(horizontal = 6.dp)
+                )
+            }
+        }
+        if (items.size < 5) {
+            Box(
+                modifier = Modifier
+                    .size(84.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFF4F1EA))
+                    .clickable { onPickImage() },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "+ أضف صورة",
+                    color = EditMuted,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+    Text(
+        text = "${items.size} / 5 صور",
+        color = EditMuted,
+        fontSize = 11.sp,
+        modifier = Modifier.padding(top = 4.dp)
     )
 }

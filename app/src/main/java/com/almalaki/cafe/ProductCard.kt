@@ -15,8 +15,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,6 +43,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -49,6 +63,8 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -71,16 +87,13 @@ fun ProductCard(
     val adaptiveProfile = LocalRoyalAdaptiveProfile.current
     val appearance = LocalRoyalAppearanceSettings.current
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val productImageHeight = when {
-        adaptiveProfile.isTelevision -> 180.dp
-        screenWidthDp < 360 -> 84.dp
-        screenWidthDp >= 840 -> 148.dp
-        screenWidthDp >= 600 -> 122.dp
-        else -> 96.dp
-    }
     val cartButtonSize = adaptiveProfile.iconSize(32.dp)
         .coerceIn(27.dp, 44.dp)
     var isFocused by remember { mutableStateOf(false) }
+    var isFavorite by remember(product.id) {
+        mutableStateOf(RoyalFavorites.isFavorite(context, product.id))
+    }
+    var showDetail by remember(product.id) { mutableStateOf(false) }
 
     val transition =
         rememberInfiniteTransition(label = "royal_border")
@@ -204,17 +217,43 @@ fun ProductCard(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
+            if (showDetail) {
+                ProductDetailDialog(
+                    product = product,
+                    currency = appearance.currencyLabel,
+                    quantity = quantity,
+                    onAdd = {
+                        if (!product.isUnavailable &&
+                            (product.stockQuantity == null || quantity < product.stockQuantity)
+                        ) {
+                            AppSounds.productAdded(context)
+                            onAdd()
+                        }
+                    },
+                    onRemove = {
+                        AppSounds.productClick(context)
+                        onRemove()
+                    },
+                    onDismiss = { showDetail = false }
+                )
+            }
+
             // مساحة صورة أوضح مع زوايا ناعمة، مع إبقاء مصدر الصورة كما هو.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(productImageHeight)
+                    .aspectRatio(1f)
                     .clip(RoundedCornerShape(7.dp))
                     .background(Color(0xFFE9DFC8)),
                 contentAlignment = Alignment.Center
             ) {
-                if (product.imageUrl.isNotBlank()) {
-                    RemoteProductImage(product.imageUrl)
+                val gallery = product.imageUrls
+                if (gallery.isNotEmpty()) {
+                    ProductImageGallery(
+                        images = gallery,
+                        modifier = Modifier.fillMaxSize(),
+                        onClick = { showDetail = true }
+                    )
                 } else {
                     Text(
                         text = product.name,
@@ -227,6 +266,20 @@ fun ProductCard(
                         modifier = Modifier.padding(6.dp)
                     )
                 }
+                ProductBadges(
+                    product = product,
+                    showBadges = appearance.showBadges,
+                    modifier = Modifier.fillMaxSize()
+                )
+                FavoriteButton(
+                    isFavorite = isFavorite,
+                    onClick = {
+                        isFavorite = RoyalFavorites.toggle(context, product.id)
+                    },
+                    modifier = Modifier
+                        .align(BiasAlignment(if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f, 1f))
+                        .padding(6.dp)
+                )
             }
 
             Row(
@@ -249,58 +302,33 @@ fun ProductCard(
                     verticalArrangement =
                         Arrangement.spacedBy(3.dp)
                 ) {
-                    if (product.isNewNow && appearance.showBadges) {
-                        Text(
-                            text = "جديد",
-                            color = Color.White,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(Color(0xFFE0A526))
-                                .padding(horizontal = 6.dp, vertical = 1.dp)
-                        )
-                    }
-
-                    if (product.isUnavailable) {
-                        Text(
-                            text = "غير متوفر",
-                            color = Color(0xFFC0392B),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
-                    }
+                    // حالة المنتج تظهر دائماً في الصف نفسه لتتطابق البطاقات
+                    Text(
+                        text = if (product.isUnavailable) "غير متوفر" else " ",
+                        color = Color(0xFFC0392B),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
 
                     Text(
                         text = product.name,
                         color = productGreen,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
+                        minLines = 2,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
 
-                    if (product.availability == "limited") {
-                        Text(
-                            text = "كمية محدودة${product.stockQuantity?.let { " • المتبقي: $it" } ?: ""}",
-                            color = Color(0xFF9A6700),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
-                    }
-
-                    if (product.description.isNotBlank()) {
-                        Text(
-                            text = product.description,
-                            color = productGreen.copy(alpha = 0.78f),
-                            fontSize = 10.sp,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        text = product.description.ifBlank { " " },
+                        color = productGreen.copy(alpha = 0.78f),
+                        fontSize = 10.sp,
+                        minLines = 1,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
 
                     Row(
                         verticalAlignment =
@@ -350,7 +378,13 @@ fun ProductCard(
                         text = if (product.isUnavailable) "غير متوفر" else appearance.buyButtonText,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(27.dp),
+                            .height(27.dp)
+                            .clickable(enabled = !product.isUnavailable) {
+                                if (product.stockQuantity == null || quantity < product.stockQuantity) {
+                                    AppSounds.productAdded(context)
+                                    onAdd()
+                                }
+                            },
                         color = if (product.isUnavailable) Color.Gray else Color(appearance.buttonColor),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Black,
@@ -523,3 +557,189 @@ fun SmallCartButton(
 
 private fun darkGreenButtonColor(): Color =
     Color(0xFF032817)
+
+
+/**
+ * شارات المنتج فوق الصورة بثلاثة أشكال:
+ * - جديد: شريط مائل في الزاوية اليمنى العليا.
+ * - خصم: مثلث ذهبي في الزاوية اليسرى العليا.
+ * - كمية محدودة: كبسولة ملتصقة بالحافة السفلية اليسرى.
+ * المواضع مطلقة (غير متأثرة باتجاه RTL) حتى لا تتداخل الشارات.
+ */
+@Composable
+private fun ProductBadges(
+    product: Product,
+    showBadges: Boolean,
+    modifier: Modifier = Modifier
+) {
+    if (!showBadges) return
+    // BiasAlignment ينعكس في RTL، لذلك نعكس الإشارة لتبقى الشارات في أركانها الفعلية.
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val right = if (rtl) -1f else 1f
+    val left = -right
+    Box(modifier = modifier.fillMaxSize()) {
+        if (product.isNewNow) {
+            CornerRibbonBadge(
+                text = "جديد",
+                modifier = Modifier.align(BiasAlignment(right, -1f))
+            )
+        }
+        if (product.discountEnabled && product.discountPercent in 1..90) {
+            CornerTriangleBadge(
+                text = "-${product.discountPercent}%",
+                modifier = Modifier.align(BiasAlignment(left, -1f))
+            )
+        }
+        if (product.availability == "limited") {
+            EdgePillBadge(
+                text = "كمية محدودة" + (product.stockQuantity?.let { " • $it" } ?: ""),
+                modifier = Modifier.align(BiasAlignment(left, 1f))
+            )
+        }
+    }
+}
+
+/** شريط مائل يقطع الزاوية اليمنى العليا. النص يُرسم على نفس اللوحة فيبقى داخل الشريط. */
+@Composable
+private fun CornerRibbonBadge(text: String, modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    val style = TextStyle(
+        color = Color(0xFFECFDF5),
+        fontSize = 9.sp,
+        fontWeight = FontWeight.Bold
+    )
+    Canvas(modifier = modifier.size(64.dp)) {
+        val w = size.width
+        val path = Path().apply {
+            moveTo(0.39f * w, 0f)
+            lineTo(0.64f * w, 0f)
+            lineTo(w, 0.36f * w)
+            lineTo(w, 0.61f * w)
+            close()
+        }
+        drawPath(
+            path = path,
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFF0F5B45), Color(0xFF0A3D2E))
+            )
+        )
+        drawPath(path = path, color = Color(0xFFD4AF37), style = Stroke(width = 1.dp.toPx()))
+
+        // مركز الشريط يقع على الخط x - y = 0.5w، ويُدار النص بزاوية 45 درجة حوله.
+        val center = Offset(0.75f * w, 0.25f * w)
+        val layout = measurer.measure(text = text, style = style, maxLines = 1)
+        rotate(degrees = 45f, pivot = center) {
+            drawText(
+                textLayoutResult = layout,
+                topLeft = Offset(
+                    center.x - layout.size.width / 2f,
+                    center.y - layout.size.height / 2f
+                )
+            )
+        }
+    }
+}
+
+/** مثلث ذهبي مقطوع في الزاوية اليسرى العليا. النص يُرسم داخل المثلث على نفس اللوحة. */
+@Composable
+private fun CornerTriangleBadge(text: String, modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    val style = TextStyle(
+        color = Color(0xFF2B2418),
+        fontSize = 9.sp,
+        fontWeight = FontWeight.Black
+    )
+    Canvas(modifier = modifier.size(44.dp)) {
+        val w = size.width
+        val path = Path().apply {
+            moveTo(0f, 0f)
+            lineTo(0.85f * w, 0f)
+            lineTo(0f, 0.85f * w)
+            close()
+        }
+        drawPath(
+            path = path,
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFFE9C46A), Color(0xFFB8862B))
+            )
+        )
+
+        // مركز النص داخل المثلث على الخط x = y، ويُدار بزاوية -45 درجة.
+        val center = Offset(0.28f * w, 0.28f * w)
+        val layout = measurer.measure(text = text, style = style, maxLines = 1)
+        rotate(degrees = -45f, pivot = center) {
+            drawText(
+                textLayoutResult = layout,
+                topLeft = Offset(
+                    center.x - layout.size.width / 2f,
+                    center.y - layout.size.height / 2f
+                )
+            )
+        }
+    }
+}
+
+/** كبسولة ملتصقة بالحافة السفلية اليسرى، بلا هامش. */
+@Composable
+private fun EdgePillBadge(text: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(topStart = 0.dp, topEnd = 8.dp, bottomEnd = 0.dp, bottomStart = 7.dp))
+            .background(Color(0xE62D1F18))
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ic_badge_limited),
+            contentDescription = null,
+            modifier = Modifier.size(12.dp)
+        )
+        Spacer(Modifier.width(4.dp))
+        Text(
+            text = text,
+            color = Color(0xFFFFEDD5),
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
+    }
+}
+
+/** زر القلب للمفضلة، يظهر أسفل الصورة من الجهة اليمنى. */
+@Composable
+private fun FavoriteButton(
+    isFavorite: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val heartColor = if (isFavorite) Color(0xFFC0392B) else Color(0xFF6B756F)
+    Box(
+        modifier = modifier
+            .size(30.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.92f))
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(16.dp)) {
+            val w = size.width
+            val h = size.height
+            val heart = Path().apply {
+                moveTo(0.5f * w, 0.85f * h)
+                cubicTo(0.2f * w, 0.62f * h, 0.02f * w, 0.47f * h, 0.02f * w, 0.28f * h)
+                cubicTo(0.02f * w, 0.12f * h, 0.14f * w, 0.02f * h, 0.28f * w, 0.02f * h)
+                cubicTo(0.38f * w, 0.02f * h, 0.46f * w, 0.08f * h, 0.5f * w, 0.16f * h)
+                cubicTo(0.54f * w, 0.08f * h, 0.62f * w, 0.02f * h, 0.72f * w, 0.02f * h)
+                cubicTo(0.86f * w, 0.02f * h, 0.98f * w, 0.12f * h, 0.98f * w, 0.28f * h)
+                cubicTo(0.98f * w, 0.47f * h, 0.8f * w, 0.62f * h, 0.5f * w, 0.85f * h)
+                close()
+            }
+            if (isFavorite) {
+                drawPath(path = heart, color = heartColor)
+            } else {
+                drawPath(path = heart, color = heartColor, style = Stroke(width = 1.4.dp.toPx()))
+            }
+        }
+    }
+}
+

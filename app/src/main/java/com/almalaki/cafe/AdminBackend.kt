@@ -51,7 +51,7 @@ fun saveProduct(
     name: String,
     category: String,
     price: String,
-    selectedImageUri: Uri?,
+    galleryItems: List<String>,
     editingProductId: Int?,
     restaurantId: String,
     onLoading: (Boolean) -> Unit,
@@ -76,26 +76,30 @@ fun saveProduct(
 
     Thread {
         try {
-            var imageUrl = ""
-            selectedImageUri?.let { uri ->
-                val bytes = context.contentResolver
-                    .openInputStream(uri)
-                    ?.use { it.readBytes() }
-                    ?: throw Exception("تعذر قراءة الصورة.")
-
-                val mimeType =
-                    context.contentResolver.getType(uri) ?: "image/jpeg"
-
-                imageUrl = uploadProductImage(
-                    accessToken = accessToken,
-                    bytes = bytes,
-                    mimeType = mimeType,
-                    restaurantId = restaurantId
-                )
+            val galleryUrls = mutableListOf<String>()
+            galleryItems.forEach { item ->
+                if (item.startsWith("http")) {
+                    galleryUrls += item
+                } else {
+                    val uri = Uri.parse(item)
+                    val bytes = context.contentResolver
+                        .openInputStream(uri)
+                        ?.use { it.readBytes() }
+                        ?: throw Exception("تعذر قراءة الصورة.")
+                    val mimeType =
+                        context.contentResolver.getType(uri) ?: "image/jpeg"
+                    galleryUrls += uploadProductImage(
+                        accessToken = accessToken,
+                        bytes = bytes,
+                        mimeType = mimeType,
+                        restaurantId = restaurantId
+                    )
+                }
             }
+            val imageUrl = galleryUrls.firstOrNull().orEmpty()
 
             if (editingProductId == null) {
-                addProduct(
+                val newProductId = addProduct(
                     accessToken = accessToken,
                     name = name.trim(),
                     category = category.trim(),
@@ -104,6 +108,9 @@ fun saveProduct(
                     restaurantId = restaurantId,
                     extras = extras
                 )
+                if (newProductId != null) {
+                    replaceProductGallery(accessToken, restaurantId, newProductId, galleryUrls)
+                }
                 onMessage("تمت إضافة المنتج بنجاح ✅")
             } else {
                 updateAdminProduct(
@@ -116,6 +123,7 @@ fun saveProduct(
                     restaurantId = restaurantId,
                     extras = extras
                 )
+                replaceProductGallery(accessToken, restaurantId, editingProductId.toLong(), galleryUrls)
                 onMessage("تم تعديل المنتج بنجاح ✅")
             }
 

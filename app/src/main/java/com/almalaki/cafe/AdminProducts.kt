@@ -14,7 +14,7 @@ fun ProductEditor(
     name: String,
     category: String,
     price: String,
-    selectedImageUri: Uri?,
+    galleryItems: List<String>,
     editingProductId: Int?,
     loading: Boolean,
     onNameChange: (String) -> Unit,
@@ -70,7 +70,7 @@ fun ProductEditor(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                if (selectedImageUri == null)
+                if (galleryItems.isEmpty())
                     "📷 اختيار صورة المنتج"
                 else
                     "✅ تم اختيار صورة المنتج"

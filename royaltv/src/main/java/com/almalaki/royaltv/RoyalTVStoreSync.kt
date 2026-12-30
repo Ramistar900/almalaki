@@ -236,9 +236,9 @@ object RoyalTVStoreSync {
                 RoyalTVStoreOrder(
                     id = item.optLong("id"),
                     number = item.optString("number"),
-                    customerName = item.optString("customer_name"),
-                    customerPhone = item.optString("customer_phone"),
-                    deliveryAddress = item.optString("delivery_address"),
+                    customerName = item.optNullableText("customer_name"),
+                    customerPhone = item.optNullableText("customer_phone"),
+                    deliveryAddress = item.optNullableText("delivery_address"),
                     fulfillmentType = item.optString("fulfillment_type"),
                     total = item.optDouble("total"),
                     status = item.optString("status"),
@@ -540,9 +540,9 @@ object RoyalTVStoreSync {
             RoyalTVStoreOrder(
                 id = item.optLong("id"),
                 number = item.optString("order_number"),
-                customerName = item.optString("customer_name"),
-                customerPhone = item.optString("customer_phone"),
-                deliveryAddress = item.optString("delivery_address"),
+                customerName = item.optNullableText("customer_name"),
+                customerPhone = item.optNullableText("customer_phone"),
+                deliveryAddress = item.optNullableText("delivery_address"),
                 fulfillmentType = item.optString("fulfillment_type"),
                 total = item.optDouble("total_amount"),
                 status = item.optString("status"),
@@ -571,3 +571,7 @@ object RoyalTVStoreSync {
         }
     }
 }
+
+
+/** Android's optString returns the literal "null" for JSON null; treat it as empty. */
+private fun JSONObject.optNullableText(key: String): String = if (isNull(key)) "" else optString(key)

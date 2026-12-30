@@ -83,4 +83,5 @@ dependencies {
 
     implementation("androidx.window:window:1.4.0")
     implementation("com.google.zxing:core:3.5.3")
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
 }

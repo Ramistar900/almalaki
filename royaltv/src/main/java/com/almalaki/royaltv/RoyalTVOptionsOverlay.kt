@@ -261,9 +261,7 @@ Box(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Color.Black.copy(alpha = 0.58f)
-                )
+                .background(OptionsBlack)
                 .clickable {
                     menuOpen = false
                 }
@@ -328,7 +326,7 @@ Box(
                     )
 
                     Text(
-                        text = "خيارات القناة والاتصال",
+                        text = "إعدادات القناة والاتصال",
                         color = OptionsText.copy(alpha = 0.85f),
                         fontSize = 12.sp
                     )
@@ -347,7 +345,7 @@ Box(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text("خيارات", color = OptionsGold, fontSize = 13.sp)
+                        Text("إغلاق", color = OptionsGold, fontSize = 13.sp)
                         RoyalTVIcon(name = "settings", tint = OptionsGold, modifier = Modifier.size(16.dp))
                     }
 
@@ -486,41 +484,7 @@ Box(
                 }
             }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(OptionsCard)
-                    .border(1.dp, OptionsGold.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                val selected = selectedOption
-                if (selected == null) {
-                    Text("اختر قسمًا لعرض خياراته.", color = OptionsText, fontSize = 12.sp)
-                } else {
-                    Text(
-                        text = androidx.compose.ui.text.buildAnnotatedString {
-                            withStyle(androidx.compose.ui.text.SpanStyle(color = OptionsGold, fontWeight = FontWeight.Bold)) {
-                                append("تم اختيار: ")
-                            }
-                            withStyle(androidx.compose.ui.text.SpanStyle(color = OptionsText, fontWeight = FontWeight.Bold)) {
-                                append(selected.title)
-                            }
-                        },
-                        fontSize = 13.sp
-                    )
-                    Text(
-                        text = if (selected.title == HOME_SCREEN_BROADCAST_TITLE) {
-                            "تم طلب فتح إذن مشاركة الشاشة."
-                        } else {
-                            "تم فتح الوظيفة المرتبطة بهذا الخيار."
-                        },
-                        color = OptionsText.copy(alpha = 0.75f),
-                        fontSize = 12.sp
-                    )
-                }
-            }
+
         }
     }
 
@@ -573,45 +537,47 @@ Box(
         )
 
         Text(
-            text = "خيارات",
+            text = if (menuOpen) "إغلاق" else "الإعدادات",
             color = OptionsGold,
             fontSize = 12.sp
         )
     }
 
-    // زر خروج مستقل عن قائمة الخيارات.
-    Row(
-        modifier = Modifier
-            .align(Alignment.TopStart)
-            .padding(8.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(OptionsBlack)
-            .border(
-                width = 1.5.dp,
-                color = OptionsGold,
-                shape = RoundedCornerShape(14.dp)
+    if (!menuOpen) {
+        // زر خروج مستقل عن قائمة الخيارات.
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(8.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(OptionsBlack)
+                .border(
+                    width = 1.5.dp,
+                    color = OptionsGold,
+                    shape = RoundedCornerShape(14.dp)
+                )
+                .clickable {
+                    onRequestExit()
+                }
+                .padding(
+                    horizontal = 12.dp,
+                    vertical = 9.dp
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            RoyalTVIcon(
+                name = "exit",
+                tint = OptionsGold,
+                modifier = Modifier.size(22.dp),
+                contentDescription = "الخروج من القناة"
             )
-            .clickable {
-                onRequestExit()
-            }
-            .padding(
-                horizontal = 12.dp,
-                vertical = 9.dp
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        RoyalTVIcon(
-            name = "exit",
-            tint = OptionsGold,
-            modifier = Modifier.size(22.dp),
-            contentDescription = "الخروج من القناة"
-        )
-        Text(
-            text = "خروج",
-            color = OptionsGold,
-            fontSize = 12.sp
-        )
+            Text(
+                text = "خروج",
+                color = OptionsGold,
+                fontSize = 12.sp
+            )
+        }
     }
 
     if (showSleepTimer) {
@@ -696,37 +662,100 @@ Box(
     if (showAppearance) {
         RoyalTVDialogFrame(
             onDismiss = { showAppearance = false },
-            title = "وضع الليل والنهار",
-            subtitle = "اختر مظهر التطبيق",
+            title = "مظهر ROYAL TV",
+            subtitle = "اختر الشكل المناسب لشاشتك",
             footer = {
-                RoyalDialogButton("إغلاق", onClick = { showAppearance = false })
+                RoyalDialogButton("تم", primary = true, onClick = { showAppearance = false })
             }
         ) {
             RoyalDialogCard {
-                listOf("night" to "الوضع الليلي", "day" to "الوضع النهاري", "auto" to "تلقائي (نهار 06:00 - ليل 18:00)").forEach { (mode, label) ->
-                    val selected = RoyalTVAppearanceSettings.mode == mode
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .border(1.dp, if (selected) OptionsGold else Color.Transparent, RoundedCornerShape(12.dp))
-                            .clickable {
-                                RoyalTVAppearanceSettings.setMode(context, mode)
-                                showAppearance = false
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    listOf(
+                        Triple("night", "الوضع الليلي", "ألوان داكنة مريحة للمشاهدة مساءً"),
+                        Triple("day", "الوضع النهاري", "ألوان لؤلؤية واضحة في الإضاءة"),
+                        Triple("auto", "تلقائي", "نهاري 06:00 – ليلي 18:00")
+                    ).forEach { (mode, label, description) ->
+                        val selected = RoyalTVAppearanceSettings.mode == mode
+                        val previewBackground = when (mode) {
+                            "night" -> Color(0xFF080C12)
+                            "day" -> Color(0xFFF7F9FB)
+                            else -> Color(0xFF66747C)
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(if (selected) OptionsGold.copy(alpha = 0.12f) else OptionsCard)
+                                .border(
+                                    width = if (selected) 2.dp else 1.dp,
+                                    color = if (selected) OptionsGold else OptionsGold.copy(alpha = 0.22f),
+                                    shape = RoundedCornerShape(16.dp)
+                                )
+                                .clickable { RoyalTVAppearanceSettings.setMode(context, mode) }
+                                .padding(horizontal = 12.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 58.dp, height = 48.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(previewBackground)
+                                    .border(1.dp, OptionsGold.copy(alpha = 0.65f), RoundedCornerShape(10.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (mode == "auto") {
+                                    Row(
+                                        modifier = Modifier.fillMaxSize(),
+                                        horizontalArrangement = Arrangement.Center
+                                    ) {
+                                        Box(Modifier.weight(1f).fillMaxHeight().background(Color(0xFF080C12)))
+                                        Box(Modifier.weight(1f).fillMaxHeight().background(Color(0xFFF7F9FB)))
+                                    }
+                                }
+                                Text(
+                                    text = when (mode) {
+                                        "night" -> "ليل"
+                                        "day" -> "نهار"
+                                        else -> "06–18"
+                                    },
+                                    color = if (mode == "day") Color(0xFF26343B) else Color(0xFFD4AF37),
+                                    fontSize = if (mode == "auto") 10.sp else 12.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
                             }
-                            .padding(horizontal = 12.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            label,
-                            color = if (selected) OptionsGold else OptionsText,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (selected) {
-                            RoyalTVIcon(name = "favorite", tint = OptionsGold, modifier = Modifier.size(18.dp))
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(label, color = if (selected) OptionsGold else OptionsText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                Text(description, color = OptionsText.copy(alpha = 0.72f), fontSize = 11.sp)
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .clip(CircleShape)
+                                    .background(if (selected) OptionsGold else Color.Transparent)
+                                    .border(1.5.dp, OptionsGold, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (selected) Text("✓", color = OptionsBlack, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                            }
                         }
                     }
+                    Text(
+                        text = "المحدد الآن: " + when (RoyalTVAppearanceSettings.mode) {
+                            "day" -> "الوضع النهاري"
+                            "auto" -> "التبديل التلقائي"
+                            else -> "الوضع الليلي"
+                        },
+                        color = OptionsGold,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
