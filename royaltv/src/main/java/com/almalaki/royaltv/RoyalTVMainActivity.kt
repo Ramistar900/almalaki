@@ -2530,7 +2530,16 @@ private fun NewProductsPanel(
                 }
                 if (product != null) {
                     Spacer(modifier = Modifier.height(6.dp))
-                    RoyalPricePill("السعر: " + String.format(Locale.US, "%.2f", product.price))
+                    val shownPrice = if (product.hasDiscount) product.effectivePrice else product.price
+                    RoyalPricePill("السعر: " + String.format(Locale.US, "%.2f", shownPrice))
+                    if (product.hasDiscount) {
+                        Text(
+                            text = String.format(Locale.US, "%.2f", product.price),
+                            color = Color(0xFF8E95A9),
+                            fontSize = 11.sp,
+                            textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough
+                        )
+                    }
                 }
             }
             Box(
@@ -2560,6 +2569,7 @@ private fun NewProductsPanel(
                         textAlign = TextAlign.Center
                     )
                 }
+                product?.let { RoyalTVProductBadges(it) }
             }
         }
     }
