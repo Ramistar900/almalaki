@@ -171,6 +171,11 @@ RoyalOption(
     description = "ربط هذه الشاشة بشاشات ROYAL TV الأخرى"
 ),
 RoyalOption(
+    icon = "play",
+    title = "برنامج تعليمي",
+    description = "شرح مبسط لوظائف ROYAL TV"
+),
+RoyalOption(
     icon = "share",
     title = "مشاركة التطبيق",
     description = "شارك رابط تنزيل ROYAL TV الرسمي"
@@ -199,6 +204,7 @@ LaunchedEffect(context) {
 }
 var showBroadcastSettings by remember { mutableStateOf(false) }
 var showScreenManager by remember { mutableStateOf(false) }
+var showTutorial by remember { mutableStateOf(false) }
 var showAutoConnect by remember { mutableStateOf(false) }
 var showBackupRestore by remember { mutableStateOf(false) }
 var showSleepTimer by remember { mutableStateOf(false) }
@@ -411,6 +417,7 @@ Box(
                                      "تنشيط المتجر وربط التلفاز" -> onRequestStoreActivation()
                                     "بيانات المتجر" -> onRequestStoreDashboard()
                                     "ربط الشاشات" -> onRequestPeerSetup()
+                                    "برنامج تعليمي" -> showTutorial = true
                                     "إعدادات القناة" -> showBroadcastSettings = true
                                     "البلوتوث" -> openRoyalSystemSettings(context, Settings.ACTION_BLUETOOTH_SETTINGS)
                                     "Wi-Fi و Wi-Fi Direct" -> openRoyalSystemSettings(context, Settings.ACTION_WIFI_SETTINGS)
@@ -728,6 +735,7 @@ Box(
         RoyalTVBroadcastIdentitySettingsDialog(onDismiss = { showBroadcastSettings = false })
     }
     if (showScreenManager) RoyalTVScreenManagerDialog(onDismiss = { showScreenManager = false })
+    if (showTutorial) RoyalTVTutorialDialog(onDismiss = { showTutorial = false })
     if (showAutoConnect) RoyalTVAutoConnectDialog(onDismiss = { showAutoConnect = false })
     if (showBackupRestore) {
         RoyalTVDialogFrame(
