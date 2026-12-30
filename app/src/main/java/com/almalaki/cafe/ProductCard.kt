@@ -48,6 +48,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
@@ -596,77 +598,81 @@ private fun ProductBadges(
     }
 }
 
-/** شريط مائل يقطع الزاوية اليمنى العليا. */
+/** شريط مائل يقطع الزاوية اليمنى العليا. النص يُرسم على نفس اللوحة فيبقى داخل الشريط. */
 @Composable
 private fun CornerRibbonBadge(text: String, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.size(64.dp).clipToBounds()) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val path = Path().apply {
-                moveTo(0.39f * w, 0f)
-                lineTo(0.64f * w, 0f)
-                lineTo(w, 0.36f * w)
-                lineTo(w, 0.61f * w)
-                close()
-            }
-            drawPath(
-                path = path,
-                brush = Brush.linearGradient(
-                    colors = listOf(Color(0xFF0F5B45), Color(0xFF0A3D2E))
-                )
-            )
-            drawPath(path = path, color = Color(0xFFD4AF37), style = Stroke(width = 1.dp.toPx()))
+    val measurer = rememberTextMeasurer()
+    val style = TextStyle(
+        color = Color(0xFFECFDF5),
+        fontSize = 9.sp,
+        fontWeight = FontWeight.Bold
+    )
+    Canvas(modifier = modifier.size(64.dp)) {
+        val w = size.width
+        val path = Path().apply {
+            moveTo(0.39f * w, 0f)
+            lineTo(0.64f * w, 0f)
+            lineTo(w, 0.36f * w)
+            lineTo(w, 0.61f * w)
+            close()
         }
-        Box(
-            modifier = Modifier
-                .offset(x = 18.5.dp, y = 8.5.dp)
-                .size(width = 60.dp, height = 14.dp)
-                .graphicsLayer { rotationZ = 45f },
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = text,
-                color = Color(0xFFECFDF5),
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1
+        drawPath(
+            path = path,
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFF0F5B45), Color(0xFF0A3D2E))
+            )
+        )
+        drawPath(path = path, color = Color(0xFFD4AF37), style = Stroke(width = 1.dp.toPx()))
+
+        // مركز الشريط يقع على الخط x - y = 0.5w، ويُدار النص بزاوية 45 درجة حوله.
+        val center = Offset(0.75f * w, 0.25f * w)
+        val layout = measurer.measure(text = text, style = style, maxLines = 1)
+        rotate(degrees = 45f, pivot = center) {
+            drawText(
+                textLayoutResult = layout,
+                topLeft = Offset(
+                    center.x - layout.size.width / 2f,
+                    center.y - layout.size.height / 2f
+                )
             )
         }
     }
 }
 
-/** مثلث ذهبي مقطوع في الزاوية اليسرى العليا. */
+/** مثلث ذهبي مقطوع في الزاوية اليسرى العليا. النص يُرسم داخل المثلث على نفس اللوحة. */
 @Composable
 private fun CornerTriangleBadge(text: String, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.size(44.dp).clipToBounds()) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val path = Path().apply {
-                moveTo(0f, 0f)
-                lineTo(0.85f * w, 0f)
-                lineTo(0f, 0.85f * w)
-                close()
-            }
-            drawPath(
-                path = path,
-                brush = Brush.linearGradient(
-                    colors = listOf(Color(0xFFE9C46A), Color(0xFFB8862B))
-                )
-            )
+    val measurer = rememberTextMeasurer()
+    val style = TextStyle(
+        color = Color(0xFF2B2418),
+        fontSize = 9.sp,
+        fontWeight = FontWeight.Black
+    )
+    Canvas(modifier = modifier.size(44.dp)) {
+        val w = size.width
+        val path = Path().apply {
+            moveTo(0f, 0f)
+            lineTo(0.85f * w, 0f)
+            lineTo(0f, 0.85f * w)
+            close()
         }
-        Box(
-            modifier = Modifier
-                .offset(x = 1.dp, y = 8.dp)
-                .size(width = 26.dp, height = 12.dp)
-                .graphicsLayer { rotationZ = -45f },
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = text,
-                color = Color(0xFF2B2418),
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Black,
-                maxLines = 1
+        drawPath(
+            path = path,
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFFE9C46A), Color(0xFFB8862B))
+            )
+        )
+
+        // مركز النص داخل المثلث على الخط x = y، ويُدار بزاوية -45 درجة.
+        val center = Offset(0.28f * w, 0.28f * w)
+        val layout = measurer.measure(text = text, style = style, maxLines = 1)
+        rotate(degrees = -45f, pivot = center) {
+            drawText(
+                textLayoutResult = layout,
+                topLeft = Offset(
+                    center.x - layout.size.width / 2f,
+                    center.y - layout.size.height / 2f
+                )
             )
         }
     }
