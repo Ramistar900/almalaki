@@ -1011,21 +1011,6 @@ LaunchedEffect(adsImageUris) {
     
 
         
-    val fogTransition = rememberInfiniteTransition(
-        label = "royal_fog_transition"
-    )
-
-    val fogPhase by fogTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 6.2831855f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = 15_000
-            ),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "royal_fog_phase"
-    )
 
     BoxWithConstraints(
         modifier = Modifier
@@ -1033,104 +1018,16 @@ LaunchedEffect(adsImageUris) {
             .background(RoyalBlack)
     ) {
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                
-.drawBehind {
-    val w = size.width
-    val h = size.height
-
-    // ضباب أقرب وأوضح حتى تظهر الحركة للعين
-    val radius = maxOf(w, h) * 0.48f
-
-    drawRect(if (RoyalTVAppearanceSettings.isDayMode) Color(0xFFF7F9FB) else Color(0xFF0D0A10))
-
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(
-                Color(0xFF381D3A).copy(alpha = 0.70f),
-                Color.Transparent
+        // خلفية ثابتة (بدون رسوم متحركة): صورة التلفاز أو صورة الهاتف العمودية.
+        val phonePortrait = !royalTVIsTelevisionDevice(context) &&
+            context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(
+                id = if (phonePortrait) R.drawable.royal_tv_bg_phone else R.drawable.royal_tv_bg_tv
             ),
-            center = Offset(
-                w * (0.22f + 0.27f * cos(fogPhase)),
-                h * (0.30f + 0.22f * sin(fogPhase))
-            ),
-            radius = radius
-        )
-    )
-
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(
-                Color(0xFF1E1222).copy(alpha = 0.75f),
-                Color.Transparent
-            ),
-            center = Offset(
-                w * (0.78f + 0.24f * cos(fogPhase * 2f)),
-                h * (0.25f + 0.23f * sin(fogPhase * 2f))
-            ),
-            radius = radius
-        )
-    )
-
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(
-                Color(0xFF4A2350).copy(alpha = 0.58f),
-                Color.Transparent
-            ),
-            center = Offset(
-                w * (0.67f + 0.27f * cos(fogPhase * 1.5f)),
-                h * (0.76f + 0.19f * sin(fogPhase * 1.5f))
-            ),
-            radius = radius
-        )
-    )
-
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(
-                Color(0xFFFF3038).copy(alpha = 0.42f),
-                Color.Transparent
-            ),
-            center = Offset(
-                w * (0.30f + 0.25f * sin(fogPhase * 2f)),
-                h * (0.72f + 0.20f * cos(fogPhase * 2f))
-            ),
-            radius = radius * 0.90f
-        )
-    )
-
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(
-                Color(0xFFB99A52).copy(alpha = 0.38f),
-                Color.Transparent
-            ),
-            center = Offset(
-                w * (0.50f + 0.30f * cos(fogPhase)),
-                h * (0.48f + 0.24f * sin(fogPhase))
-            ),
-            radius = radius * 0.82f
-        )
-    )
-
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(
-                Color(0xFFDCE5EE).copy(alpha = 0.24f),
-                Color.Transparent
-            ),
-            center = Offset(
-                w * (0.48f + 0.24f * sin(fogPhase * 2f)),
-                h * (0.22f + 0.19f * cos(fogPhase * 2f))
-            ),
-            radius = radius * 0.72f
-        )
-    )
-}
-
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop
         )
 
         if (fullscreen) {
