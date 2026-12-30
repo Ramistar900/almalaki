@@ -58,6 +58,7 @@ class ProductDraft {
     var newDaysText by mutableStateOf("14")
     var discountEnabled by mutableStateOf(false)
     var discountText by mutableStateOf("0")
+    var featured by mutableStateOf(false)
 
     private var loadedUntilMs: Long? = null
     private var loadedDays: Int = 14
@@ -72,6 +73,7 @@ class ProductDraft {
         newDaysText = "14"
         discountEnabled = product.discountEnabled
         discountText = product.discountPercent.toString()
+        featured = product.isFeatured
     }
 
     fun reset() {
@@ -82,6 +84,7 @@ class ProductDraft {
         newDaysText = "14"
         discountEnabled = false
         discountText = "0"
+        featured = false
         loadedUntilMs = null
         loadedDays = 14
     }
@@ -109,7 +112,8 @@ class ProductDraft {
             stockQuantity = stockValue(),
             newBadgeUntilMs = until,
             discountEnabled = discountOn,
-            discountPercent = if (discountOn) discount else 0
+            discountPercent = if (discountOn) discount else 0,
+            isFeatured = featured
         )
     }
 }
@@ -306,6 +310,19 @@ fun OwnerProductEditorDesign(
                 EditCaption("ستختفي الشارة تلقائياً بعد انتهاء المدة.")
             }
 
+            Spacer(Modifier.height(14.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Switch(
+                    checked = draft.featured,
+                    onCheckedChange = { draft.featured = it },
+                    colors = greenSwitchColors()
+                )
+                Text("منتج مميز (★)", color = EditInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
             Spacer(Modifier.height(14.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),

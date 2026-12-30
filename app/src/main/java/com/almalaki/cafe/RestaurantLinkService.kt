@@ -145,7 +145,8 @@ fun loadProductsForRestaurantCode(code: String): List<Product> {
                 stockQuantity = if (item.isNull("stock_quantity")) null else item.optInt("stock_quantity"),
                 newBadgeUntilMs = if (item.isNull("new_badge_until_ms")) null else item.optLong("new_badge_until_ms"),
                 discountEnabled = item.optBoolean("discount_enabled", false),
-                discountPercent = item.optInt("discount_percent", 0)
+                discountPercent = item.optInt("discount_percent", 0),
+                isFeatured = item.optBoolean("is_featured", false)
             ))
         }
     }

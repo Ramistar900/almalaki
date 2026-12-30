@@ -48,9 +48,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
@@ -243,6 +240,7 @@ fun ProductCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
+                    .graphicsLayer { alpha = if (product.isUnavailable) 0.4f else 1f }
                     .clip(RoundedCornerShape(7.dp))
                     .background(Color(0xFFE9DFC8)),
                 contentAlignment = Alignment.Center
@@ -560,11 +558,10 @@ private fun darkGreenButtonColor(): Color =
 
 
 /**
- * شارات المنتج فوق الصورة بثلاثة أشكال:
- * - جديد: شريط مائل في الزاوية اليمنى العليا.
- * - خصم: مثلث ذهبي في الزاوية اليسرى العليا.
- * - كمية محدودة: كبسولة ملتصقة بالحافة السفلية اليسرى.
- * المواضع مطلقة (غير متأثرة باتجاه RTL) حتى لا تتداخل الشارات.
+ * شارات المنتج فوق الصورة (حسب حزمة التصميم v4):
+ * - جديد: أعلى اليمين. خصم: أعلى اليسار. مميز: أسفل اليمين. كمية محدودة: أسفل اليسار.
+ * - نفدت الكمية: في المنتصف، ويُخفَّض وضوح الصورة.
+ * المواضع مطلقة (تعكس الاتجاه في RTL) حتى تبقى في أركانها الفعلية.
  */
 @Composable
 private fun ProductBadges(
@@ -573,136 +570,86 @@ private fun ProductBadges(
     modifier: Modifier = Modifier
 ) {
     if (!showBadges) return
-    // BiasAlignment ينعكس في RTL، لذلك نعكس الإشارة لتبقى الشارات في أركانها الفعلية.
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val right = if (rtl) -1f else 1f
     val left = -right
+    val soldOut = product.isUnavailable
     Box(modifier = modifier.fillMaxSize()) {
-        if (product.isNewNow) {
-            CornerRibbonBadge(
-                text = "جديد",
-                modifier = Modifier.align(BiasAlignment(right, -1f))
+        if (!soldOut && product.isNewNow) {
+            BadgePill(
+                text = "✨ جديد",
+                brush = Brush.linearGradient(listOf(Color(0xFF00C896), Color(0xFF0095FF))),
+                textColor = Color.White,
+                modifier = Modifier.align(BiasAlignment(right, -1f)).padding(6.dp)
             )
         }
         if (product.discountEnabled && product.discountPercent in 1..90) {
-            CornerTriangleBadge(
+            BadgePill(
                 text = "-${product.discountPercent}%",
-                modifier = Modifier.align(BiasAlignment(left, -1f))
+                brush = Brush.linearGradient(listOf(Color(0xFFFF3B5C), Color(0xFFFF7A45))),
+                textColor = Color.White,
+                modifier = Modifier.align(BiasAlignment(left, -1f)).padding(6.dp)
             )
         }
-        if (product.availability == "limited") {
-            EdgePillBadge(
-                text = "كمية محدودة" + (product.stockQuantity?.let { " • $it" } ?: ""),
-                modifier = Modifier.align(BiasAlignment(left, 1f))
+        if (!soldOut && product.isFeatured) {
+            BadgePill(
+                text = "★ مميز",
+                brush = Brush.linearGradient(listOf(Color(0xFFD4AF37), Color(0xFFF3E5AB))),
+                textColor = Color(0xFF15192B),
+                modifier = Modifier.align(BiasAlignment(right, 1f)).padding(6.dp)
             )
         }
-    }
-}
-
-/** شريط مائل يقطع الزاوية اليمنى العليا. النص يُرسم على نفس اللوحة فيبقى داخل الشريط. */
-@Composable
-private fun CornerRibbonBadge(text: String, modifier: Modifier = Modifier) {
-    val measurer = rememberTextMeasurer()
-    val style = TextStyle(
-        color = Color(0xFFECFDF5),
-        fontSize = 9.sp,
-        fontWeight = FontWeight.Bold
-    )
-    Canvas(modifier = modifier.size(64.dp)) {
-        val w = size.width
-        val path = Path().apply {
-            moveTo(0.39f * w, 0f)
-            lineTo(0.64f * w, 0f)
-            lineTo(w, 0.36f * w)
-            lineTo(w, 0.61f * w)
-            close()
+        if (!soldOut && product.availability == "limited") {
+            val stock = product.stockQuantity ?: 0
+            BadgePill(
+                text = if (stock > 0) "بقي $stock فقط" else "كمية محدودة",
+                brush = Brush.linearGradient(listOf(Color(0xFFFF8C00), Color(0xFFFF5500))),
+                textColor = Color.White,
+                modifier = Modifier.align(BiasAlignment(left, 1f)).padding(6.dp)
+            )
         }
-        drawPath(
-            path = path,
-            brush = Brush.linearGradient(
-                colors = listOf(Color(0xFF0F5B45), Color(0xFF0A3D2E))
-            )
-        )
-        drawPath(path = path, color = Color(0xFFD4AF37), style = Stroke(width = 1.dp.toPx()))
-
-        // مركز الشريط يقع على الخط x - y = 0.5w، ويُدار النص بزاوية 45 درجة حوله.
-        val center = Offset(0.75f * w, 0.25f * w)
-        val layout = measurer.measure(text = text, style = style, maxLines = 1)
-        rotate(degrees = 45f, pivot = center) {
-            drawText(
-                textLayoutResult = layout,
-                topLeft = Offset(
-                    center.x - layout.size.width / 2f,
-                    center.y - layout.size.height / 2f
-                )
-            )
+        if (soldOut) {
+            SoldOutBadge(modifier = Modifier.align(Alignment.Center))
         }
     }
 }
 
-/** مثلث ذهبي مقطوع في الزاوية اليسرى العليا. النص يُرسم داخل المثلث على نفس اللوحة. */
+/** كبسولة ملونة بتدرج، بنص عريض. */
 @Composable
-private fun CornerTriangleBadge(text: String, modifier: Modifier = Modifier) {
-    val measurer = rememberTextMeasurer()
-    val style = TextStyle(
-        color = Color(0xFF2B2418),
-        fontSize = 9.sp,
-        fontWeight = FontWeight.Black
-    )
-    Canvas(modifier = modifier.size(44.dp)) {
-        val w = size.width
-        val path = Path().apply {
-            moveTo(0f, 0f)
-            lineTo(0.85f * w, 0f)
-            lineTo(0f, 0.85f * w)
-            close()
-        }
-        drawPath(
-            path = path,
-            brush = Brush.linearGradient(
-                colors = listOf(Color(0xFFE9C46A), Color(0xFFB8862B))
-            )
-        )
-
-        // مركز النص داخل المثلث على الخط x = y، ويُدار بزاوية -45 درجة.
-        val center = Offset(0.28f * w, 0.28f * w)
-        val layout = measurer.measure(text = text, style = style, maxLines = 1)
-        rotate(degrees = -45f, pivot = center) {
-            drawText(
-                textLayoutResult = layout,
-                topLeft = Offset(
-                    center.x - layout.size.width / 2f,
-                    center.y - layout.size.height / 2f
-                )
-            )
-        }
-    }
-}
-
-/** كبسولة ملتصقة بالحافة السفلية اليسرى، بلا هامش. */
-@Composable
-private fun EdgePillBadge(text: String, modifier: Modifier = Modifier) {
-    Row(
+private fun BadgePill(
+    text: String,
+    brush: Brush,
+    textColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = text,
+        color = textColor,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
+        maxLines = 1,
         modifier = modifier
-            .clip(RoundedCornerShape(topStart = 0.dp, topEnd = 8.dp, bottomEnd = 0.dp, bottomStart = 7.dp))
-            .background(Color(0xE62D1F18))
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Image(
-            painter = painterResource(R.drawable.ic_badge_limited),
-            contentDescription = null,
-            modifier = Modifier.size(12.dp)
-        )
-        Spacer(Modifier.width(4.dp))
-        Text(
-            text = text,
-            color = Color(0xFFFFEDD5),
-            fontSize = 9.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1
-        )
-    }
+            .clip(RoundedCornerShape(50))
+            .background(brush)
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+    )
+}
+
+/** شارة "نفدت الكمية" في منتصف الصورة. */
+@Composable
+private fun SoldOutBadge(modifier: Modifier = Modifier) {
+    Text(
+        text = "نفدت الكمية",
+        color = Color.White,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold,
+        maxLines = 1,
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(Color(0xCC2C3246))
+            .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(50))
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+    )
 }
 
 /** زر القلب للمفضلة، يظهر أسفل الصورة من الجهة اليمنى. */
