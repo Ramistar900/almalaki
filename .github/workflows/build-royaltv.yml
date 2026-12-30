@@ -146,6 +146,14 @@ jobs:
           print(f"ROYAL TV versionCode: {old_code} -> {new_code}")
           PY
 
+      - name: Write ROYAL TV release metadata
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.new_version }}
+          RELEASE_VERSION_CODE: ${{ steps.version.outputs.new_code }}
+        run: |
+          set -euo pipefail
+          printf '%s\n%s\n' "$RELEASE_VERSION" "$RELEASE_VERSION_CODE" > "$RUNNER_TEMP/royaltv-release-version.txt"
+
       - name: Build ROYAL TV Debug and Release
         env:
           ROYALTV_STORE_PASSWORD: ${{ secrets.ROYALTV_STORE_PASSWORD }}
@@ -189,4 +197,11 @@ jobs:
         with:
           name: ROYAL-TV-Release-APK
           path: royaltv/build/outputs/apk/release/royaltv-release.apk
+          if-no-files-found: error
+
+      - name: Upload ROYAL TV release metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: ROYAL-TV-Release-Metadata
+          path: ${{ runner.temp }}/royaltv-release-version.txt
           if-no-files-found: error
