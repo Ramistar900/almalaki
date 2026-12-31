@@ -1,6 +1,7 @@
 package com.almalaki.cafe
 
 import com.rami.client.remote.RoyalAppGatekeeper
+import com.rami.client.remote.RoyalSharedAppConfigStore
 
 import com.royal.adaptive.RoyalAdaptiveHost
 
@@ -222,6 +223,15 @@ fun RoyalCoffeeApp(
     onRecoveryFinished: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val sharedConfig by RoyalSharedAppConfigStore.config.collectAsState()
+    val sharedGold = remember(sharedConfig.primaryGold) {
+        runCatching { Color(android.graphics.Color.parseColor(sharedConfig.primaryGold)) }
+            .getOrDefault(Color(0xFFE5B94C))
+    }
+    val sharedBackground = remember(sharedConfig.backgroundDark) {
+        runCatching { Color(android.graphics.Color.parseColor(sharedConfig.backgroundDark)) }
+            .getOrDefault(Color(0xFF0A0C10))
+    }
     val prefs = remember {
         context.getSharedPreferences("royal_settings", Context.MODE_PRIVATE)
     }
@@ -294,13 +304,13 @@ val royalTypography =
 
     MaterialTheme(
     colorScheme = if (darkMode) darkColorScheme(
-        primary = Gold,
-        background = Black,
-        surface = Black,
+        primary = sharedGold,
+        background = sharedBackground,
+        surface = sharedBackground,
         onBackground = Cream,
         onSurface = Cream
     ) else lightColorScheme(
-        primary = GoldDark,
+        primary = sharedGold,
         background = Color(0xFFF7F2E8),
         surface = Color(0xFFF7F2E8),
         onBackground = Color(0xFF222222),
