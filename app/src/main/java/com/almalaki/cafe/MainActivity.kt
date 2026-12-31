@@ -1,5 +1,7 @@
 package com.almalaki.cafe
 
+import com.rami.client.remote.RoyalAppGatekeeper
+
 import com.royal.adaptive.RoyalAdaptiveHost
 
 import com.almalaki.royalsounds.RoyalUiSound
@@ -107,6 +109,11 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
+            RoyalAppGatekeeper(
+                appId = "almalaki",
+                currentVersion = BuildConfig.VERSION_NAME
+            ) {
+
             RoyalAdaptiveHost {
                 RoyalCoffeeApp(
                     recoveryToken = recoveryTokenState.value,
@@ -117,7 +124,9 @@ class MainActivity : ComponentActivity() {
                     }
                 )
             }
-        }
+        
+            }
+}
     }
 
     override fun onDestroy() {
