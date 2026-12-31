@@ -57,6 +57,7 @@ class ProductDraft {
     var newEnabled by mutableStateOf(false)
     var newDaysText by mutableStateOf("14")
     var discountEnabled by mutableStateOf(false)
+    var featuredEnabled by mutableStateOf(false)
     var discountText by mutableStateOf("0")
 
     private var loadedUntilMs: Long? = null
@@ -72,6 +73,7 @@ class ProductDraft {
         newDaysText = "14"
         discountEnabled = product.discountEnabled
         discountText = product.discountPercent.toString()
+        featuredEnabled = product.isFeatured
     }
 
     fun reset() {
@@ -82,6 +84,7 @@ class ProductDraft {
         newDaysText = "14"
         discountEnabled = false
         discountText = "0"
+        featuredEnabled = false
         loadedUntilMs = null
         loadedDays = 14
     }
@@ -109,7 +112,8 @@ class ProductDraft {
             stockQuantity = stockValue(),
             newBadgeUntilMs = until,
             discountEnabled = discountOn,
-            discountPercent = if (discountOn) discount else 0
+            discountPercent = if (discountOn) discount else 0,
+            isFeatured = featuredEnabled
         )
     }
 }
@@ -278,6 +282,19 @@ fun OwnerProductEditorDesign(
         // الشارات والعروض
         EditSectionTitle("الشارات والعروض")
         EditCard {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Switch(
+                    checked = draft.featuredEnabled,
+                    onCheckedChange = { draft.featuredEnabled = it },
+                    colors = greenSwitchColors()
+                )
+                Text("منتج مميز (يظهر بشارة في شاشة التلفاز)", color = EditInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(14.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
