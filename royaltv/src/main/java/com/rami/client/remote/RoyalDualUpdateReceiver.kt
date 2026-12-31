@@ -12,8 +12,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -217,7 +215,7 @@ fun RoyalDualUpdateDialog(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth().height(46.dp)
                         ) {
-                            Icon(Icons.Rounded.Bolt, contentDescription = null, tint = darkBg)
+                            Icon(Icons.Rounded.SystemUpdateAlt, contentDescription = null, tint = darkBg)
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = if (isOtaLoading) "جاري التحديث الهوائي..." else "تحديث هوائي فوري (بدون إعادة تثبيت)",
@@ -237,7 +235,7 @@ fun RoyalDualUpdateDialog(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth().height(46.dp)
                         ) {
-                            Icon(Icons.Rounded.Download, contentDescription = null, tint = darkBg)
+                            Icon(Icons.Rounded.InstallMobile, contentDescription = null, tint = darkBg)
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = "تحميل وتثبيت التحديث الكامل (APK)",
