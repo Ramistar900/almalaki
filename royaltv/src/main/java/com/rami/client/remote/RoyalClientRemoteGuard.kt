@@ -9,7 +9,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Build
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -208,7 +207,7 @@ private fun RoyalBlockingOverlayScreen(
                             .background(gold.copy(alpha = 0.15f))
                     ) {
                         Icon(
-                            imageVector = if (isMaintenance) Icons.Rounded.Build else Icons.Rounded.SystemUpdate,
+                            imageVector = if (isMaintenance) Icons.Rounded.Build else Icons.Rounded.Build,
                             contentDescription = null,
                             tint = gold,
                             modifier = Modifier.size(32.dp)
