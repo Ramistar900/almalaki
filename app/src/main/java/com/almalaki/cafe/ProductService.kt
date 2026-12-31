@@ -77,7 +77,7 @@ fun loadProducts(accessToken: String? = null, restaurantId: String? = null): Lis
 
     val url = URL(
         "$SUPABASE_URL/rest/v1/products" +
-                "?select=id,name,category,price,image_url,description,availability_status,stock_quantity,new_badge_until_ms,discount_enabled,discount_percent" +
+                "?select=id,name,category,price,image_url,description,availability_status,stock_quantity,new_badge_until_ms,discount_enabled,discount_percent,is_featured" +
                 "&restaurant_id=eq.$scopedRestaurantId&order=id.asc"
     )
 
