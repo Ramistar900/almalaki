@@ -103,9 +103,6 @@ object RoyalDualUpdateReceiver {
             if (otaUrl.isBlank()) {
                 return@withContext RoyalSharedAppConfigStore.refresh(context)
             }
-            if (otaUrl.isBlank()) {
-                return@withContext RoyalSharedAppConfigStore.refresh(context)
-            }
             if (!otaUrl.startsWith("https://", ignoreCase = true)) return@withContext false
             try {
                 val conn = (URL(otaUrl).openConnection() as HttpURLConnection).apply {
