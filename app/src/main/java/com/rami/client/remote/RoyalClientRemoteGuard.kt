@@ -45,7 +45,6 @@ object RoyalRemoteServerEndpoint {
     }
 
     fun updateSharedEndpoints(config: RoyalSharedAppConfig) {
-        if (config.primaryApiUrl.isNotBlank()) overrideBaseUrl = config.primaryApiUrl
         backupStreamUrl = config.backupStreamUrl
         catalogWorkerUrl = config.catalogWorkerUrl
     }
@@ -218,6 +217,13 @@ fun RoyalAppGatekeeper(
         runCatching { Color(android.graphics.Color.parseColor(sharedConfig.backgroundDark)) }
             .getOrDefault(Color(0xFF0A0C10))
     }
+    LaunchedEffect(sharedConfig, state.primaryServerUrl) {
+        RoyalRemoteServerEndpoint.updateSharedEndpoints(sharedConfig)
+        if (state.primaryServerUrl.isBlank()) {
+            onServerUrlUpdated(sharedConfig.primaryApiUrl)
+        }
+    }
+
     val bannerAccent = remember(sharedConfig.announcementAccent) {
         runCatching { Color(android.graphics.Color.parseColor(sharedConfig.announcementAccent)) }
             .getOrDefault(accent)
