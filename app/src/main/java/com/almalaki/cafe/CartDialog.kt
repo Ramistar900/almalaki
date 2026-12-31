@@ -20,6 +20,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,7 +65,18 @@ fun CartDialog(
     val textColor = Color(appearance.textColor)
     val gold = Color(appearance.buttonColor)
     val goldBorder = Color(appearance.borderColor)
-    val currency = appearance.currencyLabel
+    val context = LocalContext.current
+    val baseCurrency = RoyalCurrencyManager.fromCode(appearance.baseCurrencyCode)
+    val rates = appearance.currencyRates
+    val currencyChoices = RoyalCurrencyManager.availableCurrencies(baseCurrency, rates)
+    var displayCode by remember { mutableStateOf(RoyalCurrencyManager.activeCode(context)) }
+    val displayCurrency = currencyChoices.firstOrNull { it.code == displayCode } ?: baseCurrency
+    // كل المبالغ محفوظة بعملة الأساس، وتُحوَّل هنا للعرض فقط.
+    fun money(amountInBase: Double): String {
+        val converted = RoyalCurrencyManager.convertFromBase(amountInBase, baseCurrency, displayCurrency, rates)
+            ?: amountInBase
+        return RoyalCurrencyManager.format(converted, displayCurrency)
+    }
     val mutedText = textColor.copy(alpha = 0.6f)
     val rowBackground = textColor.copy(alpha = 0.06f)
     val clearRed = Color(0xFFFF6B6B)
@@ -123,6 +139,33 @@ fun CartDialog(
             }
             Spacer(Modifier.height(12.dp))
 
+            if (currencyChoices.size > 1) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    currencyChoices.forEach { currency ->
+                        val selected = currency.code == displayCurrency.code
+                        Text(
+                            text = "${currency.symbol} ${currency.code}",
+                            color = if (selected) Color.Black else textColor,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(if (selected) gold else gold.copy(alpha = 0.08f), RoundedCornerShape(50))
+                                .border(1.dp, gold.copy(alpha = 0.5f), RoundedCornerShape(50))
+                                .clickable {
+                                    displayCode = currency.code
+                                    RoyalCurrencyManager.setActiveCode(context, currency.code)
+                                }
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+            }
+
             if (selectedProducts.isEmpty()) {
                 Column(
                     modifier = Modifier
@@ -148,7 +191,7 @@ fun CartDialog(
                         CartItemRow(
                             name = product.name,
                             imageUrl = product.imageUrl,
-                            subtotal = "%,.0f %s".format(product.effectivePrice * quantity, currency),
+                            subtotal = money(product.effectivePrice * quantity),
                             quantity = quantity,
                             textColor = textColor,
                             gold = gold,
@@ -197,7 +240,7 @@ fun CartDialog(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = "الإجمالي النهائي:", color = mutedText, fontSize = 12.sp)
                     Text(
-                        text = "%,.0f %s".format(itemsTotal.takeIf { it > 0 } ?: totalAmount, currency),
+                        text = money(itemsTotal),
                         color = gold,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
