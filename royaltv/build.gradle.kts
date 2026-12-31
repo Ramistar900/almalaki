@@ -39,6 +39,7 @@ versionName = "1.35"
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {
