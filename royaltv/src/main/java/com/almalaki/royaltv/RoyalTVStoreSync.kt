@@ -19,7 +19,8 @@ data class RoyalTVStoreProduct(
     val discountEnabled: Boolean,
     val discountPercent: Int,
     val availability: String = "available",
-    val stockQuantity: Int? = null
+    val stockQuantity: Int? = null,
+    val isFeatured: Boolean = false
 ) {
     fun isNewNow(nowMs: Long = System.currentTimeMillis()): Boolean =
         (newBadgeUntilMs ?: 0L) > nowMs
@@ -361,7 +362,8 @@ object RoyalTVStoreSync {
                 .put("stock_quantity", item.stockQuantity)
                 .put("new_badge_until_ms", item.newBadgeUntilMs)
                 .put("discount_enabled", item.discountEnabled)
-                .put("discount_percent", item.discountPercent))
+                .put("discount_percent", item.discountPercent)
+                .put("is_featured", item.isFeatured))
         }
         val sections = JSONArray()
         snapshot.sections.forEach { item ->
@@ -501,7 +503,8 @@ object RoyalTVStoreSync {
                     stockQuantity = if (item.isNull("stock_quantity")) null else item.optInt("stock_quantity"),
                     newBadgeUntilMs = if (item.isNull("new_badge_until_ms")) null else item.optLong("new_badge_until_ms"),
                     discountEnabled = item.optBoolean("discount_enabled", false),
-                    discountPercent = item.optInt("discount_percent", 0)
+                    discountPercent = item.optInt("discount_percent", 0),
+                    isFeatured = item.optBoolean("is_featured", false)
                 )
             },
             sections = json.optJSONArray("sections").toObjects { item ->
