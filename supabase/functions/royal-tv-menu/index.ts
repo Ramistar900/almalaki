@@ -158,7 +158,7 @@ Deno.serve(async (req: Request) => {
 
     for (let offset = 0; ; offset += 500) {
       const page = await admin.from("products")
-        .select("id, name, category, price, image_url, description, availability_status, stock_quantity, new_badge_until_ms, discount_enabled, discount_percent")
+        .select("id, name, category, price, image_url, description, availability_status, stock_quantity, new_badge_until_ms, discount_enabled, discount_percent, is_featured")
         .eq("restaurant_id", restaurantId)
         .order("id", { ascending: true })
         .range(offset, offset + 499);
@@ -195,6 +195,7 @@ Deno.serve(async (req: Request) => {
             !(product.stock_quantity !== null && product.stock_quantity !== undefined && Number.isFinite(Number(product.stock_quantity)) && Number(product.stock_quantity) <= 0),
           stock_quantity: product.stock_quantity,
           is_new: badgeUntil > Date.now(),
+          is_featured: product.is_featured === true,
         });
       }
       if (rows.length < 500) break;

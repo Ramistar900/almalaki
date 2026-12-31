@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -130,11 +131,40 @@ fun RoyalTVStoreDashboardOverlay(
                                 modifier = Modifier.fillMaxWidth().padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                if (product.imageUrl.startsWith("https://")) {
-                                    RoyalTVRemoteImage(
-                                        url = product.imageUrl,
-                                        modifier = Modifier.width(76.dp).height(76.dp)
-                                    )
+                                if (
+                                    product.imageUrl.startsWith("https://") ||
+                                    product.isFeatured ||
+                                    product.isNewNow() ||
+                                    product.hasDiscount ||
+                                    !product.isAvailable
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(76.dp)
+                                            .height(76.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(Color(0xFF0E1116))
+                                    ) {
+                                        if (product.imageUrl.startsWith("https://")) {
+                                            RoyalTVRemoteImage(
+                                                url = product.imageUrl,
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                        } else {
+                                            Box(
+                                                modifier = Modifier.fillMaxSize(),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    "ROYAL",
+                                                    color = StoreGold,
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                        }
+                                        RoyalTVProductBadges(product)
+                                    }
                                     Spacer(Modifier.width(10.dp))
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
