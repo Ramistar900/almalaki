@@ -119,12 +119,13 @@ fun ProductCard(
     } else 0f
 
     // ألوان البطاقة الملكية
-    val gold = Color(appearance.borderColor)
+    val cardStyle = resolveProductCardStyle(appearance.productCardStyle)
+    val gold = cardStyle.border
     val goldLight = Color(0xFFFFE9A3)
-    val cream = Color(appearance.cardColor)
-    val darkGreen = Color(appearance.textColor)
-    val productGreen = Color(appearance.textColor)
-    val priceText = Color(appearance.textColor)
+    val cream = cardStyle.surfaceStart
+    val darkGreen = cardStyle.title
+    val productGreen = cardStyle.title
+    val priceText = cardStyle.price
     val cardShape = when (appearance.cardShape) {
         "soft" -> RoundedCornerShape(18.dp)
         "square" -> RoundedCornerShape(3.dp)
@@ -189,7 +190,7 @@ fun ProductCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(cream)
+                .background(cardStyle.surface)
                 .border(
                     width = if (isFocused) 3.dp else 2.dp,
                     brush = if (isFocused) {
@@ -556,6 +557,34 @@ fun SmallCartButton(
 private fun darkGreenButtonColor(): Color =
     Color(0xFF032817)
 
+
+/** ألوان بطاقة المنتج حسب النمط المختار في الإعدادات. */
+private data class ProductCardStyle(
+    val surfaceStart: Color,
+    val surface: Brush,
+    val border: Color,
+    val title: Color,
+    val price: Color
+)
+
+private fun resolveProductCardStyle(key: String): ProductCardStyle =
+    if (key == "emerald_gold") {
+        ProductCardStyle(
+            surfaceStart = Color(0xFF10302A),
+            surface = Brush.verticalGradient(listOf(Color(0xFF10302A), Color(0xFF121A22))),
+            border = Color(0xFFD4AF37),
+            title = Color(0xFFFFFFFF),
+            price = Color(0xFFF3D27A)
+        )
+    } else {
+        ProductCardStyle(
+            surfaceStart = Color(0xFFFBF6E9),
+            surface = Brush.verticalGradient(listOf(Color(0xFFFBF6E9), Color(0xFFF3E7C6))),
+            border = Color(0xFFD4AF37),
+            title = Color(0xFF1F3B2D),
+            price = Color(0xFF9A7220)
+        )
+    }
 
 /**
  * شارات المنتج فوق الصورة (حسب حزمة التصميم v4):

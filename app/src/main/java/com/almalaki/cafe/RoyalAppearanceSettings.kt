@@ -71,6 +71,8 @@ data class RoyalAppearanceSettings(
     val iconVariants: Map<String, String> = emptyMap(),
     val iconColors: Map<String, Int> = emptyMap(),
     val cardShape: String = "rounded",
+    /** نمط بطاقة المنتج: cream_gold (كريمي ذهبي) أو emerald_gold (زمردي ذهبي). */
+    val productCardStyle: String = "cream_gold",
     val cardMotion: String = "none",
     val menuTitle: String = "القائمة",
     val menuSubtitle: String = "طعمٌ يستحقُ التجربة",
@@ -102,6 +104,7 @@ data class RoyalAppearanceSettings(
         put("icon_variants", JSONObject().apply { iconVariants.forEach { (key, value) -> if (key in RoyalIcon.values().map { it.name } && value in ROYAL_ICON_STYLES) put(key, value) } })
         put("icon_colors", JSONObject().apply { iconColors.forEach { (key, value) -> if (key in RoyalIcon.values().map { it.name }) put(key, value) } })
         put("card_shape", cardShape)
+        put("product_card_style", productCardStyle)
         put("card_motion", cardMotion)
         put("menu_title", menuTitle.take(40))
         put("menu_subtitle", menuSubtitle.take(80))
@@ -153,6 +156,8 @@ data class RoyalAppearanceSettings(
                     buildMap { val keys = obj.keys(); while (keys.hasNext()) { val key = keys.next(); if (key in RoyalIcon.values().map { it.name }) put(key, obj.optInt(key)) } }
                 } ?: emptyMap(),
                 cardShape = shape,
+                productCardStyle = json.optString("product_card_style", defaults.productCardStyle)
+                    .takeIf { it in setOf("cream_gold", "emerald_gold") } ?: defaults.productCardStyle,
                 cardMotion = motion,
                 menuTitle = json.optString("menu_title", defaults.menuTitle).take(40),
                 menuSubtitle = json.optString("menu_subtitle", defaults.menuSubtitle).take(80),
@@ -424,6 +429,18 @@ fun AdminRoyalAppearanceSettings(
 
             if (appearanceTab == 1) {
             Spacer(Modifier.height(3.dp))
+            Text("نمط بطاقة المنتج", color = AdminGold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("cream_gold" to "كريمي ذهبي", "emerald_gold" to "زمردي ذهبي").forEach { (key, label) ->
+                    Button(
+                        onClick = { onChange(settings.copy(productCardStyle = key)) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (settings.productCardStyle == key) AdminGold else Color.DarkGray,
+                            contentColor = if (settings.productCardStyle == key) Color.Black else Color.White
+                        )
+                    ) { Text(label, fontSize = 10.sp) }
+                }
+            }
             Text("شكل البطاقات", color = AdminGold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("rounded" to "ناعم", "soft" to "مستدير", "square" to "مربع", "pill" to "كبسولة").forEach { (key, label) ->
