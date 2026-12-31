@@ -48,4 +48,4 @@ end;
 $function$;
 
 revoke all on function public.update_app_remote_config(text,text,boolean,text,boolean,text,text,text,text,boolean) from public, anon;
-grant execute on function public.update_app_remote_config(text,text,boolean,text,text,text,text,text,text,boolean) to authenticated;
+grant execute on function public.update_app_remote_config(text,text,boolean,text,boolean,text,text,text,text,boolean) to authenticated;
