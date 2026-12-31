@@ -23,6 +23,7 @@ data class Product(
     val newBadgeUntilMs: Long? = null,
     val discountEnabled: Boolean = false,
     val discountPercent: Int = 0,
+    val isFeatured: Boolean = false,
     /** كل صور المنتج بالترتيب؛ الصورة الأساسية أولاً. */
     val imageUrls: List<String> = emptyList()
 ) {
@@ -48,7 +49,8 @@ data class ProductEditorExtras(
     val stockQuantity: Int?,
     val newBadgeUntilMs: Long?,
     val discountEnabled: Boolean,
-    val discountPercent: Int
+    val discountPercent: Int,
+    val isFeatured: Boolean = false
 ) {
     fun applyTo(body: JSONObject) {
         body.put("description", description)
@@ -57,6 +59,7 @@ data class ProductEditorExtras(
         body.put("new_badge_until_ms", newBadgeUntilMs ?: JSONObject.NULL)
         body.put("discount_enabled", discountEnabled)
         body.put("discount_percent", discountPercent)
+        body.put("is_featured", isFeatured)
     }
 }
 
@@ -148,7 +151,8 @@ fun loadProducts(accessToken: String? = null, restaurantId: String? = null): Lis
                 stockQuantity = if (item.isNull("stock_quantity")) null else item.optInt("stock_quantity"),
                 newBadgeUntilMs = if (item.isNull("new_badge_until_ms")) null else item.optLong("new_badge_until_ms"),
                 discountEnabled = item.optBoolean("discount_enabled", false),
-                discountPercent = item.optInt("discount_percent", 0)
+                discountPercent = item.optInt("discount_percent", 0),
+                isFeatured = item.optBoolean("is_featured", false)
             )
         )
     }
