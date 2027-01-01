@@ -1637,10 +1637,9 @@ modifier = Modifier.fillMaxSize()
         }
 
         if (showStoreActivationDialog) {
-            RoyalTVStoreActivationDialog(
+            StoreActivationDialogCompose(
                 onDismiss = { showStoreActivationDialog = false },
-                onActivate = onActivateStore,
-                onActivated = {
+                onStoreActivated = {
                     showStoreActivationDialog = false
                     onStoreActivated()
                 }
