@@ -290,7 +290,8 @@ fun RoyalDualUpdateDialog(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth().height(46.dp)
                         ) {
-                            Icon(Icons.Rounded.Download, contentDescription = null, tint = darkBg)
+                            // Use Refresh, which is present in the project's core Material icon set.
+                            Icon(Icons.Rounded.Refresh, contentDescription = null, tint = darkBg)
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = "تحميل وتثبيت التحديث الكامل (APK)",
