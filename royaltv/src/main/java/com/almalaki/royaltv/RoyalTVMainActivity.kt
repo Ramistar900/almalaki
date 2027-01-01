@@ -1,5 +1,7 @@
 package com.almalaki.royaltv
 
+import com.rami.client.remote.RoyalAppGatekeeper
+
 import androidx.compose.ui.unit.Dp
 
 import androidx.compose.foundation.rememberScrollState
@@ -373,6 +375,11 @@ class RoyalTVMainActivity : ComponentActivity() {
         RoyalTVStoreUploadServer.ensureStarted(applicationContext)
 
         setContent {
+            RoyalAppGatekeeper(
+                appId = "royaltv",
+                currentVersion = BuildConfig.VERSION_NAME
+            ) {
+
             var deviceRegistered by remember {
                 mutableStateOf(
                     RoyalTVDeviceAuthManager.hasSession(applicationContext) ||
@@ -441,7 +448,9 @@ class RoyalTVMainActivity : ComponentActivity() {
                     )
 
             }
-        }
+        
+            }
+}
 
     }
 
