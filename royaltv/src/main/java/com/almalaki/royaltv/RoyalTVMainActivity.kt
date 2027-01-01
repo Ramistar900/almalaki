@@ -15,8 +15,8 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.VolumeUp
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Pause as RoundedPause
-import androidx.compose.material.icons.rounded.PlayArrow as RoundedPlayArrow
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 
 import com.almalaki.royalsounds.RoyalUiSound
 import com.almalaki.royalsounds.RoyalUiSounds
@@ -1856,7 +1856,7 @@ private fun BroadcastWindow(
                     }
                     if (incomingStreamActive) {
                         PlayerControlIconButton(
-                            icon = if (streamPaused) RoundedPlayArrow else RoundedPause,
+                            icon = if (streamPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
                             contentDescription = if (streamPaused) "تشغيل" else "إيقاف مؤقت",
                             enabledFocus = true,
                             modifier = Modifier
