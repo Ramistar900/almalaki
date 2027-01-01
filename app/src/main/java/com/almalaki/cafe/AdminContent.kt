@@ -192,6 +192,7 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
                 ) { product ->
                     ProductRow(
                         product = product,
+                        currency = RoyalCurrencyManager.fromCode(storeCurrencyCode),
                         onEdit = { onEditProduct(product) },
                         onDelete = { onDeleteProduct(product) }
                     )

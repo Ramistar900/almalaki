@@ -113,6 +113,7 @@ fun ProductEditor(
 @Composable
 fun ProductRow(
     product: Product,
+    currency: RoyalCurrency = RoyalCurrencyManager.fromCode("SYP"),
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -130,7 +131,7 @@ fun ProductRow(
             )
 
             Text(
-                "${product.category} • ${formatPrice(product.price)}",
+                "${product.category} • ${RoyalCurrencyManager.format(product.price, currency)}",
                 color = OwnerGreen
             )
 
