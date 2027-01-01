@@ -1,5 +1,7 @@
 package com.almalaki.cafe
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import android.net.Uri
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
@@ -149,11 +151,13 @@ fun OwnerProductEditorDesign(
     onPriceChange: (String) -> Unit,
     onPickImage: () -> Unit,
     onRemoveImage: (Int) -> Unit = {},
+    storeCurrencyCode: String = "SYP",
+    onStoreCurrencyChange: (String) -> Unit = {},
     onSaveProduct: () -> Unit,
     onCancelEdit: () -> Unit,
     onDeleteProduct: () -> Unit
 ) {
-    val currency = LocalRoyalAppearanceSettings.current.currencyLabel
+    val currency = RoyalCurrencyManager.fromCode(storeCurrencyCode).symbol
     val canSave = !loading && name.isNotBlank() && price.isNotBlank() && category.isNotBlank()
     val basePrice = price.replace(",", ".").toDoubleOrNull()
     val discount = draft.discountValue()
@@ -207,6 +211,29 @@ fun OwnerProductEditorDesign(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
+            Text("عملة المتجر", color = EditInk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                RoyalCurrencyManager.all.forEach { option ->
+                    val selected = option.code == storeCurrencyCode
+                    Text(
+                        text = "${option.symbol} ${option.code}",
+                        color = if (selected) Color.White else EditInk,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(if (selected) EditInk else Color(0xFFF4F1EA), RoundedCornerShape(50))
+                            .clickable { if (!selected) onStoreCurrencyChange(option.code) }
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                    )
+                }
+            }
+            EditCaption("تغيير العملة لا يحوّل الأسعار الحالية؛ أعد إدخالها بعملة المتجر الجديدة.")
             Spacer(Modifier.height(10.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),

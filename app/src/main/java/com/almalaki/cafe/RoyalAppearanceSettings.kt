@@ -71,6 +71,12 @@ data class RoyalAppearanceSettings(
     val iconVariants: Map<String, String> = emptyMap(),
     val iconColors: Map<String, Int> = emptyMap(),
     val cardShape: String = "rounded",
+    /** نمط بطاقة المنتج: cream_gold (كريمي ذهبي) أو emerald_gold (زمردي ذهبي). */
+    val productCardStyle: String = "cream_gold",
+    /** عملة الأساس التي تُحفظ بها الأسعار (SYP أو TRY أو USD أو EUR). */
+    val baseCurrencyCode: String = "SYP",
+    /** كم وحدة من كل عملة تساوي وحدة واحدة من عملة الأساس. */
+    val currencyRates: Map<String, Double> = emptyMap(),
     val cardMotion: String = "none",
     val menuTitle: String = "القائمة",
     val menuSubtitle: String = "طعمٌ يستحقُ التجربة",
@@ -102,6 +108,12 @@ data class RoyalAppearanceSettings(
         put("icon_variants", JSONObject().apply { iconVariants.forEach { (key, value) -> if (key in RoyalIcon.values().map { it.name } && value in ROYAL_ICON_STYLES) put(key, value) } })
         put("icon_colors", JSONObject().apply { iconColors.forEach { (key, value) -> if (key in RoyalIcon.values().map { it.name }) put(key, value) } })
         put("card_shape", cardShape)
+        put("product_card_style", productCardStyle)
+        put("base_currency_code", baseCurrencyCode)
+        put(
+            "currency_rates",
+            JSONObject().also { obj -> currencyRates.forEach { (code, rate) -> obj.put(code, rate) } }
+        )
         put("card_motion", cardMotion)
         put("menu_title", menuTitle.take(40))
         put("menu_subtitle", menuSubtitle.take(80))
@@ -153,6 +165,15 @@ data class RoyalAppearanceSettings(
                     buildMap { val keys = obj.keys(); while (keys.hasNext()) { val key = keys.next(); if (key in RoyalIcon.values().map { it.name }) put(key, obj.optInt(key)) } }
                 } ?: emptyMap(),
                 cardShape = shape,
+                productCardStyle = json.optString("product_card_style", defaults.productCardStyle)
+                    .takeIf { it in setOf("cream_gold", "emerald_gold") } ?: defaults.productCardStyle,
+                baseCurrencyCode = json.optString("base_currency_code", defaults.baseCurrencyCode)
+                    .takeIf { code -> RoyalCurrencyManager.all.any { it.code == code } } ?: defaults.baseCurrencyCode,
+                currencyRates = json.optJSONObject("currency_rates")?.let { obj ->
+                    obj.keys().asSequence()
+                        .associateWith { key -> obj.optDouble(key, 0.0) }
+                        .filterValues { it > 0.0 }
+                } ?: emptyMap(),
                 cardMotion = motion,
                 menuTitle = json.optString("menu_title", defaults.menuTitle).take(40),
                 menuSubtitle = json.optString("menu_subtitle", defaults.menuSubtitle).take(80),
@@ -424,6 +445,18 @@ fun AdminRoyalAppearanceSettings(
 
             if (appearanceTab == 1) {
             Spacer(Modifier.height(3.dp))
+            Text("نمط بطاقة المنتج", color = AdminGold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("cream_gold" to "كريمي ذهبي", "emerald_gold" to "زمردي ذهبي").forEach { (key, label) ->
+                    Button(
+                        onClick = { onChange(settings.copy(productCardStyle = key)) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (settings.productCardStyle == key) AdminGold else Color.DarkGray,
+                            contentColor = if (settings.productCardStyle == key) Color.Black else Color.White
+                        )
+                    ) { Text(label, fontSize = 10.sp) }
+                }
+            }
             Text("شكل البطاقات", color = AdminGold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("rounded" to "ناعم", "soft" to "مستدير", "square" to "مربع", "pill" to "كبسولة").forEach { (key, label) ->
@@ -677,6 +710,42 @@ fun AdminRoyalAppearanceSettings(
                     label = { Text("رمز العملة") },
                     singleLine = true
                 ,
+                    colors = royalOutlinedTextFieldColors()
+                )
+            }
+            Text("عملة الأسعار (الأساس)", color = AdminGold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                RoyalCurrencyManager.all.forEach { currency ->
+                    Button(
+                        onClick = {
+                            onChange(settings.copy(baseCurrencyCode = currency.code, currencyLabel = currency.symbol))
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (settings.baseCurrencyCode == currency.code) AdminGold else Color.DarkGray,
+                            contentColor = if (settings.baseCurrencyCode == currency.code) Color.Black else Color.White
+                        )
+                    ) { Text(currency.code, fontSize = 10.sp) }
+                }
+            }
+            val baseCurrency = RoyalCurrencyManager.fromCode(settings.baseCurrencyCode)
+            Text(
+                "سعر الصرف: كم وحدة من العملة تساوي 1 ${baseCurrency.symbol}. اتركه فارغاً لإخفاء العملة عن الزبائن.",
+                color = AdminCream,
+                fontSize = 11.sp
+            )
+            RoyalCurrencyManager.all.filter { it.code != baseCurrency.code }.forEach { currency ->
+                val rate = settings.currencyRates[currency.code]
+                OutlinedTextField(
+                    value = rate?.let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() } ?: "",
+                    onValueChange = { text ->
+                        val parsed = text.replace(",", ".").toDoubleOrNull()
+                        val updated = settings.currencyRates.toMutableMap()
+                        if (parsed != null && parsed > 0.0) updated[currency.code] = parsed else updated.remove(currency.code)
+                        onChange(settings.copy(currencyRates = updated))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("سعر ${currency.arabicName} (${currency.code})") },
+                    singleLine = true,
                     colors = royalOutlinedTextFieldColors()
                 )
             }

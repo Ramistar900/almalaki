@@ -63,6 +63,8 @@ fun AdminContent(
     onPriceChange: (String) -> Unit,
     onPickImage: () -> Unit,
     onRemoveImage: (Int) -> Unit = {},
+    storeCurrencyCode: String = "SYP",
+    onStoreCurrencyChange: (String) -> Unit = {},
     onEditProduct: (Product) -> Unit,
     onDeleteProduct: (Product) -> Unit,
     onSaveProduct: () -> Unit,
@@ -174,6 +176,8 @@ if (section == AdminSection.ROYAL_TV_DEVICES) {
                         onPriceChange = onPriceChange,
                         onPickImage = onPickImage,
                         onRemoveImage = onRemoveImage,
+                        storeCurrencyCode = storeCurrencyCode,
+                        onStoreCurrencyChange = onStoreCurrencyChange,
                         onSaveProduct = onSaveProduct,
                         onCancelEdit = onCancelEdit,
                         onDeleteProduct = {
