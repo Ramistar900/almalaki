@@ -270,7 +270,7 @@ fun RoyalDualUpdateDialog(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth().height(46.dp)
                         ) {
-                            Icon(Icons.Rounded.SystemUpdateAlt, contentDescription = null, tint = darkBg)
+                            Icon(Icons.Rounded.Refresh, contentDescription = null, tint = darkBg)
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = if (isOtaLoading) "جاري التحديث الهوائي..." else "تحديث هوائي فوري (بدون إعادة تثبيت)",
@@ -290,7 +290,7 @@ fun RoyalDualUpdateDialog(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth().height(46.dp)
                         ) {
-                            Icon(Icons.Rounded.InstallMobile, contentDescription = null, tint = darkBg)
+                            Icon(Icons.Rounded.Download, contentDescription = null, tint = darkBg)
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = "تحميل وتثبيت التحديث الكامل (APK)",
