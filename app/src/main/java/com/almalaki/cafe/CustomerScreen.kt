@@ -1145,6 +1145,24 @@ LaunchedEffect(customerIdentityReady, syncedCustomerUserId, activeRestaurant.id)
         }
         
 
+    // شريط السلة العائم (حزمة التصميم)، يظهر عند وجود قطع في السلة.
+    if (!showCart) {
+        RoyalFloatingCartBar(
+            totalCount = totalItems,
+            totalText = RoyalCurrencyManager.formatForDisplay(
+                LocalContext.current,
+                LocalRoyalAppearanceSettings.current,
+                totalAmount
+            ),
+            themeType = if (LocalRoyalAppearanceSettings.current.productCardStyle == "emerald_gold") {
+                RoyalCardThemeType.EMERALD_GOLD
+            } else {
+                RoyalCardThemeType.CREAM_GOLD
+            },
+            onOpenCartClick = { showCart = true }
+        )
+    }
+
     /*
      * نافذة السلة
      */

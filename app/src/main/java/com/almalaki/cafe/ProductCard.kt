@@ -1,5 +1,10 @@
 package com.almalaki.cafe
 
+import android.view.SoundEffectConstants
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import com.royal.adaptive.LocalRoyalAdaptiveProfile
 
 import androidx.compose.foundation.clickable
@@ -81,378 +86,186 @@ fun ProductCard(
     onRemove: () -> Unit
 ) {
     val context = LocalContext.current
-    val adaptiveProfile = LocalRoyalAdaptiveProfile.current
     val appearance = LocalRoyalAppearanceSettings.current
-    val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val cartButtonSize = adaptiveProfile.iconSize(32.dp)
-        .coerceIn(27.dp, 44.dp)
+    val haptic = LocalHapticFeedback.current
+    val view = LocalView.current
     var isFocused by remember { mutableStateOf(false) }
     var isFavorite by remember(product.id) {
         mutableStateOf(RoyalFavorites.isFavorite(context, product.id))
     }
     var showDetail by remember(product.id) { mutableStateOf(false) }
 
-    val transition =
-        rememberInfiniteTransition(label = "royal_border")
-
-    val shine = if (appearance.cardMotion == "glow") {
-        transition.animateFloat(
-            initialValue = -1f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 3000, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "royal_shine"
-        ).value
-    } else 0f
-    val floatOffset = if (appearance.cardMotion == "float") {
-        transition.animateFloat(
-            initialValue = 0f,
-            targetValue = -3f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 2200, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "royal_card_float"
-        ).value
-    } else 0f
-
-    // ألوان البطاقة الملكية
-    val cardStyle = resolveProductCardStyle(appearance.productCardStyle)
-    val gold = cardStyle.border
-    val goldLight = Color(0xFFFFE9A3)
-    val cream = cardStyle.surfaceStart
-    val darkGreen = cardStyle.title
-    val productGreen = cardStyle.title
-    val priceText = cardStyle.price
-    val cardShape = when (appearance.cardShape) {
-        "soft" -> RoundedCornerShape(18.dp)
-        "square" -> RoundedCornerShape(3.dp)
-        "pill" -> RoundedCornerShape(28.dp)
-        else -> RoundedCornerShape(10.dp)
+    val themeType = if (appearance.productCardStyle == "emerald_gold") {
+        RoyalCardThemeType.EMERALD_GOLD
+    } else {
+        RoyalCardThemeType.CREAM_GOLD
     }
-
-    // إطار أخضر ملكي متحرك بلمعة ذهبية
-    val borderBrush = Brush.linearGradient(
-        colors = listOf(
-            Color(0xFF032817),
-            Color(0xFF0A6B3B),
-            Color(0xFFB8E2C7),
-            gold,
-            Color(0xFF176A3D),
-            Color(0xFF032817)
-        ),
-        start = Offset(
-            shine * 500f,
-            shine * 200f
-        ),
-        end = Offset(
-            shine * 500f + 400f,
-            shine * 200f + 250f
-        )
+    val theme = remember(themeType) { RoyalCardThemes.fromType(themeType) }
+    val cardScale by animateFloatAsState(
+        targetValue = if (isFocused) 1.03f else 1f,
+        animationSpec = tween(durationMillis = 180),
+        label = "productCardFocusScale"
     )
 
-    Card(
+    val displayCurrency = RoyalCurrencyManager.displayCurrency(context, appearance)
+    val baseCurrency = RoyalCurrencyManager.fromCode(appearance.baseCurrencyCode)
+    fun toDisplay(amountInBase: Double): String {
+        val converted = RoyalCurrencyManager.convertFromBase(
+            amountInBase, baseCurrency, displayCurrency, appearance.currencyRates
+        ) ?: amountInBase
+        return RoyalCurrencyManager.format(converted, displayCurrency)
+    }
+
+    val percent = if (product.discountEnabled && product.discountPercent in 1..90) product.discountPercent else 0
+    val canIncrease = !product.isUnavailable && (product.stockQuantity == null || quantity < product.stockQuantity)
+    val cardShape = RoundedCornerShape(24.dp)
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val favoriteAlign = BiasAlignment(if (rtl) -1f else 1f, 0f)
+
+    if (showDetail) {
+        ProductDetailDialog(
+            product = product,
+            currency = displayCurrency.symbol,
+            quantity = quantity,
+            onAdd = { if (canIncrease) onAdd() },
+            onRemove = onRemove,
+            onDismiss = { showDetail = false }
+        )
+    }
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .graphicsLayer { translationY = floatOffset }
-            .onFocusChanged {
-                isFocused = it.isFocused
+            .graphicsLayer {
+                scaleX = cardScale
+                scaleY = cardScale
             }
-            .onKeyEvent { event ->
-                val key = event.nativeKeyEvent
-
-                if (
-                    key.action == KeyEvent.ACTION_UP &&
-                    (
-                        key.keyCode == KeyEvent.KEYCODE_ENTER ||
-                        key.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
-                    )
-                ) {
-                    if (!product.isUnavailable &&
-                        (product.stockQuantity == null || quantity < product.stockQuantity)
-                    ) {
-                        AppSounds.productAdded(context)
-                        onAdd()
-                    }
-                    true
-                } else {
-                    false
-                }
-            }
-            .focusable(),
-        shape = cardShape,
-        colors = CardDefaults.cardColors(
-            containerColor = cream
-        )
+            .shadow(
+                elevation = if (isFocused) 16.dp else 6.dp,
+                shape = cardShape,
+                spotColor = if (isFocused) theme.cardBorderFocused else Color(0x40000000)
+            )
+            .background(brush = Brush.verticalGradient(theme.cardGradient), shape = cardShape)
+            .border(
+                width = if (isFocused) 2.4.dp else 1.6.dp,
+                color = if (isFocused) theme.cardBorderFocused else theme.cardBorderNormal,
+                shape = cardShape
+            )
+            .onFocusChanged { isFocused = it.isFocused }
+            .focusable()
+            .padding(12.dp)
     ) {
-        Column(
+        // 1. الصورة مع الشارات
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(cardStyle.surface)
-                .border(
-                    width = if (isFocused) 3.dp else 2.dp,
-                    brush = if (isFocused) {
-                        Brush.linearGradient(
-                            listOf(
-                                Color.White,
-                                Color(0xFFFFF4C2),
-                                goldLight,
-                                Color(0xFF16A05A),
-                                gold,
-                                Color.White
-                            )
-                        )
-                    } else if (appearance.cardMotion == "glow") {
-                        borderBrush
-                    } else {
-                        Brush.linearGradient(listOf(gold, gold))
-                    },
-                    shape = cardShape
-                )
-                .padding(5.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .height(165.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color(0xFF23292E))
         ) {
-
-            if (showDetail) {
-                ProductDetailDialog(
-                    product = product,
-                    currency = appearance.currencyLabel,
-                    quantity = quantity,
-                    onAdd = {
-                        if (!product.isUnavailable &&
-                            (product.stockQuantity == null || quantity < product.stockQuantity)
-                        ) {
-                            AppSounds.productAdded(context)
-                            onAdd()
-                        }
-                    },
-                    onRemove = {
-                        AppSounds.productClick(context)
-                        onRemove()
-                    },
-                    onDismiss = { showDetail = false }
-                )
-            }
-
-            // مساحة صورة أوضح مع زوايا ناعمة، مع إبقاء مصدر الصورة كما هو.
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1f)
+                    .fillMaxSize()
                     .graphicsLayer { alpha = if (product.isUnavailable) 0.4f else 1f }
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(Color(0xFFE9DFC8)),
-                contentAlignment = Alignment.Center
             ) {
                 val gallery = product.imageUrls
-                if (gallery.isNotEmpty()) {
-                    ProductImageGallery(
+                when {
+                    gallery.isNotEmpty() -> ProductImageGallery(
                         images = gallery,
                         modifier = Modifier.fillMaxSize(),
                         onClick = { showDetail = true }
                     )
-                } else {
-                    Text(
-                        text = product.name,
-                        color = darkGreen,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(6.dp)
-                    )
-                }
-                ProductBadges(
-                    product = product,
-                    showBadges = appearance.showBadges,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-
-            // زر القلب خارج الصورة، أسفلها إلى اليمين، حتى لا يغطي الشارات.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 6.dp)
-            ) {
-                FavoriteButton(
-                    isFavorite = isFavorite,
-                    onClick = {
-                        isFavorite = RoyalFavorites.toggle(context, product.id)
-                    },
-                    modifier = Modifier
-                        .align(BiasAlignment(if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f, 0f))
-                )
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        top = 8.dp,
-                        bottom = 3.dp
-                    ),
-                horizontalArrangement =
-                    Arrangement.spacedBy(6.dp),
-                verticalAlignment =
-                    Alignment.Top
-            ) {
-
-                // اسم المنتج والسعر
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.Start,
-                    verticalArrangement =
-                        Arrangement.spacedBy(3.dp)
-                ) {
-                    // حالة المنتج تظهر دائماً في الصف نفسه لتتطابق البطاقات
-                    Text(
-                        text = if (product.isUnavailable) "غير متوفر" else " ",
-                        color = Color(0xFFC0392B),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1
-                    )
-
-                    Text(
-                        text = product.name,
-                        color = productGreen,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        minLines = 2,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    Text(
-                        text = product.description.ifBlank { " " },
-                        color = productGreen.copy(alpha = 0.78f),
-                        fontSize = 10.sp,
-                        minLines = 1,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    Row(
-                        verticalAlignment =
-                            Alignment.CenterVertically,
-                        horizontalArrangement =
-                            Arrangement.spacedBy(3.dp)
-                    ) {
-                        if (product.discountEnabled && product.discountPercent in 1..90) {
-                            Text(
-                                text = "%,.0f".format(product.price),
-                                color = Color(0xFF8A8F8B),
-                                fontSize = 10.sp,
-                                textDecoration = TextDecoration.LineThrough,
-                                maxLines = 1
-                            )
-                        }
-
+                    product.imageUrl.isNotBlank() -> RemoteProductImage(url = product.imageUrl)
+                    else -> Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                         Text(
-                            text = "%,.0f".format(product.effectivePrice),
-                            color = priceText,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1
-                        )
-
-                        Text(
-                            text = appearance.currencyLabel,
-                            color = productGreen,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
-                    }
-                }
-
-                // الشراء وأزرار الكمية
-                Column(
-                    modifier = Modifier.weight(0.9f),
-                    horizontalAlignment =
-                        Alignment.CenterHorizontally,
-                    verticalArrangement =
-                        Arrangement.spacedBy(3.dp)
-                ) {
-
-                    // كلمة شراء حمراء لامعة
-                    Text(
-                        text = if (product.isUnavailable) "غير متوفر" else appearance.buyButtonText,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(27.dp)
-                            .clickable(enabled = !product.isUnavailable) {
-                                if (product.stockQuantity == null || quantity < product.stockQuantity) {
-                                    AppSounds.productAdded(context)
-                                    onAdd()
-                                }
-                            },
-                        color = if (product.isUnavailable) Color.Gray else Color(appearance.buttonColor),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Black,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        style = TextStyle(
-                            shadow = Shadow(
-                                color = Color(0xFFFF5A36),
-                                offset = Offset(0f, 0f),
-                                blurRadius = 9f
-                            )
-                        )
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement =
-                            Arrangement.spacedBy(3.dp),
-                        verticalAlignment =
-                            Alignment.CenterVertically
-                    ) {
-
-                        // زر الإنقاص داخل دائرة خضراء بإطار ذهبي
-                        SmallCartButton(
-                            text = "−",
-                            modifier = Modifier.weight(1f),
-                            size = cartButtonSize,
-                            onClick = {
-                                AppSounds.productClick(context)
-                                onRemove()
-                            }
-                        )
-
-                        // العدد بلون واضح على الخلفية العاجية
-                        Text(
-                            text = quantity.toString(),
-                            modifier = Modifier.weight(0.8f),
-                            color = darkGreen,
+                            text = product.name,
+                            color = theme.subtitleColor,
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,
-                            maxLines = 1
-                        )
-
-                        // زر الإضافة داخل دائرة خضراء بإطار ذهبي
-                        SmallCartButton(
-                            text = "+",
-                            modifier = Modifier.weight(1f),
-                            size = cartButtonSize,
-                            onClick = {
-                                if (!product.isUnavailable &&
-                                    (product.stockQuantity == null || quantity < product.stockQuantity)
-                                ) {
-                                    AppSounds.productAdded(context)
-                                    onAdd()
-                                }
-                            }
+                            modifier = Modifier.padding(6.dp)
                         )
                     }
                 }
+            }
+            ProductBadges(
+                product = product,
+                showBadges = appearance.showBadges,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+
+        // زر المفضلة خارج الصورة، أسفلها إلى الجهة اليمنى، حتى لا يغطي الشارات.
+        Box(modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            FavoriteButton(
+                isFavorite = isFavorite,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    view.playSoundEffect(SoundEffectConstants.CLICK)
+                    isFavorite = RoyalFavorites.toggle(context, product.id)
+                },
+                modifier = Modifier.align(favoriteAlign)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // 2. الاسم والوصف
+        Text(
+            text = if (product.isUnavailable) "غير متوفر • ${product.name}" else product.name,
+            color = theme.titleColor,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (product.description.isNotBlank()) {
+            Text(
+                text = product.description,
+                color = theme.subtitleColor,
+                fontSize = 13.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // 3. السعر بالعملة المعروضة، والسعر القديم مشطوباً عند الخصم
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = toDisplay(product.effectivePrice),
+                color = theme.priceColor,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+            if (percent > 0) {
+                Text(
+                    text = toDisplay(product.price),
+                    color = theme.oldPriceColor,
+                    fontSize = 13.5.sp,
+                    textDecoration = TextDecoration.LineThrough,
+                    maxLines = 1
+                )
             }
         }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // 4. العداد الذهبي
+        RoyalQuantityStepper(
+            quantity = quantity,
+            theme = theme,
+            canIncrease = canIncrease,
+            onIncrement = onAdd,
+            onDecrement = onRemove
+        )
     }
 }
 
@@ -564,34 +377,6 @@ fun SmallCartButton(
 private fun darkGreenButtonColor(): Color =
     Color(0xFF032817)
 
-
-/** ألوان بطاقة المنتج حسب النمط المختار في الإعدادات. */
-private data class ProductCardStyle(
-    val surfaceStart: Color,
-    val surface: Brush,
-    val border: Color,
-    val title: Color,
-    val price: Color
-)
-
-private fun resolveProductCardStyle(key: String): ProductCardStyle =
-    if (key == "emerald_gold") {
-        ProductCardStyle(
-            surfaceStart = Color(0xFF10302A),
-            surface = Brush.verticalGradient(listOf(Color(0xFF10302A), Color(0xFF121A22))),
-            border = Color(0xFFD4AF37),
-            title = Color(0xFFFFFFFF),
-            price = Color(0xFFF3D27A)
-        )
-    } else {
-        ProductCardStyle(
-            surfaceStart = Color(0xFFFBF6E9),
-            surface = Brush.verticalGradient(listOf(Color(0xFFFBF6E9), Color(0xFFF3E7C6))),
-            border = Color(0xFFD4AF37),
-            title = Color(0xFF1F3B2D),
-            price = Color(0xFF9A7220)
-        )
-    }
 
 /**
  * شارات المنتج فوق الصورة (حسب حزمة التصميم v4):

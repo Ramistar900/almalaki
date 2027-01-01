@@ -8,7 +8,9 @@ data class RoyalCurrency(
     val code: String,
     val arabicName: String,
     val symbol: String,
-    val decimals: Int
+    val decimals: Int,
+    /** الرمز قبل المبلغ (مثل $ و€) أو بعده (مثل ل.س). */
+    val symbolBeforeAmount: Boolean = false
 )
 
 /**
@@ -26,13 +28,15 @@ object RoyalCurrencyManager {
         RoyalCurrency("TRY", "الليرة التركية (تركيا)", "ل.ت", 0),
         RoyalCurrency("SAR", "الريال السعودي (السعودية)", "ر.س", 2),
         RoyalCurrency("AED", "الدرهم الإماراتي (الإمارات)", "د.إ", 2),
+        RoyalCurrency("QAR", "الريال القطري (قطر)", "ر.ق", 2),
+        RoyalCurrency("KWD", "الدينار الكويتي (الكويت)", "د.ك", 2),
         RoyalCurrency("EGP", "الجنيه المصري (مصر)", "ج.م", 0),
         RoyalCurrency("JOD", "الدينار الأردني (الأردن)", "د.أ", 2),
-        RoyalCurrency("KWD", "الدينار الكويتي (الكويت)", "د.ك", 2),
         RoyalCurrency("IQD", "الدينار العراقي (العراق)", "د.ع", 0),
         RoyalCurrency("LBP", "الليرة اللبنانية (لبنان)", "ل.ل", 0),
-        RoyalCurrency("USD", "الدولار الأمريكي", "$", 2),
-        RoyalCurrency("EUR", "اليورو", "€", 2)
+        RoyalCurrency("USD", "الدولار الأمريكي", "$", 2, symbolBeforeAmount = true),
+        RoyalCurrency("EUR", "اليورو", "€", 2, symbolBeforeAmount = true),
+        RoyalCurrency("GBP", "الجنيه الإسترليني", "£", 2, symbolBeforeAmount = true)
     )
 
     private const val PREFS_NAME = "royal_currency"
@@ -57,8 +61,12 @@ object RoyalCurrencyManager {
         return amount * units
     }
 
-    fun format(amount: Double, currency: RoyalCurrency): String =
-        String.format(Locale.US, "%,.${currency.decimals}f %s", amount, currency.symbol)
+    /** تنسيق المبلغ مع رمز العملة في موضعه الصحيح؛ بدون كسور للعملات التي لا تستعملها. */
+    fun format(amount: Double, currency: RoyalCurrency): String {
+        val safe = if (amount < 0.0) 0.0 else amount
+        val number = String.format(Locale.US, "%,.${currency.decimals}f", safe)
+        return if (currency.symbolBeforeAmount) "${currency.symbol}$number" else "$number ${currency.symbol}"
+    }
 
     fun activeCode(context: Context): String =
         prefs(context).getString(KEY_DISPLAY, "SYP") ?: "SYP"
@@ -69,4 +77,19 @@ object RoyalCurrencyManager {
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+}
+
+/** العملة التي يعرض بها الزبون الأسعار: اختياره المحفوظ إن كانت متاحة، وإلا عملة الأساس. */
+fun RoyalCurrencyManager.displayCurrency(context: Context, settings: RoyalAppearanceSettings): RoyalCurrency {
+    val base = fromCode(settings.baseCurrencyCode)
+    return availableCurrencies(base, settings.currencyRates)
+        .firstOrNull { it.code == activeCode(context) } ?: base
+}
+
+/** تنسيق مبلغ محفوظ بعملة الأساس بالعملة المعروضة للزبون. */
+fun RoyalCurrencyManager.formatForDisplay(context: Context, settings: RoyalAppearanceSettings, amountInBase: Double): String {
+    val base = fromCode(settings.baseCurrencyCode)
+    val target = displayCurrency(context, settings)
+    val converted = convertFromBase(amountInBase, base, target, settings.currencyRates) ?: amountInBase
+    return format(converted, target)
 }
