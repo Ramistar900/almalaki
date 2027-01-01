@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- الخلفيات الأساسية -->
+    <color name="royal_bg_dark">#0D101D</color>
+    <color name="royal_surface_card">#1A1E2E</color>
+    <color name="royal_surface_card_focused">#262A3D</color>
+    <color name="royal_surface_pill">#161926</color>
+    <color name="royal_surface_pill_focused">#282C40</color>
+    <color name="royal_overlay_controls">#8C0D101D</color>
+
+    <!-- الدرجات الذهبية -->
+    <color name="royal_gold_bright">#FFD54F</color>
+    <color name="royal_gold_classic">#D4AF37</color>
+    <color name="royal_gold_champagne">#F3E5AB</color>
+    <color name="royal_gold_border_subtle">#66D4AF37</color>
+    <color name="royal_gold_glow_soft">#4DFFD54F</color>
+
+    <!-- النصوص والحالات -->
+    <color name="royal_text_primary">#FFFFFF</color>
+    <color name="royal_text_secondary">#CFD4E6</color>
+    <color name="royal_text_hint">#7A829E</color>
+    <color name="royal_status_error">#FF6B6B</color>
+    <color name="royal_status_success">#00C896</color>
+</resources>
