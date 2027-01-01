@@ -270,14 +270,21 @@ fun ProductCard(
                     showBadges = appearance.showBadges,
                     modifier = Modifier.fillMaxSize()
                 )
+            }
+
+            // زر القلب خارج الصورة، أسفلها إلى اليمين، حتى لا يغطي الشارات.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp)
+            ) {
                 FavoriteButton(
                     isFavorite = isFavorite,
                     onClick = {
                         isFavorite = RoyalFavorites.toggle(context, product.id)
                     },
                     modifier = Modifier
-                        .align(BiasAlignment(if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f, 1f))
-                        .padding(6.dp)
+                        .align(BiasAlignment(if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f, 0f))
                 )
             }
 
