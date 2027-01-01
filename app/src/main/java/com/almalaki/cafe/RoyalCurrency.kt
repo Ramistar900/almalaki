@@ -20,11 +20,19 @@ data class RoyalCurrency(
  */
 object RoyalCurrencyManager {
 
+    /** عملات المتاجر حسب بلد المالك. عملة المتجر هي عملة أسعار منتجاته. */
     val all: List<RoyalCurrency> = listOf(
-        RoyalCurrency("SYP", "ليرة سورية", "ل.س", 0),
-        RoyalCurrency("TRY", "ليرة تركية", "₺", 2),
-        RoyalCurrency("USD", "دولار أمريكي", "$", 2),
-        RoyalCurrency("EUR", "يورو", "€", 2)
+        RoyalCurrency("SYP", "الليرة السورية (سوريا)", "ل.س", 0),
+        RoyalCurrency("TRY", "الليرة التركية (تركيا)", "ل.ت", 0),
+        RoyalCurrency("SAR", "الريال السعودي (السعودية)", "ر.س", 2),
+        RoyalCurrency("AED", "الدرهم الإماراتي (الإمارات)", "د.إ", 2),
+        RoyalCurrency("EGP", "الجنيه المصري (مصر)", "ج.م", 0),
+        RoyalCurrency("JOD", "الدينار الأردني (الأردن)", "د.أ", 2),
+        RoyalCurrency("KWD", "الدينار الكويتي (الكويت)", "د.ك", 2),
+        RoyalCurrency("IQD", "الدينار العراقي (العراق)", "د.ع", 0),
+        RoyalCurrency("LBP", "الليرة اللبنانية (لبنان)", "ل.ل", 0),
+        RoyalCurrency("USD", "الدولار الأمريكي", "$", 2),
+        RoyalCurrency("EUR", "اليورو", "€", 2)
     )
 
     private const val PREFS_NAME = "royal_currency"

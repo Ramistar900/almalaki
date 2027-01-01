@@ -683,6 +683,8 @@ Column(
                 onCategoryChange = { category = it }, onPriceChange = { price = it },
                 onPickImage = { imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 onRemoveImage = { index -> galleryItems = galleryItems.filterIndexed { i, _ -> i != index } },
+                storeCurrencyCode = ownerAppearance.baseCurrencyCode,
+                onStoreCurrencyChange = { code -> setOwnerAppearance { s -> s.copy(baseCurrencyCode = code, currencyLabel = RoyalCurrencyManager.fromCode(code).symbol) } },
                 onEditProduct = {
                     editingProductId = it.id; name = it.name; category = it.category; price = it.price.toString(); productDraft.loadFrom(it); galleryItems = it.imageUrls
                     galleryItems = emptyList(); message = "يمكنك تعديل بيانات المنتج الآن."; section = AdminSection.PRODUCTS
@@ -858,6 +860,8 @@ Column(
                 onCategoryChange = { category = it }, onPriceChange = { price = it },
                 onPickImage = { imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 onRemoveImage = { index -> galleryItems = galleryItems.filterIndexed { i, _ -> i != index } },
+                storeCurrencyCode = ownerAppearance.baseCurrencyCode,
+                onStoreCurrencyChange = { code -> setOwnerAppearance { s -> s.copy(baseCurrencyCode = code, currencyLabel = RoyalCurrencyManager.fromCode(code).symbol) } },
                 onEditProduct = {
                     editingProductId = it.id; name = it.name; category = it.category; price = it.price.toString(); productDraft.loadFrom(it); galleryItems = it.imageUrls
                     galleryItems = emptyList(); message = "يمكنك تعديل بيانات المنتج الآن."; section = AdminSection.PRODUCTS
