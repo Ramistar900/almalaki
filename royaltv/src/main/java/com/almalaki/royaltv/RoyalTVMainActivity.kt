@@ -15,6 +15,8 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.VolumeUp
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Pause as RoundedPause
+import androidx.compose.material.icons.rounded.PlayArrow as RoundedPlayArrow
 
 import com.almalaki.royalsounds.RoyalUiSound
 import com.almalaki.royalsounds.RoyalUiSounds
@@ -83,6 +85,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -1842,6 +1846,25 @@ private fun BroadcastWindow(
                             incomingStreamActive = active
                         }
                     )
+
+                    var streamPaused by rememberSaveable { mutableStateOf(false) }
+                    SideEffect {
+                        RoyalTVBroadcastPlaybackControl.paused = streamPaused
+                    }
+                    DisposableEffect(Unit) {
+                        onDispose { RoyalTVBroadcastPlaybackControl.paused = false }
+                    }
+                    if (incomingStreamActive) {
+                        PlayerControlIconButton(
+                            icon = if (streamPaused) RoundedPlayArrow else RoundedPause,
+                            contentDescription = if (streamPaused) "تشغيل" else "إيقاف مؤقت",
+                            enabledFocus = true,
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(16.dp),
+                            onClick = { streamPaused = !streamPaused }
+                        )
+                    }
 
                     if (!incomingStreamActive) {
                         Column(

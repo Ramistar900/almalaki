@@ -301,7 +301,7 @@ private class RoyalTVVideoPlaybackController(
             if (index >= 0) {
                 activeDecoder.releaseOutputBuffer(
                     index,
-                    true
+                    !RoyalTVBroadcastPlaybackControl.paused
                 )
             } else {
                 return
@@ -367,4 +367,13 @@ private class RoyalTVVideoPlaybackController(
             }
         }
     }
+}
+
+/**
+ * حالة الإيقاف المؤقت لعرض البث. عند الإيقاف تُستهلك الإطارات دون عرضها،
+ * فيبقى الاتصال بالمرسل حيّاً ويعود العرض مباشرةً عند الاستئناف.
+ */
+internal object RoyalTVBroadcastPlaybackControl {
+    @Volatile
+    var paused: Boolean = false
 }
