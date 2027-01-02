@@ -256,7 +256,7 @@ fun RoyalLivePlayerBox(
 }
 
 @Composable
-private fun PlayerControlIconButton(
+internal fun PlayerControlIconButton(
     icon: ImageVector,
     contentDescription: String,
     enabledFocus: Boolean,
