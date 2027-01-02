@@ -581,8 +581,15 @@ LaunchedEffect(customerIdentityReady, syncedCustomerUserId, activeRestaurant.id)
     if (!customerIdentityReady) return@LaunchedEffect
     val owner = "${syncedCustomerUserId.orEmpty()}|${activeRestaurant.id}"
     if (cartOwner != owner) {
-        cart = emptyMap()
+        cart = RoyalPersistentCart.load(context, owner)
         cartOwner = owner
+    }
+}
+
+// حفظ السلة تلقائياً عند أي تغيير لها، مرتبطة بالمستخدم والمتجر الحاليين.
+LaunchedEffect(cart, cartOwner) {
+    if (cartOwner.isNotBlank()) {
+        RoyalPersistentCart.save(context, cartOwner, cart)
     }
 }
 
@@ -1144,6 +1151,24 @@ LaunchedEffect(customerIdentityReady, syncedCustomerUserId, activeRestaurant.id)
             }
         }
         
+
+    // شريط السلة العائم (حزمة التصميم)، يظهر عند وجود قطع في السلة.
+    if (!showCart) {
+        RoyalFloatingCartBar(
+            totalCount = totalItems,
+            totalText = RoyalCurrencyManager.formatForDisplay(
+                LocalContext.current,
+                LocalRoyalAppearanceSettings.current,
+                totalAmount
+            ),
+            themeType = if (LocalRoyalAppearanceSettings.current.productCardStyle == "emerald_gold") {
+                RoyalCardThemeType.EMERALD_GOLD
+            } else {
+                RoyalCardThemeType.CREAM_GOLD
+            },
+            onOpenCartClick = { showCart = true }
+        )
+    }
 
     /*
      * نافذة السلة
