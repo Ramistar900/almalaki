@@ -56,7 +56,8 @@ data class RoyalCardThemeSpec(
     val stepperButtonGradient: List<Color>,
     val stepperButtonRimColor: Color,
     val stepperButtonIconColor: Color,
-    val quantityTextColor: Color
+    val quantityTextColor: Color,
+    val cartBarGradient: List<Color>
 )
 
 object RoyalCardThemes {
@@ -73,7 +74,8 @@ object RoyalCardThemes {
         stepperButtonGradient = listOf(Color(0xFFD9B650), Color(0xFFC0962C)),
         stepperButtonRimColor = Color(0x66FFF8DC),
         stepperButtonIconColor = Color(0xFFFFFFFF),
-        quantityTextColor = Color(0xFF1A2421)
+        quantityTextColor = Color(0xFF1A2421),
+        cartBarGradient = listOf(Color(0xFFFFFDF8), Color(0xFFF4ECDA))
     )
 
     val EmeraldGold = RoyalCardThemeSpec(
@@ -89,7 +91,8 @@ object RoyalCardThemes {
         stepperButtonGradient = listOf(Color(0xFFEAD07A), Color(0xFFC69C3A)),
         stepperButtonRimColor = Color(0x80FFFBE6),
         stepperButtonIconColor = Color(0xFF11181B),
-        quantityTextColor = Color(0xFFFFFFFF)
+        quantityTextColor = Color(0xFFFFFFFF),
+        cartBarGradient = listOf(Color(0xFF0E221B), Color(0xFF162420))
     )
 
     fun fromType(type: RoyalCardThemeType): RoyalCardThemeSpec = when (type) {

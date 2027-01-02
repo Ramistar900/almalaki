@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +41,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -86,13 +89,14 @@ fun RoyalFloatingCartBar(
         exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
         modifier = modifier
     ) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 10.dp)
                 .height(58.dp)
                 .shadow(elevation = 14.dp, shape = barShape)
-                .background(brush = Brush.horizontalGradient(theme.cardGradient), shape = barShape)
+                .background(brush = Brush.horizontalGradient(theme.cartBarGradient), shape = barShape)
                 .border(
                     width = if (isFocused) 2.4.dp else 1.6.dp,
                     color = if (isFocused) theme.cardBorderFocused else theme.cardBorderNormal,
@@ -143,5 +147,6 @@ fun RoyalFloatingCartBar(
                 fontWeight = FontWeight.Bold
             )
         }
+    }
     }
 }
