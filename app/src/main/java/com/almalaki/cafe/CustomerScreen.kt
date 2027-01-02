@@ -581,8 +581,15 @@ LaunchedEffect(customerIdentityReady, syncedCustomerUserId, activeRestaurant.id)
     if (!customerIdentityReady) return@LaunchedEffect
     val owner = "${syncedCustomerUserId.orEmpty()}|${activeRestaurant.id}"
     if (cartOwner != owner) {
-        cart = emptyMap()
+        cart = RoyalPersistentCart.load(context, owner)
         cartOwner = owner
+    }
+}
+
+// حفظ السلة تلقائياً عند أي تغيير لها، مرتبطة بالمستخدم والمتجر الحاليين.
+LaunchedEffect(cart, cartOwner) {
+    if (cartOwner.isNotBlank()) {
+        RoyalPersistentCart.save(context, cartOwner, cart)
     }
 }
 
