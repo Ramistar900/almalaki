@@ -29,21 +29,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Replay10
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material.icons.filled.VolumeDown
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -62,6 +61,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
@@ -264,11 +264,15 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
             when {
                 playing != null -> {
                     Column(Modifier.fillMaxSize()) {
+                        val currentIndex = videos.indexOfFirst { it.id == playing!!.id }
                         RoyalPremiumVideoPlayer(
                             media = playing!!,
+                            counterText = "${currentIndex + 1} / ${videos.size}",
                             onClose = { playingId = null; videoFullscreen = false },
                             fullscreen = videoFullscreen,
                             onFullscreenChange = { videoFullscreen = it },
+                            onPrevious = videos.getOrNull(currentIndex - 1)?.let { prev -> { playingId = prev.id } },
+                            onNext = videos.getOrNull(currentIndex + 1)?.let { next -> { playingId = next.id } },
                             modifier = if (videoFullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth()
                         )
                         if (!videoFullscreen) {
@@ -463,9 +467,12 @@ fun RoyalTVPremiumMediaLibrary(modifier: Modifier = Modifier, onBack: () -> Unit
 @Composable
 private fun RoyalPremiumVideoPlayer(
     media: MediaEntry,
+    counterText: String,
     onClose: () -> Unit,
     fullscreen: Boolean,
     onFullscreenChange: (Boolean) -> Unit,
+    onPrevious: (() -> Unit)?,
+    onNext: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     var videoView by remember { mutableStateOf<VideoView?>(null) }
@@ -477,7 +484,9 @@ private fun RoyalPremiumVideoPlayer(
     var controlsInteractionVersion by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
     val playerFocusRequester = remember { FocusRequester() }
-    val audio = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    var repeatOne by rememberSaveable { mutableStateOf(false) }
+    val repeatOneLatest by rememberUpdatedState(repeatOne)
+    val onNextLatest by rememberUpdatedState(onNext)
     fun revealControls() {
         controlsVisible = true
         controlsInteractionVersion++
@@ -513,7 +522,7 @@ private fun RoyalPremiumVideoPlayer(
     }
     LaunchedEffect(controlsVisible, isPlaying, fullscreen, controlsInteractionVersion) {
         if (controlsVisible) {
-            delay(3200)
+            delay(5000)
             controlsVisible = false
         }
     }
@@ -589,8 +598,19 @@ private fun RoyalPremiumVideoPlayer(
                         isPlaying = true
                     }
                     setOnCompletionListener {
-                        isPlaying = false
-                        position = duration
+                        when {
+                            repeatOneLatest -> {
+                                seekTo(0)
+                                start()
+                                position = 0
+                                isPlaying = true
+                            }
+                            onNextLatest != null -> onNextLatest?.invoke()
+                            else -> {
+                                isPlaying = false
+                                position = duration
+                            }
+                        }
                     }
                 }
             },
@@ -603,63 +623,144 @@ private fun RoyalPremiumVideoPlayer(
         }
 
         if (controlsVisible) {
+            // شريط علوي بلوري: الرجوع، العنوان، وعداد الفيديو.
             Row(
-                Modifier.align(Alignment.TopCenter).fillMaxWidth()
-                    .background(MediaInk.copy(alpha = .78f)).padding(horizontal = 12.dp, vertical = 8.dp),
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 14.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(PlayerGlassDark)
+                    .border(1.dp, PlayerGoldBorder, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                MediaIconButton(Icons.Filled.Close, "إغلاق") { onClose() }
-                Text(media.name, color = MediaText, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
-                MediaIconButton(if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen, if (fullscreen) "تصغير" else "ملء الشاشة") {
-                    onFullscreenChange(!fullscreen)
-                    revealControls()
+                PlayerPillButton(text = "رجوع", icon = Icons.Filled.ArrowBack) { onClose() }
+                Spacer(Modifier.weight(1f))
+                Text("ROYAL MEDIA", color = MediaGold, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                Spacer(Modifier.weight(1f))
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0x55000000))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Filled.VideoLibrary, contentDescription = null, tint = MediaGold, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(media.name, color = MediaText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
+                        Text(counterText, color = MediaGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
+
+            // شريط تحكم سفلي بلوري: شريط التقدم وخمسة أزرار بعناوين.
             Column(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .background(MediaInk.copy(alpha = .84f)).padding(horizontal = 14.dp, vertical = 10.dp)
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 24.dp, vertical = 16.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(PlayerGlassDark)
+                    .border(1.dp, PlayerGoldBorder, RoundedCornerShape(20.dp))
+                    .padding(horizontal = 18.dp, vertical = 12.dp)
             ) {
-                Slider(
-                    value = if (duration > 0) position.toFloat().coerceIn(0f, duration.toFloat()) else 0f,
-                    onValueChange = { dragging = true; position = it.toInt(); revealControls() },
-                    onValueChangeFinished = { videoView?.seekTo(position); dragging = false },
-                    valueRange = 0f..duration.coerceAtLeast(1).toFloat(),
-                    modifier = Modifier.fillMaxWidth().focusable()
-                )
-                val configuration = LocalConfiguration.current
-                val television = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) || !context.packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN) }
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(mediaTime(position), color = MediaGold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Slider(
+                        value = if (duration > 0) position.toFloat().coerceIn(0f, duration.toFloat()) else 0f,
+                        onValueChange = { dragging = true; position = it.toInt(); revealControls() },
+                        onValueChangeFinished = { videoView?.seekTo(position); dragging = false },
+                        valueRange = 0f..duration.coerceAtLeast(1).toFloat(),
+                        colors = SliderDefaults.colors(
+                            thumbColor = MediaGold,
+                            activeTrackColor = MediaGold,
+                            inactiveTrackColor = Color(0x55FFFFFF)
+                        ),
+                        modifier = Modifier.weight(1f).padding(horizontal = 10.dp).focusable()
+                    )
+                    Text(mediaTime(duration), color = MediaText, fontSize = 12.sp)
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalArrangement = Arrangement.Center,
-                    maxItemsInEachRow = if (television) 7 else if (configuration.screenWidthDp >= 600) 6 else 4
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(mediaTime(position), color = MediaText, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterVertically).padding(horizontal = 4.dp))
-                    MediaIconButton(Icons.Filled.Replay10, "رجوع 10 ثوان") {
-                        videoView?.let { it.seekTo((it.currentPosition - 10_000).coerceAtLeast(0)) }
-                        revealControls()
+                    PlayerDockButton(Icons.Filled.SkipNext, "السابق", enabled = onPrevious != null) {
+                        onPrevious?.invoke(); revealControls()
                     }
-                    MediaIconButton(if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (isPlaying) "إيقاف مؤقت" else "تشغيل") {
+                    PlayerDockButton(if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, "تشغيل / إيقاف", highlighted = true) {
                         videoView?.let { if (it.isPlaying) it.pause() else it.start() }
                         isPlaying = videoView?.isPlaying == true
                         revealControls()
                     }
-                    MediaIconButton(Icons.Filled.FastForward, "تقديم 10 ثوان") {
-                        videoView?.let { it.seekTo((it.currentPosition + 10_000).coerceAtMost(duration)) }
+                    PlayerDockButton(Icons.Filled.SkipNext, "التالي", enabled = onNext != null) {
+                        onNext?.invoke(); revealControls()
+                    }
+                    PlayerDockButton(if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen, if (fullscreen) "تصغير" else "ملء الشاشة") {
+                        onFullscreenChange(!fullscreen)
                         revealControls()
                     }
-                    MediaIconButton(Icons.Filled.VolumeDown, "خفض الصوت") {
-                        audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
+                    PlayerDockButton(if (repeatOne) Icons.Filled.RepeatOne else Icons.Filled.Repeat, if (repeatOne) "تكرار الفيديو" else "تتابعي") {
+                        repeatOne = !repeatOne
                         revealControls()
                     }
-                    MediaIconButton(Icons.Filled.VolumeUp, "رفع الصوت") {
-                        audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
-                        revealControls()
-                    }
-                    Text(mediaTime(duration), color = MediaText, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterVertically).padding(horizontal = 4.dp))
                 }
             }
         }
+    }
+}
+
+private val PlayerGlassDark = Color(0xB310131A)
+private val PlayerGoldBorder = Color(0x66D4AF37)
+
+@Composable
+private fun PlayerPillButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(Color(0x80161922))
+            .border(1.dp, PlayerGoldBorder, RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = text, tint = MediaText, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text, color = MediaText, fontSize = 14.sp)
+    }
+}
+
+@Composable
+private fun PlayerDockButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    enabled: Boolean = true,
+    highlighted: Boolean = false,
+    onClick: () -> Unit
+) {
+    var focused by remember { mutableStateOf(false) }
+    val tint = when {
+        !enabled -> Color(0x66F4F1E8)
+        highlighted || focused -> MediaGold
+        else -> MediaText
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (focused) Color(0x33D6B45C) else Color.Transparent)
+            .border(1.dp, if (focused) MediaGold else Color.Transparent, RoundedCornerShape(14.dp))
+            .onFocusChanged { focused = it.isFocused }
+            .focusable(enabled)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+    ) {
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(if (highlighted) 34.dp else 28.dp))
+        Spacer(Modifier.height(2.dp))
+        Text(label, color = tint, fontSize = 12.sp, fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Normal)
     }
 }
 
